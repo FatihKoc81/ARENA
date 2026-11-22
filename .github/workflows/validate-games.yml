@@ -1,5 +1,13 @@
 name: Validate ARENA game scripts
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '*.js'
+      - '*.mjs'
+      - 'scripts/**/*.cjs'
+      - '.github/workflows/validate-games.yml'
+      - 'scripts/**/*.cjs'
   push:
     branches: [main]
     paths:
@@ -17,6 +25,8 @@ jobs:
           node-version: 20
       - name: Check Three.js module syntax
         run: node --check arena-3d-entry.mjs
+      - name: Check game catalog registrations
+        run: node scripts/check-game-catalog.cjs
       - name: Check JavaScript syntax
         run: |
           set -e
