@@ -108,10 +108,21 @@ jobs:
               return (data.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==='output_text').map(c=>c.text).join('\n') || 'GPT yanıt metni döndürmedi.';
             }
 
-            const gemini = await geminiReview();
-            const gpt = await openaiReview(gemini);
+            const [geminiResult, gptResult] = await Promise.allSettled([
+              geminiReview(),
+              openaiReview('Gemini raporu henüz hazır değil; diff üzerinden tamamen bağımsız inceleme yap.')
+            ]);
+            const gemini = geminiResult.status === 'fulfilled'
+              ? geminiResult.value
+              : 'Gemini incelemesi bu çalıştırmada tamamlanamadı: ' + String(geminiResult.reason);
+            const gpt = gptResult.status === 'fulfilled'
+              ? gptResult.value
+              : 'GPT incelemesi bu çalıştırmada tamamlanamadı: ' + String(gptResult.reason);
+            if (geminiResult.status === 'rejected' && gptResult.status === 'rejected') {
+              throw new Error('İki inceleme servisi de başarısız oldu. Gemini: ' + String(geminiResult.reason) + ' | GPT: ' + String(gptResult.reason));
+            }
             const body = [
-              '## ARENA — Çift yapay zekâ incelemesi',
+              '## ARENA — Yapay zekâ kod incelemesi',
               '> Otomatik inceleme raporudur; bulgular insan ve CI kontrolleriyle doğrulanmalıdır. Bu iş akışı kodu otomatik değiştirmez.',
               '### Gemini — tasarım ve geliştirme değerlendirmesi',
               gemini,
@@ -119,7 +130,7 @@ jobs:
               gpt,
               '### Sonraki adım',
               'Düzeltmeleri ayrı commitlerle yapın; JavaScript doğrulaması ve APK derlemesi başarılı olmadan ana dala birleştirmeyin.'
-            ].join('\n\n');
+            ].join('\\n\\n');
             const api = 'https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY+'/issues/'+process.env.PR_NUMBER+'/comments';
             const comment = await fetch(api, {
               method:'POST',
