@@ -53,39 +53,16 @@ jobs:
             if (diff.length > 65000) diff = diff.slice(0,65000) + '\n\n[DIFF 65.000 karakterde kesildi]';
 
             const context = [
-              'ARENA mobil/web oyun projesi. Türkçe arayüz. Oyunlar: Okey, 101, Batak, Poker ve mini oyunlar.',
+              'ARENA mobil/web oyun projesi. Türkçe arayüz. Ürün hedefi: tam kapsamlı 20 oyun; mini oyun kataloğu değildir. Klasik Tetris bağımsız oyun motorudur.',
               'Kalite ilkeleri: çalışan oyun kurallarını bozma; mobil dokunmatik, farklı ekran boyutları, Android WebView ve tarayıcı uyumunu gözet; güvenlik ve erişilebilirliği koru.',
               'İncelenen dosyalar:', files || '(dosya listesi boş)',
               '\nGIT DIFF:\n', diff
             ].join('\n');
 
-            async function geminiReview() {
-              const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(process.env.GEMINI_API_KEY);
-              const res = await fetch(url, {
-                method:'POST',
-                headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({contents:[{role:'user',parts:[{text:
-                  'ARENA için kıdemli oyun UI/UX tasarımcısı ve frontend geliştiricisi olarak PR farkını incele. Kod yazma ve dosya değiştirme. Somut bulguları dosya/satır, önem, tekrar üretme adımı, beklenen/gerçekleşen ve önerilen çözümle raporla. Görsel değişiklik varsa taş/ıstaka/masa/oyuncu alanları, dokunmatik davranış, mobil portre-yatay düzen ve performansı da değerlendir. Emin olmadığın şeyi doğrulanmış gibi yazma. Türkçe rapor ver.\n\n'+context
-                }]}],generationConfig:{temperature:0.2,maxOutputTokens:5000}})
-              });
-              const data = await res.json();
-              if (!res.ok) throw new Error('Gemini API ' + res.status + ': ' + JSON.stringify(data).slice(0,1200));
-              return (data.candidates?.[0]?.content?.parts || []).map(p=>p.text||'').join('\n') || 'Gemini yanıt metni döndürmedi.';
-            }
+            async function requestWithRetry(label, url, options) {\n              const retryable = new Set([408, 429, 500, 502, 503, 504]);\n              let lastError;\n              for (let attempt = 0; attempt < 4; attempt++) {\n                try {\n                  const res = await fetch(url, options);\n                  const raw = await res.text();\n                  let data;\n                  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw: raw.slice(0, 1200) }; }\n                  if (res.ok) return data;\n                  const error = new Error(label + ' API ' + res.status + ': ' + JSON.stringify(data).slice(0, 1200));\n                  if (!retryable.has(res.status) || attempt === 3) throw error;\n                  lastError = error;\n                } catch (error) {\n                  if (attempt === 3 || !/fetch failed|network|timed? ?out|ECONNRESET|socket/i.test(String(error))) throw error;\n                  lastError = error;\n                }\n                const delay = Math.min(15000, 1500 * (2 ** attempt));\n                console.log(label + ' geçici hata; ' + delay + ' ms sonra tekrar denenecek (' + (attempt + 2) + '/4).');\n                await new Promise(resolve => setTimeout(resolve, delay));\n              }\n              throw lastError || new Error(label + ' isteği başarısız.');\n            }\n\n            async function geminiReview() {\n              const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(process.env.GEMINI_API_KEY);\n              const data = await requestWithRetry('Gemini', url, {\n                method:'POST',\n                headers:{'Content-Type':'application/json'},\n                body:JSON.stringify({contents:[{role:'user',parts:[{text:\n                  'ARENA için kıdemli oyun UI/UX tasarımcısı ve frontend geliştiricisi olarak PR farkını incele. Kod yazma ve dosya değiştirme. Somut bulguları dosya/satır, önem, tekrar üretme adımı, beklenen/gerçekleşen ve önerilen çözümle raporla. Görsel değişiklik varsa taş/ıstaka/masa/oyuncu alanları, dokunmatik davranış, mobil portre-yatay düzen ve performansı da değerlendir. Emin olmadığın şeyi doğrulanmış gibi yazma. Türkçe rapor ver.\\n\\n'+context\n                }]}],generationConfig:{temperature:0.2,maxOutputTokens:5000}})\n              });\n              return (data.candidates?.[0]?.content?.parts || []).map(p=>p.text||'').join('\\n') || 'Gemini yanıt metni döndürmedi.';\n            }
 
             async function openaiReview(geminiText) {
-              const res = await fetch('https://api.openai.com/v1/responses', {
-                method:'POST',
-                headers:{'Authorization':'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},
-                body:JSON.stringify({
-                  model:'gpt-5.5',
-                  instructions:'ARENA projesinde bağımsız kıdemli kod denetçisisin. Gemini raporunu otorite kabul etme; git diff üzerinden kendi başına doğrula. Hatalı/kanıtsız bulguları işaretle. Güvenlik, oyun mantığı, mobil dokunmatik, erişilebilirlik ve performansı incele. Kod veya dosya değiştirme. Türkçe, somut ve kısa rapor ver.',
-                  input:'Önce PR farkı, sonra Gemini raporu. Her bulguyu diff ile doğrula.\n\n'+context+'\n\nGEMINI RAPORU:\n'+geminiText,
-                  max_output_tokens:5000
-                })
-              });
-              const data = await res.json();
-              if (!res.ok) throw new Error('OpenAI API ' + res.status + ': ' + JSON.stringify(data).slice(0,1200));
+              const data = await requestWithRetry('OpenAI', 'https://api.openai.com/v1/responses', {\n                method:'POST',\n                headers:{'Authorization':'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},\n                body:JSON.stringify({\n                  model:'gpt-5.5',\n                  instructions:'ARENA projesinde bağımsız kıdemli kod denetçisisin. Gemini raporunu otorite kabul etme; git diff üzerinden kendi başına doğrula. Hatalı/kanıtsız bulguları işaretle. Güvenlik, oyun mantığı, mobil dokunmatik, erişilebilirlik ve performansı incele. Kod veya dosya değiştirme. Türkçe, somut ve kısa rapor ver.',\n                  input:'Önce PR farkı, sonra Gemini raporu. Her bulguyu diff ile doğrula.\\n\\n'+context+'\\n\\nGEMINI RAPORU:\\n'+geminiText,\n                  max_output_tokens:5000\n                })\n              });
               return (data.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==='output_text').map(c=>c.text).join('\n') || 'GPT yanıt metni döndürmedi.';
             }
 
