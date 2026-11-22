@@ -59,9 +59,33 @@ jobs:
               '\nGIT DIFF:\n', diff
             ].join('\n');
 
+            async function fetchWithRetry(url, options, label) {
+              const delays = [1500, 4000, 9000];
+              let lastError;
+              for (let attempt = 0; attempt <= delays.length; attempt++) {
+                let res;
+                try {
+                  res = await fetch(url, options);
+                } catch (error) {
+                  lastError = error;
+                  if (attempt === delays.length) throw lastError;
+                }
+                if (res) {
+                  if (res.ok) return res;
+                  const detail = await res.text();
+                  lastError = new Error(label + ' API ' + res.status + ': ' + detail.slice(0,1200));
+                  if (![408, 429, 500, 502, 503, 504].includes(res.status) || attempt === delays.length) throw lastError;
+                }
+                const wait = delays[attempt];
+                console.warn(label + ' geçici hata; ' + wait + ' ms sonra tekrar denenecek (' + (attempt + 1) + '/' + delays.length + ').');
+                await new Promise(resolve => setTimeout(resolve, wait));
+              }
+              throw lastError || new Error(label + ' isteği başarısız.');
+            }
+
             async function geminiReview() {
               const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(process.env.GEMINI_API_KEY);
-              const res = await fetch(url, {
+              const res = await fetchWithRetry(url, {
                 method:'POST',
                 headers:{'Content-Type':'application/json'},
                 body:JSON.stringify({contents:[{role:'user',parts:[{text:
@@ -69,7 +93,6 @@ jobs:
                 }]}],generationConfig:{temperature:0.2,maxOutputTokens:5000}})
               });
               const data = await res.json();
-              if (!res.ok) throw new Error('Gemini API ' + res.status + ': ' + JSON.stringify(data).slice(0,1200));
               return (data.candidates?.[0]?.content?.parts || []).map(p=>p.text||'').join('\n') || 'Gemini yanıt metni döndürmedi.';
             }
 
@@ -89,7 +112,13 @@ jobs:
               return (data.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==='output_text').map(c=>c.text).join('\n') || 'GPT yanıt metni döndürmedi.';
             }
 
-            const gemini = await geminiReview();
+            let gemini;
+            try {
+              gemini = await geminiReview();
+            } catch (error) {
+              gemini = 'Gemini incelemesi geçici API hatası nedeniyle tamamlanamadı: ' + String(error.message || error) + '. GPT bağımsız diff incelemesine devam etti.';
+              console.warn(gemini);
+            }
             const gpt = await openaiReview(gemini);
             const body = [
               '## ARENA — Çift yapay zekâ incelemesi',

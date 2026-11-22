@@ -6,6 +6,7 @@ on:
     paths:
       - '**/*.js'
       - '**/*.html'
+      - 'scripts/**/*.cjs'
       - '.github/workflows/pr-check.yml'
   workflow_dispatch:
 
@@ -27,3 +28,5 @@ jobs:
           find . -type f -name '*.js' -not -path './node_modules/*' -print0 | while IFS= read -r -d '' file; do
             node --check "$file"
           done
+      - name: index.html satır içi scriptlerini doğrula
+        run: node scripts/check-inline-scripts.cjs
