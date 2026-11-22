@@ -150,8 +150,7 @@ async function soruSesOku(){
   
  }catch(e){}
 }
-if(window.ArenaTTS){try{await window.ArenaTTS.speak(metin);if(token!==soruSesToken)window.ArenaTTS.stop();return;}catch(e){}}
-if(!("speechSynthesis"in window)||!("SpeechSynthesisUtterance"in window))return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(metin);u.lang="tr-TR";u.rate=.88;u.pitch=1;u.volume=1;const v=window.speechSynthesis.getVoices()||[],tr=v.find(x=>/^tr([-_]|$)/i.test(x.lang));if(tr)u.voice=tr;window.speechSynthesis.speak(u);}catch(e){}
+// Sesli okuma yalnızca soruSesOku() fonksiyonu içinde yürütülür; eski kopya top-level await içerdiği için klasik script'i bozuyordu.
 }
 
 
