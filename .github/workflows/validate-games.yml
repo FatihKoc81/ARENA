@@ -7,12 +7,12 @@ on:
       - '*.mjs'
       - 'scripts/**/*.cjs'
       - '.github/workflows/validate-games.yml'
-      - 'scripts/**/*.cjs'
   push:
     branches: [main]
     paths:
       - '*.js'
       - '*.mjs'
+      - 'scripts/**/*.cjs'
       - '.github/workflows/validate-games.yml'
   workflow_dispatch:
 jobs:
