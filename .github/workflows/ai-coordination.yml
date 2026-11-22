@@ -100,7 +100,7 @@ jobs:
                 headers:{'Authorization':'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},
                 body:JSON.stringify({
                   model:'gpt-5.5',
-                  instructions:'ARENA projesinde bağımsız kıdemli kod denetçisisin. Gemini raporunu otorite kabul etme; git diff üzerinden kendi başına doğrula. Hatalı/kanıtsız bulguları işaretle. Güvenlik, oyun mantığı, mobil dokunmatik, erişilebilirlik ve performansı incele. Kod veya dosya değiştirme. Türkçe, somut ve kısa rapor ver.',
+                  instructions:'ARENA projesinde bağımsız kıdemli kod denetçisisin. Gemini incelemesiyle eşzamanlı çalışıyorsun; yalnızca git diff üzerinden bağımsız inceleme yap. Gemini raporunu beklediğini veya doğruladığını iddia etme. Güvenlik, oyun mantığı, mobil dokunmatik, erişilebilirlik ve performansı incele. Kod veya dosya değiştirme. Türkçe, somut ve kısa rapor ver.',
                   input:'Önce PR farkı, sonra Gemini raporu. Her bulguyu diff ile doğrula.\n\n'+context+'\n\nGEMINI RAPORU:\n'+geminiText,
                   max_output_tokens:5000
                 })
@@ -130,7 +130,7 @@ jobs:
               gpt,
               '### Sonraki adım',
               'Düzeltmeleri ayrı commitlerle yapın; JavaScript doğrulaması ve APK derlemesi başarılı olmadan ana dala birleştirmeyin.'
-            ].join('\\n\\n');
+            ].join('\n\n');
             const api = 'https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY+'/issues/'+process.env.PR_NUMBER+'/comments';
             const comment = await fetch(api, {
               method:'POST',
