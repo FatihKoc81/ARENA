@@ -6,7 +6,7 @@
 const fs = require("node:fs");
 const vm = require("node:vm");
 const html = fs.readFileSync("index.html", "utf8");
-const scriptTag = /<script\\b(?![^>]*\\bsrc\\s*=)[^>]*>([\\s\\S]*?)<\\/script>/gi;
+const scriptTag = /<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi;
 let match;
 let count = 0;
 const failures = [];
@@ -27,7 +27,7 @@ if (!count) {
   process.exit(1);
 }
 if (failures.length) {
-  console.error(failures.join("\\n"));
+  console.error(failures.join("\n"));
   process.exit(1);
 }
 console.log("Validated " + count + " inline classic scripts in index.html.");
