@@ -19,7 +19,7 @@ if (missing.length) {
 const registryMatch = mini.match(/var G=\{([\s\S]*?)\};\s*var root=/);
 if (!registryMatch) throw new Error("mini-oyunlar.js: game registry not found");
 const registered = new Set([
-  ...[...registryMatch[1].matchAll(/^\s*([A-Za-z0-9_]+)\s*:/gm)].map(m => m[1]),
+  ...[...registryMatch[1].matchAll(/(?:^|,)\s*([A-Za-z0-9_]+)\s*:\s*\{\s*title\s*:/g)].map(m => m[1]),
   ...[...mini.matchAll(/G\.([A-Za-z0-9_]+)\s*=/g)].map(m => m[1])
 ]);
 const openStart = mini.indexOf("function open(k)");
