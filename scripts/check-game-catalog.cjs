@@ -29,7 +29,7 @@ const closeStart = mini.indexOf("function close()");
 if ([openStart, renderStart, clickStart, closeStart].some(x => x < 0)) {
   throw new Error("mini-oyunlar.js: lifecycle functions missing");
 }
-const openCode = mini.slice(openStart, renderStart);
+const openCode = mini.slice(openStart, mini.indexOf("window.ArenaMiniOyunlar", openStart));
 const renderCode = mini.slice(renderStart, clickStart);
 const clickCode = mini.slice(clickStart, closeStart);
 const grouped = new Set(["colorSort", "liquidSort", "ballSort"]);
