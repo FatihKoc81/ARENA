@@ -15,10 +15,42 @@ if (missing.length) {
   console.error("Catalog entries missing display metadata in menu.js: " + missing.join(", "));
   process.exit(1);
 }
-const miniIds = ["snake", "backgammon", "nonogram", "checkers", "wordle", "miniSudoku", "memory", "colorSort", "liquidSort", "ballSort", "reflexTap", "wordScramble", "mathSprint", "game2048", "ticTacToe", "connectFour", "minesweeper", "colorMemory", "colorHunt"];
-const unregistered = miniIds.filter(id => games.has(id) && !new RegExp("\\b" + id + "\\s*:").test(mini) && !new RegExp("G\\." + id + "\\s*=").test(mini));
-if (unregistered.length) {
-  console.error("Catalog mini-games missing from mini-oyunlar.js registry: " + unregistered.join(", "));
+
+const registryMatch = mini.match(/var G=\{([\s\S]*?)\};\s*var root=/);
+if (!registryMatch) throw new Error("mini-oyunlar.js: game registry not found");
+const registered = new Set([
+  ...[...registryMatch[1].matchAll(/^\s*([A-Za-z0-9_]+)\s*:/gm)].map(m => m[1]),
+  ...[...mini.matchAll(/G\.([A-Za-z0-9_]+)\s*=/g)].map(m => m[1])
+]);
+const openStart = mini.indexOf("function open(k)");
+const renderStart = mini.indexOf("function render()");
+const clickStart = mini.indexOf("function click(e)");
+const closeStart = mini.indexOf("function close()");
+if ([openStart, renderStart, clickStart, closeStart].some(x => x < 0)) {
+  throw new Error("mini-oyunlar.js: lifecycle functions missing");
+}
+const openCode = mini.slice(openStart, renderStart);
+const renderCode = mini.slice(renderStart, clickStart);
+const clickCode = mini.slice(clickStart, closeStart);
+const grouped = new Set(["colorSort", "liquidSort", "ballSort"]);
+const hasRoute = (source, id, variable) =>
+  source.includes(variable + '==="' + id + '"') ||
+  source.includes(variable + "==='" + id + "'") ||
+  (grouped.has(id) && source.includes(variable + '==="colorSort"') && source.includes('"' + id + '"'));
+const lifecycleMissing = [...registered].filter(id =>
+  !hasRoute(openCode, id, "k") ||
+  !hasRoute(renderCode, id, "id") ||
+  !hasRoute(clickCode, id, "id")
+);
+if (lifecycleMissing.length) {
+  console.error("Mini-game registry entries missing init/render/input routes: " + lifecycleMissing.join(", "));
   process.exit(1);
 }
-console.log("ARENA catalog OK: " + games.size + " game entries have display metadata; mini-game routes checked.");
+
+const catalogMiniMissing = [...games].filter(id => registered.has(id) && !defs.has(id));
+if (catalogMiniMissing.length) {
+  console.error("Registered mini-games missing catalog definitions: " + catalogMiniMissing.join(", "));
+  process.exit(1);
+}
+console.log("ARENA catalog OK: " + games.size + " game entries have display metadata; " +
+  registered.size + " mini-games have init, render, and input routes.");
