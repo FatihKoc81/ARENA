@@ -5,6 +5,7 @@ on:
     paths:
       - '*.js'
       - '*.mjs'
+      - 'tests/**'
       - '.github/workflows/validate-games.yml'
   workflow_dispatch:
 jobs:
@@ -24,3 +25,5 @@ jobs:
             echo "Checking $f"
             node --check "$f"
           done
+      - name: Run game engine tests
+        run: node --test tests/*.test.js
