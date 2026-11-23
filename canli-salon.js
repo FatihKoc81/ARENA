@@ -71,8 +71,25 @@
     "#arenaSalon.ac{display:flex}",
     "#arenaSalon *{box-sizing:border-box}",
     ":where(#arenaSalon) button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;touch-action:manipulation}",
-    ".cs-ust{display:flex;align-items:center;gap:10px;min-height:48px;flex-shrink:0}",
-    ".cs-ust h2{flex:1;margin:0;font:900 clamp(18px,4.6vw,24px)/1.1 Georgia,'Times New Roman',serif;letter-spacing:.5px;text-shadow:0 2px 0 #6b4b12,0 0 14px #3d9dff}",
+    ".cs-ust{position:relative;z-index:3;display:flex;align-items:center;gap:8px;min-height:48px;flex-shrink:0}",
+    ".cs-ust .cs-eylemler{margin-left:auto;flex-direction:row;align-items:center;gap:8px;min-width:0}",
+    ".cs-ust .cs-eylem .cs-buton{min-height:44px;padding:6px 18px;font-size:15px;flex:0 0 auto}",
+    ".cs-ust .cs-durum{padding:7px 12px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}",
+    ".cs-mini{display:flex;gap:4px;margin-left:auto}.cs-ust .cs-eylemler+.cs-mini{margin-left:0}",
+    ".cs-mini .m{position:relative;display:block}.cs-mini .cs-av{width:34px;height:34px;font-size:14px;transition:box-shadow .12s,border-color .12s}",
+    ".cs-mini .m.konusuyor .cs-av{border-color:#5dffa8;box-shadow:0 0 0 3px #5dffa855,0 0 14px #5dffa8}",
+    ".cs-mini .m i{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;border:2px solid #0a1733;background:#6b7a99}",
+    ".cs-mini .m i.bagli{background:#2fe08a}.cs-mini .m i.baglaniyor{background:#ffc93d}.cs-mini .m i.yok{background:#ff4d5e}",
+    ".cs-ikon.mik-acik{border-color:#5dffa8;background:linear-gradient(145deg,#139a63,#0a5a3b);box-shadow:0 0 14px #2dff9a66}",
+    ".cs-ikon{position:relative}.cs-ikon .cs-nokta{position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;background:#ff3b55;box-shadow:0 0 8px #ff3b55;display:none}.cs-ikon .cs-nokta.var{display:block}",
+    ".cs-cekmece{position:absolute;top:0;right:0;bottom:0;z-index:8;width:min(380px,92vw);display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 10px) 12px;background:linear-gradient(180deg,#0d2149f7,#061230fa);border-left:1px solid #2f5a9a;box-shadow:-18px 0 40px #000b;transform:translateX(105%);transition:transform .22s ease;min-height:0}",
+    "#arenaSalon.cekmece-acik .cs-cekmece{transform:none}",
+    ".cs-perde{position:absolute;inset:0;z-index:7;background:#0006;display:none}#arenaSalon.cekmece-acik .cs-perde{display:block}",
+    ".cs-cekmece-ust{display:flex;align-items:center;gap:8px}.cs-cekmece-ust b{flex:1;font:900 18px Georgia,serif;color:#ffe08a}",
+    ".cs-sohbet-toast{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;max-width:80%;padding:7px 14px;border-radius:999px;background:#ffffffeb;color:#14213d;font-weight:800;font-size:13.5px;box-shadow:0 8px 18px #000a;pointer-events:none;animation:csBalon 3.2s forwards;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".cs-ses-durum{font-size:11px;font-weight:800}.cs-ses-durum.bagli{color:#5dffa8}.cs-ses-durum.baglaniyor{color:#ffd25e}.cs-ses-durum.yok{color:#ff8a95}",
+    "@media (orientation:portrait){.cs-ust{flex-wrap:wrap}.cs-ust .cs-eylemler{order:9;width:100%;margin:2px 0 0}.cs-ust .cs-eylem{flex:1}.cs-ust .cs-eylem .cs-buton{flex:1}.cs-ust .cs-durum{max-width:none;flex:1}}",
+    ".cs-ust h2{flex:0 1 auto;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:900 clamp(18px,4.6vw,24px)/1.1 Georgia,'Times New Roman',serif;letter-spacing:.5px;text-shadow:0 2px 0 #6b4b12,0 0 14px #3d9dff}",
     ".cs-ust h2 small{display:block;font:700 11px/1.4 system-ui,sans-serif;letter-spacing:1.5px;color:#9fc3ff;text-shadow:none}",
     ".cs-ikon{width:44px;height:44px;flex-shrink:0;border-radius:14px;border:1px solid #3f6db0;background:linear-gradient(145deg,#1a3a6b,#0a1a36);font-size:20px;font-weight:900;display:grid;place-items:center;box-shadow:inset 0 1px #ffffff22,0 4px 12px #0008}",
     ".cs-govde{flex:1;min-height:0;overflow:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch}",
@@ -110,6 +127,7 @@
     ".cs-masa canvas{display:block;max-width:100%;max-height:100%;touch-action:none;border-radius:18px;box-shadow:0 18px 40px #000c}",
     ".cs-yan{width:min(300px,34vw);flex-shrink:0;display:flex;flex-direction:column;gap:8px;min-height:0}",
     "@media (orientation:portrait){.cs-oda{flex-direction:column}.cs-yan{width:100%;flex:0 0 auto;max-height:46%}.cs-masa{flex:1 1 auto}}",
+    ".cs-oda.tam .cs-masa{width:100%}",
     ".cs-uyeler{display:grid;grid-template-columns:1fr;gap:6px}",
     "@media (orientation:portrait){.cs-uyeler{grid-template-columns:repeat(2,minmax(0,1fr))}}",
     ".cs-uye{position:relative;display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:14px;background:#0b1d3dcc;border:1px solid #23477c;min-width:0}",
@@ -203,6 +221,7 @@
     return true;
   }
   function kapat() {
+    if (cekmeceAcik()) { cekmece(false); return; }
     if (oda) { odadanCik(); return; }
     if (bot) { bot = null; yonSerbest(); lobiCiz(); return; }
     ilanBirak();
@@ -212,13 +231,20 @@
     try { window.dispatchEvent(new Event("arena:home")); } catch (e) {}
   }
 
-  function ust(baslik, alt) {
+  function ust(baslik, alt, ek) {
     // ✕ metni: ortak.js geri tuşu yönetimi tam ekran katmanlarda bu düğmeyi arar.
-    return '<div class="cs-ust"><button class="cs-ikon" data-cs="kapat" aria-label="Kapat">✕</button><h2>' + esc(baslik) + (alt ? "<small>" + esc(alt) + "</small>" : "") + "</h2></div>";
+    return '<div class="cs-ust"><button class="cs-ikon" data-cs="kapat" aria-label="Kapat">✕</button><h2>' + esc(baslik) + (alt ? "<small>" + esc(alt) + "</small>" : "") + "</h2>" + (ek || "") + "</div>";
   }
+  function cekmece(ac) {
+    if (!root) return;
+    root.classList.toggle("cekmece-acik", !!ac);
+    if (ac) { var n = $("#csMenu .cs-nokta", root); if (n) n.classList.remove("var"); var k = $("#csMesajlar", root); if (k) k.scrollTop = k.scrollHeight; }
+  }
+  function cekmeceAcik() { return !!(root && root.classList.contains("cekmece-acik")); }
 
   function lobiCiz() {
     ekran = "lobi";
+    root.classList.remove("cekmece-acik");
     if (tahta) { tahta.yok(); tahta = null; }
     root.innerHTML = ust("Canlı Salon", "ARKADAŞLARINLA SESLİ OYNA") +
       '<div class="cs-govde">' +
@@ -352,6 +378,7 @@
     oda.dinle.forEach(function (f) { try { f(); } catch (e) {} });
     if (sesMotor) { sesMotor.kapat(); sesMotor = null; }
     oda = null;
+    if (root) root.classList.remove("cekmece-acik");
     if (tahta) { tahta.yok(); tahta = null; }
     yonSerbest();
   }
@@ -396,13 +423,16 @@
   function benimRengim(v) { v = v || (oda && oda.veri) || {}; var k = v.koltuk || {}; return k[0] === uid ? 0 : (k[1] === uid ? 1 : -1); }
   function odaCiz() {
     ekran = "oda";
-    root.innerHTML = ust("Oda " + oda.kod, "CANLI TAVLA MASASI") +
-      '<div class="cs-oda"><div class="cs-masa" id="csMasa"></div><div class="cs-yan">' +
-      '<div class="cs-uyeler" id="csUyeler"></div><div class="cs-eylemler" id="csEylemler"></div>' +
+    root.classList.remove("cekmece-acik");
+    root.innerHTML = ust("Oda " + oda.kod, "CANLI TAVLA", '<div class="cs-eylemler" id="csEylemler"></div><div class="cs-mini" id="csMini"></div>' +
+      '<button class="cs-ikon" data-cs="mik" id="csMikUst" aria-label="Mikrofon">🎤</button><button class="cs-ikon" data-cs="cekmece" id="csMenu" aria-label="Oyuncular ve sohbet">☰<i class="cs-nokta"></i></button>') +
+      '<div class="cs-oda tam"><div class="cs-masa" id="csMasa"></div></div><div class="cs-perde" data-cs="cekmeceKapat"></div><div class="cs-cekmece">' +
+      '<div class="cs-cekmece-ust"><b>Oyuncular · Sohbet</b><button class="cs-ikon" data-cs="cekmeceKapat" aria-label="Paneli kapat">›</button></div>' +
+      '<div class="cs-uyeler" id="csUyeler"></div><div class="cs-ipucu" id="csSesBilgi"></div>' +
       '<div class="cs-kontrol"><button class="cs-buton" data-cs="mik" id="csMik">🎤 Mikrofon</button><button class="cs-buton" data-cs="hoparlor" id="csHop">🔊 Ses açık</button><button class="cs-buton" data-cs="paylas">📤 Davet</button></div>' +
       '<div class="cs-sohbet"><div class="cs-mesajlar" id="csMesajlar"></div><div class="cs-hizli">' + HIZLI.map(function (h) { return '<button data-cs="hizli">' + esc(h) + "</button>"; }).join("") + '</div>' +
       '<div class="cs-yaz"><input id="csMesaj" maxlength="120" placeholder="Mesaj yaz…" autocomplete="off"><button data-cs="gonder" aria-label="Gönder">➤</button></div></div>' +
-      "</div></div>";
+      "</div>";
     oda.mesajlar.forEach(mesajSatiri);
     tahta = new TahtaCizici($("#csMasa", root), tahtaTik);
     odaGuncelle();
@@ -425,7 +455,9 @@
         var sirada = s && s.kazanan < 0 && v.durum === "oyunda" && renk === s.sira;
         var sag = k === uid ? '<span class="cs-mik">' + (u.mik ? "🎙️" : "🔇") + "</span>"
           : '<button class="cs-uyeses" data-cs="sustur" data-uid="' + esc(k) + '" aria-label="Bu kişinin sesini kapat">' + (sesMotor && sesMotor.susturuldu(k) ? "🔈" : (u.mik ? "🎙️" : "🔇")) + "</button>";
-        return '<div class="cs-uye' + (sirada ? " sirada" : "") + '" data-uid="' + esc(k) + '">' + avatar(u.ad, u.foto) + '<span style="min-width:0"><b>' + esc(u.ad || "Oyuncu") + (k === uid ? " (sen)" : "") + "</b><small>" + rol + "</small></span>" + sag + "</div>";
+        var sd = k === uid || !sesMotor ? "" : sesMotor.durum(k);
+        var sdYazi = sd === "bagli" ? "✅ Ses bağlı" : sd === "baglaniyor" ? "🔗 Ses bağlanıyor…" : sd === "yok" ? "⚠️ Ses bağlanamadı" : "";
+        return '<div class="cs-uye' + (sirada ? " sirada" : "") + '" data-uid="' + esc(k) + '">' + avatar(u.ad, u.foto) + '<span style="min-width:0"><b>' + esc(u.ad || "Oyuncu") + (k === uid ? " (sen)" : "") + "</b><small>" + rol + "</small>" + (sdYazi ? '<small class="cs-ses-durum ' + sd + '">' + sdYazi + "</small>" : "") + "</span>" + sag + "</div>";
       }).join("");
       if (uk.dataset.html !== html) {
         uk.dataset.html = html; uk.innerHTML = html;
@@ -435,6 +467,17 @@
       }
     }
     var mb = $("#csMik", root); if (mb && sesMotor) { mb.classList.toggle("mik-acik", sesMotor.mikAcik()); mb.textContent = sesMotor.mikAcik() ? "🎙️ Mik açık" : "🎤 Mik kapalı"; }
+    var mu = $("#csMikUst", root); if (mu && sesMotor) { mu.classList.toggle("mik-acik", sesMotor.mikAcik()); mu.textContent = sesMotor.mikAcik() ? "🎙️" : "🎤"; }
+    var mini = $("#csMini", root);
+    if (mini) {
+      var mh = Object.keys(uyeler).filter(function (k) { return k !== uid; }).map(function (k) {
+        var u = uyeler[k] || {}, sd = sesMotor ? sesMotor.durum(k) : "";
+        return '<span class="m" data-uid="' + esc(k) + '" title="' + esc(u.ad || "") + '">' + avatar(u.ad, u.foto) + '<i class="' + sd + '"></i></span>';
+      }).join("");
+      if (mini.dataset.html !== mh) { mini.dataset.html = mh; mini.innerHTML = mh; if (sesMotor) sesMotor.konusmaGoster(); }
+    }
+    var sb = $("#csSesBilgi", root);
+    if (sb && sesMotor) sb.textContent = sesMotor.aktarimVar() ? "Ses: aktarım sunucusu etkin (mobil ağlarda da bağlanır)." : "Ses: doğrudan bağlantı. Bazı mobil operatör ağlarında ses bağlanamayabilir; Wi-Fi ile deneyin.";
     var hb = $("#csHop", root); if (hb && sesMotor) hb.textContent = sesMotor.hoparlor ? "🔊 Hoparlör" : "🔈 Sessiz";
     masaKatmani(v, s);
     if (tahta) tahta.ciz(s, benimRengim(v), s && v.durum === "oyunda" ? oyunEtkilesimi(s, benimRengim(v)) : null);
@@ -537,6 +580,13 @@
     if ((v.t || 0) > oda.sonMesajT) {
       var kart = root.querySelector('.cs-uye[data-uid="' + (window.CSS && CSS.escape ? CSS.escape(v.u || "") : v.u) + '"]');
       if (kart) { var e = kart.querySelector(".cs-balon"); if (e) e.remove(); var b = document.createElement("div"); b.className = "cs-balon"; b.textContent = v.m; kart.appendChild(b); setTimeout(function () { b.remove(); }, 3300); }
+      var masa = $("#csMasa", root);
+      if (masa && !cekmeceAcik() && v.u !== uid) {
+        var eskiT = masa.querySelector(".cs-sohbet-toast"); if (eskiT) eskiT.remove();
+        var t = document.createElement("div"); t.className = "cs-sohbet-toast"; t.textContent = (v.ad || "Oyuncu") + ": " + v.m; masa.appendChild(t);
+        setTimeout(function () { t.remove(); }, 3300);
+        var n = $("#csMenu .cs-nokta", root); if (n) n.classList.add("var");
+      }
       if (v.u !== uid) ses("tik");
     }
   }
@@ -564,12 +614,8 @@
   }
   function botCiz() {
     ekran = "bot";
-    root.innerHTML = ust("Tavla · Bota Karşı", "ANTRENMAN MASASI") + '<div class="cs-oda"><div class="cs-masa" id="csMasa"></div><div class="cs-yan">' +
-      '<div class="cs-uyeler"><div class="cs-uye">' + avatar(adim(), fotom()) + '<span style="min-width:0"><b>' + esc(adim()) + ' (sen)</b><small><span class="cs-tas b0"></span>Beyaz</small></span></div>' +
-      '<div class="cs-uye"><span class="cs-av" style="background:linear-gradient(145deg,#6a3fd6,#33208a)">🤖</span><span style="min-width:0"><b>ARENA Bot</b><small><span class="cs-tas b1"></span>Kırmızı</small></span></div></div>' +
-      '<div class="cs-eylemler" id="csEylemler"></div>' +
-      '<div class="cs-ipucu">Taşına dokun, yeşil yanan noktaya dokunarak oyna. Taşları sağ alttaki evine topla. Arkadaşlarınla oynamak için Canlı Salon\'da oda kur.</div>' +
-      "</div></div>";
+    root.classList.remove("cekmece-acik");
+    root.innerHTML = ust("Tavla · Bota Karşı", "ANTRENMAN", '<div class="cs-eylemler" id="csEylemler"></div>') + '<div class="cs-oda tam"><div class="cs-masa" id="csMasa"></div></div>';
     tahta = new TahtaCizici($("#csMasa", root), tahtaTik);
     botGuncelle();
   }
@@ -653,6 +699,8 @@
     else if (a === "hoparlor") { if (sesMotor) { sesMotor.hoparlorDegistir(); odaGuncelle(); } }
     else if (a === "sustur") { if (sesMotor) { sesMotor.susturDegistir(b.dataset.uid); var uk = $("#csUyeler", root); if (uk) uk.dataset.html = ""; odaGuncelle(); } }
     else if (a === "hizli") mesajGonder(b.textContent);
+    else if (a === "cekmece") cekmece(!cekmeceAcik());
+    else if (a === "cekmeceKapat") cekmece(false);
     else if (a === "gonder") { var inp = $("#csMesaj", root); if (inp) { mesajGonder(inp.value); inp.value = ""; } }
   }
 
@@ -937,6 +985,34 @@
     requestAnimationFrame(boyutla);
   }
 
+  // ---------------------------------------------------------------- ses altyapısı yardımcıları
+  // TURN (aktarım) sunucusu bilgileri ARENA Cloudflare Worker'ından kısa ömürlü olarak alınır.
+  // Worker'da TURN anahtarı yoksa boş liste döner ve yalnız STUN ile doğrudan bağlantı denenir.
+  var TURN_URL = "https://arena-bildirim.fatihkoc7.workers.dev/turn", iceOnbellek = null;
+  function iceAl() {
+    if (window.ARENA_ICE && window.ARENA_ICE.length) return Promise.resolve(window.ARENA_ICE);
+    if (iceOnbellek && Date.now() - iceOnbellek.t < 2 * 3600 * 1000) return Promise.resolve(iceOnbellek.ice);
+    var zaman = new Promise(function (ok) { setTimeout(function () { ok([]); }, 6000); });
+    var istek = Promise.resolve().then(function () { return firebase.auth().currentUser.getIdToken(); }).then(function (tk) {
+      return fetch(TURN_URL, { method: "POST", headers: { "Authorization": "Bearer " + tk, "Content-Type": "application/json" }, body: "{}" });
+    }).then(function (r) { return r.ok ? r.json() : { iceServers: [] }; }).then(function (d) {
+      var ice = Array.isArray(d && d.iceServers) ? d.iceServers : (d && d.iceServers ? [d.iceServers] : []);
+      ice = ice.filter(function (x) { return x && x.urls; });
+      iceOnbellek = { t: Date.now(), ice: ice };
+      return ice;
+    }).catch(function () { return []; });
+    return Promise.race([istek, zaman]);
+  }
+  // Android: WebView sesli görüşme sesini ahizeye (kulak hoparlörü) yönlendirebilir; ARENA eklentisiyle
+  // iletişim modunu açıp sesi ana hoparlöre veririz (kulaklık takılıysa kulaklıkta kalır). Web'de sessizce geçer.
+  function androidSes(acik) {
+    try {
+      var C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+      var p = (C.Plugins && C.Plugins.ArenaSes) || (typeof C.registerPlugin === "function" ? C.registerPlugin("ArenaSes") : null);
+      if (p && p.iletisim) p.iletisim({ acik: !!acik }).catch(function () {});
+    } catch (e) {}
+  }
+
   // ================================================================ SES MOTORU (WebRTC mesh)
   // Sinyal yolu: oda/<kod>/sig/<alıcı>/<gönderen>/<push> = { o: gönderenOturum, h: hedefOturum, d?: sdp, c?: aday }
   // "Mükemmel müzakere" (perfect negotiation) deseni: kibar taraf = uid'i büyük olan.
@@ -944,14 +1020,30 @@
     var self = this, esler = {}, uyeler = {}, yerel = null, mik = false, analiz = {}, ctx = null, tik = 0;
     this.hoparlor = true;
     var sustur = {};
-    var ICE = (window.ARENA_ICE && window.ARENA_ICE.length ? window.ARENA_ICE : []).concat([{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }]);
+    var STUN = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
+    var ICE = STUN, aktarim = false, hazir = false, bekleyen = [], kapandi = false;
+    var sesKutu = document.createElement("div"); sesKutu.style.display = "none"; (root || document.body).appendChild(sesKutu);
+    androidSes(true);
+    iceAl().then(function (ek) {
+      if (kapandi) return;
+      aktarim = ek.some(function (x) { return [].concat(x.urls).some(function (u) { return /^turns?:/.test(u); }); });
+      ICE = ek.concat(STUN); hazir = true;
+      bekleyen.splice(0).forEach(function (f) { f(); });
+      esleriKur();
+      if (oda) odaGuncelle();
+    });
     var sigRef = odaRef.child("sig/" + uid);
     var gonderenler = {};
     var sigCb = sigRef.on("child_added", function (fs) {
       var from = fs.key; if (gonderenler[from]) return;
-      var r = fs.ref, cb = r.on("child_added", function (ms) { ms.ref.remove().catch(function () {}); isle(from, ms.val()); });
+      var r = fs.ref, cb = r.on("child_added", function (ms) {
+        ms.ref.remove().catch(function () {});
+        var v = ms.val();
+        if (hazir) isle(from, v); else bekleyen.push(function () { isle(from, v); });
+      });
       gonderenler[from] = function () { r.off("child_added", cb); };
     });
+    function durumDegisti() { if (oda && !kapandi) odaGuncelle(); }
     function gonder(to, veri) {
       var e = esler[to]; if (!e) return;
       veri.o = oturum; veri.h = e.oturum;
@@ -970,20 +1062,26 @@
       pc.onicecandidate = function (ev) { if (ev.candidate) gonder(to, { c: JSON.stringify(ev.candidate) }); };
       pc.ontrack = function (ev) {
         var st = ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]);
-        if (!e.ses) { e.ses = new Audio(); e.ses.autoplay = true; e.ses.setAttribute("playsinline", ""); }
+        if (!e.ses) { e.ses = document.createElement("audio"); e.ses.autoplay = true; e.ses.setAttribute("playsinline", ""); sesKutu.appendChild(e.ses); }
         e.ses.srcObject = st; e.ses.muted = !self.hoparlor || !!sustur[to];
         var p = e.ses.play(); if (p && p.catch) p.catch(function () {});
         analizEkle(to, st);
       };
       pc.onconnectionstatechange = function () {
-        if (pc.connectionState === "failed") { try { pc.restartIce(); } catch (er) {} }
+        var st = pc.connectionState;
+        if (st === "connected") { e.basarisiz = 0; androidSes(true); if (e.ses) { var pp = e.ses.play(); if (pp && pp.catch) pp.catch(function () {}); } }
+        if (st === "failed") { e.basarisiz = (e.basarisiz || 0) + 1; if (e.basarisiz <= 2) { try { pc.restartIce(); } catch (er) {} } }
+        if (st === "disconnected") { clearTimeout(e.kopT); e.kopT = setTimeout(function () { if (pc.connectionState === "disconnected") { try { pc.restartIce(); } catch (er) {} } }, 5000); }
+        durumDegisti();
       };
+      pc.oniceconnectionstatechange = durumDegisti;
       return e;
     }
     function esKapat(to) {
       var e = esler[to]; if (!e) return;
       try { e.pc.close(); } catch (er) {}
-      if (e.ses) { try { e.ses.srcObject = null; } catch (er) {} }
+      if (e.ses) { try { e.ses.srcObject = null; e.ses.remove(); } catch (er) {} }
+      clearTimeout(e.kopT);
       delete esler[to]; delete analiz[to];
     }
     function isle(from, m) {
@@ -1032,12 +1130,16 @@
     }
     this.konusmaGoster = function () {
       if (!root) return;
-      root.querySelectorAll(".cs-uye").forEach(function (el) { var a = analiz[el.dataset.uid]; el.classList.toggle("konusuyor", !!(a && a.durum)); });
+      root.querySelectorAll(".cs-uye, .cs-mini .m").forEach(function (el) { var a = analiz[el.dataset.uid]; el.classList.toggle("konusuyor", !!(a && a.durum)); });
     };
     // Üye listesi değiştikçe eşleri kur/kapat
     this.uyeler = function (u) {
       uyeler = u || {};
       Object.keys(esler).forEach(function (k) { if (!uyeler[k] || uyeler[k].oturum !== esler[k].oturum) esKapat(k); });
+      esleriKur();
+    };
+    function esleriKur() {
+      if (!hazir) return;
       Object.keys(uyeler).forEach(function (k) {
         if (k === uid || esler[k]) return;
         // Bağlantıyı kibar olmayan (uid'i küçük olan) taraf başlatır; diğeri teklif gelince kurar.
@@ -1045,6 +1147,15 @@
       });
     };
     this.mikAcik = function () { return mik; };
+    this.aktarimVar = function () { return aktarim; };
+    // "bagli" | "baglaniyor" | "yok" (bağlanamadı)
+    this.durum = function (k) {
+      var e = esler[k]; if (!e) return hazir ? "baglaniyor" : "baglaniyor";
+      var c = e.pc.connectionState || e.pc.iceConnectionState;
+      if (c === "connected" || c === "completed") return "bagli";
+      if (c === "failed" || (c === "disconnected" && e.basarisiz)) return "yok";
+      return "baglaniyor";
+    };
     this.tani = function () { var o = {}; Object.keys(esler).forEach(function (k) { o[k] = esler[k].pc.connectionState; }); return { mik: mik, esler: o }; };
     this.mikDegistir = function () {
       if (mik) {
@@ -1066,6 +1177,7 @@
           });
         });
         if (!analiz[uid]) analizEkle(uid, st);
+        androidSes(true);
         return odaRef.child("uye/" + uid + "/mik").set(true).catch(function () {});
       }).catch(function (e) {
         toast(/NotAllowed|Permission/i.test(String(e && (e.name || e.message))) ? "Mikrofon izni verilmedi. Ayarlardan ARENA'ya mikrofon izni ver." : "Mikrofon açılamadı.");
@@ -1083,6 +1195,8 @@
       if (yerel) yerel.getAudioTracks().forEach(function (t) { t.enabled = gorunur && mik; });
     };
     this.kapat = function () {
+      kapandi = true; androidSes(false);
+      try { sesKutu.remove(); } catch (e) {}
       sigRef.off("child_added", sigCb); Object.keys(gonderenler).forEach(function (k) { gonderenler[k](); });
       Object.keys(esler).forEach(esKapat);
       if (yerel) yerel.getTracks().forEach(function (t) { t.stop(); });
