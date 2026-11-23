@@ -57,3 +57,9 @@ Bu paket kaynak kodu güncellemesidir; Android APK derlemesi ve gerçek Google/S
 arasında oda kurma, kodla/listeden katılma, oyun başlatma, zar/hamle senkronu, sohbet, WebRTC ses bağlantısı ("connected")
 ve izinsiz yazma reddi test edildi. Gerçek Android cihazlarda ve farklı operatör ağlarında henüz test edilmedi.
 
+### Canlı Salon ses düzeltmesi (23 Kasım 2026)
+- Masa tam ekran; oyuncular, ses ve sohbet sağ üstteki ☰ ile açılan panelde. Her oyuncu için "Ses bağlı / bağlanıyor / bağlanamadı" durumu gösterilir.
+- APK'ya `ArenaSes` yerel eklentisi eklendi: sesli sohbette ses ahize yerine ana hoparlörden (kulaklık takılıysa kulaklıktan) gelir.
+- Mobil operatör ağlarında ses için TURN aktarım sunucusu: `worker.js` içinde `POST /turn` uç noktası Cloudflare Realtime TURN'den kısa ömürlü bilgi üretir.
+  Etkinleştirmek için Cloudflare'de bir TURN anahtarı oluşturup `arena-bildirim` Worker'ına `TURN_KEY_ID` ve `TURN_KEY_API_TOKEN` gizli değişkenleri eklenmelidir.
+

@@ -352,6 +352,41 @@ export default {
       return reply({ ok: true, service: "ARENA push gateway" }, 200, origin);
     }
 
+    // Canlı Salon sesli sohbeti için kısa ömürlü TURN (aktarım sunucusu) bilgileri.
+    // Cloudflare Realtime TURN anahtarı Worker gizli değişkenlerine eklenmelidir: TURN_KEY_ID, TURN_KEY_API_TOKEN.
+    if (request.method === "POST" && url.pathname === "/turn") {
+      if (origin && !ALLOWED_ORIGINS.has(origin)) {
+        return reply({ error: "Origin not allowed" }, 403, origin);
+      }
+      const auth = request.headers.get("Authorization") || "";
+      const idToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+      if (!idToken) return reply({ error: "Oturum gerekli" }, 401, origin);
+      try {
+        await verifyFirebaseUser(idToken, env);
+      } catch (e) {
+        return reply({ error: "Oturum doğrulanamadı" }, 401, origin);
+      }
+      if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) {
+        return reply({ iceServers: [], configured: false }, 200, origin);
+      }
+      try {
+        const r = await fetch(
+          "https://rtc.live.cloudflare.com/v1/turn/keys/" + encodeURIComponent(env.TURN_KEY_ID) + "/credentials/generate-ice-servers",
+          {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + env.TURN_KEY_API_TOKEN, "Content-Type": "application/json" },
+            body: JSON.stringify({ ttl: 10800 })
+          }
+        );
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return reply({ iceServers: [], configured: true, error: "TURN bilgisi alınamadı" }, 200, origin);
+        const list = Array.isArray(d.iceServers) ? d.iceServers : (d.iceServers ? [d.iceServers] : []);
+        return reply({ iceServers: list, configured: true }, 200, origin);
+      } catch (e) {
+        return reply({ iceServers: [], configured: true, error: "TURN servisine ulaşılamadı" }, 200, origin);
+      }
+    }
+
     if (request.method !== "POST" || url.pathname !== "/send") {
       return reply({ error: "Not found" }, 404, origin);
     }
