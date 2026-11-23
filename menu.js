@@ -20,10 +20,10 @@ batak:{name:'Batak',icon:'♠️',desc:'İhaleni al, elleri topla',re:/__arena_b
 poker:{name:'Poker',icon:'🃏',desc:'Texas Hold’em masasına otur',re:/__arena_poker_never__/i},
 milyoner:{name:'Millionaire',icon:'🏆',desc:'Büyük ödül için soruları doğru cevapla',re:/milyoner|oyuna başla/i},
 diniMilyoner:{name:'Dini İmtihan',icon:'🕌',desc:'İslam dini üzerine 15 soruluk bilgi yarışması',re:/__arena_dini_milyoner__/i},
-passaparola:{name:'LexiLoop',icon:'🔤',desc:'Harf harf cevapla, süreye karşı yarış',re:/pass.?aparola/i},
-kelime:{name:'LexiDuel',icon:'⚔️',desc:'Harfleri aç, kelimeleri bul ve zamana karşı yarış',re:/kelime oyunu/i},
+passaparola:{name:'LexiLoop',icon:'🔤',desc:'Harf harf cevapla, süreye karşı yarış',re:/pass.?aparola|lexiloop/i},
+kelime:{name:'LexiDuel',icon:'⚔️',desc:'Harfleri aç, kelimeleri bul ve zamana karşı yarış',re:/kelime oyunu|lexiduel/i},
 rotasyon:{name:'Harf Rotası',icon:'🧩',desc:'Harfleri birleştir, kelimeleri keşfet',re:/rotasyon/i},
-islem:{name:'İşlem Oyunu',icon:'➗',desc:'Sayılarla hedefe ulaş',re:/işlem oyunu|🔢 işlem/i},
+islem:{name:'İşlem Oyunu',icon:'➗',desc:'Sayılarla hedefe ulaş',re:/[iİ]şlem oyunu|🔢 [iİ]şlem/i},
 wordScramble:{name:'Harf Karmaşası',icon:'🔤',desc:'Karışık harflerden kelimeyi bul',re:/__arena_extra_word__/i},
 wordle:{name:'Kelime Dedektifi',icon:'🟩',desc:'Altı denemede beş harfli kelimeyi bul',re:/__arena_wordle__/i},
 checkers:{name:'Dama Düellosu',icon:'⚫',desc:'Zorunlu alma ve taş yükseltmeyle rakibi yen',re:/__arena_checkers__/i},
@@ -289,6 +289,7 @@ function catHtml(){return '<div class="ac-izgara">'+cats.map(c=>'<button type="b
 '#arenaHubHome .ac-yazi{flex:1;min-width:0;position:relative;z-index:1}'+
 '#arenaHubHome .ac-yazi b{display:block;font:900 clamp(14px,4.1vw,19px)/1.12 system-ui,sans-serif;text-shadow:0 2px 3px #0008}'+
 '#arenaHubHome .ac-yazi small{display:block;margin-top:3px;font:800 clamp(10.5px,2.9vw,13px)/1.25 system-ui,sans-serif;color:#ffffffe6;text-shadow:0 1px 2px #0008}'+
+'@media (orientation:landscape) and (max-height:620px){html body #ana #arenaHubHome:has(.ac-yeni),html.arena-home-fixed body #ana #arenaHubHome:has(.ac-yeni){overflow-y:auto!important;-webkit-overflow-scrolling:touch}html body #ana #arenaHubHome>.ar-categories.ac-yeni.ac-yeni,html.arena-home-fixed body #ana #arenaHubHome>.ar-categories.ac-yeni.ac-yeni{flex:0 0 auto!important;overflow:visible!important}#arenaHubHome .ac-izgara{grid-template-columns:repeat(4,minmax(0,1fr))}#arenaHubHome .ac-kat{min-height:58px}#arenaHubHome .ac-ikon{width:42px;height:42px}#arenaHubHome .ac-yazi b{font-size:15px}}'+
 '#arenaHubHome .ac-ok{flex:0 0 auto;position:relative;z-index:1;width:26px;height:26px;border-radius:50%;border:2px solid #ffffffd9;display:grid;place-items:center;font:900 17px/1 system-ui;padding-bottom:2px;box-sizing:border-box}';
 Object.keys(k).forEach(id=>{const c=k[id];css+='#arenaHubHome .ac-'+id+'{background:linear-gradient(135deg,'+c[0]+','+c[1]+');border:2px solid '+c[2]+';box-shadow:0 0 0 1px #0006 inset,0 6px 16px #0008,0 0 12px '+c[2]+'40}'+'#arenaHubHome .ac-'+id+' .ac-ikon{background-color:transparent}';});
 const st=document.createElement('style');st.id='arenaKategoriKartlari';st.textContent=css;document.head.appendChild(st);})();
