@@ -956,29 +956,7 @@
     requestAnimationFrame(boyutla);
   }
 
-  // Ana sayfaya "Canlı Salon" afişi: kategori listesinin hemen altına eklenir (menu.js yeniden çizse de korunur).
-  function afisEkle() {
-    var home = document.getElementById("arenaHubHome");
-    if (!home || home.querySelector(".cs-afis")) return !!home;
-    if (!document.getElementById("arenaSalonAfisCss")) {
-      var st = document.createElement("style"); st.id = "arenaSalonAfisCss";
-      st.textContent = "#arenaHubHome .cs-afis{position:relative!important;display:flex!important;height:auto!important;min-height:86px!important;max-height:none!important;box-sizing:border-box;cursor:pointer;align-items:center;gap:12px;width:100%;margin:12px 0 4px!important;padding:14px 16px!important;border-radius:20px;border:1px solid #e0b04a;color:#fff;text-align:left;overflow:hidden;background:radial-gradient(80% 140% at 100% 0,#9a3de0aa 0,transparent 60%),linear-gradient(135deg,#123a7a,#0a1838 60%,#1d0b3b);box-shadow:0 10px 26px #000a,inset 0 0 0 1px #ffffff18;font-family:system-ui,sans-serif}" +
-        ".cs-afis .i{width:52px;height:52px;flex-shrink:0;border-radius:16px;display:grid;place-items:center;font-size:28px;background:linear-gradient(145deg,#f7d46b,#b37a14);box-shadow:0 4px 12px #0009,inset 0 1px #fff8}" +
-        ".cs-afis b{display:block;font:900 18px/1.15 Georgia,serif;color:#ffe08a}.cs-afis small{display:block;margin-top:3px;font-size:12.5px;color:#cfe0ff;line-height:1.35}" +
-        ".cs-afis .canli{position:absolute;top:9px;right:12px;font:900 10px/1 system-ui;letter-spacing:1px;color:#fff;background:#d6283f;padding:4px 7px;border-radius:999px;box-shadow:0 0 10px #ff3b5588}" +
-        ".cs-afis .ok{margin-left:auto;font-size:24px;color:#ffe08a}";
-      document.head.appendChild(st);
-    }
-    var b = document.createElement("div");
-    b.className = "cs-afis"; b.setAttribute("role", "button"); b.tabIndex = 0;
-    b.innerHTML = '<span class="i">🎲</span><span><b>Canlı Salon · Tavla</b><small>Arkadaşınla farklı şehirlerden aynı masada, canlı oyna</small></span><span class="canli">CANLI</span><span class="ok">›</span>';
-    b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); ac(); });
-    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ac(); } });
-    var hedef = home.querySelector(".ar-categories") || home.querySelector(".ar-daily");
-    if (hedef) home.insertBefore(b, hedef); else home.appendChild(b);
-    return true;
-  }
-  (function afisBekle(n) { if (!afisEkle() && n < 40) setTimeout(function () { afisBekle(n + 1); }, 250); })(0);
+  // Ana sayfa afişi kaldırıldı (yeni kategori tasarımı); Canlı Salon, Oyun Masası kategorisinde ilk oyundur.
 
   window.ArenaCanliSalon = {
     ac: ac, kapat: kapat, acikMi: function () { return !!(root && root.classList.contains("ac")); },

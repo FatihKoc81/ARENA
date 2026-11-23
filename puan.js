@@ -17,7 +17,9 @@
     okey:        { ad: "Okey",             el: 35,  kat: 1.0 },
     yuzbir:      { ad: "101",              el: 45,  kat: 1.0 },
     batak:       { ad: "Batak",            el: 50,  kat: 1.0 },
-    poker:       { ad: "Poker",            el: 30,  kat: 1.0 }   // el = kazanılan turnuva
+    poker:       { ad: "Poker",            el: 30,  kat: 1.0 },  // el = kazanılan turnuva
+    hizliKarar:  { ad: "Hızlı Karar",      el: 10,  kat: 1.0 },  // el = doğru cevap
+    genelKultur: { ad: "Genel Kültür",     el: 10,  kat: 1.0 }   // el = doğru cevap
   };
 
   var UYG = (window.Ekonomi && window.Ekonomi.UYG) || "";

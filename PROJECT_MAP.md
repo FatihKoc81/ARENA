@@ -27,6 +27,13 @@ Bu akış, dosya bazında tam bağımlılık incelemesiyle ayrıca doğrulanmal�
 - Firebase yolu: `apps/<APP>/salon/oda/<KOD>` (üyeler, koltuk, tavla durumu, mesajlar; `sig` kuralı artık kullanılmıyor) ve
   `apps/<APP>/salon/ilan/<KOD>` (açık masalar). Kurallar `database_rules.json` içinde; Firebase konsolunda yayımlanmalıdır.
 
+## Ana sayfa kategorileri ve Zihin Meydanı — 24 Kasım 2026
+- `menu.js` → `catHtml()`: 8 renkli kategori kartı (Zihin Meydanı, Kelime Üssü, Oyun Masası, Akıl Labirenti, Şifre Avı,
+  Renk Ustası, Hafıza Gücü, Hız Parkuru). Simgeler `assets/kategori/<kategori-id>.webp`.
+- `zihin-meydani.js`: Zihin Meydanı kategori görünümü (7 kart, `assets/zihin/*.webp`) ve iki yeni oyun:
+  Hızlı Karar (8 sn / 3 can) ve Genel Kültür (Kolay/Orta/Zor, 10 soru). Sorular `sorular.js` bankasından.
+  Bilgi Düellosu kartı `Arena.meydanOku()` eşleşmesini açar.
+
 ## Kimlik ve giriş
 - Firebase projesi: `arena-mobile-1453`
 - Android applicationId: `com.fatihkoc.arena.mobile`
