@@ -59,3 +59,16 @@ ve izinsiz yazma reddi test edildi. Gerçek Android cihazlarda ve farklı operat
 - Kullanıcı kararıyla Canlı Salon'daki sesli sohbet (WebRTC, mikrofon izni, hoparlör eklentisi, TURN uç noktası) kaldırıldı.
   Çevrimiçi tavla, izleyiciler ve yazılı/hızlı mesajlar korunuyor. Masa tam ekran; oyuncular ve sohbet ☰ panelinde.
 
+### 24 Kasım 2026 — Zihin Meydanı, yeni kategori kartları, sesli Milyoner / Dini İmtihan
+- Ana sayfada 8 renkli kategori kartı; "Zihin Meydanı" 7 oyunlu tasarım görünümüyle açılır (Hızlı Karar ve Genel Kültür yeni).
+- Düzeltildi: `index.html` içindeki kopuk kod parçası (15 Kasım) Milyoner'in ana betiğinin tamamen çalışmamasına yol açıyordu.
+- Düzeltildi: LexiLoop, LexiDuel ve İşlem Oyunu kategori kartları buton adı değiştiği için açılmıyor / görünmüyordu.
+- Oyun Dünyası'ndaki Tavla kartında "Bot" ve "Canlı" (Canlı Salon) seçenekleri.
+- `sesli-yarisma.js`: Milyoner ve Dini İmtihan'da soru ve A–D şıkları sesli okunur; "🎙️ Cevapla" ile sesle cevap verilir
+  ("A", "be şıkkı", "dördüncü" ya da cevabın kendisi). APK'da `@capacitor-community/speech-recognition` kullanılır.
+  Milyoner'in süreli sorularında süre okuma bittikten sonra başlar. "🔊 Sesli / 🔇 Sessiz" düğmesiyle kapatılabilir.
+
+**Test durumu:** Birim testleri (tavla motoru, sesli cevap eşleştirme) ve headless Chromium'da tüm kategori kartlarının açılması,
+Hızlı Karar/Genel Kültür turları, sahte konuşma sentezi/tanıma ile sesli soru okuma ve sesle cevap akışı test edildi.
+Gerçek Android cihazda Türkçe ses tanıma ve TTS henüz denenmedi.
+

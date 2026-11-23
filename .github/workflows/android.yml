@@ -152,6 +152,7 @@ jobs:
           npm ls @capacitor/core @capacitor-community/admob || true
           grep -i admob android/capacitor.settings.gradle || { echo "HATA: AdMob eklentisi Android projesine eklenmedi"; exit 1; }
           grep -i "capacitor-app" android/capacitor.settings.gradle || { echo "HATA: Geri tuşu eklentisi (@capacitor/app) Android projesine eklenmedi"; exit 1; }
+          grep -i "speech-recognition" android/capacitor.settings.gradle || { echo "HATA: Sesli cevap eklentisi (@capacitor-community/speech-recognition) Android projesine eklenmedi"; exit 1; }
 
       - name: ARENA tek dokunuş APK güncelleyicisini ekle
         run: |

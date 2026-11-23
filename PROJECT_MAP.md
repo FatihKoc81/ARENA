@@ -33,6 +33,8 @@ Bu akış, dosya bazında tam bağımlılık incelemesiyle ayrıca doğrulanmal�
 - `zihin-meydani.js`: Zihin Meydanı kategori görünümü (7 kart, `assets/zihin/*.webp`) ve iki yeni oyun:
   Hızlı Karar (8 sn / 3 can) ve Genel Kültür (Kolay/Orta/Zor, 10 soru). Sorular `sorular.js` bankasından.
   Bilgi Düellosu kartı `Arena.meydanOku()` eşleşmesini açar.
+- `sesli-yarisma.js` (`window.ArenaSesli`): sesli soru/şık okuma ve sesle cevap; Milyoner (`index.html`) ve
+  Dini İmtihan (`dini-milyoner.js`) kullanır. Testleri: `tests/sesli-yarisma.test.js`.
 
 ## Kimlik ve giriş
 - Firebase projesi: `arena-mobile-1453`
