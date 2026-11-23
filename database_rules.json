@@ -150,6 +150,79 @@
           "$uid": {
             ".write": "auth != null && auth.uid === $uid"
           }
+        },
+        "salon": {
+          "oda": {
+            "$kod": {
+              ".read": "auth != null",
+              ".write": "auth != null && ((!data.exists() && newData.child('kur').val() === auth.uid && newData.child('uye').child(auth.uid).exists()) || data.child('uye').child(auth.uid).exists() || (!newData.exists() && !data.child('uye').exists()))",
+              ".validate": "$kod.matches(/^[A-Z0-9]{5}$/)",
+              "uye": {
+                "$uid": {
+                  ".write": "auth != null && auth.uid === $uid && data.parent().parent().exists()",
+                  ".validate": "newData.hasChildren(['ad','oturum'])",
+                  "ad": {
+                    ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+                  },
+                  "foto": {
+                    ".validate": "newData.isString() && newData.val().length <= 600"
+                  },
+                  "oturum": {
+                    ".validate": "newData.isString() && newData.val().length <= 20"
+                  },
+                  "mik": {
+                    ".validate": "newData.isBoolean()"
+                  },
+                  "t": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$diger": {
+                    ".validate": false
+                  }
+                }
+              },
+              "msg": {
+                "$m": {
+                  ".validate": "newData.hasChildren(['u','m','t'])",
+                  "u": {
+                    ".validate": "newData.val() === auth.uid"
+                  },
+                  "ad": {
+                    ".validate": "newData.isString() && newData.val().length <= 24"
+                  },
+                  "m": {
+                    ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+                  },
+                  "t": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$diger": {
+                    ".validate": false
+                  }
+                }
+              },
+              "sig": {
+                "$to": {
+                  "$from": {
+                    ".read": "auth != null && auth.uid === $to",
+                    "$id": {
+                      ".validate": "$from === auth.uid || !newData.exists()"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ilan": {
+            ".read": "auth != null",
+            ".indexOn": [
+              "t"
+            ],
+            "$kod": {
+              ".write": "auth != null && (root.child('apps').child($app).child('salon').child('oda').child($kod).child('uye').child(auth.uid).exists() || (!newData.exists() && !root.child('apps').child($app).child('salon').child('oda').child($kod).child('uye').exists()) || (!newData.exists() && data.child('t').val() < now - 10800000))",
+              ".validate": "newData.hasChildren(['ad','kisi','t'])"
+            }
+          }
         }
       }
     },
