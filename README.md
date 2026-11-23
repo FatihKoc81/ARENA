@@ -46,9 +46,7 @@ Bu paket kaynak kodu güncellemesidir; Android APK derlemesi ve gerçek Google/S
 ## 23 Kasım 2026 - Canlı Salon (sesli, çevrimiçi tavla)
 
 - Ana sayfaya ve Oyun Masası kategorisine **Canlı Salon · Tavla** eklendi. Oda kurulur, 5 haneli kod paylaşılır;
-  farklı şehirlerdeki oyuncular aynı masada oynar. 2 oyuncu + 2 izleyici; herkes sesli konuşabilir ve hızlı mesaj gönderebilir.
-- Ses WebRTC ile cihazlar arasında doğrudan akar (STUN). Bazı mobil operatör ağlarında doğrudan bağlantı kurulamazsa
-  bir TURN sunucusu gerekir; `window.ARENA_ICE` ile eklenebilir (henüz yapılandırılmadı).
+  farklı şehirlerdeki oyuncular aynı masada oynar. 2 oyuncu + 2 izleyici; yazılı ve hızlı mesaj gönderilebilir.
 - Tavla kuralları `tavla-motor.js` içinde ve `node --test tests/*.test.js` ile test edilir.
 - **Yayın öncesi zorunlu adım:** `database_rules.json` Firebase konsolunda (Realtime Database → Kurallar) yayımlanmalıdır.
   Yayımlanmazsa Canlı Salon "Sunucu izni yok" uyarısı gösterir; bota karşı mod yine çalışır.
@@ -57,11 +55,7 @@ Bu paket kaynak kodu güncellemesidir; Android APK derlemesi ve gerçek Google/S
 arasında oda kurma, kodla/listeden katılma, oyun başlatma, zar/hamle senkronu, sohbet, WebRTC ses bağlantısı ("connected")
 ve izinsiz yazma reddi test edildi. Gerçek Android cihazlarda ve farklı operatör ağlarında henüz test edilmedi.
 
-### Canlı Salon ses düzeltmesi (23 Kasım 2026)
-- Masa tam ekran; oyuncular, ses ve sohbet sağ üstteki ☰ ile açılan panelde. Her oyuncu için "Ses bağlı / bağlanıyor / bağlanamadı" durumu gösterilir.
-- APK'ya `ArenaSes` yerel eklentisi eklendi: sesli sohbette ses ahize yerine ana hoparlörden (kulaklık takılıysa kulaklıktan) gelir.
-- Mobil operatör ağlarında ses için TURN aktarım sunucusu: `worker.js` içinde `POST /turn` uç noktası Cloudflare Realtime TURN'den kısa ömürlü bilgi üretir.
-  Ücretsiz etkinleştirme (kart gerekmez): metered.ca'da Open Relay hesabı açıp `arena-bildirim` Worker'ına `METERED_APP`
-  (uygulama adı) ve `METERED_API_KEY` gizli değişkenlerini ekleyin. Alternatifler: sabit bilgiler için `TURN_URLS`,
-  `TURN_USERNAME`, `TURN_CREDENTIAL`; Cloudflare Realtime için `TURN_KEY_ID`, `TURN_KEY_API_TOKEN`.
+### 24 Kasım 2026 — Sesli sohbet kaldırıldı
+- Kullanıcı kararıyla Canlı Salon'daki sesli sohbet (WebRTC, mikrofon izni, hoparlör eklentisi, TURN uç noktası) kaldırıldı.
+  Çevrimiçi tavla, izleyiciler ve yazılı/hızlı mesajlar korunuyor. Masa tam ekran; oyuncular ve sohbet ☰ panelinde.
 

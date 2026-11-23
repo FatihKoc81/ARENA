@@ -147,20 +147,6 @@ jobs:
           NODE
           grep -n screenOrientation android/app/src/main/AndroidManifest.xml
 
-      - name: Canlı Salon sesli sohbet için mikrofon izinleri
-        run: |
-          node <<'NODE'
-          const fs = require('fs');
-          const file = 'android/app/src/main/AndroidManifest.xml';
-          let xml = fs.readFileSync(file, 'utf8');
-          for (const p of ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS']) {
-            if (!xml.includes(p)) xml = xml.replace('<application', `<uses-permission android:name="${p}"/>\n    <application`);
-          }
-          fs.writeFileSync(file, xml);
-          NODE
-          grep -q 'android.permission.RECORD_AUDIO' android/app/src/main/AndroidManifest.xml || { echo "HATA: RECORD_AUDIO izni eklenemedi"; exit 1; }
-          grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' android/app/src/main/AndroidManifest.xml || { echo "HATA: MODIFY_AUDIO_SETTINGS izni eklenemedi"; exit 1; }
-
       - name: AdMob eklentisi Android projesinde mi kontrol et
         run: |
           npm ls @capacitor/core @capacitor-community/admob || true
@@ -323,83 +309,6 @@ jobs:
           } else { throw new Error('MainActivity.java bulunamadı: '+main); }
           NODE
           echo "Native one-tap APK updater registered."
-      - name: Canlı Salon sesini hoparlöre veren yerel eklenti
-        run: |
-          set -e
-          ID=$(node -p "require('./capacitor.config.json').appId")
-          SRC="android/app/src/main/java/$(echo "$ID" | tr '.' '/')"
-          mkdir -p "$SRC"
-          cat > "$SRC/ArenaSesPlugin.java" <<'JAVA'
-          package com.fatihkoc.arena.mobile;
-
-          import android.content.Context;
-          import android.media.AudioDeviceInfo;
-          import android.media.AudioManager;
-          import android.os.Build;
-          import com.getcapacitor.*;
-          import com.getcapacitor.annotation.*;
-          import java.util.List;
-
-          @CapacitorPlugin(name = "ArenaSes")
-          public class ArenaSesPlugin extends Plugin {
-            private boolean kulaklik(AudioManager am) {
-              if (Build.VERSION.SDK_INT >= 23) {
-                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
-                  int t = d.getType();
-                  if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
-                      || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                      || (Build.VERSION.SDK_INT >= 26 && t == AudioDeviceInfo.TYPE_USB_HEADSET)) return true;
-                }
-                return false;
-              }
-              return am.isWiredHeadsetOn();
-            }
-
-            @PluginMethod
-            public void iletisim(PluginCall call) {
-              boolean acik = Boolean.TRUE.equals(call.getBoolean("acik", true));
-              try {
-                AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
-                if (acik) {
-                  am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                  boolean hoparlor = !kulaklik(am);
-                  if (Build.VERSION.SDK_INT >= 31) {
-                    if (hoparlor) {
-                      List<AudioDeviceInfo> l = am.getAvailableCommunicationDevices();
-                      for (AudioDeviceInfo d : l) {
-                        if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { am.setCommunicationDevice(d); break; }
-                      }
-                    } else {
-                      am.clearCommunicationDevice();
-                    }
-                  } else {
-                    am.setSpeakerphoneOn(hoparlor);
-                  }
-                } else {
-                  if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice(); else am.setSpeakerphoneOn(false);
-                  am.setMode(AudioManager.MODE_NORMAL);
-                }
-                call.resolve();
-              } catch (Exception e) {
-                call.reject("Ses yönlendirme ayarlanamadı: " + e.getMessage(), e);
-              }
-            }
-          }
-          JAVA
-          node - "$ID" <<'NODE'
-          const fs = require('fs');
-          const id = process.argv[2];
-          const main = 'android/app/src/main/java/' + id.split('.').join('/') + '/MainActivity.java';
-          let a = fs.readFileSync(main, 'utf8');
-          if (!a.includes('ArenaSesPlugin')) {
-            if (!a.includes('super.onCreate(savedInstanceState);')) throw new Error('MainActivity onCreate bulunamadı');
-            a = a.replace('super.onCreate(savedInstanceState);', 'registerPlugin(ArenaSesPlugin.class);\n        super.onCreate(savedInstanceState);');
-            fs.writeFileSync(main, a);
-          }
-          console.log(a);
-          NODE
-          grep -q 'registerPlugin(ArenaSesPlugin.class)' "$SRC/MainActivity.java"
-
       - name: Paket adını Gradle'a uygula
         run: |
           ID=$(node -p "require('./capacitor.config.json').appId")

@@ -21,12 +21,11 @@ Bu akış, dosya bazında tam bağımlılık incelemesiyle ayrıca doğrulanmal�
 
 ## Canlı Salon (çevrimiçi, sesli oyun) — 23 Kasım 2026
 - `canli-salon.js`: oda kurma/katılma (5 haneli kod), açık masa listesi, üyelik ve koltuklar, hızlı mesaj/sohbet,
-  WebRTC sesli sohbet (en fazla 4 kişi, doğrudan bağlantı), yüksek çözünürlüklü canvas tavla masası, bota karşı mod.
+  yüksek çözünürlüklü canvas tavla masası, bota karşı mod. (Sesli sohbet 24 Kasım 2026'da kaldırıldı.)
   Giriş noktaları: ana sayfadaki "Canlı Salon · Tavla" afişi ve Oyun Masası kategorisindeki `canliSalon` kartı (`menu.js`).
 - `tavla-motor.js`: DOM'suz tavla kural motoru (zar kullanma zorunluluğu, kırma, bar, toplama, mars, bot). Testleri: `tests/`.
-- Firebase yolu: `apps/<APP>/salon/oda/<KOD>` (üyeler, koltuk, tavla durumu, mesajlar, `sig` = WebRTC sinyali) ve
+- Firebase yolu: `apps/<APP>/salon/oda/<KOD>` (üyeler, koltuk, tavla durumu, mesajlar; `sig` kuralı artık kullanılmıyor) ve
   `apps/<APP>/salon/ilan/<KOD>` (açık masalar). Kurallar `database_rules.json` içinde; Firebase konsolunda yayımlanmalıdır.
-- Android: `android.yml` derlemesi `RECORD_AUDIO` ve `MODIFY_AUDIO_SETTINGS` izinlerini manifeste ekler.
 
 ## Kimlik ve giriş
 - Firebase projesi: `arena-mobile-1453`

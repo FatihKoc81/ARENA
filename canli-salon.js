@@ -1,11 +1,8 @@
-// canli-salon.js — ARENA Canlı Salon: farklı şehirlerdeki oyuncuların aynı odada, sesli sohbetle
-// birlikte oynadığı çevrimiçi masa. İlk oyun: Tavla (2 oyuncu + 2 izleyici, herkes sesli konuşabilir).
+// canli-salon.js — ARENA Canlı Salon: farklı şehirlerdeki oyuncuların aynı odada, yazılı sohbetle
+// birlikte oynadığı çevrimiçi masa. İlk oyun: Tavla (2 oyuncu + 2 izleyici).
 //
 // Altyapı:
-//  - Oda / oyun durumu / sohbet / WebRTC sinyali: Firebase Realtime Database  apps/<APP>/salon/...
-//  - Ses: WebRTC (tarayıcı/Android WebView), oyuncular arasında doğrudan (mesh, en fazla 4 kişi).
-//    STUN ile çoğu ağda bağlanır; bazı mobil operatör NAT'larında TURN sunucusu gerekir:
-//    window.ARENA_ICE = [{urls:"turn:...", username:"...", credential:"..."}] ile eklenebilir.
+//  - Oda / oyun durumu / sohbet: Firebase Realtime Database  apps/<APP>/salon/...
 //  - Tavla kuralları: tavla-motor.js (window.TavlaMotor)
 (function () {
   "use strict";
@@ -77,17 +74,12 @@
     ".cs-ust .cs-durum{padding:7px 12px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}",
     ".cs-mini{display:flex;gap:4px;margin-left:auto}.cs-ust .cs-eylemler+.cs-mini{margin-left:0}",
     ".cs-mini .m{position:relative;display:block}.cs-mini .cs-av{width:34px;height:34px;font-size:14px;transition:box-shadow .12s,border-color .12s}",
-    ".cs-mini .m.konusuyor .cs-av{border-color:#5dffa8;box-shadow:0 0 0 3px #5dffa855,0 0 14px #5dffa8}",
-    ".cs-mini .m i{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;border:2px solid #0a1733;background:#6b7a99}",
-    ".cs-mini .m i.bagli{background:#2fe08a}.cs-mini .m i.baglaniyor{background:#ffc93d}.cs-mini .m i.yok{background:#ff4d5e}",
-    ".cs-ikon.mik-acik{border-color:#5dffa8;background:linear-gradient(145deg,#139a63,#0a5a3b);box-shadow:0 0 14px #2dff9a66}",
     ".cs-ikon{position:relative}.cs-ikon .cs-nokta{position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;background:#ff3b55;box-shadow:0 0 8px #ff3b55;display:none}.cs-ikon .cs-nokta.var{display:block}",
     ".cs-cekmece{position:absolute;top:0;right:0;bottom:0;z-index:8;width:min(380px,92vw);display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 10px) 12px;background:linear-gradient(180deg,#0d2149f7,#061230fa);border-left:1px solid #2f5a9a;box-shadow:-18px 0 40px #000b;transform:translateX(105%);transition:transform .22s ease;min-height:0}",
     "#arenaSalon.cekmece-acik .cs-cekmece{transform:none}",
     ".cs-perde{position:absolute;inset:0;z-index:7;background:#0006;display:none}#arenaSalon.cekmece-acik .cs-perde{display:block}",
     ".cs-cekmece-ust{display:flex;align-items:center;gap:8px}.cs-cekmece-ust b{flex:1;font:900 18px Georgia,serif;color:#ffe08a}",
     ".cs-sohbet-toast{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;max-width:80%;padding:7px 14px;border-radius:999px;background:#ffffffeb;color:#14213d;font-weight:800;font-size:13.5px;box-shadow:0 8px 18px #000a;pointer-events:none;animation:csBalon 3.2s forwards;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".cs-ses-durum{font-size:11px;font-weight:800}.cs-ses-durum.bagli{color:#5dffa8}.cs-ses-durum.baglaniyor{color:#ffd25e}.cs-ses-durum.yok{color:#ff8a95}",
     "@media (orientation:portrait){.cs-ust{flex-wrap:wrap}.cs-ust .cs-eylemler{order:9;width:100%;margin:2px 0 0}.cs-ust .cs-eylem{flex:1}.cs-ust .cs-eylem .cs-buton{flex:1}.cs-ust .cs-durum{max-width:none;flex:1}}",
     ".cs-ust h2{flex:0 1 auto;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:900 clamp(18px,4.6vw,24px)/1.1 Georgia,'Times New Roman',serif;letter-spacing:.5px;text-shadow:0 2px 0 #6b4b12,0 0 14px #3d9dff}",
     ".cs-ust h2 small{display:block;font:700 11px/1.4 system-ui,sans-serif;letter-spacing:1.5px;color:#9fc3ff;text-shadow:none}",
@@ -132,19 +124,15 @@
     "@media (orientation:portrait){.cs-uyeler{grid-template-columns:repeat(2,minmax(0,1fr))}}",
     ".cs-uye{position:relative;display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:14px;background:#0b1d3dcc;border:1px solid #23477c;min-width:0}",
     ".cs-uye .cs-av{width:34px;height:34px;font-size:15px;transition:box-shadow .12s,border-color .12s}",
-    ".cs-uye.konusuyor .cs-av{border-color:#5dffa8;box-shadow:0 0 0 3px #5dffa855,0 0 16px #5dffa8}",
     ".cs-uye.sirada{border-color:#ffd25e;box-shadow:0 0 0 1px #ffd25e66,0 0 14px #ffd25e33}",
     ".cs-uye b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".cs-uye small{display:block;font-size:11px;color:#a9c3ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".cs-uye .cs-tas{width:12px;height:12px;border-radius:50%;display:inline-block;vertical-align:-1px;margin-right:4px;box-shadow:inset 0 -2px 3px #0006}",
     ".cs-uye .cs-tas.b0{background:radial-gradient(circle at 35% 30%,#fffef6,#d9c9a3)}.cs-uye .cs-tas.b1{background:radial-gradient(circle at 35% 30%,#e0505e,#6e0f1c)}",
-    ".cs-uye .cs-mik{margin-left:auto;font-size:14px;flex-shrink:0}",
-    ".cs-uye .cs-uyeses{margin-left:auto;width:30px;height:30px;border-radius:10px;border:1px solid #33598f;background:#0a1730;font-size:13px;flex-shrink:0}",
     ".cs-balon{position:absolute;left:8px;right:8px;bottom:calc(100% + 4px);z-index:3;padding:6px 9px;border-radius:12px;background:#fff;color:#14213d;font-size:12.5px;font-weight:800;box-shadow:0 6px 14px #0009;animation:csBalon 3.2s forwards;pointer-events:none}",
     "@keyframes csBalon{0%{opacity:0;transform:translateY(6px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}",
     ".cs-kontrol{display:flex;gap:6px}",
     ".cs-kontrol .cs-buton{flex:1;min-height:46px;padding:6px;font-size:13px}",
-    ".cs-buton.mik-acik{border-color:#5dffa8;background:linear-gradient(145deg,#139a63,#0a5a3b);box-shadow:0 0 16px #2dff9a55}",
     ".cs-sohbet{flex:1;min-height:64px;display:flex;flex-direction:column;border-radius:14px;background:#06112699;border:1px solid #1f3f70;overflow:hidden}",
     ".cs-mesajlar{flex:1;overflow:auto;padding:6px 8px;font-size:12.5px;line-height:1.4}",
     ".cs-mesajlar div{margin:2px 0;word-break:break-word}.cs-mesajlar b{color:#ffd25e}",
@@ -180,7 +168,6 @@
   var bot = null;          // bota karşı yerel oyun: { s }
   var ilanlar = [], ilanRef = null;
   var tahta = null;        // TahtaCizici
-  var sesMotor = null;
 
   function firebaseHazir() { return typeof firebase !== "undefined" && firebase.apps && firebase.apps.length && firebase.database; }
   function baglan() {
@@ -209,7 +196,6 @@
     document.body.appendChild(root);
     root.addEventListener("click", tikla);
     root.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.id === "csMesaj") { e.preventDefault(); mesajGonder(e.target.value); e.target.value = ""; } if (e.key === "Enter" && e.target && e.target.id === "csKod") { e.preventDefault(); odayaKatil(e.target.value); } });
-    document.addEventListener("visibilitychange", function () { if (sesMotor) sesMotor.gorunurluk(!document.hidden); });
   }
 
   // ---------------------------------------------------------------- ekranlar
@@ -249,8 +235,8 @@
     root.innerHTML = ust("Canlı Salon", "ARKADAŞLARINLA SESLİ OYNA") +
       '<div class="cs-govde">' +
       '<div class="cs-kahraman"><span class="cs-dekor">🎲</span><h3>Tavla · Canlı Masa</h3>' +
-      '<p>Oda kur, 5 haneli kodu arkadaşına gönder. Hangi şehirde olursanız olun aynı masada oynayın ve mikrofonla konuşun. İki kişi oynar, iki kişi daha izleyip sohbete katılabilir.</p>' +
-      '<div class="cs-rozetler"><span class="cs-rozet">🎙️ Sesli sohbet</span><span class="cs-rozet">💬 Hızlı mesaj</span><span class="cs-rozet">👀 İzleyici</span></div></div>' +
+      '<p>Oda kur, 5 haneli kodu arkadaşına gönder. Hangi şehirde olursanız olun aynı masada oynayın ve mesajlaşın. İki kişi oynar, iki kişi daha izleyip sohbete katılabilir.</p>' +
+      '<div class="cs-rozetler"><span class="cs-rozet">🌍 Çevrimiçi</span><span class="cs-rozet">💬 Hızlı mesaj</span><span class="cs-rozet">👀 İzleyici</span></div></div>' +
       '<div class="cs-izgara">' +
       '<button class="cs-buton altin" data-cs="kur">➕ Oda Kur<small>Özel oda, kodla katılım</small></button>' +
       '<button class="cs-buton mor" data-cs="kurAcik">🌍 Herkese Açık<small>Listede görünsün</small></button>' +
@@ -258,7 +244,7 @@
       "</div>" +
       '<div class="cs-kart"><h4>🔑 Kodla Katıl</h4><div class="cs-kod-gir"><input id="csKod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KOD" inputmode="text"><button class="cs-buton yesil" data-cs="katil">Katıl</button></div></div>' +
       '<div class="cs-kart"><h4>🌍 Açık Masalar</h4><div class="cs-liste" id="csIlanlar"><div class="cs-bos">Yükleniyor…</div></div>' +
-      '<p class="cs-not">Sesli sohbet için mikrofon izni istenir; mikrofonu açmadan da diğerlerini dinleyebilirsin. Bazı mobil operatör ağlarında doğrudan ses bağlantısı kurulamayabilir.</p></div>' +
+      '</div>' +
       "</div>";
     ilanDinle();
   }
@@ -294,7 +280,7 @@
       var deneme = 0;
       (function dene() {
         var kod = kodUret(), ref = kok.child("oda/" + kod), oturum = kodUret() + kodUret();
-        var uye = {}; uye[uid] = { ad: adim(), foto: fotom(), t: firebase.database.ServerValue.TIMESTAMP, oturum: oturum, mik: false };
+        var uye = {}; uye[uid] = { ad: adim(), foto: fotom(), t: firebase.database.ServerValue.TIMESTAMP, oturum: oturum };
         ref.transaction(function (cur) {
           if (cur) return;
           return { kur: uid, oyun: "tavla", acik: !!acik, durum: "bekliyor", t: Date.now(), uye: uye, koltuk: { 0: uid } };
@@ -321,7 +307,7 @@
         var uyeler = v.uye || {};
         var oturum = kodUret() + kodUret();
         if (!uyeler[uid] && Object.keys(uyeler).length >= MAKS_UYE) { toast("Oda dolu (en fazla " + MAKS_UYE + " kişi)."); return; }
-        ref.child("uye/" + uid).set({ ad: adim(), foto: fotom(), t: firebase.database.ServerValue.TIMESTAMP, oturum: oturum, mik: false }).then(function () {
+        ref.child("uye/" + uid).set({ ad: adim(), foto: fotom(), t: firebase.database.ServerValue.TIMESTAMP, oturum: oturum }).then(function () {
           // boş koltuk varsa ve oyun başlamadıysa otur
           var ko = v.koltuk || {};
           var bosKoltuk = !ko[0] ? 0 : (!ko[1] && ko[0] !== uid ? 1 : -1);
@@ -349,8 +335,7 @@
       }
       var ilk = !oda.veri;
       oda.veri = v;
-      if (ilk) { sesMotor = new SesMotoru(ref, kod, oturum); odaCiz(); }
-      sesMotor.uyeler(v.uye);
+      if (ilk) odaCiz();
       odaGuncelle();
       ilanYaz();
     }, function (e) { toast(hataMetni(e)); odaTemizle(); lobiCiz(); });
@@ -376,7 +361,6 @@
   function odaTemizle() {
     if (!oda) return;
     oda.dinle.forEach(function (f) { try { f(); } catch (e) {} });
-    if (sesMotor) { sesMotor.kapat(); sesMotor = null; }
     oda = null;
     if (root) root.classList.remove("cekmece-acik");
     if (tahta) { tahta.yok(); tahta = null; }
@@ -425,11 +409,11 @@
     ekran = "oda";
     root.classList.remove("cekmece-acik");
     root.innerHTML = ust("Oda " + oda.kod, "CANLI TAVLA", '<div class="cs-eylemler" id="csEylemler"></div><div class="cs-mini" id="csMini"></div>' +
-      '<button class="cs-ikon" data-cs="mik" id="csMikUst" aria-label="Mikrofon">🎤</button><button class="cs-ikon" data-cs="cekmece" id="csMenu" aria-label="Oyuncular ve sohbet">☰<i class="cs-nokta"></i></button>') +
+      '<button class="cs-ikon" data-cs="cekmece" id="csMenu" aria-label="Oyuncular ve sohbet">☰<i class="cs-nokta"></i></button>') +
       '<div class="cs-oda tam"><div class="cs-masa" id="csMasa"></div></div><div class="cs-perde" data-cs="cekmeceKapat"></div><div class="cs-cekmece">' +
       '<div class="cs-cekmece-ust"><b>Oyuncular · Sohbet</b><button class="cs-ikon" data-cs="cekmeceKapat" aria-label="Paneli kapat">›</button></div>' +
-      '<div class="cs-uyeler" id="csUyeler"></div><div class="cs-ipucu" id="csSesBilgi"></div>' +
-      '<div class="cs-kontrol"><button class="cs-buton" data-cs="mik" id="csMik">🎤 Mikrofon</button><button class="cs-buton" data-cs="hoparlor" id="csHop">🔊 Ses açık</button><button class="cs-buton" data-cs="paylas">📤 Davet</button></div>' +
+      '<div class="cs-uyeler" id="csUyeler"></div>' +
+      '<div class="cs-kontrol"><button class="cs-buton" data-cs="paylas">📤 Arkadaşını davet et</button></div>' +
       '<div class="cs-sohbet"><div class="cs-mesajlar" id="csMesajlar"></div><div class="cs-hizli">' + HIZLI.map(function (h) { return '<button data-cs="hizli">' + esc(h) + "</button>"; }).join("") + '</div>' +
       '<div class="cs-yaz"><input id="csMesaj" maxlength="120" placeholder="Mesaj yaz…" autocomplete="off"><button data-cs="gonder" aria-label="Gönder">➤</button></div></div>' +
       "</div>";
@@ -453,32 +437,22 @@
         var rol = renk === 0 ? '<span class="cs-tas b0"></span>Beyaz' : renk === 1 ? '<span class="cs-tas b1"></span>Kırmızı' : "👀 İzleyici";
         if (v.kur === k) rol += " · 👑";
         var sirada = s && s.kazanan < 0 && v.durum === "oyunda" && renk === s.sira;
-        var sag = k === uid ? '<span class="cs-mik">' + (u.mik ? "🎙️" : "🔇") + "</span>"
-          : '<button class="cs-uyeses" data-cs="sustur" data-uid="' + esc(k) + '" aria-label="Bu kişinin sesini kapat">' + (sesMotor && sesMotor.susturuldu(k) ? "🔈" : (u.mik ? "🎙️" : "🔇")) + "</button>";
-        var sd = k === uid || !sesMotor ? "" : sesMotor.durum(k);
-        var sdYazi = sd === "bagli" ? "✅ Ses bağlı" : sd === "baglaniyor" ? "🔗 Ses bağlanıyor…" : sd === "yok" ? "⚠️ Ses bağlanamadı" : "";
-        return '<div class="cs-uye' + (sirada ? " sirada" : "") + '" data-uid="' + esc(k) + '">' + avatar(u.ad, u.foto) + '<span style="min-width:0"><b>' + esc(u.ad || "Oyuncu") + (k === uid ? " (sen)" : "") + "</b><small>" + rol + "</small>" + (sdYazi ? '<small class="cs-ses-durum ' + sd + '">' + sdYazi + "</small>" : "") + "</span>" + sag + "</div>";
+        return '<div class="cs-uye' + (sirada ? " sirada" : "") + '" data-uid="' + esc(k) + '">' + avatar(u.ad, u.foto) + '<span style="min-width:0"><b>' + esc(u.ad || "Oyuncu") + (k === uid ? " (sen)" : "") + "</b><small>" + rol + "</small></span></div>";
       }).join("");
       if (uk.dataset.html !== html) {
         uk.dataset.html = html; uk.innerHTML = html;
         // açık balonlar yeniden çizimde kaybolmasın
         Object.keys(eski).forEach(function (k) { var b = eski[k].querySelector(".cs-balon"), y = uk.querySelector('.cs-uye[data-uid="' + k + '"]'); if (b && y) y.appendChild(b); });
-        if (sesMotor) sesMotor.konusmaGoster();
       }
     }
-    var mb = $("#csMik", root); if (mb && sesMotor) { mb.classList.toggle("mik-acik", sesMotor.mikAcik()); mb.textContent = sesMotor.mikAcik() ? "🎙️ Mik açık" : "🎤 Mik kapalı"; }
-    var mu = $("#csMikUst", root); if (mu && sesMotor) { mu.classList.toggle("mik-acik", sesMotor.mikAcik()); mu.textContent = sesMotor.mikAcik() ? "🎙️" : "🎤"; }
     var mini = $("#csMini", root);
     if (mini) {
       var mh = Object.keys(uyeler).filter(function (k) { return k !== uid; }).map(function (k) {
-        var u = uyeler[k] || {}, sd = sesMotor ? sesMotor.durum(k) : "";
-        return '<span class="m" data-uid="' + esc(k) + '" title="' + esc(u.ad || "") + '">' + avatar(u.ad, u.foto) + '<i class="' + sd + '"></i></span>';
+        var u = uyeler[k] || {};
+        return '<span class="m" data-uid="' + esc(k) + '" title="' + esc(u.ad || "") + '">' + avatar(u.ad, u.foto) + "</span>";
       }).join("");
-      if (mini.dataset.html !== mh) { mini.dataset.html = mh; mini.innerHTML = mh; if (sesMotor) sesMotor.konusmaGoster(); }
+      if (mini.dataset.html !== mh) { mini.dataset.html = mh; mini.innerHTML = mh; }
     }
-    var sb = $("#csSesBilgi", root);
-    if (sb && sesMotor) sb.textContent = sesMotor.aktarimVar() ? "Ses: aktarım sunucusu etkin (mobil ağlarda da bağlanır)." : "Ses: doğrudan bağlantı. Bazı mobil operatör ağlarında ses bağlanamayabilir; Wi-Fi ile deneyin.";
-    var hb = $("#csHop", root); if (hb && sesMotor) hb.textContent = sesMotor.hoparlor ? "🔊 Hoparlör" : "🔈 Sessiz";
     masaKatmani(v, s);
     if (tahta) tahta.ciz(s, benimRengim(v), s && v.durum === "oyunda" ? oyunEtkilesimi(s, benimRengim(v)) : null);
   }
@@ -695,9 +669,6 @@
     else if (a === "zar") tavlaIslem("zar");
     else if (a === "geri") tavlaIslem("geri");
     else if (a === "bitir") tavlaIslem("bitir");
-    else if (a === "mik") { if (sesMotor) sesMotor.mikDegistir().then(odaGuncelle); }
-    else if (a === "hoparlor") { if (sesMotor) { sesMotor.hoparlorDegistir(); odaGuncelle(); } }
-    else if (a === "sustur") { if (sesMotor) { sesMotor.susturDegistir(b.dataset.uid); var uk = $("#csUyeler", root); if (uk) uk.dataset.html = ""; odaGuncelle(); } }
     else if (a === "hizli") mesajGonder(b.textContent);
     else if (a === "cekmece") cekmece(!cekmeceAcik());
     else if (a === "cekmeceKapat") cekmece(false);
@@ -985,227 +956,6 @@
     requestAnimationFrame(boyutla);
   }
 
-  // ---------------------------------------------------------------- ses altyapısı yardımcıları
-  // TURN (aktarım) sunucusu bilgileri ARENA Cloudflare Worker'ından kısa ömürlü olarak alınır.
-  // Worker'da TURN anahtarı yoksa boş liste döner ve yalnız STUN ile doğrudan bağlantı denenir.
-  var TURN_URL = "https://arena-bildirim.fatihkoc7.workers.dev/turn", iceOnbellek = null;
-  function iceAl() {
-    if (window.ARENA_ICE && window.ARENA_ICE.length) return Promise.resolve(window.ARENA_ICE);
-    if (iceOnbellek && Date.now() - iceOnbellek.t < 2 * 3600 * 1000) return Promise.resolve(iceOnbellek.ice);
-    var zaman = new Promise(function (ok) { setTimeout(function () { ok([]); }, 6000); });
-    var istek = Promise.resolve().then(function () { return firebase.auth().currentUser.getIdToken(); }).then(function (tk) {
-      return fetch(TURN_URL, { method: "POST", headers: { "Authorization": "Bearer " + tk, "Content-Type": "application/json" }, body: "{}" });
-    }).then(function (r) { return r.ok ? r.json() : { iceServers: [] }; }).then(function (d) {
-      var ice = Array.isArray(d && d.iceServers) ? d.iceServers : (d && d.iceServers ? [d.iceServers] : []);
-      ice = ice.filter(function (x) { return x && x.urls; });
-      iceOnbellek = { t: Date.now(), ice: ice };
-      return ice;
-    }).catch(function () { return []; });
-    return Promise.race([istek, zaman]);
-  }
-  // Android: WebView sesli görüşme sesini ahizeye (kulak hoparlörü) yönlendirebilir; ARENA eklentisiyle
-  // iletişim modunu açıp sesi ana hoparlöre veririz (kulaklık takılıysa kulaklıkta kalır). Web'de sessizce geçer.
-  function androidSes(acik) {
-    try {
-      var C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
-      var p = (C.Plugins && C.Plugins.ArenaSes) || (typeof C.registerPlugin === "function" ? C.registerPlugin("ArenaSes") : null);
-      if (p && p.iletisim) p.iletisim({ acik: !!acik }).catch(function () {});
-    } catch (e) {}
-  }
-
-  // ================================================================ SES MOTORU (WebRTC mesh)
-  // Sinyal yolu: oda/<kod>/sig/<alıcı>/<gönderen>/<push> = { o: gönderenOturum, h: hedefOturum, d?: sdp, c?: aday }
-  // "Mükemmel müzakere" (perfect negotiation) deseni: kibar taraf = uid'i büyük olan.
-  function SesMotoru(odaRef, kod, oturum) {
-    var self = this, esler = {}, uyeler = {}, yerel = null, mik = false, analiz = {}, ctx = null, tik = 0;
-    this.hoparlor = true;
-    var sustur = {};
-    var STUN = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
-    var ICE = STUN, aktarim = false, hazir = false, bekleyen = [], kapandi = false;
-    var sesKutu = document.createElement("div"); sesKutu.style.display = "none"; (root || document.body).appendChild(sesKutu);
-    androidSes(true);
-    iceAl().then(function (ek) {
-      if (kapandi) return;
-      aktarim = ek.some(function (x) { return [].concat(x.urls).some(function (u) { return /^turns?:/.test(u); }); });
-      ICE = ek.concat(STUN); hazir = true;
-      bekleyen.splice(0).forEach(function (f) { f(); });
-      esleriKur();
-      if (oda) odaGuncelle();
-    });
-    var sigRef = odaRef.child("sig/" + uid);
-    var gonderenler = {};
-    var sigCb = sigRef.on("child_added", function (fs) {
-      var from = fs.key; if (gonderenler[from]) return;
-      var r = fs.ref, cb = r.on("child_added", function (ms) {
-        ms.ref.remove().catch(function () {});
-        var v = ms.val();
-        if (hazir) isle(from, v); else bekleyen.push(function () { isle(from, v); });
-      });
-      gonderenler[from] = function () { r.off("child_added", cb); };
-    });
-    function durumDegisti() { if (oda && !kapandi) odaGuncelle(); }
-    function gonder(to, veri) {
-      var e = esler[to]; if (!e) return;
-      veri.o = oturum; veri.h = e.oturum;
-      odaRef.child("sig/" + to + "/" + uid).push(veri).catch(function () {});
-    }
-    function esOlustur(to, onunOturumu) {
-      var pc;
-      try { pc = new RTCPeerConnection({ iceServers: ICE }); } catch (e) { return null; }
-      var e = { pc: pc, oturum: onunOturumu, kibar: uid > to, teklifte: false, yoksay: false, ses: null, kuyruk: [] };
-      esler[to] = e;
-      if (!e.kibar) { var tr = pc.addTransceiver("audio", { direction: "sendrecv" }); if (yerel) tr.sender.replaceTrack(yerel.getAudioTracks()[0]).catch(function () {}); }
-      pc.onnegotiationneeded = function () {
-        e.teklifte = true;
-        pc.setLocalDescription().then(function () { gonder(to, { d: JSON.stringify(pc.localDescription) }); }).catch(function () {}).then(function () { e.teklifte = false; });
-      };
-      pc.onicecandidate = function (ev) { if (ev.candidate) gonder(to, { c: JSON.stringify(ev.candidate) }); };
-      pc.ontrack = function (ev) {
-        var st = ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]);
-        if (!e.ses) { e.ses = document.createElement("audio"); e.ses.autoplay = true; e.ses.setAttribute("playsinline", ""); sesKutu.appendChild(e.ses); }
-        e.ses.srcObject = st; e.ses.muted = !self.hoparlor || !!sustur[to];
-        var p = e.ses.play(); if (p && p.catch) p.catch(function () {});
-        analizEkle(to, st);
-      };
-      pc.onconnectionstatechange = function () {
-        var st = pc.connectionState;
-        if (st === "connected") { e.basarisiz = 0; androidSes(true); if (e.ses) { var pp = e.ses.play(); if (pp && pp.catch) pp.catch(function () {}); } }
-        if (st === "failed") { e.basarisiz = (e.basarisiz || 0) + 1; if (e.basarisiz <= 2) { try { pc.restartIce(); } catch (er) {} } }
-        if (st === "disconnected") { clearTimeout(e.kopT); e.kopT = setTimeout(function () { if (pc.connectionState === "disconnected") { try { pc.restartIce(); } catch (er) {} } }, 5000); }
-        durumDegisti();
-      };
-      pc.oniceconnectionstatechange = durumDegisti;
-      return e;
-    }
-    function esKapat(to) {
-      var e = esler[to]; if (!e) return;
-      try { e.pc.close(); } catch (er) {}
-      if (e.ses) { try { e.ses.srcObject = null; e.ses.remove(); } catch (er) {} }
-      clearTimeout(e.kopT);
-      delete esler[to]; delete analiz[to];
-    }
-    function isle(from, m) {
-      if (!m || m.h !== oturum) return;
-      var u = uyeler[from]; if (!u || u.oturum !== m.o) return;
-      var e = esler[from];
-      if (!e || e.oturum !== m.o) { esKapat(from); e = esOlustur(from, m.o); if (!e) return; }
-      var pc = e.pc;
-      if (m.d) {
-        var d = JSON.parse(m.d);
-        var carpisma = d.type === "offer" && (e.teklifte || pc.signalingState !== "stable");
-        e.yoksay = !e.kibar && carpisma;
-        if (e.yoksay) return;
-        pc.setRemoteDescription(d).then(function () {
-          e.kuyruk.splice(0).forEach(function (c) { pc.addIceCandidate(c).catch(function () {}); });
-          if (d.type === "offer") {
-            pc.getTransceivers().forEach(function (t) { if (t.receiver.track && t.receiver.track.kind === "audio") { try { t.direction = "sendrecv"; } catch (er) {} if (yerel) t.sender.replaceTrack(yerel.getAudioTracks()[0]).catch(function () {}); } });
-            return pc.setLocalDescription().then(function () { gonder(from, { d: JSON.stringify(pc.localDescription) }); });
-          }
-        }).catch(function () {});
-      } else if (m.c) {
-        var c = JSON.parse(m.c);
-        if (!pc.remoteDescription) { e.kuyruk.push(c); return; }
-        pc.addIceCandidate(c).catch(function () {});
-      }
-    }
-    function analizEkle(k, st) {
-      try {
-        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-        var src = ctx.createMediaStreamSource(st), an = ctx.createAnalyser(); an.fftSize = 512; src.connect(an);
-        analiz[k] = { an: an, buf: new Uint8Array(an.fftSize), son: 0 };
-        if (!tik) tik = setInterval(olc, 150);
-      } catch (e) {}
-    }
-    function olc() {
-      var degisti = false, simdi = Date.now();
-      Object.keys(analiz).forEach(function (k) {
-        var a = analiz[k], top = 0; a.an.getByteTimeDomainData(a.buf);
-        for (var i = 0; i < a.buf.length; i++) { var v = (a.buf[i] - 128) / 128; top += v * v; }
-        var rms = Math.sqrt(top / a.buf.length), konusuyor = rms > 0.035 && !(k === uid && !mik);
-        if (konusuyor) a.son = simdi;
-        var durum2 = simdi - a.son < 350;
-        if (durum2 !== a.durum) { a.durum = durum2; degisti = true; }
-      });
-      if (degisti) self.konusmaGoster();
-    }
-    this.konusmaGoster = function () {
-      if (!root) return;
-      root.querySelectorAll(".cs-uye, .cs-mini .m").forEach(function (el) { var a = analiz[el.dataset.uid]; el.classList.toggle("konusuyor", !!(a && a.durum)); });
-    };
-    // Üye listesi değiştikçe eşleri kur/kapat
-    this.uyeler = function (u) {
-      uyeler = u || {};
-      Object.keys(esler).forEach(function (k) { if (!uyeler[k] || uyeler[k].oturum !== esler[k].oturum) esKapat(k); });
-      esleriKur();
-    };
-    function esleriKur() {
-      if (!hazir) return;
-      Object.keys(uyeler).forEach(function (k) {
-        if (k === uid || esler[k]) return;
-        // Bağlantıyı kibar olmayan (uid'i küçük olan) taraf başlatır; diğeri teklif gelince kurar.
-        if (uid < k) esOlustur(k, uyeler[k].oturum);
-      });
-    };
-    this.mikAcik = function () { return mik; };
-    this.aktarimVar = function () { return aktarim; };
-    // "bagli" | "baglaniyor" | "yok" (bağlanamadı)
-    this.durum = function (k) {
-      var e = esler[k]; if (!e) return hazir ? "baglaniyor" : "baglaniyor";
-      var c = e.pc.connectionState || e.pc.iceConnectionState;
-      if (c === "connected" || c === "completed") return "bagli";
-      if (c === "failed" || (c === "disconnected" && e.basarisiz)) return "yok";
-      return "baglaniyor";
-    };
-    this.tani = function () { var o = {}; Object.keys(esler).forEach(function (k) { o[k] = esler[k].pc.connectionState; }); return { mik: mik, esler: o }; };
-    this.mikDegistir = function () {
-      if (mik) {
-        mik = false; if (yerel) yerel.getAudioTracks().forEach(function (t) { t.enabled = false; });
-        return odaRef.child("uye/" + uid + "/mik").set(false).catch(function () {});
-      }
-      var al = yerel ? Promise.resolve(yerel) : (navigator.mediaDevices && navigator.mediaDevices.getUserMedia
-        ? navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false })
-        : Promise.reject(new Error("desteklenmiyor")));
-      return al.then(function (st) {
-        yerel = st; mik = true;
-        st.getAudioTracks().forEach(function (t) { t.enabled = true; });
-        Object.keys(esler).forEach(function (k) {
-          esler[k].pc.getTransceivers().forEach(function (t) {
-            if (t.receiver.track && t.receiver.track.kind === "audio") {
-              if (t.direction !== "sendrecv") { try { t.direction = "sendrecv"; } catch (er) {} }
-              t.sender.replaceTrack(st.getAudioTracks()[0]).catch(function () {});
-            }
-          });
-        });
-        if (!analiz[uid]) analizEkle(uid, st);
-        androidSes(true);
-        return odaRef.child("uye/" + uid + "/mik").set(true).catch(function () {});
-      }).catch(function (e) {
-        toast(/NotAllowed|Permission/i.test(String(e && (e.name || e.message))) ? "Mikrofon izni verilmedi. Ayarlardan ARENA'ya mikrofon izni ver." : "Mikrofon açılamadı.");
-      });
-    };
-    this.hoparlorDegistir = function () {
-      self.hoparlor = !self.hoparlor;
-      Object.keys(esler).forEach(function (k) { if (esler[k].ses) esler[k].ses.muted = !self.hoparlor || !!sustur[k]; });
-      try { if (ctx && ctx.state === "suspended") ctx.resume(); } catch (e) {}
-    };
-    this.susturuldu = function (k) { return !!sustur[k]; };
-    this.susturDegistir = function (k) { sustur[k] = !sustur[k]; var e = esler[k]; if (e && e.ses) e.ses.muted = !self.hoparlor || sustur[k]; };
-    this.gorunurluk = function (gorunur) {
-      // Uygulama arka plana alınınca mikrofonu sustur, geri gelince eski durumuna döndür.
-      if (yerel) yerel.getAudioTracks().forEach(function (t) { t.enabled = gorunur && mik; });
-    };
-    this.kapat = function () {
-      kapandi = true; androidSes(false);
-      try { sesKutu.remove(); } catch (e) {}
-      sigRef.off("child_added", sigCb); Object.keys(gonderenler).forEach(function (k) { gonderenler[k](); });
-      Object.keys(esler).forEach(esKapat);
-      if (yerel) yerel.getTracks().forEach(function (t) { t.stop(); });
-      yerel = null; mik = false;
-      clearInterval(tik); tik = 0;
-      try { if (ctx) ctx.close(); } catch (e) {}
-    };
-  }
-
   // Ana sayfaya "Canlı Salon" afişi: kategori listesinin hemen altına eklenir (menu.js yeniden çizse de korunur).
   function afisEkle() {
     var home = document.getElementById("arenaHubHome");
@@ -1221,7 +971,7 @@
     }
     var b = document.createElement("div");
     b.className = "cs-afis"; b.setAttribute("role", "button"); b.tabIndex = 0;
-    b.innerHTML = '<span class="i">🎙️</span><span><b>Canlı Salon · Tavla</b><small>Arkadaşınla farklı şehirlerden aynı masada, sesli sohbetle oyna</small></span><span class="canli">CANLI</span><span class="ok">›</span>';
+    b.innerHTML = '<span class="i">🎲</span><span><b>Canlı Salon · Tavla</b><small>Arkadaşınla farklı şehirlerden aynı masada, canlı oyna</small></span><span class="canli">CANLI</span><span class="ok">›</span>';
     b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); ac(); });
     b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ac(); } });
     var hedef = home.querySelector(".ar-categories") || home.querySelector(".ar-daily");
@@ -1232,7 +982,7 @@
 
   window.ArenaCanliSalon = {
     ac: ac, kapat: kapat, acikMi: function () { return !!(root && root.classList.contains("ac")); },
-    // Salt okunur tanılama (test ve destek için): oyun durumu ve ses bağlantı durumları
-    tani: function () { return { kod: oda && oda.kod, s: bot ? bot.s : (oda && oda.veri && oda.veri.tavla ? T.normal(oda.veri.tavla) : null), ses: sesMotor ? sesMotor.tani() : null }; }
+    // Salt okunur tanılama (test ve destek için): oyun durumu
+    tani: function () { return { kod: oda && oda.kod, s: bot ? bot.s : (oda && oda.veri && oda.veri.tavla ? T.normal(oda.veri.tavla) : null) }; }
   };
 })();
