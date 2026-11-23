@@ -353,7 +353,7 @@ export default {
     }
 
     // Canlı Salon sesli sohbeti için kısa ömürlü TURN (aktarım sunucusu) bilgileri.
-    // Cloudflare Realtime TURN anahtarı Worker gizli değişkenlerine eklenmelidir: TURN_KEY_ID, TURN_KEY_API_TOKEN.
+    // Sağlayıcı Worker gizli değişkenleriyle seçilir (aşağıya bak); hiçbiri yoksa boş liste döner.
     if (request.method === "POST" && url.pathname === "/turn") {
       if (origin && !ALLOWED_ORIGINS.has(origin)) {
         return reply({ error: "Origin not allowed" }, 403, origin);
@@ -366,6 +366,22 @@ export default {
       } catch (e) {
         return reply({ error: "Oturum doğrulanamadı" }, 401, origin);
       }
+      // 1) Metered Open Relay (ücretsiz, kart gerekmez): METERED_APP (ör. "arena") + METERED_API_KEY
+      if (env.METERED_APP && env.METERED_API_KEY) {
+        try {
+          const app = String(env.METERED_APP).replace(/^https?:\/\//, "").replace(/\.metered\.live.*$/, "");
+          const r = await fetch("https://" + encodeURIComponent(app) + ".metered.live/api/v1/turn/credentials?apiKey=" + encodeURIComponent(env.METERED_API_KEY));
+          const d = await r.json().catch(() => null);
+          const list = Array.isArray(d) ? d : (d && Array.isArray(d.iceServers) ? d.iceServers : []);
+          if (r.ok && list.length) return reply({ iceServers: list, configured: true, provider: "metered" }, 200, origin);
+        } catch (e) {}
+      }
+      // 2) Sabit bilgiler veren sağlayıcılar (ör. ExpressTURN): TURN_URLS (virgülle), TURN_USERNAME, TURN_CREDENTIAL
+      if (env.TURN_URLS && env.TURN_USERNAME && env.TURN_CREDENTIAL) {
+        const urls = String(env.TURN_URLS).split(",").map(x => x.trim()).filter(Boolean);
+        return reply({ iceServers: [{ urls, username: env.TURN_USERNAME, credential: env.TURN_CREDENTIAL }], configured: true, provider: "static" }, 200, origin);
+      }
+      // 3) Cloudflare Realtime TURN: TURN_KEY_ID + TURN_KEY_API_TOKEN
       if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) {
         return reply({ iceServers: [], configured: false }, 200, origin);
       }
