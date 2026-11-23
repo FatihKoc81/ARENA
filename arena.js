@@ -23,9 +23,9 @@
   var duelAktif = null, meydan = null, turnuvaListe = [], turnuvaBen = null;
 
   // ---------- LİG SİSTEMİ ----------
-  // Ligler: her biri 1-2-3 yıldızlı. Çırak ★ → Çırak ★★ → Çırak ★★★ → Kalfa ★ → ... → Efsane ★★★
+  // Ligler: her biri 1-2-3 yıldızlı. Bronz ★ → Bronz ★★ → Bronz ★★★ → Gümüş ★ → ... → Şampiyon ★★★
   // Sezon her Pazartesi 00:00'da (TSİ) biter; aynı ligdeki oyuncular o haftaki TURNUVA PUANINA göre sıralanır.
-  var LIGLER = ["Çırak", "Kalfa", "Usta", "Üstad", "Efsane"], LIG_MAX = LIGLER.length * 3 - 1;
+  var LIGLER = ["Bronz", "Gümüş", "Altın", "Elmas", "Şampiyon"], LIG_MAX = LIGLER.length * 3 - 1;
   var YUKSELME = 0.30;   // ilk %30 üst lige çıkar
   var DUSME = 0.70;      // %70'ten sonrası (son %30) alt lige düşer; ikisinin arası kalır
   var MIN_GRUP = 4;      // ligde en az bu kadar puanlı oyuncu yoksa kimse yer değiştirmez

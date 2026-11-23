@@ -72,3 +72,12 @@ ve izinsiz yazma reddi test edildi. Gerçek Android cihazlarda ve farklı operat
 Hızlı Karar/Genel Kültür turları, sahte konuşma sentezi/tanıma ile sesli soru okuma ve sesle cevap akışı test edildi.
 Gerçek Android cihazda Türkçe ses tanıma ve TTS henüz denenmedi.
 
+### 24 Kasım 2026 — 20 oyunluk düzen (1. aşama, ilk adım)
+- Kategoriler: Zihin Meydanı (Milyoner, Dini İmtihan, Hızlı Karar, Genel Kültür + Bilgi Düellosu), Kelime Üssü (Passaparola,
+  Kelime Oyunu, Kelime Dedektifi, Harf Rotası), Oyun Masası (Tavla, Okey, 101, Batak), Akıl Labirenti (Dama, Dörtlü, Sudoku, 2048),
+  Hız & Renk (Renk Tüpleri, Car Jam, Match Triple, Neon Yılan). Diğer mevcut oyunlar "Diğer Oyunlar" kartında korunur.
+- Lig adları: Bronz, Gümüş, Altın, Elmas, Şampiyon (her biri 1–3 yıldız; kayıtlı lig indeksleri değişmedi).
+- Düzeltildi: `mini-oyunlar.js` stil metnindeki erken `;` Renk Tüpleri, Yılan, Tavla, Piksel Bulmaca stillerini devre dışı bırakıyordu;
+  2048 ve Kelime Dedektifi tahtalarının stili hiç yoktu. Mini oyunlar telefonda tam ekran açılır.
+- Oyun Dünyası Tavla "Bot" düğmesi Canlı Salon'un grafik tavla masasında bota karşı oyunu açar.
+

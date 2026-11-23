@@ -4,14 +4,12 @@
 const ana=document.getElementById('ana'),title=document.querySelector('body>h1');
 if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
-{id:'bilgi',name:'Zihin Meydanı',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'7 Hazır',color:'violet',games:['milyoner','passaparola','diniMilyoner','colorSort','hizliKarar','bilgiDuellosu','genelKultur'],planned:[]},
-{id:'kelime',name:'Kelime Üssü',icon:'🔤',desc:'Harflerle kelimeler üret',count:'',color:'blue',games:['kelime','rotasyon','wordScramble','wordle'],planned:['Kelime Zinciri']},
-{id:'masa',name:'Oyun Masası',icon:'🎲',desc:'Sevilen masa oyunları bir arada',count:'6 Hazır',color:'green',games:['canliSalon','okey','yuzbir','batak','poker','backgammon','checkers'],planned:['Satranç']},
-{id:'sudoku',name:'Akıl Labirenti',icon:'🧊',desc:'Akıl yürüt, desenleri çöz',count:'',color:'orange',games:['miniSudoku','nonogram','islem','mathSprint','game2048','ticTacToe','connectFour','minesweeper'],planned:['Kakuro','Mantık Izgarası']},
-{id:'bulmaca',name:'Şifre Avı',icon:'🧩',desc:'Trafiği çöz, rafları düzenle',count:'',color:'pink',games:['carJam','matchTriple'],planned:[]},
-{id:'renk',name:'Renk Ustası',icon:'⚗️',desc:'Renkleri ayır, doğru sıraya diz',count:'1 Hazır',color:'cyan',games:['colorSort','liquidSort','ballSort','colorHunt'],planned:[]},
-{id:'dikkat',name:'Hafıza Gücü',icon:'👁️',desc:'Ayrıntıları fark et, hafızanı sına',count:'',color:'indigo',games:['memory','colorMemory'],planned:['Görsel Hafıza','Nesneyi Bul','7 Fark Bul']},
-{id:'refleks',name:'Hız Parkuru',icon:'⚡',desc:'Hızını ve tepkini test et',count:'',color:'red',games:['reflexTap','snake'],planned:['Hızlı Dokun','Renk Tepkisi']},
+{id:'bilgi',name:'Zihin Meydanı',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','diniMilyoner','hizliKarar','genelKultur','bilgiDuellosu'],planned:[]},
+{id:'kelime',name:'Kelime Üssü',icon:'🔤',desc:'Harflerle kelimeler üret',count:'',color:'blue',games:['passaparola','kelime','wordle','rotasyon'],planned:[]},
+{id:'masa',name:'Oyun Masası',icon:'🎲',desc:'Sevilen masa oyunları bir arada',count:'',color:'green',games:['canliSalon','okey','yuzbir','batak'],planned:[]},
+{id:'sudoku',name:'Akıl Labirenti',icon:'🧊',desc:'Akıl yürüt, rakibini alt et',count:'',color:'orange',games:['checkers','connectFour','miniSudoku','game2048'],planned:[]},
+{id:'renk',name:'Hız & Renk',icon:'⚡',desc:'Renkleri ayır, hızını göster',count:'',color:'cyan',games:['colorSort','carJam','matchTriple','snake'],planned:[]},
+{id:'diger',name:'Diğer Oyunlar',icon:'🧩',desc:'Daha fazla mini oyun',count:'',color:'pink',games:['poker','islem','wordScramble','nonogram','mathSprint','ticTacToe','minesweeper','liquidSort','ballSort','colorHunt','memory','colorMemory','reflexTap'],planned:[]},
 ];
 const defs={
 okey:{name:'Okey',icon:'🀄',desc:'Dört kişilik masada taşlarını diz, botlara karşı oyna',re:/__arena_okey_never__/i},
@@ -26,6 +24,7 @@ rotasyon:{name:'Harf Rotası',icon:'🧩',desc:'Harfleri birleştir, kelimeleri 
 islem:{name:'İşlem Oyunu',icon:'➗',desc:'Sayılarla hedefe ulaş',re:/[iİ]şlem oyunu|🔢 [iİ]şlem/i},
 wordScramble:{name:'Harf Karmaşası',icon:'🔤',desc:'Karışık harflerden kelimeyi bul',re:/__arena_extra_word__/i},
 wordle:{name:'Kelime Dedektifi',icon:'🟩',desc:'Altı denemede beş harfli kelimeyi bul',re:/__arena_wordle__/i},
+snake:{name:'Neon Yılan',icon:'🐍',desc:'Yemleri topla, büyü, duvarlara çarpma',re:/__arena_snake__/i},
 checkers:{name:'Dama Düellosu',icon:'⚫',desc:'Zorunlu alma ve taş yükseltmeyle rakibi yen',re:/__arena_checkers__/i},
 hizliKarar:{name:'Hızlı Karar',icon:'⏱️',desc:'Sınırlı sürede doğru cevabı bul',re:/__arena_hizli_karar__/i},
 genelKultur:{name:'Genel Kültür',icon:'🌍',desc:'Tüm konulardan seçme sorular',re:/__arena_genel_kultur__/i},
@@ -280,7 +279,7 @@ const found={};
 const home=document.createElement('div');home.id='arenaHubHome';
 const view=document.createElement('div');view.id='arenaHubCategory';view.hidden=true;
 function catHtml(){return '<div class="ac-izgara">'+cats.map(c=>'<button type="button" class="ac-kat ac-'+c.id+'" data-category="'+c.id+'"><i class="ac-ikon" style="background-image:url(assets/kategori/'+c.id+'.webp)"></i><span class="ac-yazi"><b>'+c.name+'</b><small>'+categoryCount(c)+'</small></span><span class="ac-ok">›</span></button>').join('')+'</div>';}
-(function(){if(document.getElementById('arenaKategoriKartlari'))return;const k={bilgi:['#9b3ff0','#4b1c9a','#c98bff'],kelime:['#1c86f0','#0b3f9a','#5cc0ff'],masa:['#18b06a','#0a5f3b','#4dffa6'],sudoku:['#f0941c','#93470a','#ffc451'],bulmaca:['#e0408a','#7d1748','#ff79b8'],renk:['#15b1b1','#0a5a66','#55f2ee'],dikkat:['#6153e6','#2b2390','#a596ff'],refleks:['#e24a4a','#7f1a2c','#ff8585']};let css='html body #ana #arenaHubHome>.ar-categories.ac-yeni.ac-yeni,html.arena-home-fixed body #ana #arenaHubHome>.ar-categories.ac-yeni.ac-yeni{display:block!important;flex:1 1 auto!important;height:auto!important;min-height:0!important;max-height:none!important;grid-template-rows:none!important;grid-template-columns:none!important;overflow-x:hidden!important;overflow-y:auto!important;padding:0 1px!important;background:none!important;border:0!important;box-shadow:none!important}'+
+(function(){if(document.getElementById('arenaKategoriKartlari'))return;const k={bilgi:['#9b3ff0','#4b1c9a','#c98bff'],kelime:['#1c86f0','#0b3f9a','#5cc0ff'],masa:['#18b06a','#0a5f3b','#4dffa6'],sudoku:['#f0941c','#93470a','#ffc451'],bulmaca:['#e0408a','#7d1748','#ff79b8'],renk:['#15b1b1','#0a5a66','#55f2ee'],dikkat:['#6153e6','#2b2390','#a596ff'],refleks:['#e24a4a','#7f1a2c','#ff8585'],diger:['#e0408a','#7d1748','#ff79b8']};let css='html body #ana #arenaHubHome>.ar-categories.ac-yeni.ac-yeni,html.arena-home-fixed body #ana #arenaHubHome>.ar-categories.ac-yeni.ac-yeni{display:block!important;flex:1 1 auto!important;height:auto!important;min-height:0!important;max-height:none!important;grid-template-rows:none!important;grid-template-columns:none!important;overflow-x:hidden!important;overflow-y:auto!important;padding:0 1px!important;background:none!important;border:0!important;box-shadow:none!important}'+
 '#arenaHubHome .ac-izgara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 2px}'+
 '#arenaHubHome .ac-kat{position:relative;display:flex;align-items:center;gap:8px;min-height:clamp(60px,16vw,80px);padding:5px 8px 5px 6px;border-radius:16px;overflow:hidden;color:#fff;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:transform .12s,filter .12s}'+
 '#arenaHubHome .ac-kat:active{transform:scale(.97);filter:brightness(1.12)}'+

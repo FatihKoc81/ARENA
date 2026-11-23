@@ -959,7 +959,9 @@
   // Ana sayfa afişi kaldırıldı (yeni kategori tasarımı); Canlı Salon, Oyun Masası kategorisinde ilk oyundur.
 
   window.ArenaCanliSalon = {
-    ac: ac, kapat: kapat, acikMi: function () { return !!(root && root.classList.contains("ac")); },
+    ac: ac, kapat: kapat,
+    bot: function () { ac(); if (oda) return true; botBaslat(); return true; },
+    acikMi: function () { return !!(root && root.classList.contains("ac")); },
     // Salt okunur tanılama (test ve destek için): oyun durumu
     tani: function () { return { kod: oda && oda.kod, s: bot ? bot.s : (oda && oda.veri && oda.veri.tavla ? T.normal(oda.veri.tavla) : null) }; }
   };

@@ -9,7 +9,7 @@
 .at-world .aw-logo strong{font:900 clamp(26px,6vh,46px)/1 Georgia,serif;letter-spacing:.08em;color:#ffe6a3;background:linear-gradient(#fff3c4,#e2a93a 60%,#9a6414);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .at-world .aw-logo small{font-size:clamp(10px,2vh,14px);font-weight:800;color:#ffd978;border:1px solid #e8bd5b88;border-radius:999px;padding:2px 12px;margin-top:3px;background:#1a1450cc}
 .at-world .aw-note{font-size:clamp(9px,1.7vh,12px);color:#cdbfff;text-align:right;line-height:1.35}
-.at-world .aw-big{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.2vw,12px);flex:1 1 auto;min-height:0}
+.at-world .aw-big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.2vw,12px);flex:1 1 auto;min-height:0}
 .at-world .aw-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:8px 6px 10px;border-radius:16px;border:3px solid #e8bd5b;box-shadow:0 8px 18px #000a,inset 0 0 22px #0006;overflow:hidden;min-height:0;text-align:center}
 .at-world .aw-a{background:radial-gradient(circle at 50% 30%,#1c8a4e,#0a4a2c 70%,#052b1a)}
 .at-world .aw-b{background:radial-gradient(circle at 50% 30%,#7a3bb8,#3d1668 70%,#210a3d)}

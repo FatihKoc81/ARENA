@@ -9,13 +9,12 @@
 
   var KARTLAR = [
     { id: "milyoner", ad: "Milyoner", alt: "Genel kültür ve bilgi yarışması", resim: "milyoner", renk: "mor" },
-    { id: "passaparola", ad: "Passaparola", alt: "Harf harf cevapla, süreye karşı yarış", resim: "passaparola", renk: "lacivert" },
     { id: "diniMilyoner", ad: "Dini İmtihan", alt: "Dini bilgilerle bilgi yarışması", resim: "dini", renk: "yesil" },
-    { id: "colorSort", ad: "Renk Sıralama", alt: "Renkleri doğru sıraya koy, zekânı test et", resim: "renk", renk: "erguvan" },
     { id: "hizliKarar", ad: "Hızlı Karar", alt: "Sınırlı sürede doğru cevabı bul", resim: "hizli", renk: "kizil" },
-    { id: "bilgiDuellosu", ad: "Bilgi Düellosu", alt: "Rakibinle bilgini karşılaştır", resim: "duello", renk: "lacivert" },
-    { id: "genelKultur", ad: "Genel Kültür", alt: "Tüm konulardan seçme sorular", resim: "genel", renk: "mor" }
+    { id: "genelKultur", ad: "Genel Kültür", alt: "Tüm konulardan seçme sorular", resim: "genel", renk: "erguvan" },
+    { id: "bilgiDuellosu", ad: "Bilgi Düellosu", alt: "Rakibinle bilgini karşılaştır", resim: "duello", renk: "lacivert" }
   ];
+
 
   var CSS = [
     ".zm{padding:2px 0 14px}",
