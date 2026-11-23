@@ -147,6 +147,20 @@ jobs:
           NODE
           grep -n screenOrientation android/app/src/main/AndroidManifest.xml
 
+      - name: Canlı Salon sesli sohbet için mikrofon izinleri
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const file = 'android/app/src/main/AndroidManifest.xml';
+          let xml = fs.readFileSync(file, 'utf8');
+          for (const p of ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS']) {
+            if (!xml.includes(p)) xml = xml.replace('<application', `<uses-permission android:name="${p}"/>\n    <application`);
+          }
+          fs.writeFileSync(file, xml);
+          NODE
+          grep -q 'android.permission.RECORD_AUDIO' android/app/src/main/AndroidManifest.xml || { echo "HATA: RECORD_AUDIO izni eklenemedi"; exit 1; }
+          grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' android/app/src/main/AndroidManifest.xml || { echo "HATA: MODIFY_AUDIO_SETTINGS izni eklenemedi"; exit 1; }
+
       - name: AdMob eklentisi Android projesinde mi kontrol et
         run: |
           npm ls @capacitor/core @capacitor-community/admob || true

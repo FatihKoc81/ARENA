@@ -42,3 +42,18 @@ Bu paket kaynak kodu güncellemesidir; Android APK derlemesi ve gerçek Google/S
 - Service worker ve menu.js sürüm numaraları yenilendi.
 
 **Test durumu:** JavaScript sözdizimi `node --check` ile kontrol edildi. Gerçek Android cihazda görünüm ve mevcut beş oyunun kategori kartlarından açılması henüz kullanıcı cihazında test edilmelidir. Bu ZIP tek başına APK değildir. GitHub'a yüklemeden önce önceki Firebase giriş ve imzalama yapılandırmaları ayrıca doğrulanmalıdır.
+
+## 23 Kasım 2026 - Canlı Salon (sesli, çevrimiçi tavla)
+
+- Ana sayfaya ve Oyun Masası kategorisine **Canlı Salon · Tavla** eklendi. Oda kurulur, 5 haneli kod paylaşılır;
+  farklı şehirlerdeki oyuncular aynı masada oynar. 2 oyuncu + 2 izleyici; herkes sesli konuşabilir ve hızlı mesaj gönderebilir.
+- Ses WebRTC ile cihazlar arasında doğrudan akar (STUN). Bazı mobil operatör ağlarında doğrudan bağlantı kurulamazsa
+  bir TURN sunucusu gerekir; `window.ARENA_ICE` ile eklenebilir (henüz yapılandırılmadı).
+- Tavla kuralları `tavla-motor.js` içinde ve `node --test tests/*.test.js` ile test edilir.
+- **Yayın öncesi zorunlu adım:** `database_rules.json` Firebase konsolunda (Realtime Database → Kurallar) yayımlanmalıdır.
+  Yayımlanmazsa Canlı Salon "Sunucu izni yok" uyarısı gösterir; bota karşı mod yine çalışır.
+
+**Test durumu:** Kural motoru birim testleri; Firebase Auth + Realtime Database emülatörüyle iki ayrı headless Chromium
+arasında oda kurma, kodla/listeden katılma, oyun başlatma, zar/hamle senkronu, sohbet, WebRTC ses bağlantısı ("connected")
+ve izinsiz yazma reddi test edildi. Gerçek Android cihazlarda ve farklı operatör ağlarında henüz test edilmedi.
+
