@@ -80,12 +80,43 @@ function clearMode(){if(root)root.classList.remove('at-batak','at-okey','at-okey
 function openMini(id){try{if(window.ArenaMiniOyunlar&&window.ArenaMiniOyunlar.varMi(id)){root.hidden=true;unlockOrientation();window.ArenaMiniOyunlar.ac(id);return;}}catch(_){}soonMsg(id);}
 function soonMsg(name){let t=root&&root.querySelector('#at-world-toast');if(!t)return;t.textContent=(name||'Bu oyun')+' yakında eklenecek.';t.classList.add('on');clearTimeout(soonMsg._t);soonMsg._t=setTimeout(()=>t.classList.remove('on'),2200);}
 function lobby(){lockLandscape();g=null;mount();ensureCss();clearMode();root.classList.add('at-world');
-const big=[['okey','OKEY','🀄','a'],['yuzbir','101','🎴','b'],['tavla','TAVLA','🎲','c'],['batak','BATAK','♠️','e']];
-const small=[['poker','Poker','🃏','start'],['checkers','Dama','⚪','mini']];
-const bigHtml=big.map(x=>{const mini=x[0]==='tavla';if(mini&&window.ArenaCanliSalon)return '<div class="aw-card aw-'+x[3]+'"><div class="aw-art">'+x[2]+'</div><div class="aw-name">'+x[1]+'</div><div class="aw-sub">Bot veya çevrimiçi rakip</div><div class="aw-ikili"><button class="aw-play" data-at="salonBot">▶ Bot</button><button class="aw-play aw-canli" data-at="salon">🌍 Canlı</button></div></div>';return '<div class="aw-card aw-'+x[3]+'"><div class="aw-art">'+x[2]+'</div><div class="aw-name">'+x[1]+'</div><div class="aw-sub">Botlara karşı</div><button class="aw-play" data-at="'+(mini?'mini':'start')+'" data-game="'+(mini?'backgammon':x[0])+'">▶ Oyna</button></div>';}).join('');
-const smallHtml=small.map(x=>'<button class="aw-mini" data-at="'+(x[3]||'soon')+'" data-game="'+x[0]+'" data-name="'+x[1]+'"><span>'+x[2]+'</span><b>'+x[1]+'</b>'+(x[3]?'':'<i>Yakında</i>')+'</button>').join('');
+lobbyCss();
+const altin=(()=>{try{return window.Ekonomi&&Ekonomi.altin?Number(Ekonomi.altin()).toLocaleString('tr-TR'):'0';}catch(_){return '0';}})();
+const canli=!!window.ArenaCanliSalon;
+const big=[['okey','OKEY','Botlara karşı',''],['yuzbir','101','Botlara karşı',''],['tavla','TAVLA',canli?'Bot veya çevrimiçi rakip':'Botlara karşı',''],['batak','BATAK','İhaleli · botlara karşı','']];
+const btn=x=>x[0]==='tavla'?(canli?'<div class="aw2-ikili"><button class="aw2-oyna" data-at="salonBot">▶ Bot</button><button class="aw2-oyna canli" data-at="salon">🌍 Canlı</button></div>':'<button class="aw2-oyna" data-at="mini" data-game="backgammon">▶ Oyna</button>'):'<button class="aw2-oyna" data-at="start" data-game="'+x[0]+'">▶ Oyna</button>';
+const bigHtml=big.map(x=>'<div class="aw2-kart"><div class="aw2-res" style="background-image:url(assets/masa/'+x[0]+'.webp)"></div><div class="aw2-ad"><span>'+x[1]+'</span></div><div class="aw2-alt">'+x[2]+'</div>'+btn(x)+'</div>').join('');
+const small=[['poker','Poker','start','poker'],['checkers','Dama','mini','dama']];
+const smallHtml=small.map(x=>'<button class="aw2-mini" data-at="'+x[2]+'" data-game="'+x[0]+'"><span class="aw2-mres" style="background-image:url(assets/masa/'+x[3]+'.webp)"></span><b>'+x[1]+'</b></button>').join('');
 root.hidden=false;
-root.innerHTML='<div class="aw-top"><button class="aw-back" data-at="close" aria-label="Kapat">✕</button><div class="aw-logo"><span>👑</span><strong>ARENA</strong><small>Oyun Dünyası</small></div><div class="aw-note">Botlara karşı · Çevrimdışı<br>Sanal puan, gerçek bahis yok</div></div><div class="aw-big">'+bigHtml+'</div><div class="aw-small">'+smallHtml+'</div><div class="aw-bottom"><button class="aw-hemen" data-at="random">🏆 Hemen Oyna</button></div><div id="at-world-toast" class="aw-toast"></div>';}
+root.innerHTML='<div class="aw2"><div class="aw2-ust"><button class="aw2-ikon" data-at="close" aria-label="Kapat">✕</button><div class="aw2-logo"><i>♛</i><strong>ARENA</strong><small>Oyun Dünyası</small></div><div class="aw2-altin">🪙 '+altin+'</div></div><div class="aw2-buyuk">'+bigHtml+'</div><div class="aw2-kucuk">'+smallHtml+'<button class="aw2-hemen" data-at="random">🏆 Hemen Oyna</button></div><div id="at-world-toast" class="aw-toast"></div></div>';}
+function lobbyCss(){if(document.getElementById('atLobi2'))return;const st=document.createElement('style');st.id='atLobi2';st.textContent=`
+#arena-table-modal.at-world{padding:0!important;overflow:hidden!important;background:radial-gradient(70% 60% at 50% 0,#5a2aa0 0,transparent 70%),radial-gradient(60% 50% at 0 100%,#1b2f8f88,transparent 70%),radial-gradient(60% 50% at 100% 100%,#8a1d6a66,transparent 70%),linear-gradient(180deg,#1d0f45,#0b0a2a 70%,#06051a)!important}
+.aw2{position:relative;display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));gap:8px;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.aw2-ust{display:flex;align-items:center;gap:10px;min-height:48px;flex-shrink:0}
+.aw2-ikon{width:42px;height:42px;border-radius:50%;border:2px solid #e8bd52;background:linear-gradient(145deg,#2e1d6b,#120c3a);color:#fff;font:900 18px system-ui;box-shadow:0 4px 10px #000a}
+.aw2-logo{flex:1;display:flex;flex-direction:column;align-items:center;line-height:1}
+.aw2-logo i{font-style:normal;color:#ffd34f;font-size:16px;text-shadow:0 0 10px #ffb300}
+.aw2-logo strong{font:900 clamp(24px,5.5vh,36px)/1 Georgia,"Times New Roman",serif;letter-spacing:2px;background:linear-gradient(180deg,#fff4c2 0,#ffd25e 45%,#b8801c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a3a08) drop-shadow(0 0 10px #ffb30055)}
+.aw2-logo small{margin-top:3px;padding:3px 14px;border-radius:999px;border:1px solid #d9a93f;background:linear-gradient(90deg,#3a1b7a,#6a2fb8,#3a1b7a);font:800 12px system-ui;color:#fff}
+.aw2-altin{padding:7px 14px;border-radius:999px;border:1px solid #d9a93f;background:#12093acc;font:900 14px system-ui;box-shadow:inset 0 1px #ffffff22;white-space:nowrap}
+.aw2-buyuk{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.4vw,14px)}
+.aw2-kart{position:relative;display:flex;flex-direction:column;align-items:center;min-height:0;border-radius:16px;overflow:hidden;border:2px solid #e2b54c;background:linear-gradient(180deg,#2a1660,#140a36);box-shadow:inset 0 0 0 1px #6a4a0c,0 10px 22px #000b,0 0 16px #ffc24a22}
+.aw2-res{flex:1;min-height:0;width:100%;background-size:cover;background-position:center;-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent)}
+.aw2-ad{margin-top:-18px;position:relative;padding:2px 16px;border-radius:9px;border:2px solid #e2b54c;background:linear-gradient(180deg,#5a3a10,#2a1a05);box-shadow:0 4px 10px #000a}
+.aw2-ad span{font:900 italic clamp(15px,3.6vh,24px)/1.1 Georgia,serif;letter-spacing:1px;background:linear-gradient(180deg,#fff3c4,#ffc94a 55%,#c3841c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.aw2-alt{margin:4px 0 6px;font:700 clamp(10px,2.3vh,12px) system-ui;color:#d9d1ff;text-align:center;padding:0 4px}
+.aw2-oyna{width:88%;min-height:clamp(30px,8vh,40px);margin-bottom:8px;border-radius:999px;border:2px solid #b9ff9a;background:linear-gradient(180deg,#5fe04a,#1d8c1d);color:#fff;font:900 clamp(13px,3vh,17px)/1 system-ui;text-shadow:0 1px 2px #000;box-shadow:inset 0 1px #ffffff80,0 4px 8px #0009}
+.aw2-oyna:active{transform:scale(.97)}
+.aw2-ikili{display:flex;gap:5px;width:90%;margin-bottom:8px}.aw2-ikili .aw2-oyna{width:auto;flex:1;margin:0;padding:0 4px}
+.aw2-oyna.canli{border-color:#ffe08a;background:linear-gradient(180deg,#f7d46b,#b37a14);color:#2b1800;text-shadow:none}
+.aw2-kucuk{flex-shrink:0;display:flex;gap:10px;align-items:stretch;height:clamp(58px,16vh,84px)}
+.aw2-mini{position:relative;flex:0 0 clamp(110px,18vw,170px);border-radius:14px;overflow:hidden;border:2px solid #b98a33;background:#1a0f3c;color:#fff;padding:0;box-shadow:0 6px 14px #000a}
+.aw2-mres{position:absolute;inset:0;background-size:cover;background-position:center}
+.aw2-mini b{position:absolute;left:0;right:0;bottom:0;padding:3px 4px;background:linear-gradient(0deg,#000c,transparent);font:900 13px system-ui;text-shadow:0 1px 3px #000}
+.aw2-hemen{flex:1;border-radius:999px;border:3px solid #ffe08a;background:linear-gradient(180deg,#ffe27a,#e3a82a 55%,#a86d0e);color:#3a1f00;font:900 clamp(16px,4vh,22px) Georgia,serif;box-shadow:inset 0 2px #fff8,0 6px 16px #000a,0 0 18px #ffc24a55;max-width:420px;margin-left:auto}
+@media (orientation:portrait){.aw2-buyuk{grid-template-columns:repeat(2,minmax(0,1fr));overflow:auto}.aw2-kart{min-height:220px}.aw2-kucuk{height:auto;flex-wrap:wrap}.aw2-mini{height:80px;flex:1}.aw2-hemen{min-height:56px;flex-basis:100%}}
+`;document.head.appendChild(st);}
 function sortPairs(){if(!g||!g.h||!g.h[0])return;const hand=g.h[0],chosen=g.sel.map(i=>hand[i]&&hand[i].id).filter(Boolean);const order={red:0,blue:1,black:2,yellow:3,joker:4};hand.sort((a,b)=>a.n-b.n||(order[a.c]??9)-(order[b.c]??9)||String(a.id).localeCompare(String(b.id)));g.sel=chosen.map(id=>hand.findIndex(t=>t.id===id)).filter(i=>i>=0);tileView('Aynı sayılı taşlar yan yana dizildi (çift diz).');}
 function start(id){mount();clearMode();if(id==='okey'||id==='yuzbir'||id==='batak'||id==='poker')lockLandscape();if(id==='okey'||id==='yuzbir')tiles(id);if(id==='batak')batak();if(id==='poker')poker();}
 function tdeck(){let a=[];['red','blue','black','yellow'].forEach(c=>{for(let n=1;n<=13;n++)for(let k=0;k<2;k++)a.push({c,n,id:c+n+k})});a.push({c:'joker',n:0,id:'j1'},{c:'joker',n:0,id:'j2'});return S(a)}
