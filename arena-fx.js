@@ -76,5 +76,13 @@ document.addEventListener("pointerdown",function(e){var t=e.target.closest&&e.ta
  ctx();burst(e.clientX,e.clientY,7,GOLD,{speed:3,size:3,life:26,g:.08,star:1});
  if(t.closest("#arena-table-modal")){var s=(t.textContent||"").toLowerCase();play(/zar|roll/.test(s)?"dice":/bahis|bet|raise|call|fiş|chip/.test(s)?"chip":"deal");}},true);
 
+/* ---- Tüm oyunlarda kazanma: görünür kazanma mesajı çıkınca konfeti + zafer sesi (24 Kasım 2026) ---- */
+var ZAFER=/kazand[ıi]n|tebrikler|yeni rekor|tamamlad[ıi]n|b[üu]y[üu]k [öo]d[üu]l|elini bitirdin|kelimeyi .* buldun/i;
+var ZAFER_SEC=".mg-msg,.mg-big,.zq-sonuc h3,.ok-sonuc h3,.cs-sonuc h3,#at-result,#at-status,.dm-result,#sBaslik,.ppS,#ppSBaslik,.at-status";
+var sonZafer="",sonZaferT=0;
+function zaferKontrol(){var t=Date.now();if(t-sonZaferT<2500)return;var els=document.querySelectorAll(ZAFER_SEC);
+ for(var i=0;i<els.length;i++){var e=els[i];if(!e.offsetParent&&getComputedStyle(e).position!=="fixed")continue;var x=(e.textContent||"").trim();
+  if(x&&ZAFER.test(x)&&!/bot .*kazand|rakip .*kazand|kazandı$/i.test(x)){var k=x.slice(0,80);if(k===sonZafer&&t-sonZaferT<15000)return;sonZafer=k;sonZaferT=t;win();return;}}}
+var zT=0;new MutationObserver(function(){clearTimeout(zT);zT=setTimeout(zaferKontrol,120);}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 window.ArenaFX={play:play,burst:burst,banner:banner,win:win};
 })();

@@ -1578,3 +1578,30 @@ html.pp-keyboard-open body.ppOyunda .ppSatir .btn{margin-top:3px!important;paddi
   }, 50);
   new MutationObserver(sigdir).observe($("ppSoru"), { childList: true });
 })();
+
+// ---- LexiLoop görsel yenileme (24 Kasım 2026): parlak harf çemberi, durum renkleri ve geçiş animasyonları ----
+(function () {
+  if (document.getElementById("ppPremium2")) return;
+  var st = document.createElement("style"); st.id = "ppPremium2";
+  st.textContent = [
+    "#pp{background:radial-gradient(120% 80% at 50% 0,#3a1d7a 0,#14113f 50%,#070a1f 100%)!important;border-color:#d9a93f!important;box-shadow:0 14px 40px #000c,inset 0 0 0 1px #ffffff12!important}",
+    "#pp h2{font-family:Georgia,serif;letter-spacing:1px;background:linear-gradient(180deg,#fff4c2,#ffc94a 55%,#c3841c);-webkit-background-clip:text;background-clip:text;color:transparent}",
+    "#ppHarfler:before{content:'';position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(from 0deg,#ffd25e,#ff7a3d,#c04bff,#3d9dff,#5dffa8,#ffd25e);filter:blur(10px);opacity:.35;animation:ppDon 14s linear infinite}",
+    "#ppHarfler:after{content:'';position:absolute;inset:6px;border-radius:50%;border:2px solid #ffffff14;box-shadow:inset 0 0 30px #000a}",
+    "#ppHarfler .ppH{z-index:1;width:26px!important;height:26px!important;font-size:12px!important;font-weight:900!important;color:#e8ecff!important;background:radial-gradient(circle at 35% 30%,#3a4a8a,#141b46 70%)!important;border:1.5px solid #6d7fd6!important;box-shadow:0 2px 4px #0009,inset 0 1px 0 #ffffff30;transition:transform .25s cubic-bezier(.2,1.4,.4,1),background .3s,box-shadow .3s}",
+    "#ppHarfler .ppH.su{transform:scale(1.42)!important;background:radial-gradient(circle at 35% 30%,#fff1b8,#ffc23a 55%,#b37a14)!important;color:#2b1800!important;border-color:#fff3c4!important;box-shadow:0 0 0 3px #ffd25e55,0 0 18px #ffd25e!important;animation:ppNabiz 1.1s ease-in-out infinite}",
+    "#ppHarfler .ppH.d{background:radial-gradient(circle at 35% 30%,#9affc8,#1fb56a 60%,#0a6a3a)!important;border-color:#b9ffd8!important;color:#fff!important;box-shadow:0 0 10px #2dff9a88!important}",
+    "#ppHarfler .ppH.y{background:radial-gradient(circle at 35% 30%,#ffb0b0,#e3263a 60%,#8a0c18)!important;border-color:#ffc9c9!important;color:#fff!important;box-shadow:0 0 10px #ff3b5588!important}",
+    "#ppHarfler .ppH.p{background:radial-gradient(circle at 35% 30%,#fff0a8,#d9a400 60%,#7a5a00)!important;border-color:#fff3c4!important;color:#2b1800!important}",
+    "#ppMerkez{z-index:1}#ppBuyuk{font-family:Georgia,serif!important;font-weight:900!important;background:linear-gradient(180deg,#fff,#ffe08a 60%,#e0a030);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 3px 6px #000a);animation:ppGel .35s cubic-bezier(.2,1.4,.4,1)}",
+    "#ppSoru{padding:12px 14px;border-radius:16px;border:1px solid #d9a93f88;background:linear-gradient(160deg,#20185acc,#0e0b35cc);box-shadow:0 8px 20px #0008;animation:ppGel .3s ease-out}",
+    "#ppCevap{border:2px solid #6d7fd6!important;background:#0a0f2e!important;border-radius:14px!important;font-weight:800!important;letter-spacing:1px}",
+    "#ppCevap:focus{border-color:#ffd25e!important;box-shadow:0 0 0 3px #ffd25e33!important;outline:0}",
+    "#ppGonder,#ppBasla{background:linear-gradient(180deg,#5fe04a,#1d8c1d)!important;border:2px solid #b9ff9a!important;color:#fff!important;text-shadow:0 1px 2px #000}",
+    "#ppPas{background:linear-gradient(180deg,#f7d46b,#b37a14)!important;border:2px solid #ffe08a!important;color:#2b1800!important}",
+    "@keyframes ppDon{to{transform:rotate(360deg)}}@keyframes ppNabiz{0%,100%{box-shadow:0 0 0 3px #ffd25e55,0 0 14px #ffd25e}50%{box-shadow:0 0 0 6px #ffd25e22,0 0 26px #ffd25e}}",
+    "@keyframes ppGel{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}",
+    "@media (prefers-reduced-motion:reduce){#ppHarfler:before,#ppHarfler .ppH.su,#ppBuyuk,#ppSoru{animation:none!important}}"
+  ].join("\n");
+  document.head.appendChild(st);
+})();
