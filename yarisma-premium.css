@@ -1,0 +1,126 @@
+/* yarisma-premium.css — Milyoner ve Dini İmtihan için ortak "stüdyo" görünümü (24 Kasım 2026).
+   Oyun kodunu değiştirmez; yalnızca mevcut öğeleri (#oyun, #arenaDiniMillion) yeniden biçimlendirir. */
+
+/* ---- sahne ---- */
+html body #oyun:not(.hidden),
+html body #arenaDiniMillion.open {
+  background:
+    radial-gradient(60% 40% at 50% 0, #6a2fd0aa 0, transparent 70%),
+    radial-gradient(50% 35% at 50% 100%, #1d4fd055 0, transparent 70%),
+    repeating-conic-gradient(from 0deg at 50% -10%, #ffffff06 0 6deg, transparent 6deg 12deg),
+    linear-gradient(180deg, #1a0d45 0, #0b0a2c 55%, #05051a 100%) !important;
+  border-color: #d9a93f !important;
+}
+html body #arenaDiniMillion.open {
+  background:
+    radial-gradient(60% 40% at 50% 0, #0f8a5aaa 0, transparent 70%),
+    radial-gradient(50% 35% at 50% 100%, #d9a93f33 0, transparent 70%),
+    repeating-conic-gradient(from 0deg at 50% -10%, #ffffff06 0 6deg, transparent 6deg 12deg),
+    linear-gradient(180deg, #073a2c 0, #06201c 55%, #031210 100%) !important;
+}
+
+/* ---- soru panosu ---- */
+html body #oyun #soruMetni,
+html body #arenaDiniMillion .dm-question {
+  position: relative;
+  margin: 14px 0 !important;
+  padding: 18px 26px !important;
+  border: 2px solid #e2b54c !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #2a1d6b 0, #120c3a 100%) !important;
+  box-shadow: inset 0 1px 0 #ffffff33, inset 0 -6px 14px #0008, 0 0 0 4px #00000055, 0 0 24px #ffc24a33 !important;
+  color: #fff !important;
+  font-weight: 850 !important;
+  text-align: center;
+  line-height: 1.35 !important;
+  animation: ypGel .35s ease-out;
+}
+html body #arenaDiniMillion .dm-question {
+  background: linear-gradient(180deg, #0f4a3a 0, #062a20 100%) !important;
+}
+html body #oyun #soruMetni:before, html body #oyun #soruMetni:after,
+html body #arenaDiniMillion .dm-question:before, html body #arenaDiniMillion .dm-question:after {
+  content: ""; position: absolute; top: 50%; width: 9%; height: 2px;
+  background: linear-gradient(90deg, transparent, #e2b54c);
+}
+html body #oyun #soruMetni:before, html body #arenaDiniMillion .dm-question:before { right: 100%; }
+html body #oyun #soruMetni:after, html body #arenaDiniMillion .dm-question:after { left: 100%; transform: scaleX(-1); }
+
+/* ---- şıklar: altıgen uçlu altın çerçeveli çubuklar ---- */
+html body #oyun #secenekler .sec,
+html body #arenaDiniMillion .dm-answer {
+  position: relative;
+  min-height: 54px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 10px 28px !important;
+  color: #fff !important;
+  font-weight: 800 !important;
+  text-align: left;
+  background: linear-gradient(180deg, #e9c25a, #a8761c) !important;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+  box-shadow: none !important;
+  transition: transform .12s, filter .2s;
+  isolation: isolate;
+  animation: ypSik .32s ease-out both;
+}
+html body #oyun #secenekler .sec:before,
+html body #arenaDiniMillion .dm-answer:before {
+  content: ""; position: absolute; inset: 2px; z-index: -1;
+  clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%);
+  background: linear-gradient(180deg, #24306e 0, #0f1640 55%, #0a0f2e 100%);
+}
+html body #arenaDiniMillion .dm-answer:before { background: linear-gradient(180deg, #145a46 0, #0a3326 55%, #06221a 100%); }
+html body #oyun #secenekler .sec:nth-child(2), html body #arenaDiniMillion .dm-answer:nth-child(2) { animation-delay: .06s; }
+html body #oyun #secenekler .sec:nth-child(3), html body #arenaDiniMillion .dm-answer:nth-child(3) { animation-delay: .12s; }
+html body #oyun #secenekler .sec:nth-child(4), html body #arenaDiniMillion .dm-answer:nth-child(4) { animation-delay: .18s; }
+html body #oyun #secenekler .sec:active:not(:disabled),
+html body #arenaDiniMillion .dm-answer:active:not(:disabled) { transform: scale(.98); filter: brightness(1.15); }
+html body #oyun #secenekler .sec:first-letter,
+html body #arenaDiniMillion .dm-answer:first-letter { color: #ffd25e; }
+
+/* doğru / yanlış */
+html body #oyun #secenekler .sec.dogru, html body #arenaDiniMillion .dm-answer.correct {
+  background: linear-gradient(180deg, #b9ffd8, #1fb56a) !important;
+  animation: ypDogru .9s ease-in-out 2;
+}
+html body #oyun #secenekler .sec.dogru:before, html body #arenaDiniMillion .dm-answer.correct:before {
+  background: linear-gradient(180deg, #2fd17e, #12804a 60%, #0a5a34) !important;
+}
+html body #oyun #secenekler .sec.yanlis, html body #arenaDiniMillion .dm-answer.wrong {
+  background: linear-gradient(180deg, #ffb0b0, #c8253a) !important;
+  animation: ypSalla .4s ease-in-out;
+}
+html body #oyun #secenekler .sec.yanlis:before, html body #arenaDiniMillion .dm-answer.wrong:before {
+  background: linear-gradient(180deg, #e3364a, #8a0c18 60%, #5a0610) !important;
+}
+
+/* jokerler: altın çerçeveli yuvarlak düğmeler */
+html body #oyun .jokerler .jok,
+html body #arenaDiniMillion .dm-tools .dm-btn {
+  border: 2px solid #e2b54c !important;
+  border-radius: 999px !important;
+  background: radial-gradient(circle at 50% 30%, #3a2a8a, #140c3e) !important;
+  color: #fff !important;
+  font-weight: 900 !important;
+  box-shadow: inset 0 1px 0 #ffffff33, 0 4px 10px #0009 !important;
+}
+html body #arenaDiniMillion .dm-tools .dm-btn { background: radial-gradient(circle at 50% 30%, #1f6a50, #0a2e22) !important; }
+html body #oyun .jokerler .jok:disabled,
+html body #arenaDiniMillion .dm-tools .dm-btn:disabled { opacity: .35 !important; filter: grayscale(.8); }
+
+/* ilerleme çubuğu */
+html body #oyun .cubuk { background: #ffffff1a !important; border-radius: 99px !important; overflow: hidden; }
+html body #oyun #bar, html body #arenaDiniMillion .dm-progressbar i {
+  background: linear-gradient(90deg, #ffd25e, #ff8a3d) !important;
+  box-shadow: 0 0 10px #ffb30088;
+  transition: width .5s ease;
+}
+
+@keyframes ypGel { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes ypSik { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes ypDogru { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45) drop-shadow(0 0 12px #5dffa8); } }
+@keyframes ypSalla { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  html body #oyun #soruMetni, html body #oyun #secenekler .sec, html body #arenaDiniMillion .dm-question, html body #arenaDiniMillion .dm-answer { animation: none !important; }
+}

@@ -111,7 +111,7 @@ function answer(i){
  }
  bs[i].classList.add("wrong");state.eliminated.push(i);stopVoice();
  if(state.double){state.double=false;state.feedback="İlk cevap yanlış. İkinci hakkını kullanabilirsin.";renderFeedback();return;}
- state.lock=true;stopVoice();state.lives--;state.feedback="Yanlış cevap. Doğru cevap: "+q[1][q[2]]+".";if(tts&&window.ArenaSesli)window.ArenaSesli.soyle("Yanlış. Doğru cevap "+"ABCD"[q[2]]+" şıkkı: "+q[1][q[2]]+".","male");
+ if(bs[q[2]])bs[q[2]].classList.add("correct");state.lock=true;stopVoice();state.lives--;state.feedback="Yanlış cevap. Doğru cevap: "+q[1][q[2]]+".";if(tts&&window.ArenaSesli)window.ArenaSesli.soyle("Yanlış. Doğru cevap "+"ABCD"[q[2]]+" şıkkı: "+q[1][q[2]]+".","male");
  if(state.lives<=0){setTimeout(()=>renderEnd("Canların bitti. Güvenli ödülün: "+(state.i>=10?"250.000":state.i>=5?"7.500":"0")+" puan."),1000);return;}
  renderFeedback();
  setTimeout(()=>{if(state.i>=14){renderEnd("Son soruda yanlış cevap. Güvenli ödülün: "+(state.i>=10?"250.000":state.i>=5?"7.500":"0")+" puan.");return;}state.i++;state.lock=false;state.eliminated=[];state.feedback="";render();},1200);
