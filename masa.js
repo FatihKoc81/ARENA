@@ -76,7 +76,7 @@ root.addEventListener("pointercancel",e=>{
 });
 }
 function show(title,body,actions){mount();ensureCss();root.hidden=false;root.innerHTML='<div class="at-head"><button data-at="lobby">←</button><div><strong>ARENA · '+title+'</strong><div class="at-sub">Botlara karşı · Çevrimdışı</div></div><button data-at="close">✕</button></div>'+body+'<div class="at-actions">'+(actions||'')+'</div>';}
-function clearMode(){if(root)root.classList.remove('at-batak','at-okey','at-poker','at-world');}
+function clearMode(){if(root)root.classList.remove('at-batak','at-okey','at-okey2','at-poker','at-world');}
 function openMini(id){try{if(window.ArenaMiniOyunlar&&window.ArenaMiniOyunlar.varMi(id)){root.hidden=true;unlockOrientation();window.ArenaMiniOyunlar.ac(id);return;}}catch(_){}soonMsg(id);}
 function soonMsg(name){let t=root&&root.querySelector('#at-world-toast');if(!t)return;t.textContent=(name||'Bu oyun')+' yakında eklenecek.';t.classList.add('on');clearTimeout(soonMsg._t);soonMsg._t=setTimeout(()=>t.classList.remove('on'),2200);}
 function lobby(){lockLandscape();g=null;mount();ensureCss();clearMode();root.classList.add('at-world');
@@ -90,14 +90,92 @@ function sortPairs(){if(!g||!g.h||!g.h[0])return;const hand=g.h[0],chosen=g.sel.
 function start(id){mount();clearMode();if(id==='okey'||id==='yuzbir'||id==='batak'||id==='poker')lockLandscape();if(id==='okey'||id==='yuzbir')tiles(id);if(id==='batak')batak();if(id==='poker')poker();}
 function tdeck(){let a=[];['red','blue','black','yellow'].forEach(c=>{for(let n=1;n<=13;n++)for(let k=0;k<2;k++)a.push({c,n,id:c+n+k})});a.push({c:'joker',n:0,id:'j1'},{c:'joker',n:0,id:'j2'});return S(a)}
 function tiles(id){let d=tdeck(),ind=d.findIndex(t=>t.c!=="joker"),indicator=d.splice(ind,1)[0],okey={c:indicator.c,n:indicator.n===13?1:indicator.n+1},base=id==="okey"?14:21,hands=Array.from({length:4},(_,p)=>d.splice(0,base+(p===0?1:0)));g={kind:id,d,h:hands,drop:[],sel:[],drawn:true,indicator:indicator,okey:okey,opened:false,playerOpened:[false,false,false,false],laid:[[],[],[],[]],won:false,firstTurn:true};tileView("İlk el sende: "+hands[0].length+" taş. Bir taş atarak oyunu başlat.");}
+function tileHtml(t){if(!t)return '';const c=t.c==='joker'?'joker':t.c;return '<span class="at-tile '+c+' mini" aria-label="'+(t.c==='joker'?'Sahte okey':t.n+' '+t.c)+'"><span>'+(t.c==='joker'?'★':t.n)+'</span></span>';}
+const OK_RENK={red:'Kırmızı',blue:'Mavi',black:'Siyah',yellow:'Sarı',joker:'Sahte okey'};
+function okTas(t,ek){if(!t)return '';const j=t.c==='joker',ok=!j&&g&&g.okey&&t.c===g.okey.c&&t.n===g.okey.n;return '<span class="ok-tas r-'+t.c+(ok?' okey':'')+(ek?' '+ek:'')+'" aria-label="'+(j?'Sahte okey':t.n+' '+(OK_RENK[t.c]||t.c))+'"><b>'+(j?'★':t.n)+'</b><i></i></span>';}
+function tileHtml(t){return okTas(t,'kucuk');}
+function okCss(){if(document.getElementById('atOkeyMasa'))return;const st=document.createElement('style');st.id='atOkeyMasa';st.textContent=`
+#arena-table-modal.at-okey2{padding:0!important;overflow:hidden!important;background:radial-gradient(ellipse at 50% 38%,#23787b 0,#12525a 46%,#0a3239 78%,#061e24 100%)!important}
+#arena-table-modal.at-okey2:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background:repeating-radial-gradient(circle at 50% 40%,transparent 0 22px,#ffffff10 23px 24px),repeating-linear-gradient(45deg,#00000014 0 2px,transparent 2px 7px)}
+.ok-masa{position:relative;display:flex;flex-direction:column;height:100%;min-height:0;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));box-sizing:border-box;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ok-ust{display:flex;align-items:center;gap:8px;min-height:40px;flex-shrink:0}
+.ok-ikon{width:40px;height:40px;flex-shrink:0;border-radius:12px;border:1px solid #7fb7c4;background:linear-gradient(#245d76,#0d2f42);color:#fff;font:900 18px system-ui;box-shadow:inset 0 1px #ffffff40,0 3px 8px #0008}
+.ok-baslik{font:900 17px/1.05 Georgia,serif;letter-spacing:.5px;color:#ffe7a3;text-shadow:0 2px 3px #000}.ok-baslik small{display:block;font:700 10px system-ui;color:#bfe6ee;letter-spacing:1px}
+.ok-durum{flex:1;min-width:0;margin:0 6px;padding:6px 12px;border-radius:999px;background:#05202acc;border:1px solid #4fa4b4;text-align:center;font-weight:800;font-size:clamp(11px,1.7vw,14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ok-alan{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(80px,13%) 1fr minmax(80px,13%);grid-template-rows:auto 1fr;gap:4px 8px;padding:4px 0}
+.ok-koltuk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
+.ok-koltuk.ust{grid-column:2;grid-row:1;flex-direction:row;gap:10px}
+.ok-koltuk.sol{grid-column:1;grid-row:1/3}.ok-koltuk.sag{grid-column:3;grid-row:1/3}
+.ok-av{width:clamp(38px,7vh,54px);height:clamp(38px,7vh,54px);border-radius:50%;display:grid;place-items:center;font-size:clamp(18px,3.6vh,26px);background:radial-gradient(circle at 35% 30%,#7fb2d6,#1f4f73 60%,#0b2238);border:3px solid #e2c06a;box-shadow:0 4px 10px #0009}
+.ok-ad{padding:2px 9px;border-radius:8px;background:#04161ee0;border:1px solid #5aa4b3;font-weight:850;font-size:12px;white-space:nowrap}
+.ok-bilgi{font-size:11px;color:#d6f1f5;text-shadow:0 1px 2px #000}.ok-bilgi.acti{color:#ffe08a;font-weight:900}
+.ok-sira .ok-av{box-shadow:0 0 0 3px #5dffa8,0 0 18px #5dffa8}
+.ok-orta{grid-column:2;grid-row:2;position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,34px);border-radius:18px;background:radial-gradient(ellipse at 50% 50%,#0f4a52cc,#08313acc);box-shadow:inset 0 0 0 2px #ffffff14,inset 0 8px 28px #0009;min-height:0;padding:6px}
+.ok-orta:after{content:attr(data-mark);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:900 clamp(30px,8vh,64px)/1 Georgia,serif;color:#ffffff0d;letter-spacing:4px;pointer-events:none}
+.ok-yigin{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:#fff;font:800 11px system-ui;padding:0;z-index:1}
+.ok-yigin small{color:#cfeef3;font-weight:800}
+.ok-yigin:disabled{opacity:.55}
+.ok-yigin.aktif .ok-tas,.ok-yigin.aktif .ok-arka{box-shadow:0 0 0 3px #5dffa8,0 0 16px #5dffa8,0 4px 6px #0007}
+.ok-arka{display:block;width:var(--tw);height:calc(var(--tw)*1.38);border-radius:8px;background:linear-gradient(145deg,#fdf8ec,#e9dfc6);box-shadow:0 2px 0 #c9b98f,3px 4px 0 #efe6cf,4px 6px 0 #c9b98f,0 8px 12px #0008;position:relative}
+.ok-arka:after{content:"♛";position:absolute;inset:0;display:grid;place-items:center;color:#c4a35a;font-size:calc(var(--tw)*.5)}
+.ok-gosterge{transform:rotate(-8deg)}
+.ok-at{min-width:calc(var(--tw)*1.6);height:calc(var(--tw)*1.38);border-radius:12px;border:2px dashed #ffffff66;background:#0000002e;color:#fff;font:900 12px system-ui;padding:4px}
+.ok-at:not(:disabled){border-color:#ffd25e;background:#ffd25e26;color:#ffe08a;box-shadow:0 0 14px #ffd25e55}
+.ok-at:disabled{opacity:.45}
+.ok-perler{position:absolute;left:8px;right:8px;top:6px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:44%;overflow:auto;z-index:2}
+.ok-per{display:flex;gap:2px;padding:3px 5px;border-radius:8px;background:#00000040}.ok-per em{font:800 10px system-ui;color:#ffe08a;align-self:center;margin-right:3px;font-style:normal}
+.ok-alt{flex-shrink:0;display:flex;align-items:stretch;gap:6px}
+.ok-yan{width:clamp(52px,7vw,72px);flex-shrink:0;border-radius:14px;border:2px solid #7cc4ff;background:linear-gradient(#2a65b5,#0c2b63);color:#fff;font:900 12px/1.15 system-ui;box-shadow:inset 0 1px #ffffff55,0 5px 10px #0009;padding:4px}
+.ok-yan b{display:block;font-size:15px;color:#ffe08a}
+.ok-istaka{--kolon:13;position:relative;flex:1;min-width:0;padding:8px 10px 12px;border-radius:12px;background:repeating-linear-gradient(90deg,#ffffff08 0 3px,transparent 3px 11px),linear-gradient(180deg,#e7a64e 0,#c27a2a 30%,#9a5a1a 70%,#6e3b0e 100%);box-shadow:inset 0 2px 0 #ffd59a,inset 0 -6px 10px #0006,0 10px 20px #000a}
+.ok-istaka:before{content:"";position:absolute;left:6px;right:6px;top:50%;height:4px;margin-top:-2px;border-radius:3px;background:linear-gradient(#5a2f0b,#8a5220);box-shadow:0 1px 0 #ffcf8a66}
+.ok-istaka .at-hand{position:relative;display:grid;grid-template-columns:repeat(var(--kolon),minmax(0,1fr));gap:8px 4px;overflow:visible!important;padding:0!important;width:auto!important;margin:0!important}
+.ok-tas{--tc:#1c1c1c;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:100%;aspect-ratio:.74;box-sizing:border-box;padding-top:12%;border-radius:clamp(5px,.9vw,9px);background:linear-gradient(170deg,#fffef9 0,#f6f0df 55%,#e6dcc2 100%);box-shadow:inset 0 -4px 0 #d6c8a5,inset 0 1px 0 #fff,0 2px 0 #b9a77c,0 5px 8px #0007;color:var(--tc);user-select:none;-webkit-user-select:none;touch-action:none;transition:transform .12s}
+.ok-tas b{font:900 clamp(15px,3.2vh,30px)/1 "Arial Black",system-ui,sans-serif;letter-spacing:-1px}
+.ok-tas i{display:block;width:26%;aspect-ratio:1;border-radius:50%;margin-top:9%;background:radial-gradient(circle at 35% 35%,#fff8,transparent 55%),var(--tc);opacity:.9;box-shadow:inset 0 1px 2px #0006}
+.ok-tas.r-red{--tc:#cf1f2e}.ok-tas.r-blue{--tc:#1467c8}.ok-tas.r-yellow{--tc:#d99a00}.ok-tas.r-black{--tc:#1a1a1a}.ok-tas.r-joker{--tc:#7a3cc9}
+.ok-tas.r-joker b{font-size:clamp(17px,3.6vh,32px)}
+.ok-tas.okey:after{content:"";position:absolute;inset:-2px;border-radius:inherit;box-shadow:0 0 0 2px #ffd25e,0 0 10px #ffd25e;pointer-events:none}
+.ok-istaka .ok-tas.secili{transform:translateY(-10px);box-shadow:inset 0 -4px 0 #d6c8a5,0 0 0 3px #ffd25e,0 0 16px #ffd25e,0 10px 14px #0008}
+.ok-tas.kucuk{width:calc(var(--tw)*.62);padding-top:8%}.ok-tas.kucuk b{font-size:calc(var(--tw)*.3)}
+.ok-yigin .ok-tas{width:var(--tw)}
+#arena-table-modal.at-rack-dragging .ok-istaka .ok-tas{transition:none}
+.ok-eylemler{display:flex;gap:6px;justify-content:flex-end;flex-shrink:0;margin-top:4px}
+.ok-eylemler .at-btn{min-height:36px;padding:6px 12px;font-size:13px}
+.ok-sonuc{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#00141bb3}
+.ok-sonuc>div{min-width:min(86%,360px);padding:18px;border-radius:22px;border:2px solid #f5cf62;background:linear-gradient(160deg,#155a68,#072a33);text-align:center;box-shadow:0 18px 40px #000}
+.ok-sonuc h3{margin:4px 0 12px;font:900 24px Georgia,serif;color:#ffe08a}
+#arena-table-modal.at-okey2 .ok-istaka .at-hand{grid-template-rows:none!important;grid-auto-rows:auto!important;align-items:start!important;display:grid!important;grid-template-columns:repeat(var(--kolon),minmax(0,1fr))!important;gap:10px 4px!important;flex-wrap:nowrap!important;justify-content:stretch!important;overflow:visible!important;height:auto!important;max-height:none!important;padding:0!important;margin:0!important;width:auto!important}
+#arena-table-modal.at-okey2 .ok-istaka .at-tile{display:block!important;width:auto!important;height:auto!important;min-width:0!important;max-width:none!important;flex:none!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;transform:none!important;outline:0!important;color:inherit!important}
+#arena-table-modal.at-okey2 .ok-istaka{max-width:calc((min(10.5vh,58px) + 4px) * var(--kolon) + 24px);margin:0 auto;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}#arena-table-modal.at-okey2 .ok-tas.kucuk{width:calc(var(--tw)*.6)!important;aspect-ratio:.74;padding-top:6%}#arena-table-modal.at-okey2 .ok-tas.kucuk b{font-size:calc(var(--tw)*.3)!important;letter-spacing:-.5px}#arena-table-modal.at-okey2 .ok-tas.kucuk i{margin-top:5%}#arena-table-modal.at-okey2 .ok-yigin:disabled{opacity:.82}#arena-table-modal.at-okey2 .ok-tas b{font-size:clamp(14px,min(4.6vh,3vw),28px)}
+#arena-table-modal.at-okey2 .ok-tas{height:auto!important}
+#arena-table-modal.at-okey2 .ok-at{min-width:calc(var(--tw)*2.5);line-height:1.2}
+#arena-table-modal.at-okey2 .ok-eylemler .at-btn{min-height:34px!important;padding:5px 14px!important;font-size:13px!important;border-radius:11px!important;white-space:nowrap}
+#arena-table-modal.at-okey2 .ok-alt{justify-content:center}
+@media (orientation:portrait){.ok-alan{grid-template-columns:62px 1fr 62px}.ok-istaka{padding:6px}.ok-istaka .at-hand{gap:6px 3px}}
+`;document.head.appendChild(st);}
 function tileView(msg){
-let n=g.kind==="okey"?"OKEY":"101";
-let seats=[1,2,3].map(p=>'<div class="at-seat">Bot '+p+'<b>'+(g.kind==="yuzbir"&&g.playerOpened[p]?"Per açtı":"Kapalı el")+'</b></div>').join("");
-let laid=g.kind==="yuzbir"?g.laid.map((arr,p)=>arr.length?'<div class="at-muted">'+(p?"Bot "+p:"Sen")+' · Açılan perler</div><div class="at-tablecards">'+arr.map(tileHtml).join("")+'</div>':"").join(""):"";
-let rackTiles=g.h[0].map((t,i)=>'<button type="button" class="at-tile '+t.c+(g.sel.includes(i)?" selected":"")+'" data-at="tile" data-i="'+i+'" aria-label="'+(t.c==="joker"?"Sahte okey":t.n+" "+t.c)+'"><span>'+(t.c==="joker"?"★":t.n)+'</span></button>').join("");
-show(n,'<div class="at-panel"><div class="at-status" id="at-status">'+(msg||"Taş çek, sonra bir taş seçip at.")+'</div><div class="at-seats">'+seats+'<div class="at-seat">Deste<b>'+g.d.length+' taş</b></div></div><div class="at-board"><div class="at-muted" style="text-align:center">GÖSTERGE · '+tileHtml(g.indicator)+' &nbsp; OKEY · '+g.okey.c+' '+g.okey.n+'</div><div class="at-muted" style="text-align:center;margin-top:10px">SON ATILAN</div><div class="at-tablecards">'+(g.drop.length?tileHtml(g.drop[g.drop.length-1]):"—")+'</div></div>'+laid+'<div class="at-status">SENİN TAŞLARIN · '+g.h[0].length+'</div><div class="at-rack" data-rack="'+g.kind+'"><div class="at-rack-lip"></div><div class="at-hand" aria-label="Taş ıstakası">'+rackTiles+'</div><div class="at-rack-front"></div></div><div class="at-rack-help">Taşı basılı tutup sağa veya sola sürükleyerek yerini değiştir.</div></div>','<button class="at-btn primary" data-at="draw" data-src="deck" '+(g.drawn||g.won?"disabled":"")+'>Ortadan Çek</button><button class="at-btn" data-at="draw" data-src="drop" '+(g.drawn||!g.drop.length||g.won?"disabled":"")+'>Atılanı Al</button><button class="at-btn good" data-at="discard" '+(!g.drawn||!g.sel.length||g.won?"disabled":"")+'>Seçili Taşı At</button>'+(g.kind==="yuzbir"?'<button class="at-btn" data-at="meld" '+(g.won?"disabled":"")+'>'+(g.opened?"Per Aç / Ekle":"Per Aç (101+)")+'</button>':'<button class="at-btn" data-at="okeywin" '+(g.won?"disabled":"")+'>Elimi Kontrol Et</button>')+'<button class="at-btn" data-at="sort">Taşları Sırala</button><button class="at-btn" data-at="next">Yeni El</button>');
-root.classList.add('at-okey');
-try{const rk=root.querySelector('.at-rack');if(rk&&!rk.parentNode.classList.contains('at-rackrow')){const row=document.createElement('div');row.className='at-rackrow';rk.parentNode.insertBefore(row,rk);const l=document.createElement('button');l.type='button';l.className='at-side';l.dataset.at='pairs';l.innerHTML='<b>55</b>ÇİFT<br>DİZ';const r=document.createElement('button');r.type='button';r.className='at-side';r.dataset.at='sort';r.innerHTML='<b>123</b>SERİ<br>DİZ';row.appendChild(l);row.appendChild(rk);row.appendChild(r);}const bd=root.querySelector('.at-board');if(bd)bd.dataset.mark=g.kind==='okey'?'OKEY':'101 PLUS';}catch(_){}
+ mount();ensureCss();okCss();clearMode();root.hidden=false;
+ const okey=g.kind==="okey",ad=okey?"OKEY":"101",el=g.h[0],kolon=Math.max(okey?8:11,Math.ceil(el.length/2));
+ const koltuk=(p,yer)=>'<div class="ok-koltuk '+yer+'"><div class="ok-av">🤖</div><div><div class="ok-ad">Bot '+p+'</div><div class="ok-bilgi'+(g.kind==="yuzbir"&&g.playerOpened[p]?' acti':'')+'">'+(g.kind==="yuzbir"&&g.playerOpened[p]?"Per açtı":g.h[p].length+" taş")+'</div></div></div>';
+ const son=g.drop.length?g.drop[g.drop.length-1]:null,tw='clamp(30px,7.2vh,52px)';
+ let perler='';
+ if(g.kind==="yuzbir")perler=g.laid.map((arr,p)=>arr.length?'<div class="ok-per"><em>'+(p?"Bot "+p:"Sen")+'</em>'+arr.map(t=>okTas(t,'kucuk')).join('')+'</div>':'').join('');
+ const cekebilir=!g.drawn&&!g.won,atabilir=g.drawn&&g.sel.length&&!g.won;
+ const orta='<div class="ok-orta" data-mark="'+ad+'" style="--tw:'+tw+'">'+(perler?'<div class="ok-perler">'+perler+'</div>':'')+
+  '<div class="ok-yigin"><span class="ok-gosterge">'+okTas(g.indicator)+'</span><small>Gösterge</small></div>'+
+  '<button type="button" class="ok-yigin'+(cekebilir?' aktif':'')+'" data-at="draw" data-src="deck" '+(cekebilir?'':'disabled')+' aria-label="Ortadan taş çek"><span class="ok-arka"></span><small>Ortadan çek · '+g.d.length+'</small></button>'+
+  '<button type="button" class="ok-yigin'+(cekebilir&&son?' aktif':'')+'" data-at="draw" data-src="drop" '+(cekebilir&&son?'':'disabled')+' aria-label="Atılan taşı al">'+(son?okTas(son):'<span class="ok-arka" style="opacity:.25"></span>')+'<small>'+(son?'Atılanı al':'Atılan yok')+'</small></button>'+
+  '<button type="button" class="ok-at" data-at="discard" '+(atabilir?'':'disabled')+'>'+(atabilir?'⬇ Seçili taşı at':(g.drawn?'Atmak için taş seç':'Önce taş çek'))+'</button></div>';
+ const raf='<div class="ok-istaka at-rack" style="--kolon:'+kolon+'"><div class="at-hand" aria-label="Taş ıstakası">'+el.map((t,i)=>'<span class="at-tile ok-tasyer" data-i="'+i+'">'+okTas(t,g.sel.includes(i)?'secili':'')+'</span>').join('')+'</div></div>';
+ const eylem=(g.kind==="yuzbir"?'<button class="at-btn" data-at="meld" '+(g.won?"disabled":"")+'>'+(g.opened?"Per Ekle":"Per Aç (101+)")+'</button>':'<button class="at-btn primary" data-at="okeywin" '+(g.won?"disabled":"")+'>🏁 Elimi Bitir</button>')+'<button class="at-btn" data-at="next">🔄 Yeni El</button>';
+ const sonuc=g.won?'<div class="ok-sonuc"><div><div style="font-size:52px">'+(g.winner===0||g.winner==null?'🏆':'🤖')+'</div><h3>'+(g.winner===0||g.winner==null?'Kazandın!':'Bot '+g.winner+' kazandı')+'</h3><button class="at-btn primary" data-at="next">🔄 Yeni El</button> <button class="at-btn" data-at="lobby">Masalara dön</button></div></div>':'';
+ root.innerHTML='<div class="ok-masa"><div class="ok-ust"><button class="ok-ikon" data-at="lobby" aria-label="Masalara dön">←</button><div class="ok-baslik">'+ad+'<small>BOTLARA KARŞI</small></div><div class="ok-durum" id="at-status">'+(msg||(g.drawn?"Bir taş seç ve at.":"Ortadan ya da atılanlardan taş çek."))+'</div><button class="ok-ikon" data-at="close" aria-label="Kapat">✕</button></div>'+
+  '<div class="ok-alan">'+koltuk(2,'ust')+koltuk(3,'sol')+orta+koltuk(1,'sag')+'</div>'+
+  '<div class="ok-alt"><button type="button" class="ok-yan" data-at="pairs"><b>55</b>ÇİFT<br>DİZ</button>'+raf+'<button type="button" class="ok-yan" data-at="sort"><b>123</b>SERİ<br>DİZ</button></div>'+
+  '<div class="ok-eylemler">'+eylem+'</div>'+sonuc+'</div>';
+ root.classList.add('at-okey','at-okey2');
+ bindRackDrag();
 }
 function tileUtility(t,hand){if(!t)return -99;if(t.c==="joker")return 80;let score=0;hand.forEach(x=>{if(!x||x.id===t.id||x.c==="joker")return;if(x.c===t.c&&Math.abs(x.n-t.n)===1)score+=12;if(x.n===t.n&&x.c!==t.c)score+=10;if(x.n===t.n&&x.c===t.c)score+=18;});if(g&&g.okey&&t.c===g.okey.c&&t.n===g.okey.n)score+=55;return score;}
 function bot101Candidates(hand){
