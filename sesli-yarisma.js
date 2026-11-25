@@ -134,6 +134,7 @@
   }
   function durdur() {
     jeton++;
+    dinlemeNo++;
     dinlemeyiKes();
     try { if (window.ArenaTTS) window.ArenaTTS.stop(); } catch (e) {}
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
@@ -148,6 +149,44 @@
       e.textContent = m; e.style.opacity = "1"; clearTimeout(e._t); e._t = setTimeout(function () { e.style.opacity = "0"; }, 3200);
     } catch (x) {}
   }
-  window.ArenaSesli = { bildir: bildir, oku: oku, soyle: soyle, dinle: dinle, durdur: durdur, eslestir: eslestir, okumaMetni: okumaMetni, HARF: HARF };
+  // ---------------------------------------------------------------- sesli cevap (otomatik dinleme)
+  // Ayar iki oyunda ortak: açılışta açık, oyuncu "Cevapla" düğmesiyle kapatır.
+  var CEVAP_ANAHTAR = "arena_voice_answer", dinlemeNo = 0;
+  function cevapAcik() { try { return localStorage.getItem(CEVAP_ANAHTAR) !== "0"; } catch (e) { return true; } }
+  function cevapAyarla(acik) { try { localStorage.setItem(CEVAP_ANAHTAR, acik ? "1" : "0"); } catch (e) {} }
+  // Soru okunduktan sonra mikrofonu açar, söyleneni şıkka çevirip o.cevapla(i) çağırır.
+  //  o.secenekler() → şık metinleri, o.gecerli() → hâlâ aynı soru ve cevap bekleniyor mu,
+  //  o.elendi(i) → şık elenmiş mi, o.durum("dinliyor" | "hazir"), o.tekrar → anlaşılmazsa kaç kez yeniden dinlesin (varsayılan 2)
+  function cevapDinle(o) {
+    var no = ++dinlemeNo, kalan = o.tekrar == null ? 2 : o.tekrar;
+    var durum = function (d) { try { if (o.durum) o.durum(d); } catch (e) {} };
+    function bir() {
+      if (no !== dinlemeNo) return;
+      if (!o.gecerli()) { durum("hazir"); return; }
+      durum("dinliyor");
+      dinle(o.secenekler()).then(function (i) {
+        if (no !== dinlemeNo) return;
+        if (!o.gecerli()) { durum("hazir"); return; }
+        if (o.elendi && o.elendi(i)) { bildir("Bu şık elendi, başka bir şık söyle."); if (kalan-- > 0) { bir(); return; } durum("hazir"); return; }
+        durum("hazir");
+        o.cevapla(i);
+      }, function (e) {
+        if (no !== dinlemeNo) return;
+        var kod = e && e.kod;
+        if (kod === "anlasilmadi" && kalan-- > 0 && o.gecerli()) {
+          if (e && /anlayamadım/.test(e.message)) bildir(e.message);
+          setTimeout(bir, 350);
+          return;
+        }
+        durum("hazir");
+        if (o.gecerli()) bildir((e && e.message) || "Ses algılanamadı. “Cevapla”ya basıp tekrar dene.");
+      });
+    }
+    bir();
+    return no;
+  }
+  function cevapDinlemeKes() { dinlemeNo++; dinlemeyiKes(); }
+
+  window.ArenaSesli = { cevapAcik: cevapAcik, cevapAyarla: cevapAyarla, cevapDinle: cevapDinle, cevapDinlemeKes: cevapDinlemeKes, bildir: bildir, oku: oku, soyle: soyle, dinle: dinle, durdur: durdur, eslestir: eslestir, okumaMetni: okumaMetni, HARF: HARF };
   if (typeof module !== "undefined" && module.exports) module.exports = window.ArenaSesli;
 })();

@@ -36,3 +36,46 @@ test("okuma metni şıkları içerir", () => {
   assert.match(m, /^Soru\. Dünyanın en büyük okyanusu hangisidir\? A şıkkı: Atlas Okyanusu\. B şıkkı/);
   assert.match(m, /D şıkkı: Pasifik Okyanusu\.$/);
 });
+
+// Otomatik sesli cevap: anlaşılmazsa yeniden dinler, elenmiş şıkkı kabul etmez, kesilince eski sonuç yok sayılır
+function sahteTanima() {
+  const k = { sayi: 0, son: null };
+  window.SpeechRecognition = function () { k.sayi++; k.son = this; this.start = () => {}; this.abort = this.stop = () => {}; };
+  k.soyle = t => k.son.onresult({ results: [[{ transcript: t }]] });
+  k.sus = () => k.son.onend();
+  return k;
+}
+const bekle = ms => new Promise(r => setTimeout(r, ms));
+test("cevap ayarı açılışta açık", () => {
+  assert.strictEqual(S.cevapAcik(), true);
+});
+test("söylenen şık cevaplanır, durum dinliyor → hazır", async () => {
+  const k = sahteTanima(), durumlar = []; let cevap = null;
+  S.cevapDinle({ secenekler: () => ok, gecerli: () => cevap === null, durum: d => durumlar.push(d), cevapla: i => { cevap = i; } });
+  k.soyle("pasifik okyanusu"); await bekle(5);
+  assert.strictEqual(cevap, 3);
+  assert.deepStrictEqual(durumlar, ["dinliyor", "hazir"]);
+});
+test("sessizlikte en fazla iki kez yeniden dinler", async () => {
+  const k = sahteTanima(); let son = "";
+  S.cevapDinle({ secenekler: () => ok, gecerli: () => true, durum: d => { son = d; }, cevapla: () => {} });
+  for (let i = 0; i < 3; i++) { k.sus(); await bekle(400); }
+  assert.strictEqual(k.sayi, 3);
+  assert.strictEqual(son, "hazir");
+});
+test("elenmiş şık kabul edilmez", async () => {
+  const k = sahteTanima(); let cevap = null;
+  S.cevapDinle({ secenekler: () => ok, gecerli: () => true, elendi: i => i === 0, durum: () => {}, cevapla: i => { cevap = i; } });
+  k.soyle("a"); await bekle(5);
+  assert.strictEqual(cevap, null);
+  assert.strictEqual(k.sayi, 2);
+  k.soyle("be şıkkı"); await bekle(5);
+  assert.strictEqual(cevap, 1);
+});
+test("dinleme kesilince gelen eski sonuç yok sayılır", async () => {
+  const k = sahteTanima(); let cevap = null;
+  S.cevapDinle({ secenekler: () => ok, gecerli: () => true, durum: () => {}, cevapla: i => { cevap = i; } });
+  const eski = k.son; S.cevapDinlemeKes();
+  eski.onresult({ results: [[{ transcript: "a" }]] }); await bekle(5);
+  assert.strictEqual(cevap, null);
+});
