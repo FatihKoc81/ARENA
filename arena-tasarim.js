@@ -8,6 +8,7 @@ var H=window.ArenaHub,ana=document.getElementById('ana'),hub=document.getElement
 if(!H||!ana||!hub){console.warn('ARENA tasarım: ana ekran bulunamadı');return;}
 var A='assets/tasarim/';
 function u(n){return 'calc('+n+'*var(--u))';}
+function ux(n){return 'calc('+n+'*var(--ux))';}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
 /* Kategori kartları: tasarımdaki 3×3 ızgara (tuval koordinatları). */
@@ -47,12 +48,12 @@ function build(){
  h+='<div class="az-t" id="arGold">100</div><div class="az-t" id="arLives">3 / 3</div>';
  h+='<button class="az-hs-altin" data-az="market" aria-label="Altın"></button><button class="az-hs-can" data-az="lives" aria-label="Can"></button>';
  h+='<img class="az-art az-kisayol" src="'+A+'kisayol.webp" alt="" decoding="async">';
- KISA.forEach(function(s){h+='<button class="az-short az-press" data-az="'+s.k+'" style="left:'+u(s.x[0])+';width:'+u(s.x[1]-s.x[0])+'"><span class="az-t">'+s.ad+'</span></button>';});
+ KISA.forEach(function(s){h+='<button class="az-short az-press" data-az="'+s.k+'" style="left:'+ux(s.x[0])+';width:'+ux(s.x[1]-s.x[0])+'"><span class="az-t">'+s.ad+'</span></button>';});
  h+='<div class="az-afis" role="region" aria-roledescription="carousel" aria-label="Öne çıkanlar"><div class="az-afis-ray" id="azRay"></div></div><div class="az-noktalar" id="azNokta"></div>';
  h+='<img class="az-art az-kategori" src="'+A+'kategoriler.webp" alt="" decoding="async">';
  KAT.forEach(function(k,i){var x=KX[i%3],y=KY[Math.floor(i/3)];
-  h+='<button class="az-kat az-press" data-az-kat="'+k.id+'" style="left:'+u(x[0])+';top:'+u(y[0])+';width:'+u(x[1]-x[0])+';height:'+u(y[1]-y[0])+'" aria-label="'+k.ad.replace('<br>',' ')+'">'+
-   '<span class="az-t az-ad1" style="left:'+u(193)+'">'+k.ad+'</span><span class="az-t az-say" data-az-say="'+k.id+'" style="left:'+u(180)+'"></span></button>';});
+  h+='<button class="az-kat az-press" data-az-kat="'+k.id+'" style="left:'+ux(x[0])+';top:'+u(y[0])+';width:'+ux(x[1]-x[0])+';height:'+u(y[1]-y[0])+'" aria-label="'+k.ad.replace('<br>',' ')+'">'+
+   '<span class="az-t az-ad1" style="left:'+ux(193)+'">'+k.ad+'</span><span class="az-t az-say" data-az-say="'+k.id+'" style="left:'+ux(180)+'"></span></button>';});
  h+='<img class="az-art az-onebaslik" src="'+A+'one-cikan-baslik.webp" alt="Öne Çıkan Oyunlar" decoding="async">';
  h+='<button class="az-hs-tumu" data-az="tum" aria-label="Tümünü gör"></button>';
  h+='<button class="az-ok az-ok-sol az-press" data-az="onceki" aria-label="Önceki"><img src="'+A+'ok-sol.webp" alt=""></button>';
