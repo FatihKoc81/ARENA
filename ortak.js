@@ -24,6 +24,8 @@
   baslik.style.cursor = "pointer";
 
   function anaSayfa() {
+    // Yeni ana ekran (menu.js) varsa her dönüş onun üzerinden: açık kategori kapanır, ana ekran düzeni (arena-home-fixed) geri gelir.
+    if (window.ArenaHub && typeof window.ArenaHub.goHome === "function") { window.ArenaHub.goHome(); return; }
     // Oyunlar bu olayı dinleyip kendi sayaçlarını durdurabilir
     document.dispatchEvent(new Event("anasayfa"));
     // Tüm oyun/sonuç ekranlarını gizle (ana menü <main id="ana"> olduğu için etkilenmez)
