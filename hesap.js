@@ -160,7 +160,9 @@
       var changes = {};
       if (!cur.displayName && googleData.displayName) changes.displayName = googleData.displayName;
       if (!cur.photoURL && googleData.photoURL) changes.photoURL = googleData.photoURL;
-      if (Object.keys(changes).length) return cur.updateProfile(changes);
+      if (Object.keys(changes).length) return cur.updateProfile(changes).then(function () {
+        return cur.getIdToken(true); // sıralamaya Google adının yazılabilmesi için ad yeni jetonda olmalı
+      });
     });
   }
 

@@ -24,7 +24,7 @@
 
   // ---------- LİG SİSTEMİ ----------
   // Ligler: her biri 1-2-3 yıldızlı. Bronz ★ → Bronz ★★ → Bronz ★★★ → Gümüş ★ → ... → Şampiyon ★★★
-  // Sezon her Pazartesi 00:00'da (TSİ) biter; aynı ligdeki oyuncular o haftaki TURNUVA PUANINA göre sıralanır.
+  // Sezon her Pazartesi 00:00'da (TSİ) biter; aynı ligdeki oyuncular o haftaki LİG PUANINA (katsayılı oyun puanı + turnuva puanı) göre sıralanır.
   var LIGLER = ["Bronz", "Gümüş", "Altın", "Elmas", "Şampiyon"], LIG_MAX = LIGLER.length * 3 - 1;
   var YUKSELME = 0.30;   // ilk %30 üst lige çıkar
   var DUSME = 0.70;      // %70'ten sonrası (son %30) alt lige düşer; ikisinin arası kalır
@@ -38,7 +38,7 @@
   var LK = ((window.Ekonomi && window.Ekonomi.UYG) || "") + "arenaLig";
   var L = { tp: 0, tz: 0, lig: 0, hafta: "", hp: 0, grup: -1 };    // tp: turnuva puanı, tz: turnuva zaferi, hp: bu haftaki puan
   try { var lh = localStorage.getItem(LK); if (lh) { var lo = JSON.parse(lh) || {}; for (var lk in L) if (lo[lk] != null) L[lk] = lo[lk]; } } catch (e) {}
-  var tpYuklendi = false, ligHazir = false, bekleyenTp = 0, ligRef = null, ligGrup = [], siraTp = [], siraTur = "genel";
+  var tpYuklendi = false, ligHazir = false, bekleyenTp = 0, bekleyenLp = 0, ligRef = null, ligGrup = [], siraTp = [], siraTur = "genel";
   var siraYuklendi = false, siraTpYuklendi = false, siraHata = "", siraTpHata = "";
   function ligAd(i) { i = Math.max(0, Math.min(LIG_MAX, i | 0)); return LIGLER[Math.floor(i / 3)] + " " + new Array(i % 3 + 2).join("★"); }
   function sehirAd(lig, g) {
@@ -204,7 +204,18 @@
     yazT = setTimeout(function () {
       var o = { ad: adim(), puan: Puan.toplam(), eller: Puan.eller(), t: ts() };
       if (tpYuklendi) { o.tp = L.tp; o.tz = L.tz; o.lig = L.lig; }   // sunucudaki değer okunmadan sıfırla ezme
-      kok.child("users/" + uid).update(o);
+      var ref = kok.child("users/" + uid);
+      ref.update(o).catch(function () {
+        // Kural adı reddetti (ör. Google adı henüz kimlik jetonunda yok). Jetonu yenileyip bir kez daha dene;
+        // yine olmazsa adı göndermeden kaydet ki puan/lig yine de güncellensin.
+        var u = null;
+        try { u = firebase.auth().currentUser; } catch (e) {}
+        var yenile = u && !u.isAnonymous ? u.getIdToken(true) : Promise.reject();
+        return yenile.then(function () { return ref.update(o); }).catch(function () {
+          var adsiz = {}; for (var k in o) if (k !== "ad") adsiz[k] = o[k];
+          return ref.update(adsiz);
+        });
+      }).catch(function (e) { try { console.warn("ARENA kullanıcı kaydı:", e && e.message); } catch (x) {} });
     }, hemen ? 0 : 1500);
   }
 
@@ -348,11 +359,19 @@
   function tpUygula(n) {
     L.tp += n; L.hp += n; ligKaydet(); ligYaz(); kullaniciYaz(true); yenile();
   }
+  // LİG PUANI = bu hafta oyunlardan kazanılan puan (el × elin puanı × oyun katsayısı, puan.js) + turnuva puanı.
+  function lpEkle(n) {
+    n = Math.round(n);
+    if (!(n > 0)) return;
+    if (!ligHazir) { bekleyenLp += n; return; }
+    L.hp = Math.min(999999, L.hp + n); ligKaydet(); ligYaz(); yenile();
+  }
   // Yeni hafta başladıysa geçen haftanın sonucuna göre yüksel / düş / kal
   function donemKontrol() {
     var hk = haftaKey();
     function bitir() {
       L.hafta = hk; L.hp = 0; L.grup = -1; ligKaydet(); ligHazir = true; ligDinle();
+      if (bekleyenLp) { var lp = bekleyenLp; bekleyenLp = 0; lpEkle(lp); }
       if (bekleyenTp) { var n = bekleyenTp; bekleyenTp = 0; tpUygula(n); } else kullaniciYaz(true);
       yenile();
     }
@@ -1205,11 +1224,12 @@
     if (!db) return '<div class="ar-bos">Lig için firebase-config.js doldurulmalı.</div>';
     var n = ligGrup.length, yk = Math.round(YUKSELME * LIG_KISI), ds = Math.round((1 - DUSME) * LIG_KISI);
     var h = '<div class="ar-ben" style="font-size:18px">' + esc(ligAd(L.lig)) + "<br>" +
-      (L.grup >= 0 ? '🏙️ <b>' + esc(sehirAd(L.lig, L.grup)) + '</b><br><span style="font-size:14px">Bu hafta: <b>' + fmt(L.hp) + "</b> turnuva puanı · " + n + "/" + LIG_KISI + " oyuncu</span>"
-        : '<span style="font-size:14px">Bu hafta ilk turnuva puanını aldığında 100 kişilik bir şehir ligine yerleşeceksin.</span>') + "</div>";
+      (L.grup >= 0 ? '🏙️ <b>' + esc(sehirAd(L.lig, L.grup)) + '</b><br><span style="font-size:14px">Bu hafta: <b>' + fmt(L.hp) + "</b> lig puanı · " + n + "/" + LIG_KISI + " oyuncu</span>"
+        : '<span style="font-size:14px">Bu hafta ilk puanını aldığında 100 kişilik bir şehir ligine yerleşeceksin.</span>') + "</div>";
     h += '<div class="ar-kt"><h4>Ligler</h4><div style="font-size:14px;line-height:1.7">' + LIGLER.map(function (x, i) {
       return i === Math.floor(L.lig / 3) ? "<b>" + x + "</b>" : x;
     }).join(" › ") + '</div><div style="font-size:12px;color:#8e9bc4">Her lig ★ · ★★ · ★★★ olarak 3 kademedir. Her kademede ' + LIG_KISI + ' kişilik şehir ligleri vardır (İstanbul, Lizbon, Barselona…).</div></div>';
+    h += '<div class="ar-kt"><h4>Lig puanı nasıl hesaplanır?</h4><div style="font-size:13px;line-height:1.5">Bu hafta her oyunda kazandığın puan (kazanılan el × elin puanı × oyun katsayısı) ile turnuva ve düello puanlarının toplamıdır. Katsayılar <b>Puanım</b> sekmesinde.</div></div>';
     h += '<div class="ar-kt"><h4>Sezon kuralları</h4>' +
       '<div class="ar-mc"><span>🟢 İlk ' + yk + '</span><span>Üst kademeye çıkar</span></div>' +
       '<div class="ar-mc"><span>⚪ Ortadaki ' + (LIG_KISI - yk - ds) + '</span><span>Yerinde kalır</span></div>' +
@@ -1280,7 +1300,12 @@
   }
 
   window.onEkonomiAd = function () { kullaniciYaz(true); if (L.hp > 0) ligYaz(); };
-  Puan.degisti(function () { kullaniciYaz(); });
+  var sonToplam = Puan.toplam();
+  Puan.degisti(function () {
+    var t = Puan.toplam(), fark = t - sonToplam; sonToplam = t;
+    lpEkle(fark);
+    kullaniciYaz();
+  });
 
   window.Arena = {
     ac: ac, meydanOku: meydanOku, bildirim: bildirim,

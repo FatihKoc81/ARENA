@@ -81,3 +81,20 @@ Gerçek Android cihazda Türkçe ses tanıma ve TTS henüz denenmedi.
   2048 ve Kelime Dedektifi tahtalarının stili hiç yoktu. Mini oyunlar telefonda tam ekran açılır.
 - Oyun Dünyası Tavla "Bot" düğmesi Canlı Salon'un grafik tavla masasında bota karşı oyunu açar.
 
+
+## 25 Kasım 2026 — Sıralamada gerçek adlar, katsayılı lig puanı
+- **Kök neden:** `database_rules.json` sıralama kaydındaki `ad` alanına sadece `Oyuncu####` ya da benzersiz kullanıcı
+  adını kabul ediyordu. Google ile giren oyuncunun adı (ör. "Fatih KOÇ") reddedildiği için kaydın tamamı yazılamıyor,
+  sıralamada eski `Oyuncu####` kalıyordu. Kural artık kimlik jetonundaki Google adını (`auth.token.name`, 18 karakterde
+  kesilmiş hali dahil) kabul ediyor; misafirler başka bir ad yazamaz.
+- İstemci: kayıt reddedilirse jeton yenilenip tekrar denenir, yine olmazsa ad olmadan yazılır (puan yine güncellenir).
+  Google profil adı ayarlanınca jeton hemen yenilenir.
+- **Lig puanı** = o hafta oyunlardan kazanılan puan (kazanılan el × elin puanı × oyun katsayısı, `puan.js`) + turnuva ve
+  düello puanları. Önceden lig sadece turnuva puanını sayıyordu. Turnuva açma (4 kişilik, Şampiyonlar Turnuvası) aynen duruyor.
+- **Yayın öncesi zorunlu:** yeni `database_rules.json` Firebase konsolunda (Realtime Database → Kurallar) yayımlanmalı;
+  yayımlanmadan adlar düzelmez.
+
+**Test durumu:** Kurallar Firebase Realtime Database emülatöründe test edildi (Google adı kabul, başka ad red, uzun adın
+18 karakterlik hali kabul, misafir `Oyuncu####` kabul, misafirin gerçek ad yazması red; eski kuralın Google adını reddettiği
+de emülatörde doğrulandı). `node --check` ve `node --test tests/*.test.js` geçti. Lig puanı mantığı tarayıcıda/cihazda henüz
+test edilmedi.
