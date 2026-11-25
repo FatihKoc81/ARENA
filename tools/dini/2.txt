@@ -1,0 +1,90 @@
+Hac ibadeti hangi hicrî ayda yapılır?|Zilhicce|Muharrem|Recep|Şaban
+Kadir Gecesi hangi ayın içindedir?|Ramazan|Şaban|Recep|Şevval
+İslam takviminin başlangıcı kabul edilen olay hangisidir?|Hicret|Bedir Savaşı|Mekke'nin Fethi|Veda Haccı
+Zekâtın genel oranı nedir?|Kırkta bir (%2,5)|Onda bir (%10)|Beşte bir (%20)|Yüzde bir (%1)
+Ramazan Bayramı hangi hicrî ayın ilk günüdür?|Şevval|Zilkade|Muharrem|Safer
+Kurban Bayramı hangi hicrî ayda kutlanır?|Zilhicce|Şevval|Muharrem|Ramazan
+Günlük farz namazların toplam rekât sayısı kaçtır?|17|20|30|40
+Sabah namazının farzı kaç rekâttır?|2|3|4|1
+Akşam namazının farzı kaç rekâttır?|3|2|4|5
+Öğle namazının farzı kaç rekâttır?|4|2|3|6
+Yatsı namazının farzı kaç rekâttır?|4|2|3|5
+İkindi namazının farzı kaç rekâttır?|4|2|3|5
+Su bulunamadığında abdest yerine temiz toprakla yapılan temizliğe ne denir?|Teyemmüm|Gusül|Mesh|İstibra
+Bütün vücudun yıkanmasıyla yapılan büyük temizliğe ne denir?|Gusül|Abdest|Teyemmüm|Mesh
+Ramazan Bayramı'ndan önce ihtiyaç sahiplerine verilen sadakaya ne denir?|Fitre (sadaka-i fıtır)|Zekât|Öşür|Haraç
+Peygamberimiz hangi yıl doğmuştur?|571|610|622|632
+Peygamberimize ilk vahiy hangi yılda gelmiştir?|610|571|622|630
+Hicret hangi yılda gerçekleşmiştir?|622|610|624|630
+Peygamberimiz hangi yıl vefat etmiştir?|632|622|630|661
+Peygamberimizin ilk halifesi kimdir?|Hz. Ebû Bekir|Hz. Ömer|Hz. Osman|Hz. Ali
+İkinci halife kimdir?|Hz. Ömer|Hz. Ebû Bekir|Hz. Osman|Hz. Ali
+Üçüncü halife kimdir?|Hz. Osman|Hz. Ali|Hz. Ömer|Hz. Ebû Bekir
+Dördüncü halife kimdir?|Hz. Ali|Hz. Osman|Hz. Ömer|Hz. Hasan
+Peygamberimizin “Sıddık” lakabıyla bilinen arkadaşı kimdir?|Hz. Ebû Bekir|Hz. Ömer|Hz. Osman|Hz. Ali
+İlk müezzin olarak bilinen sahabi kimdir?|Hz. Bilâl-i Habeşî|Hz. Ammâr|Hz. Selmân|Hz. Zeyd
+Peygamberimize ilk iman eden kadın kimdir?|Hz. Hatice|Hz. Âişe|Hz. Fâtıma|Hz. Sevde
+Peygamberimize ilk iman eden çocuk kimdir?|Hz. Ali|Hz. Zeyd|Hz. Hasan|Hz. Abbas
+Peygamberimizin hicret sırasında saklandığı mağara hangisidir?|Sevr|Hira|Uhud|Nur
+Hicrette Peygamberimize mağarada eşlik eden sahabi kimdir?|Hz. Ebû Bekir|Hz. Ali|Hz. Ömer|Hz. Zeyd
+Peygamberimizin Medine'de inşa ettirdiği ilk mescit hangisidir?|Kuba Mescidi|Mescid-i Nebevî|Mescid-i Haram|Mescid-i Aksa
+Müslümanların ilk kıblesi neresidir?|Mescid-i Aksa (Kudüs)|Kâbe|Kuba Mescidi|Mescid-i Nebevî
+Kudüs'teki Mescid-i Aksa hangi peygamberle özellikle anılır?|Hz. Süleyman|Hz. Nuh|Hz. Hud|Hz. Salih
+Peygamberimizin bir gecede Mescid-i Haram'dan Mescid-i Aksa'ya götürülmesine ne ad verilir?|İsrâ|Hicret|Vakfe|Miraç
+Peygamberimizin göklere yükseltilmesi olayına ne denir?|Miraç|İsrâ|Hicret|Biat
+Beş vakit namaz hangi olayda farz kılınmıştır?|Miraç|Hicret|Bedir|Veda Haccı
+Bedir Savaşı hangi hicrî yılda yapılmıştır?|2|1|3|5
+Uhud Savaşı hangi şehir yakınlarında yapılmıştır?|Medine|Mekke|Taif|Hayber
+Hendek Savaşı'nda şehrin etrafına hendek kazılması fikrini veren sahabi kimdir?|Hz. Selmân-ı Fârisî|Hz. Ebû Bekir|Hz. Halid bin Velid|Hz. Bilâl
+Mekke'nin fethi hangi yılda gerçekleşmiştir?|630|622|624|632
+Peygamberimizin hayatında yaptığı tek hac hangisidir?|Veda Haccı|Kaza Umresi|Hudeybiye|Bedir
+“Kur'an'ın kalbi” olarak bilinen sure hangisidir?|Yâsîn|Fâtiha|Bakara|Mülk
+Allah'ın birliğini anlatan ve Kur'an'ın üçte birine denk tutulan kısa sure hangisidir?|İhlâs|Kevser|Asr|Nasr
+Kur'an-ı Kerim'in en kısa suresi hangisidir?|Kevser|İhlâs|Asr|Kureyş
+Kâbe'nin bulunduğu mescidin adı nedir?|Mescid-i Haram|Mescid-i Nebevî|Mescid-i Aksa|Kuba Mescidi
+Peygamberimizin kabrinin bulunduğu mescit hangisidir?|Mescid-i Nebevî|Mescid-i Haram|Kuba Mescidi|Mescid-i Kıbleteyn
+Kâbe'nin köşesinde bulunan siyah taşa ne ad verilir?|Hacerü'l-Esved|Makâm-ı İbrahim|Mültezem|Hatîm
+Mekke'de bulunan ve Hz. Hacer ile Hz. İsmail'e ikram edildiği bilinen kutsal su kuyusu hangisidir?|Zemzem|Selsebil|Kevser|Kuba
+Hac sırasında Hz. Hacer'in koşusunu anarak Safa ile Merve arasında gidip gelmeye ne denir?|Sa'y|Tavaf|Remy|Vakfe
+Hac için giyilen dikişsiz örtüye ne ad verilir?|İhram|Cübbe|Kefen|Hırka
+Haccın en önemli rüknü olan Arafat'ta belirli süre bulunmaya ne denir?|Vakfe|Tavaf|Sa'y|Tıraş
+Hac dışında yılın herhangi bir zamanında yapılabilen Kâbe ziyaretine ne denir?|Umre|Vakfe|İtikâf|Kurban
+Kur'an-ı Kerim'in doğru okunmasını sağlayan kurallar bütününe ne denir?|Tecvid|Tefsir|Meal|Hadis
+Kur'an ayetlerini açıklayan ilme ne ad verilir?|Tefsir|Tecvid|Kelam|Fıkıh
+Peygamberimizin söz, fiil ve onaylarına ne denir?|Sünnet|Farz|Vacip|Mübah
+Peygamberimizin sözlerine genel olarak ne denir?|Hadis|Ayet|Sure|Hutbe
+Dinin açıkça yapılmasını emrettiği kesin hükme ne denir?|Farz|Sünnet|Mübah|Mekruh
+Dinin kesin olarak yasakladığı şeye ne denir?|Haram|Helal|Mübah|Müstehap
+Dinen yapılması serbest bırakılan şeye ne ad verilir?|Mübah|Haram|Farz|Vacip
+Domuz eti İslam'da nasıl hükmedilir?|Haramdır|Helaldir|Mübahtır|Mekruhtur
+Namazda ayakta durmaya ne denir?|Kıyam|Rükû|Secde|Kade
+Namazda eğilme hareketine ne ad verilir?|Rükû|Secde|Kıyam|Kade
+Namazda alnı yere koyma hareketine ne denir?|Secde|Rükû|Kıyam|Selam
+Namazda oturuşa ne ad verilir?|Kade (ka'de)|Kıyam|Rükû|Kunut
+Namaza başlarken “Allahu ekber” demeye ne denir?|İftitah tekbiri|Teşrik tekbiri|Kamet|Selam
+Farz namazlardan hemen önce okunan, ezana benzer çağrıya ne denir?|Kamet|Salâ|Hutbe|Tesbih
+Kur'an-ı Kerim'in ilk inen ayetleri hangi kelimeyle başlar?|Oku (İkra)|Söyle (Kul)|Hamd (Elhamdü)|Ey iman edenler
+Hz. Musa'nın kardeşi olan peygamber kimdir?|Hz. Harun|Hz. Yuşa|Hz. Hızır|Hz. Şuayb
+Hz. Yusuf'un babası olan peygamber kimdir?|Hz. Yakub|Hz. İshak|Hz. İbrahim|Hz. İsmail
+Hz. İbrahim'in kurban etmesi istenen oğlu kimdir?|Hz. İsmail|Hz. İshak|Hz. Yakub|Hz. Lût
+Hz. Süleyman'ın babası olan peygamber kimdir?|Hz. Davud|Hz. Musa|Hz. Zekeriyya|Hz. İlyas
+Hastalıklara gösterdiği sabırla bilinen peygamber kimdir?|Hz. Eyyub|Hz. Yunus|Hz. Yusuf|Hz. Salih
+Hz. Yahya'nın babası olan peygamber kimdir?|Hz. Zekeriyya|Hz. İmran|Hz. İsa|Hz. Davud
+Hz. İsa'nın annesinin adı nedir?|Hz. Meryem|Hz. Âsiye|Hz. Hacer|Hz. Sâre
+Kur'an'da adına sure bulunan tek kadın kimdir?|Hz. Meryem|Hz. Hatice|Hz. Âsiye|Hz. Fâtıma
+Hayvanların ve rüzgârın emrine verildiği peygamber kimdir?|Hz. Süleyman|Hz. Davud|Hz. Musa|Hz. Nuh
+Asâsı yılana dönüşen peygamber kimdir?|Hz. Musa|Hz. Harun|Hz. İbrahim|Hz. İsa
+Kızıldeniz'in yarılmasıyla kavmini Firavun'dan kurtaran peygamber kimdir?|Hz. Musa|Hz. Nuh|Hz. Yunus|Hz. Yusuf
+Hz. İbrahim'in “Allah'ın dostu” anlamına gelen lakabı nedir?|Halîlullah|Kelîmullah|Rûhullah|Habîbullah
+Hz. Musa'nın Allah ile konuşması nedeniyle aldığı lakap nedir?|Kelîmullah|Halîlullah|Rûhullah|Safiyyullah
+Peygamberimizin “Allah'ın sevgilisi” anlamına gelen lakabı nedir?|Habîbullah|Kelîmullah|Halîlullah|Nebiyyullah
+Peygamberimize peygamberlikten önce verilen “güvenilir” anlamındaki lakap nedir?|Muhammedü'l-Emîn|Fârûk|Zinnûreyn|Seyfullah
+Peygamberimizin Medine'ye hicretinde onu ağırlayan sahabi kimdir?|Ebû Eyyûb el-Ensârî|Ebû Hureyre|Ebû Zer|Ebû Ubeyde
+Mekke'den Medine'ye göç eden Müslümanlara ne ad verilir?|Muhacir|Ensar|Tâbiîn|Ehl-i Suffe
+Medine'de Mekkeli Müslümanlara kucak açan Medinelilere ne denir?|Ensar|Muhacir|Münafık|Bedevî
+Peygamberimizi görüp ona iman eden ve Müslüman olarak ölen kişiye ne denir?|Sahabi|Tâbiî|Veli|Mürit
+Cennetle müjdelenen on sahabiye ne ad verilir?|Aşere-i Mübeşşere|Ehl-i Beyt|Ashâb-ı Suffe|Hulefâ-i Râşidîn
+İlk dört halifeye topluca ne denir?|Hulefâ-i Râşidîn|Aşere-i Mübeşşere|Ehl-i Beyt|Ashâb-ı Kehf
+Kur'an-ı Kerim kaç cüzden oluşur?|30|20|40|60
+Ramazan ayında Kadir Gecesi'nin en çok arandığı gece hangisi olarak kabul edilir?|27. gece|15. gece|1. gece|10. gece
+Kurban Bayramı kaç gündür?|Dört|Üç|İki|Beş

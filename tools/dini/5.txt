@@ -1,0 +1,91 @@
+Abdestin farzları kaçtır?|Dört|Üç|Beş|Altı
+Abdestin farzlarından biri olmayan hangisidir?|Ağzı çalkalamak|Yüzü yıkamak|Kolları dirseklerle birlikte yıkamak|Başın dörtte birini mesh etmek
+Gusülün farzları kaçtır?|Üç|Dört|İki|Beş
+Gusülün farzlarından biri hangisidir?|Ağza ve buruna su vermek|Kulakları mesh etmek|Başı mesh etmek|Ayakları üç kez yıkamak
+Teyemmümün farzları kaçtır?|İki|Üç|Dört|Bir
+Namazın dışındaki farzlarına ne ad verilir?|Şartları|Rükünleri|Vacipleri|Sünnetleri
+Namazın şartları (dışındaki farzları) kaçtır?|Altı|Beş|Yedi|Dört
+Namazın rükünleri (içindeki farzları) kaçtır?|Altı|Beş|Yedi|Dört
+Namazın rükünlerinden biri hangisidir?|Kıraat|Abdest|Kıbleye dönmek|Vakit
+Namazın şartlarından biri olan, vücudun örtülmesi gereken yerlerini örtmeye ne denir?|Setr-i avret|Hades'ten taharet|İstikbâl-i kıble|Niyet
+Namazda kıbleye yönelmeye ne denir?|İstikbâl-i kıble|Setr-i avret|Kıyam|Kade-i ahîre
+Namazın son oturuşuna ne ad verilir?|Kade-i ahîre|Kade-i ûlâ|Kıyam|Kunut
+Namazda unutulan bir vacip için yapılan secdeye ne denir?|Sehiv secdesi|Tilavet secdesi|Şükür secdesi|Kaza secdesi
+Secde ayeti okunduğunda veya duyulduğunda yapılan secdeye ne denir?|Tilavet secdesi|Sehiv secdesi|Şükür secdesi|Namaz secdesi
+Kur'an-ı Kerim'de kaç secde ayeti vardır (Hanefi mezhebine göre)?|14|10|12|16
+Vitir namazında rükûdan önce okunan dualara ne ad verilir?|Kunut duaları|Rabbenâ duaları|Tahiyyat|Salli-Barik
+Namazın oturuşlarında okunan “Ettehiyyâtü” duasına ne denir?|Tahiyyat|Kunut|Sübhaneke|Âmenerrasûlü
+Namaza başladıktan sonra okunan “Sübhânekellâhümme” duasına ne denir?|Sübhaneke|Tahiyyat|Kunut|Rabbenâ
+Hanefi mezhebine göre vitir namazının hükmü nedir?|Vacip|Farz|Sünnet|Müstehap
+Hanefi mezhebinde farzdan sonra gelen, delili farz kadar kesin olmayan hükme ne denir?|Vacip|Mübah|Mekruh|Müstehap
+Peygamberimizin çoğunlukla yapıp bazen terk ettiği sünnetlere ne ad verilir?|Sünnet-i müekkede|Sünnet-i gayr-i müekkede|Vacip|Mendup
+Haram olmayıp yapılmaması daha iyi olan davranışlara ne ad verilir?|Mekruh|Mübah|Müstehap|Vacip
+Akşam namazının farzından sonra kılınan sünnet kaç rekâttır?|2|4|3|1
+Öğle namazının ilk sünneti kaç rekâttır?|4|2|3|6
+İkindi namazının sünneti kaç rekâttır?|4|2|3|6
+Yatsı namazının ilk sünneti kaç rekâttır?|4|2|3|6
+Sabah namazının sünneti kaç rekâttır?|2|4|3|1
+Cuma namazının ilk sünneti kaç rekâttır?|4|2|6|3
+Teravih namazı kaç rekât olarak kılınır (Hanefi mezhebinde)?|20|8|11|30
+Seferî (yolcu) kişinin dört rekâtlı farz namazları kaç rekât kılmasına ne denir?|Kasr (iki rekât kılmak)|Cem|Kaza|İade
+Hanefi mezhebine göre kişinin seferî sayılması için yolculuk mesafesi yaklaşık ne kadardır?|90 km|30 km|200 km|10 km
+Vaktinde kılınamayan namazın sonradan kılınmasına ne denir?|Kaza|Edâ|İade|Nafile
+Namazın vaktinde kılınmasına ne ad verilir?|Edâ|Kaza|İade|Cem
+Kerahat vakitleri olarak bilinen ve namaz kılınmayan vakitlerden biri hangisidir?|Güneş doğarken|Öğle vaktinin başı|Yatsı vaktinin başı|İkindi vaktinin başı
+Kuşluk vaktinde kılınan nafile namaza ne denir?|Duha namazı|Teheccüd namazı|Evvâbîn namazı|Tesbih namazı
+Gece uyanıp kılınan nafile namaza ne denir?|Teheccüd namazı|Duha namazı|Evvâbîn namazı|İşrak namazı
+Bir işte hayırlı olanı istemek için kılınan namaz ve yapılan duaya ne denir?|İstihare|İstiska|Küsûf|Tesbih
+Yağmur duası için kılınan namaza ne denir?|İstiska namazı|Küsûf namazı|Husûf namazı|İstihare namazı
+Güneş tutulduğunda kılınan namaza ne denir?|Küsûf namazı|Husûf namazı|İstiska namazı|Duha namazı
+Ay tutulduğunda kılınan namaza ne denir?|Husûf namazı|Küsûf namazı|İstiska namazı|Evvâbîn namazı
+Camiye girince oturmadan önce kılınan nafile namaza ne denir?|Tahiyyetü'l-mescid|Duha|İşrak|Evvâbîn
+Cenaze namazında rükû ve secde var mıdır?|Yoktur|Sadece rükû vardır|Sadece secde vardır|İkisi de vardır
+Cenaze namazında kaç tekbir alınır?|Dört|Üç|Beş|Yedi
+Cenaze namazının hükmü nedir?|Farz-ı kifâye|Farz-ı ayn|Vacip|Sünnet
+Bir kısım Müslümanın yapmasıyla diğerlerinden sorumluluğun düştüğü farza ne denir?|Farz-ı kifâye|Farz-ı ayn|Vacip|Mendup
+Her Müslümanın bizzat yapması gereken farza ne denir?|Farz-ı ayn|Farz-ı kifâye|Sünnet|Müstehap
+Ramazan ayının son on gününde camide ibadete çekilmeye ne denir?|İtikâf|Halvet|Uzlet|Mukabele
+Orucu bozmayan durum hangisidir?|Unutarak yemek içmek|Kasten su içmek|Kasten yemek yemek|Bilerek ilaç yutmak
+Kurban kesmek Hanefi mezhebine göre hangi hükümdedir?|Vacip|Farz|Sünnet|Mübah
+Kurbanlık hayvanlardan küçükbaş olanlar kaç kişi adına kesilir?|Bir|İki|Üç|Yedi
+Büyükbaş bir kurbana en fazla kaç kişi ortak olabilir?|Yedi|Beş|Üç|On
+Kurbanlık olarak kesilebilecek hayvan hangisidir?|Deve|At|Tavşan|Geyik
+Kurbanlık koyun ve keçinin en az yaşı kaç olmalıdır (koyunda gösterişli altı aylık hariç)?|Bir yıl|Altı ay|İki yıl|Üç yıl
+Altının zekât nisabı ne kadardır?|80,18 gram|50 gram|100 gram|200 gram
+Zekât verilemeyecek kişilerden biri hangisidir?|Anne-baba|Fakir komşu|Borçlu kişi|Yolda kalmış kişi
+Kur'an'da zekât verilecek sınıfların sayısı kaçtır?|Sekiz|Beş|Altı|On
+Yolda kalmış, parasız kalan yolcuya ne ad verilir?|İbnü's-sebîl|Gârim|Âmil|Miskin
+Kalpleri İslam'a ısındırılmak istenen kişilere ne ad verilir?|Müellefe-i kulûb|İbnü's-sebîl|Gârimîn|Fî sebîlillah
+Hiçbir şeyi olmayan yoksula ne denir?|Miskin|Fakir|Gârim|Âmil
+Domuz eti, kan ve leşin haram olduğunu bildiren ayet hangi surede de yer alır?|Mâide|Kevser|Nasr|İhlâs
+Alkollü içkinin kesin olarak yasaklandığı ayetler hangi surededir?|Mâide|Bakara|Nisâ|Nahl
+Kumarın Kur'an'daki karşılığı nedir?|Meysir|Ribâ|Hamr|Ezlâm
+Şarap ve sarhoş edici içkinin Kur'an'daki karşılığı nedir?|Hamr|Meysir|Ribâ|Lehv
+Hac kimlere farzdır?|Hür, akıllı, ergen ve gücü yeten Müslümanlara|Sadece erkeklere|Sadece Mekkelilere|Bütün insanlara
+Haccın farzları kaçtır?|Üç|İki|Dört|Beş
+Haccın farzları arasında yer almayan hangisidir?|Şeytan taşlamak|İhram|Arafat vakfesi|Ziyaret tavafı
+Hac ibadetinde kurban kesmeyi gerektiren hac türlerinden biri hangisidir?|Temettu|İfrad|Bedel|Nafile umre
+Ölmüş veya hacca gidemeyecek durumdaki biri adına başkasının hac yapmasına ne denir?|Bedel haccı|Temettu haccı|Kıran haccı|İfrad haccı
+Ezanı duyan kişinin ezan bittikten sonra okuduğu duaya ne denir?|Ezan duası (Vesile duası)|Kunut duası|Hatim duası|Sofra duası
+Namazda “Sübhâne rabbiye'l-azîm” hangi hareket sırasında söylenir?|Rükû|Secde|Kıyam|Kade
+Namazda “Sübhâne rabbiye'l-a'lâ” hangi hareket sırasında söylenir?|Secde|Rükû|Kıyam|Kade
+Namazı bitirirken başı sağa ve sola çevirerek söylenen söz nedir?|Esselâmü aleyküm ve rahmetullah|Allahu ekber|Semiallâhu limen hamideh|Rabbenâ lekel hamd
+Rükûdan doğrulurken söylenen söz hangisidir?|Semiallâhu limen hamideh|Sübhâne rabbiye'l-a'lâ|Allahu ekber kebîrâ|Elhamdülillah
+Abdesti bozan durumlardan biri hangisidir?|Uyumak (yaslanarak)|Ayakta Kur'an okumak|Su içmek|Konuşmak
+Mesh hangi organa yapılır?|Başa|Yüze|Kollara|Burna
+Mest üzerine mesh süresi mukim (yolcu olmayan) için ne kadardır?|Bir gün bir gece|Üç gün üç gece|Bir hafta|İki gün
+Mest üzerine mesh süresi yolcu için ne kadardır?|Üç gün üç gece|Bir gün bir gece|Bir hafta|On gün
+Kur'an-ı Kerim'e abdestsiz dokunmak Hanefi mezhebinde nasıl değerlendirilir?|Caiz değildir|Farzdır|Sünnettir|Serbesttir
+Namaz vakitlerinden “işrak” vakti ne zamandır?|Güneş doğduktan biraz sonra|Gece yarısı|Öğleden sonra|Güneş batarken
+İmamın arkasında namaz kılan kişiye ne ad verilir?|Muktedî (cemaat)|Münferit|Mesbûk|Lâhık
+Cemaate namazın ortasında yetişen kişiye ne denir?|Mesbûk|Lâhık|Münferit|Muktedî
+Tek başına namaz kılan kişiye ne ad verilir?|Münferit|Muktedî|Mesbûk|İmam
+Cenazenin yıkanması ve kefenlenmesinin dinî hükmü nedir?|Farz-ı kifâye|Sünnet|Mübah|Vacip
+Erkek cenaze için sünnet olan kefen kaç parçadır?|Üç|İki|Beş|Yedi
+Kadın cenaze için sünnet olan kefen kaç parçadır?|Beş|Üç|İki|Yedi
+Ölüm döşeğindeki kişiye kelime-i şehadetin hatırlatılmasına ne denir?|Telkin|Tekbir|Tesbih|Tehlil
+“Lâ ilâhe illallah” sözünü söylemeye ne ad verilir?|Tehlil|Tesbih|Tekbir|Tahmid
+“Sübhânallah” sözünü söylemeye ne denir?|Tesbih|Tehlil|Tahmid|Tekbir
+“Elhamdülillah” demeye ne ad verilir?|Tahmid|Tesbih|Tekbir|Tehlil
+Peygamberimize salat ve selam getirmeye ne ad verilir?|Salavat|Tesbih|Tekbir|Tehlil
+Her rekâtında tesbihlerin çokça tekrarlandığı nafile namaza ne denir?|Tesbih namazı|Teheccüd namazı|Duha namazı|Evvâbîn namazı

@@ -49,6 +49,15 @@ const questions=[
 ,[ "Kur'an-ı Kerim'de adı geçen ilk insan ve peygamber kimdir?", ["Hz. Nuh", "Hz. Âdem", "Hz. İbrahim", "Hz. İdris"], 1]
 ,[ "İslam dininde günlük farz namazların toplam rekât sayısı kaçtır?", ["17", "20", "30", "40"], 0]
 ];
+// 50 bölüm x 15 soru (Milyoner mantığı): dini-sorular.js'deki serilerden gelir. Yanlış cevapta ve bölüme
+// yeniden girişte sıradaki seriye geçilir; her bölümün N. sorusu bir önceki bölümün N. sorusundan kolay değildir.
+const DH=(typeof DINI_SORULAR!=="undefined"&&typeof DINI_SERILER!=="undefined"&&DINI_SERILER.havuz===DINI_SORULAR.length)?DINI_SORULAR:null;
+const BOLUM_SAYISI=DH?DINI_SERILER.seviye:1,SERI_SAYISI=DH?DINI_SERILER.seri.length:1,IKEY="arenaDiniIlerleme";
+let ilerleme={seviye:1,seri:0,acik:false};
+try{const x=JSON.parse(localStorage.getItem(IKEY));if(x&&typeof x.seviye==="number"&&typeof x.seri==="number")ilerleme={seviye:Math.max(1,x.seviye|0),seri:Math.max(0,x.seri|0),acik:!!x.acik};}catch(e){}
+function ikaydet(){try{localStorage.setItem(IKEY,JSON.stringify(ilerleme));}catch(e){}}
+function bolumSorulari(){if(!DH)return shuffle(questions).slice(0,15);return DINI_SERILER.seri[ilerleme.seri%SERI_SAYISI][Math.min(ilerleme.seviye,BOLUM_SAYISI)-1].map(i=>DH[i]);}
+function siklariKaristir(q){let opts=q[1].map((x,i)=>({x,ok:i===q[2]}));opts=shuffle(opts);return [q[0],opts.map(o=>o.x),opts.findIndex(o=>o.ok)];}
 const prizes=["1.000","2.000","3.000","5.000","7.500","15.000","30.000","60.000","125.000","250.000","500.000","1.000.000","2.000.000","5.000.000","10.000.000"];
 let root=null,state=null,timer=null,tts=(()=>{try{return localStorage.getItem('arena_question_voice')!=='0';}catch(e){return true;}})(),voiceToken=0,answerRecognition=null;
 function stopVoice(){voiceToken++;try{if(window.ArenaSesli)window.ArenaSesli.durdur();}catch(e){}try{if(answerRecognition){answerRecognition.onend=null;answerRecognition.stop();answerRecognition=null;}}catch(e){}try{if(window.ArenaTTS)window.ArenaTTS.stop()}catch(e){}try{if(window.speechSynthesis)window.speechSynthesis.cancel()}catch(e){}}
@@ -110,7 +119,7 @@ function render(msg){
  const SVG_ZIL='<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>';
  const SVG_AYAR='<svg viewBox="0 0 24 24" fill="#fff"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.9h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>';
  root.innerHTML='<div class="ya-cerceve"><div class="ya-bas"><button type="button" class="ya-yuvarlak ya-menu" data-dm="home" aria-label="Ana sayfa">'+SVG_MENU+'</button><img class="ya-logo" src="assets/yarisma/logo.webp" alt="ARENA Oyun Platformu" decoding="async"><div class="ya-sag"><button type="button" class="ya-yuvarlak" data-dm="zil" aria-label="Bildirimler">'+SVG_ZIL+'<b class="ya-rozet"></b></button><button type="button" class="ya-yuvarlak" data-dm="ayar" aria-label="Ayarlar">'+SVG_AYAR+'</button></div></div>'+
- '<div class="dm-top ya-durum"><span>Seviye 1</span><span>❤️ '+state.lives+'</span><span>Soru '+(state.i+1)+'/15</span></div>'+
+ '<div class="dm-top ya-durum"><span>Seviye '+Math.min(ilerleme.seviye,BOLUM_SAYISI)+'</span><span>❤️ '+state.lives+'</span><span>Soru '+(state.i+1)+'/15</span></div>'+
  '<div class="dm-progressbar ya-ilerleme"><i style="width:'+((state.i)/15*100)+'%"></i></div>'+
  '<div class="ya-pano"><div class="ya-pano-resim"></div><div class="ya-pano-kutu"><div class="dm-question ya-soru"><span class="ya-soru-ic">'+(msg||q[0])+'</span></div><i class="ya-ayrac"></i></div></div>'+
  '<div class="dm-answers ya-siklar">'+q[1].map((x,i)=>'<button class="dm-answer ya-sik'+(state.eliminated.includes(i)?' ya-elendi':'')+'" data-dm="answer" data-i="'+i+'" '+(state.lock||state.eliminated.includes(i)?"disabled":"")+'><b class="ya-harf">'+"ABCD"[i]+')</b> <span class="ya-metin">'+x+'</span></button>').join("")+'</div>'+
@@ -127,21 +136,23 @@ function answer(i){
  if(i===q[2]){
   state.lock=true;stopVoice();bs[q[2]].classList.add("correct");state.double=false;state.feedback="Doğru cevap!";
   renderFeedback();if(tts&&window.ArenaSesli)window.ArenaSesli.soyle("Doğru cevap!","male");
-  if(state.i===14){setTimeout(()=>renderEnd("TEBRİKLER! DİNİ İMTİHAN TAMAMLADIN! 10.000.000 puanlık büyük ödül."),750);return;}
+  if(state.i===14){const biten=ilerleme.seviye;ilerleme.seviye++;ilerleme.acik=false;ikaydet();const hepsi=ilerleme.seviye>BOLUM_SAYISI;setTimeout(()=>renderEnd(hepsi?"TEBRİKLER! DİNİ İMTİHAN'IN "+BOLUM_SAYISI+" BÖLÜMÜNÜN HEPSİNİ TAMAMLADIN! 10.000.000 puanlık büyük ödül.":"TEBRİKLER! "+biten+". BÖLÜMÜ TAMAMLADIN! 10.000.000 puanlık büyük ödül. Sıradaki: "+ilerleme.seviye+". bölüm.",hepsi?"Baştan oyna":"Sonraki bölüm"),750);return;}
   setTimeout(()=>{state.i++;state.lock=false;state.eliminated=[];state.feedback="";render();},tts?1300:850);return;
  }
  bs[i].classList.add("wrong");state.eliminated.push(i);stopVoice();
  if(state.double){state.double=false;state.feedback="İlk cevap yanlış. İkinci hakkını kullanabilirsin.";renderFeedback();setTimeout(()=>dinlemeBaslat(),600);return;}
  if(bs[q[2]])bs[q[2]].classList.add("correct");state.lock=true;stopVoice();state.lives--;state.feedback="Yanlış cevap. Doğru cevap: "+q[1][q[2]]+".";if(tts&&window.ArenaSesli)window.ArenaSesli.soyle("Yanlış. Doğru cevap "+"ABCD"[q[2]]+" şıkkı: "+q[1][q[2]]+".","male");
- if(state.lives<=0){setTimeout(()=>renderEnd("Canların bitti. Güvenli ödülün: "+(state.i>=10?"250.000":state.i>=5?"7.500":"0")+" puan."),1000);return;}
- renderFeedback();
- setTimeout(()=>{if(state.i>=14){renderEnd("Son soruda yanlış cevap. Güvenli ödülün: "+(state.i>=10?"250.000":state.i>=5?"7.500":"0")+" puan.");return;}state.i++;state.lock=false;state.eliminated=[];state.feedback="";render();},1200);
+ ilerleme.seri=(ilerleme.seri+1)%SERI_SAYISI;
+ if(state.lives<=0){ilerleme.acik=false;ikaydet();setTimeout(()=>renderEnd("Canların bitti. Güvenli ödülün: "+(state.i>=10?"250.000":state.i>=5?"7.500":"0")+" puan. "+ilerleme.seviye+". bölüme farklı sorularla yeniden başlayabilirsin.","Tekrar dene"),1000);return;}
+ ikaydet();renderFeedback();
+ const yeni=bolumSorulari().map(siklariKaristir),s0=state;
+ setTimeout(()=>{if(state!==s0)return;state.deck=state.deck.slice(0,state.i).concat(yeni.slice(state.i));state.lock=false;state.eliminated=[];state.feedback="";render();},1200);
 }
 function renderFeedback(){const el=root.querySelector(".dm-feedback");if(el)el.textContent=state.feedback;else{const d=document.createElement("div");d.className="dm-feedback";d.textContent=state.feedback;root.appendChild(d);}}
-function renderEnd(msg){clearInterval(timer);stopVoice();root.innerHTML='<div class="dm-brand" style="font-size:26px;margin:15vh 0 20px">🕌 DİNİ İMTİHAN</div><div class="dm-result">'+msg+'</div><div class="dm-tools"><button class="dm-btn" data-dm="new">Yeniden oyna</button><button class="dm-btn" data-dm="home">Ana sayfa</button></div>';root.classList.add("open");}
+function renderEnd(msg,yeniEtiket){clearInterval(timer);stopVoice();root.innerHTML='<div class="dm-brand" style="font-size:26px;margin:15vh 0 20px">🕌 DİNİ İMTİHAN</div><div class="dm-result">'+msg+'</div><div class="dm-tools"><button class="dm-btn" data-dm="new">'+(yeniEtiket||"Yeniden oyna")+'</button><button class="dm-btn" data-dm="home">Ana sayfa</button></div>';root.classList.add("open");}
 function half(){if(state.used.half||state.lock)return;state.used.half=true;let q=state.deck[state.i],wrong=shuffle([0,1,2,3].filter(i=>i!==q[2]));state.eliminated.push(...wrong.slice(0,2));render();}
 function audience(){if(state.used.audience||state.lock)return;state.used.audience=true;const q=state.deck[state.i],correct=55+Math.floor(Math.random()*31),others=shuffle([0,1,2,3].filter(i=>i!==q[2])),left=100-correct,p=[0,0,0,0];p[q[2]]=correct;let rest=left;others.forEach((ix,n)=>{const v=n===2?rest:Math.floor(Math.random()*(rest+1));p[ix]=v;rest-=v;});state.feedback="Seyirci oylaması: "+p.map((v,i)=>"ABCD"[i]+" %"+v).join(" · ");render();}
-function start(){state={deck:shuffle(questions).slice(0,15),i:0,lives:3,used:{half:false,audience:false,double:false},double:false,eliminated:[],feedback:"",lock:false};state.deck=state.deck.map(q=>{let opts=q[1].map((x,i)=>({x,ok:i===q[2]}));opts=shuffle(opts);return [q[0],opts.map(o=>o.x),opts.findIndex(o=>o.ok)];});render();}
+function start(){if(ilerleme.seviye>BOLUM_SAYISI){ilerleme.seviye=1;ilerleme.seri=(ilerleme.seri+1)%SERI_SAYISI;}else if(ilerleme.acik)ilerleme.seri=(ilerleme.seri+1)%SERI_SAYISI;ilerleme.acik=true;ikaydet();state={deck:bolumSorulari().map(siklariKaristir),i:0,lives:3,used:{half:false,audience:false,double:false},double:false,eliminated:[],feedback:"",lock:false};render();}
 function open(){start();}
 const btn=document.createElement("button");btn.type="button";btn.textContent="__ARENA_DINI_MILYONER__";btn.style.cssText="position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important";btn.addEventListener("click",open);document.getElementById("ana").appendChild(btn);
 window.ArenaDiniMilyoner={ac:open};
