@@ -2647,8 +2647,13 @@ var st=document.createElement('style');st.id='arenaRuntimeRecovery';st.textConte
     const p=document.querySelector('#arenaHubHome>.ar-categories');
     return !!(p&&p.classList.contains('is-open'));
   }
+  /* Bir oyun ekranı (Milyoner, Dini İmtihan) kategorinin üstünde açıksa geri tuşu önce oyunu kapatsın; görünmeyen kategori basışı yutmasın. */
+  function gameOnTop(){
+    const ana=document.getElementById('ana');
+    return !!((ana&&ana.classList.contains('hidden'))||document.querySelector('#arenaDiniMillion.open'));
+  }
   function closeCategory(e){
-    if(closingCategory||!categoryOpen()) return false;
+    if(closingCategory||!categoryOpen()||gameOnTop()) return false;
     if(e){e.preventDefault();e.stopImmediatePropagation();}
     const b=document.querySelector('#arenaHubHome [data-category-back]');
     if(b){
