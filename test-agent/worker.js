@@ -1,4 +1,4 @@
-const ALLOWED_ORIGINS=new Set(["https://fatihkoc81.github.io","https://localhost","http://localhost"]);
+const ALLOWED_ORIGINS=new Set(["https://fatihkoc81.github.io","https://arenagame.com.tr","https://www.arenagame.com.tr","https://localhost","http://localhost"]);
 function cors(origin){return {"Access-Control-Allow-Origin":origin&&ALLOWED_ORIGINS.has(origin)?origin:"*","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Access-Control-Max-Age":"86400","Vary":"Origin"}}
 function json(data,status=200,origin=""){return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...cors(origin)}})}
 function auth(req,env,name){return !!env[name]&&req.headers.get("Authorization")==="Bearer "+env[name]}

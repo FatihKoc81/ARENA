@@ -5,6 +5,8 @@ const APP_NODE = "arena";
 
 const ALLOWED_ORIGINS = new Set([
   "https://fatihkoc81.github.io",
+  "https://arenagame.com.tr",
+  "https://www.arenagame.com.tr",
   "https://localhost",
   "capacitor://localhost",
   "http://localhost"
