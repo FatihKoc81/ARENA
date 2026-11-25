@@ -1,12 +1,22 @@
 /* ARENA ana ekran — sahibinin onayladığı tasarım (2026-11-25).
    Tüm ölçüler 1080 px genişlikli tasarım tuvaline göre --u birimiyle verilir. */
 :root{
-  /* Tam sayfa: tasarım (1080×2400) ekrana kaydırmasız sığar; genişlik ya da yükseklik hangisi darsa ona göre ölçeklenir. */
+  /* Tam ekran (2026-11-25, sahibinin isteği): dikey ekranda (her telefon, uygulama ve web) tasarım (1080×2400)
+     genişliği kenardan kenara, yüksekliği üstten alta doldurur; boşluk ve kaydırma olmaz.
+     Yatay birim ekran genişliğinden, dikey birim ekran yüksekliğinden gelir; ekran oranı tasarımdan farklıysa
+     dikeyde en fazla %20 sıkışır (16:9) ya da %15 uzar (21:9). */
   --az-ux:calc(100vw / 1080);
-  --az-u:min(var(--az-ux),calc((100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2400));
-  --az-u:min(var(--az-ux),calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2400));
-  /* Telefonda tam genişlik; geniş ekranda (web/tablet) en fazla %15 yatay esneme, kalan alan ortalanır. */
-  --az-uxw:min(var(--az-ux),calc(var(--az-u) * 1.15));
+  --az-uh:calc((100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2400);
+  --az-uh:calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2400);
+  --az-u:clamp(calc(var(--az-ux) * .8),var(--az-uh),calc(var(--az-ux) * 1.15));
+  --az-uxw:var(--az-ux);
+}
+/* Yatay / geniş ekran (masaüstü web, tablet yatay): tasarım ekran yüksekliğine sığar, ortalanır. */
+@media (min-aspect-ratio:4/5){
+  :root{
+    --az-u:min(var(--az-ux),var(--az-uh));
+    --az-uxw:min(var(--az-ux),calc(var(--az-u) * 1.15));
+  }
 }
 html.az-home,html.az-home body{background:#04060d!important}
 #azHome,#azNav{display:none}
@@ -24,7 +34,8 @@ html.az-nav #azNav{display:block}
 #azHome .az-t{position:absolute;white-space:nowrap;pointer-events:none;text-shadow:0 calc(3*var(--u)) calc(4*var(--u)) #000a}
 
 /* Üst sahne */
-#azHome .az-hero{left:0;top:0;width:calc(1080*var(--ux));height:calc(330*var(--u))}
+/* Üst sahne çentik / durum çubuğu alanının altına da uzanır: üstte siyah şerit kalmaz (butonlar güvenli alanda kalır). */
+#azHome .az-hero{left:0;top:calc(-1*env(safe-area-inset-top));width:calc(1080*var(--ux));height:calc(330*var(--u) + env(safe-area-inset-top));object-fit:cover;object-position:50% 100%}
 #azHome .az-hs-menu{left:calc(28*var(--ux));top:calc(74*var(--u));width:calc(106*var(--ux));height:calc(82*var(--u))}
 #azHome .az-hs-bell{left:calc(860*var(--ux));top:calc(74*var(--u));width:calc(88*var(--ux));height:calc(82*var(--u))}
 #azHome .az-hs-gear{left:calc(965*var(--ux));top:calc(74*var(--u));width:calc(88*var(--ux));height:calc(82*var(--u))}

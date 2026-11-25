@@ -310,6 +310,61 @@ jobs:
           } else { throw new Error('MainActivity.java bulunamadı: '+main); }
           NODE
           echo "Native one-tap APK updater registered."
+      - name: Tam ekran (durum ve gezinme çubuğu gizli, her telefonda kenardan kenara)
+        run: |
+          set -e
+          ID=$(node -p "require('./capacitor.config.json').appId")
+          node - "$ID" <<'NODE'
+          const fs=require('fs');
+          const id=process.argv[2];
+          const main='android/app/src/main/java/'+id.split('.').join('/')+'/MainActivity.java';
+          let a=fs.readFileSync(main,'utf8');
+          if(!a.includes('arenaTamEkran')){
+            if(!a.includes('super.onCreate(savedInstanceState);')) throw new Error('MainActivity onCreate bulunamadı');
+            a=a.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);\n        arenaTamEkranKur();');
+            const m=`
+              // Tam ekran: içerik durum çubuğu, çentik ve gezinme çubuğunun altına uzanır; çubuklar gizlenir,
+              // kenardan kaydırınca geçici olarak görünür. Klavye açılınca WebView klavyenin üstünde kalır.
+              private void arenaTamEkranKur() {
+                  android.view.Window w = getWindow();
+                  androidx.core.view.WindowCompat.setDecorFitsSystemWindows(w, false);
+                  w.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+                  w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+                  if (android.os.Build.VERSION.SDK_INT >= 28) {
+                      android.view.WindowManager.LayoutParams lp = w.getAttributes();
+                      lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                      w.setAttributes(lp);
+                  }
+                  android.view.View icerik = findViewById(android.R.id.content);
+                  androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(icerik, (v, insets) -> {
+                      int klavye = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
+                      v.setPadding(0, 0, 0, klavye);
+                      return insets;
+                  });
+                  arenaTamEkran();
+              }
+              private void arenaTamEkran() {
+                  androidx.core.view.WindowInsetsControllerCompat c =
+                      androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                  c.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                  c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+              }
+              @Override public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) arenaTamEkran();
+              }
+              @Override public void onResume() {
+                  super.onResume();
+                  arenaTamEkran();
+              }
+          `;
+            const son=a.lastIndexOf('}');
+            a=a.slice(0,son)+m+'\n}\n';
+            fs.writeFileSync(main,a);
+          }
+          console.log(a);
+          NODE
+          grep -n "arenaTamEkran" android/app/src/main/java/$(echo "$ID" | tr . /)/MainActivity.java
       - name: Paket adını Gradle'a uygula
         run: |
           ID=$(node -p "require('./capacitor.config.json').appId")
