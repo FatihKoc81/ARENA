@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" class="az-acilis">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="yarisma-premium.css?v=20261124-1">
 <link rel="stylesheet" href="masa-dunya.css?v=20261115-exitfix1">
 <link rel="stylesheet" href="arena-tasarim.css?v=20261125-3">
-<style id="acilisGizle">#ana{visibility:hidden}</style><!-- ana menü, butonlar tamamlanana kadar gizli (eski başlangıç ekranı görünmesin) -->
+<style id="acilisGizle">html.az-acilis,html.az-acilis body{background:#04060d!important}html.az-acilis body{opacity:0!important}</style><!-- yeni ana ekran (arena-tasarim.js) hazır olana kadar tüm sayfa koyu zeminde gizli: eski başlık/alt çubuk bir an bile görünmesin -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#080c20">
 <link rel="icon" type="image/png" href="icon-192.png?v=4">
@@ -717,9 +717,12 @@ if ("serviceWorker" in navigator) {
 <script>
 // Tüm oyun dosyaları menüye butonlarını ekleyip bitirince (load) ana menü bir kerede görünür.
 (function () {
-  function ac() { var s = document.getElementById("acilisGizle"); if (s) s.remove(); }
+  var d = document.documentElement;
+  function ac() { d.classList.remove("az-acilis"); var s = document.getElementById("acilisGizle"); if (s) s.remove(); }
+  function hazirsaAc() { if (d.classList.contains("az-on")) ac(); }
   window.addEventListener("load", function () { requestAnimationFrame(function () { requestAnimationFrame(ac); }); });
-  setTimeout(ac, 3000); // güvenlik: bir dosya yüklenemezse menü yine de açılır
+  setTimeout(hazirsaAc, 3000); // yavaş ağ: yeni tasarım kurulduysa göster
+  setTimeout(ac, 8000); // güvenlik: bir dosya yüklenemezse sayfa yine de açılır
 })();
 </script>
 
