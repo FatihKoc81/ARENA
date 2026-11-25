@@ -474,7 +474,7 @@ $("sMenu").onclick = menu;
 
 // Yarışma ekranının üst düğmeleri: ☰ ana menü, zil ve ayarlar ana ekrandaki düğmelerle aynı işi yapar.
 window.ArenaYarismaUst = function (eylem) {
-  if (eylem === "menu") { const b = Array.from(document.querySelectorAll("#oyun > .btn.ikinci")).find(x => /Ana Menü/i.test(x.textContent)); if (b) b.click(); else menu(); return; }
+  if (eylem === "menu") { const b = Array.from(document.querySelectorAll("#oyun > .btn.ikinci")).find(x => /Ana Menü/i.test(x.textContent)); if (b) b.click(); else if (window.ArenaHub && typeof ArenaHub.goHome === "function") ArenaHub.goHome(); else menu(); return; }
   const hedef = document.querySelector(eylem === "zil" ? '[data-az="notifications"]' : '[data-az="settings"]');
   if (hedef) hedef.click();
 };
