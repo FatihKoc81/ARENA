@@ -286,6 +286,15 @@
     ".hs-pf{text-align:center;margin:4px 0 10px}.hs-av{width:72px;height:72px;border-radius:50%;margin:0 auto 8px;overflow:hidden;background:linear-gradient(#f2b92e,#a86f0c);color:#101a38;font:900 34px/72px system-ui,sans-serif}.hs-av img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}.hs-pn{font-size:22px;font-weight:800}" +
     ".hs-top{background:#0b1230;border:2px solid #f2b92e;border-radius:14px;padding:11px;text-align:center;font-size:16px;margin:8px 0}.hs-top b{font-size:24px;color:#ffd35a;margin-left:6px}" +
     ".hs-r{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid #1d2540;font-size:15px}.hs-r b{color:#ffd35a}" +
+    ".hs-kt.hs-krem{background:#f6eedb;border-color:#d9c49a;color:#2b2113;box-shadow:0 10px 30px rgba(0,0,0,.35)}" +
+    ".hs-krem .hs-ph{border-bottom-color:#e2d3b0}.hs-krem .hs-x{background:#e9dcbd;color:#2b2113}" +
+    ".hs-krem .hs-kicker{color:#5a4524}.hs-krem .hs-kicker:before,.hs-krem .hs-kicker:after{background:#cdb88a}" +
+    ".hs-krem .hs-google{border-color:#d9c49a!important}" +
+    ".hs-krem .hs-bt.gri{background:#e9dcbd;color:#2b2113;box-shadow:none}" +
+    ".hs-krem .hs-safe{background:#efe3c6;border-color:#d9c49a;color:#3d3019}" +
+    ".hs-krem .hs-k{color:#5e4d31}.hs-krem .hs-l{color:#0a5ad8}.hs-krem .hs-remember{color:#3d3019}" +
+    ".hs-krem .hs-in{background:#fffaf0;border-color:#cdb88a;color:#2b2113}.hs-krem .hs-in::placeholder{color:#8a7a5c}" +
+    ".hs-krem .hs-msg{background:#fbe1dc;border-color:#d0574a;color:#5a1610}.hs-krem .hs-msg.ok{background:#dff3e8;border-color:#22b77a;color:#0f3d26}" +
     "@media(max-width:390px){.hs-body{padding:12px}.hs-social button{font-size:13px}.hs-tab{font-size:15px}.hs-ph{font-size:21px}}";
   document.head.appendChild(css);
 
@@ -293,10 +302,10 @@
 
   function misafirHtml() {
     var h = '<div class="hs-kicker">ARENA\'ya hoş geldin!</div>' +
+      '<button class="hs-bt hs-tel" data-hs="telefon-ekran">📱 Telefonla giriş</button>' +
       '<div class="hs-social" style="grid-template-columns:1fr">' +
       '<button class="hs-google" data-hs="google"><span style="font-size:20px">G</span> Google ile giriş</button></div>' +
-      '<div class="hs-safe"><b>Misafir olarak oynuyorsun.</b><br>Hesap açmadan tüm oyunları deneyebilirsin. İlerlemeni başka cihazda korumak ve bölüm başına 3 can kazanmak için Google hesabını bağlayabilirsin.</div>' +
-      '<button class="hs-bt gri" data-hs="telefon-ekran">📱 Telefonla giriş</button>' +
+      '<div class="hs-safe"><b>Misafir olarak oynuyorsun.</b><br>Hesap açmadan tüm oyunları deneyebilirsin. İlerlemeni başka cihazda korumak ve bölüm başına 3 can kazanmak için telefonunla ya da Google hesabınla giriş yapabilirsin.</div>' +
       '<button class="hs-bt gri" data-hs="misafir-devam">Misafir olarak devam et</button>' +
       '<button class="hs-bt gri" data-hs="guncelle">⬇ ARENA Güncelle</button>';
     return h;
@@ -346,6 +355,7 @@
     var eski = {}; ["hs-e", "hs-a", "hs-kod"].forEach(function (id) { var x = document.getElementById(id); if (x) eski[id] = x.value; });
     var h = msg ? '<div class="hs-msg' + (msgOk ? " ok" : "") + '">' + esc(msg) + "</div>" : "";
     h += !u ? '<div class="hs-k">Bağlanıyor…</div>' : u.isAnonymous ? (telefonEkrani ? telefonHtml() : misafirHtml()) : hesapHtml(u);
+    var kt = el.querySelector(".hs-kt"); if (kt) kt.classList.toggle("hs-krem", !u || !!u.isAnonymous);
     b.innerHTML = h;
     for (var id in eski) { var x = document.getElementById(id); if (x) x.value = eski[id]; }
   }
