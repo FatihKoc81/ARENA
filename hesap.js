@@ -138,7 +138,7 @@
         if (!s.exists()) throw { ozel: "Bu kullanıcı adı bulunamadı." };
         return db.ref("hesap/" + s.val() + "/email").once("value");
       }).then(function (s) {
-        if (!s.val()) throw { ozel: "Bu kullanıcı adına bağlı e-posta bulunamadı. Telefonla giriş yapmayı dene." };
+        if (!s.val()) throw { ozel: "Bu kullanıcı adına bağlı e-posta bulunamadı. Google ile giriş yapmayı dene." };
         return girisYap(s.val(), pw);
       });
     }
@@ -300,12 +300,14 @@
 
   var KURAL = "3-18 karakter · ilk harf büyük · ilk harften sonra en fazla 1 büyük harf daha · sadece a-z, 0-9 ve _ (Türkçe karakter yok) · herkesin adı farklı olur · 15 günde bir değişir.";
 
+  // SMS doğrulaması Firebase Blaze planı ister (ön ödemeli); plan açılınca true yap.
+  var TELEFON_GIRIS = false;
   function misafirHtml() {
     var h = '<div class="hs-kicker">ARENA\'ya hoş geldin!</div>' +
-      '<button class="hs-bt hs-tel" data-hs="telefon-ekran">📱 Telefonla giriş</button>' +
+      (TELEFON_GIRIS ? '<button class="hs-bt hs-tel" data-hs="telefon-ekran">📱 Telefonla giriş</button>' : '') +
       '<div class="hs-social" style="grid-template-columns:1fr">' +
       '<button class="hs-google" data-hs="google"><span style="font-size:20px">G</span> Google ile giriş</button></div>' +
-      '<div class="hs-safe"><b>Misafir olarak oynuyorsun.</b><br>Hesap açmadan tüm oyunları deneyebilirsin. İlerlemeni başka cihazda korumak ve bölüm başına 3 can kazanmak için telefonunla ya da Google hesabınla giriş yapabilirsin.</div>' +
+      '<div class="hs-safe"><b>Misafir olarak oynuyorsun.</b><br>Hesap açmadan tüm oyunları deneyebilirsin. İlerlemeni başka cihazda korumak ve bölüm başına 3 can kazanmak için Google hesabınla giriş yapabilirsin.</div>' +
       '<button class="hs-bt gri" data-hs="misafir-devam">Misafir olarak devam et</button>' +
       '<button class="hs-bt gri" data-hs="guncelle">⬇ ARENA Güncelle</button>';
     return h;
@@ -378,7 +380,7 @@
     else if (a === "google") isle(sosyalGiris("google"));
     else if (a === "guncelle") uygulamaGuncelle();
     else if (a === "misafir-devam") { if (el) el.classList.remove("show"); }
-    else if (a === "telefon-ekran") { telefonEkrani = true; telefonOnay = null; msg = ""; render(); }
+    else if (a === "telefon-ekran" && TELEFON_GIRIS) { telefonEkrani = true; telefonOnay = null; msg = ""; render(); }
     else if (a === "telefon-vazgec") { telefonEkrani = false; telefonOnay = null; msg = ""; render(); }
     else if (a === "telefon-gonder") isle(telefonKodGonder(val("hs-tel"), "giris"));
     else if (a === "kayit") {
