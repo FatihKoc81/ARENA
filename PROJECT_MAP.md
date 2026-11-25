@@ -52,3 +52,11 @@ Bu akış, dosya bazında tam bağımlılık incelemesiyle ayrıca doğrulanmal�
 
 ## Harita güncelleme kuralı
 Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğinde bu dosyayı aynı PR/commit içinde güncelle. Bu harita mevcut kodun tam otomatik bağımlılık grafiği değildir.
+
+## Yeni ana ekran tasarımı — 25 Kasım 2026
+- `arena-tasarim.js` + `arena-tasarim.css`: sahibinin onayladığı ekran görüntüsünün birebir uygulaması (`#azHome`, alt menü `#azNav`).
+  Görseller `assets/tasarim/*.webp` (ekran görüntüsünden kesildi; yazı/sayı alanları temizlendi, metinler canlı veriden yazılır).
+  Ölçüler 1080 px tasarım tuvaline göre `--az-u` birimiyle; en fazla 560 px genişlikte ortalanır.
+- `menu.js`: 9 kategori (Bilgi, Kelime, Zeka, Klasik, Kart, Strateji, Masa, Aksiyon, Diğer) ve `window.ArenaHub` (kategori açma, oyun başlatma, profil, lig…).
+  Kategori listesi açılınca eski `#arenaHubHome` görünümü (yalnızca `.ar-categories`) kullanılır; Kart Oyunları masa lobisini açar.
+- Hâlâ yer tutucu (“yakında” penceresi): Günlük Ödül, Günlük Görev, Başarılar, Sezon Pass, Market, Sandık, Bildirimler, Arkadaşlar, Can.

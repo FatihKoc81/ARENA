@@ -1,0 +1,199 @@
+/* ARENA ana ekran — sahibinin onayladığı tasarım (2026-11-25).
+   Görseller assets/tasarim/ içinde; yazılar ve sayılar gerçek verilerden gelir.
+   Oyun açma, kategori, profil ve günlük görev mantığı menu.js (window.ArenaHub) üzerinden çalışır. */
+(function(){
+'use strict';
+if(window.ArenaTasarim)return;
+var H=window.ArenaHub,ana=document.getElementById('ana'),hub=document.getElementById('arenaHubHome');
+if(!H||!ana||!hub){console.warn('ARENA tasarım: ana ekran bulunamadı');return;}
+var A='assets/tasarim/';
+function u(n){return 'calc('+n+'*var(--u))';}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* Kategori kartları: tasarımdaki 3×3 ızgara (tuval koordinatları). */
+var KAT=[
+ {id:'bilgi',ad:'Bilgi<br>Oyunları'},{id:'kelime',ad:'Kelime<br>Oyunları'},{id:'zeka',ad:'Zeka<br>Oyunları'},
+ {id:'klasik',ad:'Klasik<br>Oyunlar'},{id:'kart',ad:'Kart<br>Oyunları'},{id:'strateji',ad:'Strateji<br>Oyunları'},
+ {id:'masa',ad:'Masa<br>Oyunları'},{id:'aksiyon',ad:'Aksiyon<br>Oyunları'},{id:'diger',ad:'Diğer<br>Oyunlar'}];
+var KX=[[25,360],[380,703],[722,1057]],KY=[[1075,1222],[1270,1418],[1460,1610]];
+var KISA=[{k:'reward',ad:'Günlük<br>Ödül',x:[35,185]},{k:'tasks',ad:'Günlük<br>Görev',x:[215,358]},{k:'achievements',ad:'Başarılar',x:[388,530]},
+ {k:'season',ad:'Sezon<br>Pass',x:[562,703]},{k:'market',ad:'Market',x:[734,878]},{k:'chest',ad:'Sandık',x:[905,1048]}];
+var KISA_AD={reward:'Günlük Ödül',tasks:'Günlük Görevler',achievements:'Başarılar',season:'Sezon Pass',market:'Market',chest:'Sandık'};
+var ONE=[{id:'milyoner',ad:'Milyoner'},{id:'yuzbir',ad:'101 Okey'},{id:'canliSalon',ad:'Tavla'},{id:'okey',ad:'Okey'},{id:'miniSudoku',ad:'Sudoku'},{id:'poker',ad:'Poker'}];
+
+function sayi(id){var c=H.cats.filter(function(x){return x.id===id;})[0];if(!c)return 0;try{return parseInt(H.categoryCount(c),10)||0;}catch(_){return 0;}}
+function toplam(){return KAT.reduce(function(t,k){return t+sayi(k.id);},0);}
+
+function slaytlar(){
+ return [
+  {b1:toplam()+' OYUN',b2:'TEK PLATFORMDA!',a1:'Bilgi • Strateji • Klasik • Kart • Zeka • Aksiyon',a2:'ve Daha Fazlası...',cta:'Tüm Oyunları Keşfet',git:'tum'},
+  {b1:'CANLI SALON',b2:'ÇEVRİMİÇİ TAVLA',a1:'Oda kur, kodu paylaş, arkadaşınla',a2:'aynı masada oyna.',cta:'Masaya Otur',git:'canliSalon'},
+  {b1:'MİLYONER',b2:'15 SORU · BÜYÜK ÖDÜL',a1:'Jokerlerini akıllıca kullan,',a2:'zirveye sen çık.',cta:'Hemen Başla',git:'milyoner'}];
+}
+
+var root=document.createElement('div');root.id='azHome';
+function build(){
+ var h='';
+ h+='<img class="az-art az-hero" src="'+A+'hero.webp" alt="ARENA Oyun Platformu" decoding="async" fetchpriority="high">';
+ h+='<button class="az-hs-menu" data-az="menu" aria-label="Menü"></button>';
+ h+='<button class="az-hs-bell" data-az="notifications" aria-label="Bildirimler"><span class="az-rozet" id="azRozet"></span></button>';
+ h+='<button class="az-hs-gear" data-az="settings" aria-label="Ayarlar"></button>';
+ h+='<img class="az-art az-profil" src="'+A+'profil.webp" alt="" decoding="async">';
+ h+='<div id="arAvatar" data-az="profile"><span class="ar-guest-avatar">👤</span></div>';
+ h+='<button class="az-hs-profil" data-az="profile" aria-label="Profil"></button>';
+ h+='<div class="az-t az-ad"><span id="arPlayerName">Misafir</span><span class="az-yildiz">★</span><button id="arLoginState" data-az="login" type="button">Giriş yap</button></div>';
+ h+='<div class="az-t" id="arLevel">Seviye 1</div><div class="az-t" id="arXp">0 / 1.000 XP</div><div class="az-xpbar"><i id="arXpBar"></i></div>';
+ h+='<button class="az-hs-lig" data-az="league" aria-label="Altın Lig sıralaması"></button>';
+ h+='<div class="az-t" id="arGold">100</div><div class="az-t" id="arLives">3 / 3</div>';
+ h+='<button class="az-hs-altin" data-az="market" aria-label="Altın"></button><button class="az-hs-can" data-az="lives" aria-label="Can"></button>';
+ h+='<img class="az-art az-kisayol" src="'+A+'kisayol.webp" alt="" decoding="async">';
+ KISA.forEach(function(s){h+='<button class="az-short az-press" data-az="'+s.k+'" style="left:'+u(s.x[0])+';width:'+u(s.x[1]-s.x[0])+'"><span class="az-t">'+s.ad+'</span></button>';});
+ h+='<div class="az-afis" role="region" aria-roledescription="carousel" aria-label="Öne çıkanlar"><div class="az-afis-ray" id="azRay"></div></div><div class="az-noktalar" id="azNokta"></div>';
+ h+='<img class="az-art az-kategori" src="'+A+'kategoriler.webp" alt="" decoding="async">';
+ KAT.forEach(function(k,i){var x=KX[i%3],y=KY[Math.floor(i/3)];
+  h+='<button class="az-kat az-press" data-az-kat="'+k.id+'" style="left:'+u(x[0])+';top:'+u(y[0])+';width:'+u(x[1]-x[0])+';height:'+u(y[1]-y[0])+'" aria-label="'+k.ad.replace('<br>',' ')+'">'+
+   '<span class="az-t az-ad1" style="left:'+u(193)+'">'+k.ad+'</span><span class="az-t az-say" data-az-say="'+k.id+'" style="left:'+u(180)+'"></span></button>';});
+ h+='<img class="az-art az-onebaslik" src="'+A+'one-cikan-baslik.webp" alt="Öne Çıkan Oyunlar" decoding="async">';
+ h+='<button class="az-hs-tumu" data-az="tum" aria-label="Tümünü gör"></button>';
+ h+='<button class="az-ok az-ok-sol az-press" data-az="onceki" aria-label="Önceki"><img src="'+A+'ok-sol.webp" alt=""></button>';
+ h+='<div class="az-one"><div class="az-one-ray" id="azOne">';
+ ONE.forEach(function(o,i){h+='<button class="az-tile az-press" style="position:relative" data-az-oyun="'+o.id+'"><img src="'+A+'one-'+(i+1)+'.webp" alt="" decoding="async"><span class="az-t">'+esc(o.ad)+'</span></button>';});
+ h+='</div></div>';
+ h+='<button class="az-ok az-ok-sag az-press" data-az="sonraki" aria-label="Sonraki"><img src="'+A+'ok-sag.webp" alt=""></button>';
+ h+='<img class="az-art az-gorev" src="'+A+'gorev.webp" alt="" decoding="async">';
+ h+='<div class="az-t" id="azGorevMetin">3 farklı oyun oyna.</div><div class="az-t" id="azGorevSay">0 / 3</div><div class="az-gbar"><i id="azGorevBar"></i></div><div class="az-t" id="azGorevOdul">+150</div>';
+ h+='<img class="az-art az-zemin" src="'+A+'zemin.webp" alt="" decoding="async">';
+ root.innerHTML=h;
+}
+
+/* menu.js profil alanlarını kimlikleriyle günceller: eski (gizli) kopyalardan kimlikleri kaldır. */
+['arAvatar','arPlayerName','arLoginState','arLevel','arXp','arXpBar','arGold','arLives'].forEach(function(id){
+ var old=document.getElementById(id);if(old){old.removeAttribute('id');}
+});
+build();
+ana.insertBefore(root,hub);
+
+var nav=document.createElement('nav');nav.id='azNav';nav.setAttribute('aria-label','ARENA alt menü');
+nav.innerHTML='<div class="az-nav-ic"><img src="'+A+'gezinme.webp" alt="" decoding="async">'+
+ '<button data-az-nav="home" aria-label="Ana Sayfa"></button><button data-az-nav="games" aria-label="Oyunlar"></button><button data-az-nav="league" aria-label="Lig"></button>'+
+ '<button class="az-oyna" data-az-nav="play" aria-label="Hemen Oyna"></button><button data-az-nav="challenge" aria-label="Meydan Oku"></button>'+
+ '<button data-az-nav="friends" aria-label="Arkadaşlar"></button><button data-az-nav="profile" aria-label="Profil"></button></div>';
+document.body.appendChild(nav);
+
+/* Durum: ana ekran mı, kategori listesi mi, oyun mu? */
+var css=document.createElement('style');css.id='azKontrol';
+css.textContent=
+ 'html.az-on #arenaNeonNav{display:none!important}'+
+ 'html.az-home body{padding-top:env(safe-area-inset-top)!important;padding-bottom:calc(304*var(--az-u) + env(safe-area-inset-bottom))!important;background:#04060d!important}'+
+ 'html.az-home body>h1{display:none!important}'+
+ 'html.az-home.az-on body #ana#ana{position:relative!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;'+
+ 'width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:0!important;max-width:none!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;display:block!important}'+
+ 'html.az-home.az-on body #ana#ana>#arenaHubHome,html.az-home.az-on body #ana#ana>#arenaHubCategory{display:none!important}'+
+ 'html.az-nav.az-on:not(.az-home) body{padding-bottom:calc(304*var(--az-u) + env(safe-area-inset-bottom))!important}'+
+ 'html.az-on body #ana#ana #arenaHubHome#arenaHubHome>*:not(.ar-categories){display:none!important}';
+document.head.appendChild(css);
+document.documentElement.classList.add('az-on');
+
+function panel(){return hub.querySelector('.ar-categories');}
+function gorunur(el){return !!(el&&!el.hidden&&!el.classList.contains('hidden')&&el.getClientRects().length);}
+var sonDurum='';
+function senk(){
+ var d=document.documentElement,anaAcik=!ana.classList.contains('hidden')&&getComputedStyle(ana).display!=='none';
+ var p=panel(),katAcik=!!(p&&p.classList.contains('is-open')),view=document.getElementById('arenaHubCategory'),viewAcik=!!(view&&!view.hidden);
+ var evde=anaAcik&&!katAcik&&!viewAcik&&!hub.hidden;
+ var durum=(evde?'h':'')+(anaAcik?'n':'');
+ if(durum===sonDurum)return;sonDurum=durum;
+ d.classList.toggle('az-home',evde);d.classList.toggle('az-nav',anaAcik);
+ if(evde){guncelle();}
+}
+var bekle=0;function planla(){if(bekle)return;bekle=requestAnimationFrame(function(){bekle=0;senk();});}
+try{new MutationObserver(planla).observe(document.body,{attributes:true,subtree:true,attributeFilter:['class','hidden','style']});}catch(_){}
+document.addEventListener('visibilitychange',planla);
+
+/* Günlük görev: menu.js'in sayacı ile aynı kayıt (3 farklı oyun → +150 altın, menu.js verir). */
+function gorev(){
+ var t=new Date(),key='arenaDailyGames_'+t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate(),data={games:[]};
+ try{data=JSON.parse(localStorage.getItem(key)||'null')||data;}catch(_){}
+ var n=Math.min(3,(data.games||[]).length),bitti=n>=3;
+ var el=function(id){return document.getElementById(id);};
+ el('azGorevSay').textContent=n+' / 3';
+ el('azGorevBar').style.width=(n/3*100)+'%';
+ el('azGorevMetin').textContent=bitti?'Görev tamamlandı, 150 altın kazandın!':'3 farklı oyun oyna.';
+ var o=el('azGorevOdul');o.textContent=bitti?'✓ Alındı':'+150';o.classList.toggle('tamam',bitti);
+}
+function sayilar(){
+ KAT.forEach(function(k){var s=root.querySelector('[data-az-say="'+k.id+'"]');if(s)s.textContent='('+sayi(k.id)+' Oyun)';});
+ var b=root.querySelector('.az-slayt[data-i="0"] .az-b1');if(b)b.textContent=toplam()+' OYUN';
+}
+function temizle(){root.querySelectorAll('button').forEach(function(b){b.style.removeProperty('background');b.style.removeProperty('color');});}
+window.addEventListener('load',function(){setTimeout(temizle,0);});
+function guncelle(){try{temizle();sayilar();gorev();H.profile();}catch(e){console.warn('ARENA tasarım güncelleme:',e);}}
+
+/* Afiş karuseli */
+var ray=root.querySelector('#azRay'),nokta=root.querySelector('#azNokta'),sl=slaytlar(),aktif=0,zaman=0;
+ray.innerHTML=sl.map(function(s,i){return '<div class="az-slayt" data-i="'+i+'"'+(i?' aria-hidden="true"':'')+'><img class="az-art" src="'+A+'afis.webp" alt="" decoding="async">'+
+ '<span class="az-t az-baslik az-b1">'+esc(s.b1)+'</span><span class="az-t az-baslik az-b2">'+esc(s.b2)+'</span>'+
+ '<span class="az-t az-alt az-a1">'+esc(s.a1)+'</span><span class="az-t az-alt az-a2">'+esc(s.a2)+'</span>'+
+ '<button class="az-cta az-press" data-az-git="'+s.git+'"'+(i?' tabindex="-1"':'')+'>'+esc(s.cta)+' ›</button></div>';}).join('');
+nokta.innerHTML=sl.map(function(_,i){return '<button data-az-nokta="'+i+'" aria-label="'+(i+1)+'. afiş"'+(i?'':' class="on"')+'></button>';}).join('');
+var azHareket=false;try{azHareket=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(_){}
+function git(i){aktif=(i+sl.length)%sl.length;ray.style.transform='translateX('+(-100*aktif)+'%)';
+ nokta.querySelectorAll('button').forEach(function(b,j){b.classList.toggle('on',j===aktif);});
+ ray.querySelectorAll('.az-slayt').forEach(function(s,j){s.setAttribute('aria-hidden',j===aktif?'false':'true');var c=s.querySelector('button');if(c)c.tabIndex=j===aktif?0:-1;});
+ otomatik();}
+function otomatik(){clearTimeout(zaman);if(azHareket)return;zaman=setTimeout(function(){if(document.documentElement.classList.contains('az-home')&&!document.hidden)git(aktif+1);else otomatik();},6000);}
+otomatik();
+(function(){var x0=null,y0=0,af=root.querySelector('.az-afis');
+ af.addEventListener('touchstart',function(e){var t=e.touches[0];x0=t.clientX;y0=t.clientY;},{passive:true});
+ af.addEventListener('touchend',function(e){if(x0===null)return;var t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){git(aktif+(dx<0?1:-1));af.dataset.kaydi='1';setTimeout(function(){delete af.dataset.kaydi;},350);}},{passive:true});})();
+
+/* Öne çıkanlar: oklar listeyi döndürür. */
+var one=root.querySelector('#azOne');
+function dondur(yon){if(yon>0)one.appendChild(one.firstElementChild);else one.insertBefore(one.lastElementChild,one.firstElementChild);}
+
+function eveDon(){var p=panel();if(p&&p.classList.contains('is-open'))H.restoreCategories();H.goHome();}
+function oyna(id){try{localStorage.setItem('azSonOyun',id);}catch(_){}H.launchGame(id);}
+function sonOyun(){var id='milyoner';try{id=localStorage.getItem('azSonOyun')||id;}catch(_){}if(!H.defs[id])id='milyoner';return id;}
+function kategoriyeKaydir(){var g=root.querySelector('.az-kategori');if(g)window.scrollTo({top:Math.max(0,g.getBoundingClientRect().top+window.scrollY-12),behavior:azHareket?'auto':'smooth'});}
+function kategori(id){
+ if(id==='kart'&&window.ArenaMasaOyunlari&&typeof window.ArenaMasaOyunlari.lobby==='function'){try{window.ArenaMasaOyunlari.lobby();return;}catch(_){}}
+ H.category(id,true);window.scrollTo(0,0);
+}
+function eylem(k){
+ if(k==='menu'){if(typeof window.arenaOpenMenu==='function')window.arenaOpenMenu();return;}
+ if(k==='settings'||k==='profile'||k==='login')return H.account();
+ if(k==='notifications')return H.soon('Bildirimler');
+ if(k==='league')return H.league();
+ if(k==='tum')return kategoriyeKaydir();
+ if(k==='onceki')return dondur(-1);
+ if(k==='sonraki')return dondur(1);
+ if(k==='lives')return H.soon('Can');
+ return H.soon(KISA_AD[k]||'ARENA');
+}
+root.addEventListener('click',function(e){
+ var b=e.target.closest('button,[data-az]');if(!b||!root.contains(b))return;
+ var af=root.querySelector('.az-afis');if(af.dataset.kaydi&&af.contains(b))return;
+ e.preventDefault();
+ if(b.dataset.azKat)return kategori(b.dataset.azKat);
+ if(b.dataset.azOyun)return oyna(b.dataset.azOyun);
+ if(b.dataset.azNokta)return git(+b.dataset.azNokta);
+ if(b.dataset.azGit){var g=b.dataset.azGit;return g==='tum'?kategoriyeKaydir():oyna(g);}
+ if(b.dataset.az)return eylem(b.dataset.az);
+});
+nav.addEventListener('click',function(e){
+ var b=e.target.closest('[data-az-nav]');if(!b)return;e.preventDefault();var k=b.dataset.azNav;
+ if(k==='home'){eveDon();window.scrollTo(0,0);return;}
+ if(k==='games'){if(!document.documentElement.classList.contains('az-home'))eveDon();setTimeout(kategoriyeKaydir,30);return;}
+ if(k==='play')return oyna(sonOyun());
+ if(k==='league')return H.league();
+ if(k==='challenge')return H.challenge();
+ if(k==='friends')return H.soon('Arkadaşlar');
+ if(k==='profile')return H.account();
+});
+window.addEventListener('arena:game-start',function(e){var id=e.detail&&e.detail.id;if(id&&H.defs[id]){try{localStorage.setItem('azSonOyun',id);}catch(_){}}setTimeout(gorev,0);});
+window.addEventListener('arena:game-close',function(){setTimeout(guncelle,0);});
+if(window.Puan&&typeof window.Puan.degisti==='function'){try{window.Puan.degisti(function(){H.profile();});}catch(_){}}
+
+window.ArenaTasarim={guncelle:guncelle,senk:senk,toplam:toplam};
+guncelle();senk();setTimeout(function(){guncelle();senk();},800);
+})();
