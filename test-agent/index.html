@@ -18,7 +18,7 @@ video{width:100%;max-height:65vh;background:#000;border-radius:10px;margin-top:1
 <label for="endpoint">Test Worker adresi</label><input id="endpoint" placeholder="https://arena-test-agent.fatihkoc7.workers.dev">
 <div class="keyrow"><div><label for="key">Cihaz erişim anahtarı</label><input id="key" type="password" placeholder="DEVICE_INGEST_KEY"></div><div></div></div>
 <label for="device">Cihaz adı</label><input id="device" value="Android telefon">
-<button id="save" class="secondary">Ayarları kaydet</button><button class="secondary" id="ping">Sunucuyu dene</button><a id="openArena" href="https://fatihkoc81.github.io/Arena/?testagent=1" target="arenaTestApp">ARENA'yı ayrı sekmede aç</a><p class="muted" id="appState">ARENA henüz açılmadı.</p>
+<button id="save" class="secondary">Ayarları kaydet</button><button class="secondary" id="ping">Sunucuyu dene</button><a id="openArena" href="https://arenagame.com.tr/?testagent=1" target="arenaTestApp">ARENA'yı ayrı sekmede aç</a><p class="muted" id="appState">ARENA henüz açılmadı.</p>
 <p id="status">Durum: Kurulum bekleniyor</p><p id="recordStatus" class="muted">Henüz kayıt başlamadı.</p>
 <button id="start">● Kaydı başlat</button><button id="stop" class="danger" disabled>■ Kaydı bitir<br>ve gönder</button>
 <p class="muted">Ekran videosu için Android/tarayıcı ekran paylaşımı izni isteyebilir. İzin penceresi çıkarsa tüm ekranı paylaşmayı seçin. Desteklenmiyorsa dokunuş ve sayfa olayları yine kaydedilir.</p>
@@ -35,7 +35,7 @@ video{width:100%;max-height:65vh;background:#000;border-radius:10px;margin-top:1
 <script>
 (function(){
 "use strict";
-const $=id=>document.getElementById(id),APP_URL="https://fatihkoc81.github.io/Arena/";
+const $=id=>document.getElementById(id),APP_URL="https://arenagame.com.tr/";
 let endpoint="",key="",admin="",deviceId="",sessionId="",events=0,eventFailures=0,recordStarted=0,recorder=null,stream=null,chunks=[],arenaWin=null,attachTimer=null,eventQueue=Promise.resolve(),screenObserver=null,screenTimer=null,lastScreenKey="",geometryTimer=null;
 const say=s=>{$("status").textContent="Durum: "+s};
 const log=s=>{$("log").textContent=new Date().toLocaleTimeString("tr-TR")+" — "+s};

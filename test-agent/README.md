@@ -14,7 +14,7 @@ Toplanan veriler: tarayıcı/Android user-agent, dil, ekran ve viewport ölçül
 7. Worker adresini not edin. Örnek: https://arena-test-agent.hesap.workers.dev.
 
 ## GitHub Pages
-Panel adresi: https://fatihkoc81.github.io/Arena/test-agent/
+Panel adresi: https://arenagame.com.tr/test-agent/
 
 ## Telefonda eşleştirme
 1. Paneli Xiaomi Mi 8 Lite üzerinde açın.

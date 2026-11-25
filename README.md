@@ -16,7 +16,7 @@ Bu paket, ARENA01 kaynak arşivindeki web oyun dosyalarının yeni Firebase proj
 
 ## Önemli kurulum adımları (henüz tamamlanmadı)
 1. Firebase Authentication içinde Google ve Phone sağlayıcılarını etkinleştirin.
-2. Firebase Authentication > Settings > Authorized domains bölümüne `fatihkoc81.github.io` alan adını ekleyin.
+2. Firebase Authentication > Settings > Authorized domains bölümüne `arenagame.com.tr`, `www.arenagame.com.tr` ve `fatihkoc81.github.io` alan adlarını ekleyin.
 3. Android için yeni imza anahtarını oluşturun; SHA-1 ve SHA-256 parmak izlerini Firebase Android uygulamasına ekleyin.
 4. SHA-1 eklendikten sonra Firebase'den güncel `google-services.json` dosyasını indirin. Şu anki dosyada Web OAuth istemcisi bulunur; Android OAuth istemcisi SHA-1 eklenmeden oluşmaz.
 5. GitHub Actions Android derlemesi için yeni keystore ve secret'ları kurup derlemeyi test edin.
