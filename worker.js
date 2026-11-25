@@ -32,7 +32,7 @@ const MESSAGES = {
 function corsHeaders(origin) {
   const allowed = !origin || ALLOWED_ORIGINS.has(origin)
     ? (origin || "*")
-    : "https://fatihkoc81.github.io";
+    : "https://arenagame.com.tr";
 
   return {
     "Access-Control-Allow-Origin": allowed,
@@ -298,15 +298,15 @@ async function sendToToken(token, title, body, eventType, accessToken) {
           notification: { title, body },
           data: {
             eventType: String(eventType),
-            url: "https://fatihkoc81.github.io/Arena/"
+            url: "https://arenagame.com.tr/"
           },
           webpush: {
             fcmOptions: {
-              link: "https://fatihkoc81.github.io/Arena/"
+              link: "https://arenagame.com.tr/"
             },
             notification: {
-              icon: "https://fatihkoc81.github.io/Arena/icon-192.png",
-              badge: "https://fatihkoc81.github.io/Arena/icon-192.png"
+              icon: "https://arenagame.com.tr/icon-192.png",
+              badge: "https://arenagame.com.tr/icon-192.png"
             }
           },
           android: {
