@@ -5,13 +5,15 @@
   --az-ux:calc(100vw / 1080);
   --az-u:min(var(--az-ux),calc((100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2400));
   --az-u:min(var(--az-ux),calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2400));
+  /* Telefonda tam genişlik; geniş ekranda (web/tablet) en fazla %15 yatay esneme, kalan alan ortalanır. */
+  --az-uxw:min(var(--az-ux),calc(var(--az-u) * 1.15));
 }
 html.az-home,html.az-home body{background:#04060d!important}
 #azHome,#azNav{display:none}
 html.az-home #azHome{display:block}
 html.az-nav #azNav{display:block}
 
-#azHome{--u:var(--az-u);--ux:var(--az-ux);position:relative;width:calc(1080*var(--ux));height:calc(2100*var(--u));margin:0 auto;
+#azHome{--u:var(--az-u);--ux:var(--az-uxw);position:relative;width:calc(1080*var(--ux));height:calc(2100*var(--u));margin:0 auto;
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 #azHome img.az-art{position:absolute;display:block;max-width:none;pointer-events:none;-webkit-user-drag:none}
 #azHome button{position:absolute;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;
@@ -109,7 +111,7 @@ html.az-nav #azNav{display:block}
 #azHome .az-zemin{left:0;top:calc(2036*var(--u));width:calc(1080*var(--ux));height:calc(64*var(--u))}
 
 /* Alt gezinme */
-#azNav{--u:var(--az-u);--ux:var(--az-ux);position:fixed;left:0;right:0;bottom:0;z-index:9000;height:calc(304*var(--u) + env(safe-area-inset-bottom));
+#azNav{--u:var(--az-u);--ux:var(--az-uxw);position:fixed;left:0;right:0;bottom:0;z-index:9000;height:calc(304*var(--u) + env(safe-area-inset-bottom));
   background:#0a0b10;pointer-events:none;-webkit-tap-highlight-color:transparent}
 #azNav .az-nav-ic{position:relative;width:calc(1080*var(--ux));height:calc(304*var(--u));margin:0 auto}
 #azNav img{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}
