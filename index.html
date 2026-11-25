@@ -10,7 +10,7 @@
 <title>ARENA</title>
 <link rel="stylesheet" href="style.css?v=20261104a">
 <link rel="stylesheet" href="masa-premium.css?v=20261112-greenbaize1">
-<link rel="stylesheet" href="yarisma-arena.css?v=20261125-1">
+<link rel="stylesheet" href="yarisma-arena.css?v=20261125-3">
 <link rel="stylesheet" href="masa-dunya.css?v=20261115-exitfix1">
 <link rel="stylesheet" href="arena-tasarim.css?v=20261125-3">
 <style id="acilisGizle">html.az-acilis,html.az-acilis body{background:#04060d!important}html.az-acilis body{opacity:0!important}</style><!-- yeni ana ekran (arena-tasarim.js) hazır olana kadar tüm sayfa koyu zeminde gizli: eski başlık/alt çubuk bir an bile görünmesin -->
@@ -105,7 +105,7 @@ h1{display:grid!important;grid-template-columns:1fr auto 1fr;justify-content:nor
 </section>
 
 <script src="tts-bridge.js?v=20261115-newsreader-voice2"></script>
-<script src="sesli-yarisma.js?v=20261125-ses2"></script>
+<script src="sesli-yarisma.js?v=20261125-ses3"></script>
 <script src="sorular.js?v=20261108-bank1"></script>
 <script src="seriler.js?v=20261104a"></script>
 <script src="ekonomi.js?v=20261104a"></script>
@@ -152,7 +152,7 @@ function soruSesDurdur(){soruSesToken++;try{if(window.ArenaSesli)window.ArenaSes
 async function soruSesOku(){
  if(!soruSesAcik||!lv||!lv[soru]||$("oyun").classList.contains("hidden"))return;
  const token=++soruSesToken,q=lv[soru],letters=["A","B","C","D"];
- if(window.ArenaSesli){const acik=q[1].map((t,i)=>butonlar&&butonlar[i]&&(butonlar[i].disabled||butonlar[i].classList.contains("gizli"))?null:t);try{await Promise.race([window.ArenaSesli.oku(q[0],acik),new Promise(r=>setTimeout(r,30000))]);}catch(e){}return;}
+ if(window.ArenaSesli){const acik=q[1].map((t,i)=>butonlar&&butonlar[i]&&(butonlar[i].disabled||butonlar[i].classList.contains("gizli"))?null:t);try{await Promise.race([window.ArenaSesli.oku(q[0],acik,undefined,true),new Promise(r=>setTimeout(r,30000))]);}catch(e){}return;}
  if(window.ArenaTTS&&typeof window.ArenaTTS.speakParts==="function"){try{await window.ArenaTTS.speakParts(q[0],[]);if(token!==soruSesToken)window.ArenaTTS.stop();return;}catch(e){}}
  if(!("speechSynthesis"in window)||!("SpeechSynthesisUtterance"in window))return;
  try{
@@ -279,7 +279,7 @@ function goster() {
   const altinBtn=$("oyunAltinBtn"),oyuncuEl=$("oyunOyuncu"),sesToggle=$("oyunSesToggle");
   if(altinBtn){altinBtn.textContent="🪙 "+(window.Ekonomi&&Ekonomi.altin?Number(Ekonomi.altin()).toLocaleString("tr-TR"):"0")+" +";altinBtn.onclick=()=>{if(window.Ekonomi&&Ekonomi.dukkan)Ekonomi.dukkan();};}
   if(oyuncuEl)oyuncuEl.textContent="👤 "+((window.Ekonomi&&Ekonomi.ad)?Ekonomi.ad():"Oyuncu");
-  if(sesToggle){sesYaz();sesToggle.onclick=()=>{soruSesAcik=!soruSesAcik;try{localStorage.setItem("arena_question_voice",soruSesAcik?"1":"0");}catch(e){}sesYaz();if(soruSesAcik){if(window.ArenaSesli)ArenaSesli.cevapDinlemeKes();micYaz("hazir");const s0=soru;Promise.resolve(soruSesOku()).catch(()=>{}).then(()=>{if(soru===s0)cevapDinlemeBaslat();});}else{soruSesDurdur();cevapDinlemeBaslat();}};}
+  if(sesToggle){sesYaz();sesToggle.onclick=()=>{soruSesAcik=!soruSesAcik;try{localStorage.setItem("arena_question_voice",soruSesAcik?"1":"0");}catch(e){}sesYaz();if(soruSesAcik){sesliAkis(false);}else{soruSesDurdur();micYaz("hazir");cevapDinlemeBaslat();}};}
   const mic=$("oyunMikrofon");
   if(mic){micYaz("hazir");mic.onclick=()=>{
    if(!window.ArenaSesli){return;}
@@ -287,8 +287,19 @@ function goster() {
    if(micDurum==="dinliyor"){sesliCevap=false;ArenaSesli.cevapAyarla(false);ArenaSesli.cevapDinlemeKes();micYaz("hazir");ArenaSesli.bildir("Sesli cevap kapatıldı. Açmak için “Cevapla”ya bas.");return;}
    cevapDinlemeBaslat(true);
   };}
-  // Sesli modda süre, soru ve şıklar okunduktan sonra başlar (okuma süresi cevap süresinden yemesin); ardından mikrofon açılır.
-  if(soruSesAcik){const s0=soru,l0=lv;setTimeout(()=>{Promise.resolve(soruSesOku()).catch(()=>{}).then(()=>{if(soru===s0&&lv===l0&&!kilit){sureBaslat();cevapDinlemeBaslat();}});},350);}else{sureBaslat();const s0=soru,l0=lv;setTimeout(()=>{if(soru===s0&&lv===l0)cevapDinlemeBaslat();},350);}
+  // Sesli modda süre, soru ve şıklar okunduktan sonra başlar (okuma süresi cevap süresinden yemesin).
+  // Mikrofon soru okunurken de açıktır: oyuncu okuma bitmeden cevabını söyleyebilir.
+  if(soruSesAcik)sesliAkis(true);else{sureBaslat();const s0=soru,l0=lv;setTimeout(()=>{if(soru===s0&&lv===l0)cevapDinlemeBaslat();},350);}
+}
+let okuyor=false,okumaSon=0;
+function sesliAkis(sureyle){
+  const s0=soru,l0=lv;
+  setTimeout(()=>{
+    if(soru!==s0||lv!==l0||kilit)return;
+    okuyor=true;
+    Promise.resolve(soruSesOku()).catch(()=>{}).then(()=>{okuyor=false;okumaSon=Date.now();if(sureyle&&soru===s0&&lv===l0&&!kilit)sureBaslat();});
+    cevapDinlemeBaslat();
+  },350);
 }
 // SESLİ CEVAP: açılışta açık (ayar Dini İmtihan ile ortak). Soru okunduktan sonra mikrofon kendiliğinden açılır.
 let sesliCevap = !window.ArenaSesli || window.ArenaSesli.cevapAcik(), micDurum = "hazir";
@@ -302,6 +313,7 @@ function cevapDinlemeBaslat(elle){
     gecerli:()=>soru===s0&&lv===l0&&!kilit&&sesliCevap&&!$("oyun").classList.contains("hidden"),
     elendi:i=>!!(butonlar[i]&&(butonlar[i].disabled||butonlar[i].classList.contains("gizli"))),
     durum:micYaz,
+    okunuyor:()=>okuyor||Date.now()-okumaSon<800,
     tekrar:elle?1:2,
     cevapla:i=>cevapla(i)
   });
@@ -573,14 +585,14 @@ $("gDevam").onclick = () => { gKapat(); guvenliBaslat(); };
 $("gMenu").onclick = () => { gKapat(); menu(); };
 document.addEventListener("anasayfa", gKapat);
 </script>
-<script src="ortak.js?v=20261108-backfix"></script>
+<script src="ortak.js?v=20261125-geri1"></script>
 <script src="passaparola.js?v=20261124-ring6"></script>
 <script src="kelime.js?v=20261116-lexiduel-fx1"></script>
 <script src="kelimelerim.js?v=20261104a"></script>
 <script src="islem.js?v=20261104a"></script>
 <script src="ads.js?v=20261104a"></script>
 <script src="rotasyon.js?v=20261104a"></script>
-<script src="dini-milyoner.js?v=20261125-ya1"></script>
+<script src="dini-milyoner.js?v=20261125-ya2"></script>
 <script src="masa.js?v=20261124-kart3"></script>
 <script src="arena-3d.js?v=20261124-kompakt1"></script>
 <script src="mini-oyunlar.js?v=20261124-anim2"></script>
@@ -588,7 +600,7 @@ document.addEventListener("anasayfa", gKapat);
 <script src="tavla-motor.js?v=20261123-salon1"></script>
 <script src="canli-salon.js?v=20261124-20oyun1"></script>
 <script src="zihin-meydani.js?v=20261124-20oyun1"></script>
-<script src="menu.js?v=20261125-tasarim1"></script>
+<script src="menu.js?v=20261125-geri1"></script>
 <script src="arena-tasarim.js?v=20261125-2"></script>
 <script src="arena-fx.js?v=20261124-fx2"></script>
 <script>window.ARENA_APP="arena";</script><!-- sıralama/düello verileri bu adla ayrı tutulur -->

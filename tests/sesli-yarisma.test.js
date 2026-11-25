@@ -66,7 +66,7 @@ test("sessizlikte en fazla iki kez yeniden dinler", async () => {
 test("elenmiş şık kabul edilmez", async () => {
   const k = sahteTanima(); let cevap = null;
   S.cevapDinle({ secenekler: () => ok, gecerli: () => true, elendi: i => i === 0, durum: () => {}, cevapla: i => { cevap = i; } });
-  k.soyle("a"); await bekle(5);
+  k.soyle("a"); await bekle(200);
   assert.strictEqual(cevap, null);
   assert.strictEqual(k.sayi, 2);
   k.soyle("be şıkkı"); await bekle(5);
@@ -78,4 +78,26 @@ test("dinleme kesilince gelen eski sonuç yok sayılır", async () => {
   const eski = k.son; S.cevapDinlemeKes();
   eski.onresult({ results: [[{ transcript: "a" }]] }); await bekle(5);
   assert.strictEqual(cevap, null);
+});
+
+test("okuma sürerken: hoparlörden duyulan okuma cevap sayılmaz, kısa cevap sayılır", async () => {
+  const k = sahteTanima(); let cevap = null, okunuyor = true, son = "";
+  S.cevapDinle({ secenekler: () => ok, gecerli: () => cevap === null, okunuyor: () => okunuyor, durum: d => { son = d; }, cevapla: i => { cevap = i; } });
+  assert.strictEqual(son, "dinliyor");
+  k.soyle("soru dünyanın en büyük okyanusu hangisidir"); await bekle(200);
+  assert.strictEqual(cevap, null);
+  k.soyle("a şıkkı atlas okyanusu"); await bekle(200);
+  assert.strictEqual(cevap, null);
+  for (let i = 0; i < 5; i++) { k.sus(); await bekle(200); } // okuma sürerken sessizlik hakkı harcamaz
+  assert.strictEqual(son, "dinliyor");
+  k.soyle("pasifik"); await bekle(5);
+  assert.strictEqual(cevap, 3);
+});
+test("yankı ayırt etme", () => {
+  assert.strictEqual(S.yankiMi("be"), false);
+  assert.strictEqual(S.yankiMi("be şıkkı"), false);
+  assert.strictEqual(S.yankiMi("Pasifik Okyanusu"), false);
+  assert.strictEqual(S.yankiMi("C şıkkı Dünya"), true);
+  assert.strictEqual(S.yankiMi("Soru Güneş"), true);
+  assert.strictEqual(S.yankiMi("güneş sisteminde kendi ekseni etrafında"), true);
 });
