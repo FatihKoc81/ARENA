@@ -39,7 +39,7 @@ html body #arenaDiniMillion#arenaDiniMillion.ya-sahne.open {
   font-family: "Segoe UI", Roboto, system-ui, sans-serif !important;
   background:
     radial-gradient(70% 45% at 50% 30%, #1c3c6e 0, transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23d9a93f' stroke-opacity='.10' stroke-width='1.2'%3E%3Cpath d='M32 4l8 20 20 8-20 8-8 20-8-20-20-8 20-8z'/%3E%3Cpath d='M12 12h40v40H12z' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23d9a93f' stroke-opacity='.05' stroke-width='1.2'%3E%3Cpath d='M32 4l8 20 20 8-20 8-8 20-8-20-20-8 20-8z'/%3E%3Cpath d='M12 12h40v40H12z' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E"),
     linear-gradient(180deg, #0a1a33 0, #071226 60%, #040a17 100%) !important;
 }
 html body #oyun#oyun.ya-sahne:not(.hidden) { z-index: 99000 !important; }
@@ -59,13 +59,10 @@ html body #oyun.ya-sahne > .btn.ikinci { display: none !important; }
 .ya-sahne .ya-cerceve::before {
   content: "";
   position: absolute;
-  inset: 0 0 calc(150 * var(--u));
+  inset: 0 0 calc(10 * var(--u));
   border: calc(4 * var(--u)) solid var(--altin);
-  border-bottom: 0;
-  border-radius: calc(70 * var(--u)) calc(70 * var(--u)) 0 0;
+  border-radius: calc(70 * var(--u)) calc(70 * var(--u)) calc(90 * var(--u)) calc(90 * var(--u));
   box-shadow: 0 0 calc(14 * var(--u)) #e8b54a55, inset 0 0 calc(14 * var(--u)) #e8b54a33;
-  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 22%, transparent 60%);
-  mask-image: linear-gradient(180deg, #000 0, #000 22%, transparent 60%);
   pointer-events: none;
 }
 
@@ -82,8 +79,7 @@ html body #oyun.ya-sahne > .btn.ikinci { display: none !important; }
   height: calc(187 * var(--u));
   object-fit: contain;
   pointer-events: none;
-  -webkit-mask-image: radial-gradient(70% 72% at 50% 52%, #000 62%, transparent 100%);
-  mask-image: radial-gradient(70% 72% at 50% 52%, #000 62%, transparent 100%);
+  filter: drop-shadow(0 calc(4 * var(--u)) calc(8 * var(--u)) #000a);
 }
 .ya-sahne .ya-sag { display: flex; justify-content: flex-end; gap: calc(12 * var(--u)); }
 .ya-sahne .ya-yuvarlak {
@@ -431,7 +427,7 @@ html body :is(#oyun, #arenaDiniMillion).ya-sahne .ya-alt {
   position: relative !important;
   flex: none;
   display: grid !important;
-  grid-template-columns: 1.02fr 1.06fr .76fr .9fr !important;
+  grid-template-columns: .95fr 1fr .78fr 1.02fr !important;
   gap: calc(14 * var(--u)) !important;
   height: calc(80 * var(--u));
   margin: 0 !important;
@@ -477,9 +473,7 @@ html body :is(#oyun, #arenaDiniMillion).ya-sahne .ya-alt .ya-pil.dinliyor { anim
   flex: 1 1 auto;
   min-height: 0;
   margin: calc(6 * var(--u)) calc(-24 * var(--u)) 0;
-  background: no-repeat center top / auto calc(128 * var(--u)) url("assets/yarisma/alt-susleme.webp");
-  -webkit-mask-image: radial-gradient(48% 95% at 50% 45%, #000 60%, transparent 100%);
-  mask-image: radial-gradient(48% 95% at 50% 45%, #000 60%, transparent 100%);
+  background: no-repeat center top / calc(600 * var(--u)) auto url("assets/yarisma/alt-susleme.webp");
   pointer-events: none;
 }
 
