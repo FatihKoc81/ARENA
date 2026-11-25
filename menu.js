@@ -10,7 +10,7 @@ const cats=[
 {id:'klasik',name:'Klasik Oyunlar',icon:'🎲',desc:'Her zaman sevilen klasikler',count:'',color:'red',games:['memory','islem','mathSprint'],planned:[]},
 {id:'kart',name:'Kart Oyunları',icon:'🃏',desc:'Okey, 101, Batak ve Poker masaları',count:'',color:'gold',games:['okey','yuzbir','batak','poker'],planned:[]},
 {id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, rakibini yen',count:'',color:'violet',games:['checkers','connectFour','ticTacToe'],planned:[]},
-{id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Tavla masaları',count:'',color:'cyan',games:['canliSalon','backgammon'],planned:[]},
+{id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Tavla masaları',count:'',color:'cyan',games:['canliSalon'],planned:[]},
 {id:'aksiyon',name:'Aksiyon Oyunları',icon:'🎮',desc:'Refleks ve hız',count:'',color:'blue',games:['snake','reflexTap','carJam'],planned:[]},
 {id:'diger',name:'Diğer Oyunlar',icon:'🧩',desc:'Renk ve eşleştirme oyunları',count:'',color:'gold',games:['colorSort','liquidSort','ballSort','matchTriple','colorHunt','colorMemory'],planned:[]},
 ];
@@ -33,7 +33,6 @@ hizliKarar:{name:'Hızlı Karar',icon:'⏱️',desc:'Sınırlı sürede doğru c
 genelKultur:{name:'Genel Kültür',icon:'🌍',desc:'Tüm konulardan seçme sorular',re:/__arena_genel_kultur__/i},
 bilgiDuellosu:{name:'Bilgi Düellosu',icon:'⚔️',desc:'Rakibinle bilgini karşılaştır',re:/__arena_bilgi_duellosu__/i},
 canliSalon:{name:'Canlı Salon · Tavla',icon:'🎙️',desc:'Arkadaşlarınla farklı şehirlerden sesli, çevrimiçi tavla',re:/__arena_canli_salon__/i},
-backgammon:{name:'Tavla Ustası',icon:'🎲',desc:'Zarlarını kullan, taşlarını topla',re:/__arena_backgammon__/i},
 miniSudoku:{name:'Sudoku Pro 9×9',icon:'🔢',desc:'1–9 rakamlarıyla klasik Sudoku çöz',re:/__arena_extra_sudoku__/i},
 nonogram:{name:'Piksel Bulmaca',icon:'🧩',desc:'Satır ve sütun ipuçlarıyla resmi çöz',re:/__arena_nonogram__/i},
 mathSprint:{name:'Zihin Sprinti',icon:'➗',desc:'30 saniyede işlemleri çöz',re:/__arena_extra_math__/i},
