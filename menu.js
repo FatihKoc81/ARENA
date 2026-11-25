@@ -1407,6 +1407,7 @@ var st=document.createElement('style');st.id='arenaRuntimeRecovery';st.textConte
    if(e.target===layer||e.target.closest('[data-ar-menu-close]')){layer.classList.remove('open');return;}
    if(e.target.closest('[data-ar-menu-update]')){
      layer.classList.remove('open');
+     if(window.Capacitor&&typeof window.arenaGuncellemeKarti==='function'){window.arenaGuncellemeKarti();return;}
      const a=document.createElement('a');a.href='https://github.com/FatihKoc81/Arena/releases/latest/download/Arena.apk';a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
    }
  });

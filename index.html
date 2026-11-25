@@ -650,6 +650,62 @@ document.addEventListener("anasayfa", gKapat);
     new MutationObserver(kkG).observe(kk, { attributes: true, attributeFilter: ["class"] });
     new MutationObserver(kkG).observe(ko, { attributes: true, attributeFilter: ["class"] });
   }
+  // Güncelleme kartı: APEX'teki ile aynı (lacivert kart, 24px köşe, mavi çerçeve, çerçeveli "İNDİR VE KUR" / "ŞİMDİ DEĞİL").
+  var kartStil = document.createElement("style");
+  kartStil.textContent =
+    "#arGuncelKatman{position:fixed;inset:0;z-index:300000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6)}" +
+    "#arGuncelKart{box-sizing:border-box;width:calc(100vw - 40px);max-width:440px;padding:22px 22px 20px;background:#0B1424;border:2px solid #2A6FD6;border-radius:24px;font-family:inherit}" +
+    "#arGuncelKart h3{margin:0;color:#fff;font-size:18px;font-weight:700;letter-spacing:.04em;line-height:1.25}" +
+    "#arGuncelKart p{margin:10px 0 0;color:#AEB9CC;font-size:15px;line-height:1.35}" +
+    "#arGuncelKart button{display:block;box-sizing:border-box;width:100%;height:52px;margin:12px 0 0;padding:0;background:transparent;border:2px solid #566275;border-radius:16px;color:#C5CEDC;font:inherit;font-size:15px;font-weight:700;letter-spacing:.03em;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+    "#arGuncelKart button.ar-kur{margin-top:22px;border-color:#2F8BFF;color:#4DA8FF}" +
+    "#arGuncelKart button:active{opacity:.7}" +
+    "#arGuncelBilgi{position:fixed;left:50%;bottom:calc(32px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:300001;max-width:calc(100vw - 48px);padding:10px 16px;border-radius:20px;background:#2b2f36;color:#fff;font-size:14px;text-align:center;box-shadow:0 4px 14px #0008}";
+  document.head.appendChild(kartStil);
+  function bilgi(metin) {
+    var eski = document.getElementById("arGuncelBilgi");
+    if (eski) eski.remove();
+    var t = document.createElement("div");
+    t.id = "arGuncelBilgi";
+    t.textContent = metin;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3500);
+  }
+  function indirVeKur() {
+    var P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ArenaUpdater;
+    if (!P || typeof P.startDownload !== "function") { window.location.assign(APK_ADRES); return; }
+    P.startDownload({ url: APK_ADRES })
+      .then(function () { bilgi("APK indiriliyor. Tamamlanınca kurulum açılacak."); })
+      .catch(function (err) { bilgi((err && err.message) || "Güncelleme başlatılamadı"); });
+  }
+  function kartGoster(surum) {
+    if (document.getElementById("arGuncelKatman")) return;
+    var k = document.createElement("div");
+    k.id = "arGuncelKatman";
+    k.innerHTML = '<div id="arGuncelKart" role="dialog" aria-modal="true" aria-labelledby="arGuncelBaslik">' +
+      '<h3 id="arGuncelBaslik">ARENA GÜNCELLEMESİ</h3><p></p>' +
+      '<button type="button" class="ar-kur">İNDİR VE KUR</button>' +
+      '<button type="button" class="ar-vazgec">ŞİMDİ DEĞİL</button></div>';
+    k.querySelector("p").textContent = (surum || "Son") + " sürümü indirilsin ve kurulsun mu?";
+    k.addEventListener("click", function (e) {
+      if (e.target === k || e.target.closest(".ar-vazgec")) { k.remove(); return; }
+      if (e.target.closest(".ar-kur")) { k.remove(); indirVeKur(); }
+    });
+    document.body.appendChild(k);
+  }
+  // Son sürümün adı GitHub'dan okunur (APEX gibi "ARENA v123 sürümü…"); okunamazsa kart yine açılır.
+  var kartBekliyor = false;
+  window.arenaGuncellemeKarti = function () {
+    if (kartBekliyor) return;
+    kartBekliyor = true;
+    var bitti = false;
+    function ac(ad) { if (bitti) return; bitti = true; kartBekliyor = false; kartGoster(ad); }
+    setTimeout(function () { ac(""); }, 4000);
+    fetch("https://api.github.com/repos/FatihKoc81/Arena/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (j) { ac(j && (j.name || j.tag_name) || ""); })
+      .catch(function () { ac(""); });
+  };
   var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var a = null;
   // APK uygulamasında "Güncelle", tarayıcıda "APK"; yüklenmiş web uygulamasında (PWA) görünmez
@@ -662,28 +718,8 @@ document.addEventListener("anasayfa", gKapat);
     a.setAttribute("aria-label", apkUygulamasi ? "ARENA güncellemesini hemen indir" : "ARENA APK dosyasını indir");
     a.addEventListener("click", function (e) {
       e.preventDefault();
-      if (apkUygulamasi && window.Capacitor && window.Capacitor.Plugins &&
-          window.Capacitor.Plugins.ArenaUpdater &&
-          typeof window.Capacitor.Plugins.ArenaUpdater.startDownload === "function") {
-        var eskiYazi = a.textContent;
-        a.textContent = "İndiriliyor…";
-        a.style.pointerEvents = "none";
-        window.Capacitor.Plugins.ArenaUpdater.startDownload({ url: APK_ADRES })
-          .then(function (r) {
-            a.textContent = "APK indiriliyor";
-            if (window.Ekonomi && Ekonomi.sor) {
-              Ekonomi.sor("ARENA güncellemesi", "Yeni APK indiriliyor. İndirme tamamlanınca Android bildirimine dokunup kurulumu onaylayın.", [{t:"Tamam",c:"mavi"}]);
-            }
-          })
-          .catch(function (err) {
-            a.textContent = eskiYazi;
-            a.style.pointerEvents = "";
-            alert("Güncelleme başlatılamadı: " + (err && err.message ? err.message : err));
-          });
-      } else {
-        // Tarayıcı/PWA: doğrudan son APK dosyasını indir.
-        window.location.assign(APK_ADRES);
-      }
+      if (apkUygulamasi) window.arenaGuncellemeKarti();
+      else window.location.assign(APK_ADRES); // Tarayıcı: doğrudan son APK dosyasını indir.
     });
     (window.altSatir ? window.altSatir() : document.body).appendChild(a);
   }
