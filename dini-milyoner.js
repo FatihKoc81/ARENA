@@ -83,6 +83,18 @@ function micBas(){
  if(micDurum==="dinliyor"){sesliCevap=false;window.ArenaSesli.cevapAyarla(false);window.ArenaSesli.cevapDinlemeKes();micYaz("hazir");window.ArenaSesli.bildir("Sesli cevap kapatıldı. Açmak için “Cevapla”ya bas.");return;}
  dinlemeBaslat(true);
 }
+// Uzun soru panoya sığana kadar yazıyı küçültür (en az %55), kısa soruda tam boy kalır.
+function soruSigdir(){
+ const el=root&&root.querySelector(".ya-soru");if(!el||!el.clientHeight)return;
+ el.style.removeProperty("font-size");
+ const taban=parseFloat(getComputedStyle(el).fontSize)||22;let fs=taban;
+ const ic=el.querySelector(".ya-soru-ic")||el;
+ const tasiyor=()=>ic.offsetHeight>el.clientHeight||ic.scrollWidth>el.clientWidth+1;
+ while(tasiyor()&&fs>taban*.5){fs*=.94;el.style.setProperty("font-size",fs.toFixed(1)+"px","important");}
+}
+// Yazı tipi ve yerleşim ilk karelerde değişebildiği için birkaç kez daha ölçülür.
+function soruSigdirZamanla(){soruSigdir();try{requestAnimationFrame(soruSigdir);}catch(e){}setTimeout(soruSigdir,150);setTimeout(soruSigdir,600);try{document.fonts&&document.fonts.ready.then(soruSigdir);}catch(e){}}
+window.addEventListener("resize",()=>{if(root&&root.classList.contains("open"))soruSigdir();});
 function shuffle(a){return a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);}
 function mount(){if(root)return;let st=document.createElement("style");st.textContent=`
 #arenaDiniMillion{position:fixed;inset:0;z-index:100100;display:none;flex-direction:column;overflow:auto;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px);background:radial-gradient(ellipse at 50% 0%,#183b65,#071326 62%,#020711);color:#fff;font-family:system-ui,sans-serif}
@@ -100,13 +112,13 @@ function render(msg){
  root.innerHTML='<div class="ya-cerceve"><div class="ya-bas"><button type="button" class="ya-yuvarlak ya-menu" data-dm="home" aria-label="Ana sayfa">'+SVG_MENU+'</button><img class="ya-logo" src="assets/yarisma/logo.webp" alt="ARENA Oyun Platformu" decoding="async"><div class="ya-sag"><button type="button" class="ya-yuvarlak" data-dm="zil" aria-label="Bildirimler">'+SVG_ZIL+'<b class="ya-rozet"></b></button><button type="button" class="ya-yuvarlak" data-dm="ayar" aria-label="Ayarlar">'+SVG_AYAR+'</button></div></div>'+
  '<div class="dm-top ya-durum"><span>Seviye 1</span><span>❤️ '+state.lives+'</span><span>Soru '+(state.i+1)+'/15</span></div>'+
  '<div class="dm-progressbar ya-ilerleme"><i style="width:'+((state.i)/15*100)+'%"></i></div>'+
- '<div class="ya-pano"><div class="ya-pano-resim"></div><div class="ya-pano-kutu"><div class="dm-question ya-soru">'+(msg||q[0])+'</div><i class="ya-ayrac"></i></div></div>'+
+ '<div class="ya-pano"><div class="ya-pano-resim"></div><div class="ya-pano-kutu"><div class="dm-question ya-soru"><span class="ya-soru-ic">'+(msg||q[0])+'</span></div><i class="ya-ayrac"></i></div></div>'+
  '<div class="dm-answers ya-siklar">'+q[1].map((x,i)=>'<button class="dm-answer ya-sik'+(state.eliminated.includes(i)?' ya-elendi':'')+'" data-dm="answer" data-i="'+i+'" '+(state.lock||state.eliminated.includes(i)?"disabled":"")+'><b class="ya-harf">'+"ABCD"[i]+')</b> <span class="ya-metin">'+x+'</span></button>').join("")+'</div>'+
  '<div class="dm-tools ya-jokerler"><button class="dm-btn ya-jok" data-dm="half" '+(state.used.half?"disabled":"")+'><i class="ya-ikon ya-i-yarim"></i>50:50</button><button class="dm-btn ya-jok ya-bronz" data-dm="audience" '+(state.used.audience?"disabled":"")+'><i class="ya-ikon ya-i-seyirci"></i>Seyirci</button><button class="dm-btn ya-jok" data-dm="double" '+(state.used.double?"disabled":"")+'><i class="ya-ikon ya-i-cift"></i>Çift Cevap</button></div>'+
  '<div class="dm-footer ya-alt"><button type="button" class="dm-pill gold ya-pil ya-altin" data-dm="gold">🪙 '+(altin==null?"Altın":Number(altin).toLocaleString("tr-TR"))+' +</button><div class="dm-pill ya-pil ya-oyuncu">👤 '+ad+'</div><button type="button" class="dm-pill dm-voice ya-pil '+(tts?"ya-acik":"ya-kapali")+'" data-dm="voice">'+(tts?"🔊 Sesli":"🔇 Sessiz")+'</button><button type="button" class="dm-pill dm-mic ya-pil" data-dm="mic">🎙️ Cevapla</button></div><div class="ya-susleme"></div></div>'+
  (state.feedback?'<div class="dm-feedback">'+state.feedback+'</div>':"");
  micYaz("hazir");if(window.ArenaYarismaRozet)window.ArenaYarismaRozet(root);
- root.classList.add("open");if(!state.lock)sesliAkis();
+ root.classList.add("open");soruSigdirZamanla();if(!state.lock)sesliAkis();
 }
 function answer(i){
  if(state.lock||state.eliminated.includes(i))return;

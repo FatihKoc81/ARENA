@@ -522,3 +522,5 @@ html body #oyun.ya-sahne .ya-alt > .arena-3d-overlay {
   margin: 0 !important;
   z-index: 2;
 }
+/* Dini İmtihan: soru metni iç kapta ölçülür (uzun soru küçültülerek panoya sığdırılır) */
+html body #arenaDiniMillion.ya-sahne .ya-soru .ya-soru-ic { display: block; width: 100%; overflow-wrap: break-word; }
