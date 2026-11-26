@@ -73,7 +73,7 @@ new MutationObserver(function(list){list.forEach(function(m){
 
 /* ---- Dokunma: altın kıvılcım + masa oyunlarında kart/zar/fiş sesi ---- */
 document.addEventListener("pointerdown",function(e){var t=e.target.closest&&e.target.closest("button,.mg-btn,[data-mg],.at-btn,.aw-card,[data-game]");if(!t)return;
- ctx();burst(e.clientX,e.clientY,7,GOLD,{speed:3,size:3,life:26,g:.08,star:1});
+ ctx();if(!t.closest(".mg-sort-screen"))burst(e.clientX,e.clientY,7,GOLD,{speed:3,size:3,life:26,g:.08,star:1}); // Renk oyunlarında topların üstüne yıldız saçılmasın (topu bulanık gösteriyordu)
  if(t.closest("#arena-table-modal")){var s=(t.textContent||"").toLowerCase();play(/zar|roll/.test(s)?"dice":/bahis|bet|raise|call|fiş|chip/.test(s)?"chip":"deal");}},true);
 
 /* ---- Tüm oyunlarda kazanma: görünür kazanma mesajı çıkınca konfeti + zafer sesi (24 Kasım 2026) ---- */

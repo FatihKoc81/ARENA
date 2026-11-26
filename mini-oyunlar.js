@@ -365,8 +365,16 @@ function sortCapture(){
 }
 function sortGhost(screen,from,box,size){
  var cs=getComputedStyle(from),g=document.createElement("i");g.className=from.className.replace(/\bsort-land\b/g,"")+" sort-ghost";
- g.style.cssText="position:absolute!important;left:0!important;top:0!important;width:"+size+"px!important;height:"+size+"px!important;margin:0!important;z-index:40!important;pointer-events:none!important;display:block!important;border-radius:50%!important;animation:none!important;border:"+cs.border+"!important;background-color:"+cs.backgroundColor+"!important;background-image:"+cs.backgroundImage+"!important;box-shadow:"+cs.boxShadow+"!important;will-change:transform";
+ g.style.cssText="position:absolute!important;left:0!important;top:0!important;width:"+size+"px!important;height:"+size+"px!important;margin:0!important;z-index:40!important;pointer-events:none!important;display:block!important;border-radius:50%!important;animation:none!important;border:"+cs.border+"!important;background-color:"+cs.backgroundColor+"!important;background-image:"+cs.backgroundImage+"!important;box-shadow:"+cs.boxShadow+"!important;opacity:1!important;filter:none!important;-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform";
  screen.appendChild(g);return g;
+}
+/* İniş halkası: topun renginde, net kenarlı ince halka dışa açılıp söner (bulanık parıltı yok) */
+function sortRing(screen,box,el){
+ if(!el.isConnected)return;var r=el.getBoundingClientRect(),c=getComputedStyle(el).backgroundColor||"#fff",o=document.createElement("i");
+ o.className="sort-ring";o.style.cssText="position:absolute;left:"+Math.round(r.left-box.left)+"px;top:"+Math.round(r.top-box.top)+"px;width:"+Math.round(r.width)+"px;height:"+Math.round(r.height)+"px;border-radius:50%;border:2px solid "+c+";box-sizing:border-box;pointer-events:none;z-index:39";
+ screen.appendChild(o);
+ if(o.animate){var a=o.animate([{transform:"scale(1)",opacity:.9},{transform:"scale(1.55)",opacity:0}],{duration:360,easing:"cubic-bezier(.2,.7,.3,1)"});a.onfinish=function(){o.remove();};}
+ setTimeout(function(){if(o.isConnected)o.remove();},500);
 }
 function sortLiftY(tubeR,size){return tubeR.t-size-8;}
 function sortBallFx(pre){
@@ -374,7 +382,7 @@ function sortBallFx(pre){
  var box=screen.getBoundingClientRect(),reduce=false;try{reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(_){}
  var move=s.lastMove,fresh=pre&&move&&move.from===pre.sel&&Date.now()-move.at<120;
  function tubeOf(i){return screen.querySelector('.mg-sort-tube[data-i="'+i+'"]');}
- function at(g,x,y){return "translate3d("+(x-box.left)+"px,"+(y-box.top)+"px,0)";}
+ function at(g,x,y){return "translate3d("+Math.round(x-box.left)+"px,"+Math.round(y-box.top)+"px,0)";}
  /* 1) Seçili tüpün üst küresi havada bekler */
  if(s.sel>=0){
   var tt=tubeOf(s.sel),bs=tt&&tt.querySelectorAll(".mg-ball"),top=bs&&bs[bs.length-1];
@@ -412,7 +420,7 @@ function sortBallFx(pre){
   var kf=[{transform:at(g,from.l,from.t),easing:"cubic-bezier(.3,.6,.4,1)"},{transform:at(g,sxp,hy),offset:o1,easing:"cubic-bezier(.45,.05,.55,.95)"},{transform:at(g,dxp,hy),offset:o2,easing:"cubic-bezier(.55,0,.85,.35)"},{transform:at(g,dxp,tr.t),offset:1}];
   if(up<2)kf.splice(1,1);
   var an=g.animate(kf,{duration:dur,delay:k*90,fill:"both"});
-  an.onfinish=function(){g.remove();target.style.visibility="";if(target.animate)target.animate([{transform:"scale(1.12,.86) translateY(3px)"},{transform:"scale(.96,1.05)"},{transform:"none"}],{duration:220,easing:"ease-out"});};
+  an.onfinish=function(){g.remove();target.style.visibility="";if(target.animate)target.animate([{transform:"scale(1.12,.86) translateY(3px)"},{transform:"scale(.96,1.05)"},{transform:"none"}],{duration:220,easing:"ease-out"});sortRing(screen,box,target);};
   setTimeout(function(){if(g.isConnected)g.remove();if(target.isConnected)target.style.visibility="";},dur+k*90+400);
  });
  if(s.done){

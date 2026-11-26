@@ -4652,6 +4652,23 @@ document.head.appendChild(st);})();
    row-gap:clamp(12px,2.4vh,22px)!important;column-gap:10px!important;
    padding:6px 1px 10px!important;overflow-y:auto!important;overflow-x:hidden!important;
  }
+ /* Kategori başlığı: geri düğmesi solda, başlık (simge + ad) şeridin tam ortasında; ikisi de dikey ortada */
+ html body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-category-head.ar-inline-category-head{
+   display:grid!important;grid-template-columns:48px minmax(0,1fr) 48px!important;align-items:center!important;
+   justify-items:center!important;column-gap:6px!important;padding:0 6px!important;box-sizing:border-box!important;
+   height:56px!important;min-height:56px!important;flex:0 0 56px!important;position:relative!important;
+ }
+ html body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-category-head.ar-inline-category-head>.ar-inline-back{
+   grid-column:1!important;grid-row:1!important;position:static!important;transform:none!important;margin:0!important;
+   width:44px!important;height:44px!important;min-height:44px!important;display:grid!important;place-items:center!important;
+   align-self:center!important;justify-self:start!important;padding:0!important;line-height:1!important;
+ }
+ html body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-category-head.ar-inline-category-head>span{
+   grid-column:2!important;grid-row:1!important;position:static!important;transform:none!important;margin:0!important;
+   width:auto!important;max-width:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;
+   gap:8px!important;text-align:center!important;line-height:1.1!important;white-space:nowrap!important;overflow:hidden!important;
+   text-overflow:ellipsis!important;align-self:center!important;justify-self:center!important;padding:0!important;
+ }
  html body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list>.ar-game-card:last-child:nth-child(odd){
    grid-column:1 / -1!important;justify-self:center!important;width:calc((100% - 10px) / 2)!important;
  }
