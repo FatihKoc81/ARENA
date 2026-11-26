@@ -4639,3 +4639,22 @@ document.head.appendChild(st);})();
   `;
   document.head.appendChild(st);
 })();
+
+/* Tüm kategoriler (Zihin Meydanı ile aynı düzen, 2026-11-26): sabit 4 satır yerine gereken kadar
+   satır; kartlar kalan alanda dikey ortalanır, aralar eşit; tek kalan son kart ortada durur. */
+(function(){
+ const css=document.createElement('style');
+ css.id='arenaKategoriSimetri';
+ css.textContent=`
+ html body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list.ar-inline-game-list{
+   grid-template-rows:none!important;grid-auto-rows:minmax(118px,168px)!important;
+   align-content:safe center!important;align-items:stretch!important;
+   row-gap:clamp(12px,2.4vh,22px)!important;column-gap:10px!important;
+   padding:6px 1px 10px!important;overflow-y:auto!important;overflow-x:hidden!important;
+ }
+ html body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list>.ar-game-card:last-child:nth-child(odd){
+   grid-column:1 / -1!important;justify-self:center!important;width:calc((100% - 10px) / 2)!important;
+ }
+ `;
+ document.head.appendChild(css);
+})();
