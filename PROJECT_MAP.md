@@ -60,3 +60,12 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
 - `menu.js`: 9 kategori (Bilgi, Kelime, Zeka, Klasik, Kart, Strateji, Masa, Aksiyon, Diğer) ve `window.ArenaHub` (kategori açma, oyun başlatma, profil, lig…).
   Kategori listesi açılınca eski `#arenaHubHome` görünümü (yalnızca `.ar-categories`) kullanılır; Kart Oyunları masa lobisini açar.
 - Hâlâ yer tutucu (“yakında” penceresi): Günlük Ödül, Günlük Görev, Başarılar, Sezon Pass, Market, Sandık, Bildirimler, Arkadaşlar, Can.
+
+## Canlı Salon tavla ekranları birebir tasarım — 26 Kasım 2026
+- Sahibinin onayladığı iki görsel (lobi 1672×941, masa 1870×841) `assets/tavla/lobi.webp` ve `masa.webp` zemini olarak kullanılır;
+  canlı alanlar (oda kodu, açık masa sayısı, başlık, altın, adlar, sıra, zarlar, otomatik oyun, pip, taşlar) temizlenip üstüne yazılır.
+  Görseller `tools/tavla-gorsel/hazirla.py` ile üretilir (pillow, numpy, opencv). Taşlar ve zar yüzü görselden kesilmiş sprite'lardır.
+- `canli-salon.js`: sahne ölçekleme (`sahne`, `sahneOlcekle`), görünmez dokunma alanları (`hs`), sağ panel (`panelYaz`), zar geçmişi (‹ ›),
+  Otomatik Oyun (`arenaTavlaOto`, varsayılan açık), hamle hamle Geri Al, Öneri (`T.botDizisi`), Ayarlar (ses, bot seviyesi Kolay/Orta),
+  İstatistik/Başarılar (bu cihazdaki kayıt `arenaTavlaKayit`). Çevrimiçi odada sohbet rakip kartına ya da Ayarlar'a dokununca açılır.
+- Elmas para birimi yoktur (0 gösterilir, + "yakında"); can göstergesi görseldeki gibi sabittir.
