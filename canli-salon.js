@@ -373,6 +373,7 @@
         s.forEach(function (c) {
           var v = c.val() || {};
           if (simdi - (v.t || 0) > 3 * 3600 * 1000 || !(v.kisi > 0)) { c.ref.remove().catch(function () {}); return; }
+          if (v.oyun && v.oyun !== "tavla") return;   // diğer oyunların masaları Oyun Odası'nda (oyun-odasi.js)
           a.push({ kod: c.key, ad: v.ad || "Oyuncu", foto: v.foto || "", kisi: v.kisi | 0, durum: v.durum || "bekliyor" });
         });
         ilanlar = a.reverse(); ilanCiz();
@@ -411,6 +412,7 @@
       ref.once("value").then(function (s) {
         var v = s.val();
         if (!v) { toast("Bu kodla bir oda bulunamadı."); return; }
+        if (v.oyun && v.oyun !== "tavla" && window.ArenaOda) { kapat(); window.ArenaOda.katil(kod); return; }
         var uyeler = v.uye || {};
         var oturum = kodUret() + kodUret();
         if (!uyeler[uid] && Object.keys(uyeler).length >= MAKS_UYE) { toast("Oda dolu (en fazla " + MAKS_UYE + " kişi)."); return; }
@@ -703,6 +705,7 @@
         '<div class="cs-izgara" style="width:min(100%,520px)">' +
         (ben < 0 && (!ko[0] || !ko[1]) ? '<button class="cs-buton yesil genis" data-cs="otur">🪑 Masaya otur</button>' : "") +
         '<button class="cs-buton mor" data-cs="paylas">📤 Kodu paylaş</button>' +
+        (window.ArenaOda ? '<button class="cs-buton altin" data-cs="davet">🔔 Herkese davet</button>' : "") +
         (hazir && v.kur === uid ? '<button class="cs-buton altin" data-cs="baslat">▶ Başlat</button>' : '<button class="cs-buton" disabled>' + (hazir ? "Kurucu başlatacak…" : "Rakip bekleniyor…") + "</button>") +
         "</div></div>";
     } else if (s.kazanan >= 0) {
@@ -874,7 +877,7 @@
     if (ekran !== "oda") h += '<div class="cs-ayar"><span>Bot seviyesi</span><button class="cs-secim acik" data-cs="ayarBot">' + (botSeviye() === "kolay" ? "Kolay" : "Orta") + "</button></div>";
     h += '<div class="cs-izgara" style="margin-top:12px">';
     if (ekran === "bot") h += '<button class="cs-buton altin" data-cs="botYeni">🔁 Yeni oyun</button><button class="cs-buton" data-cs="kapat">Salona dön</button>';
-    else if (ekran === "oda") h += '<button class="cs-buton mor" data-cs="cekmeceAc">💬 Oyuncular · Sohbet</button><button class="cs-buton" data-cs="paylas">📤 Kodu paylaş</button><button class="cs-buton kirmizi genis" data-cs="kapat">Odadan çık</button>';
+    else if (ekran === "oda") h += '<button class="cs-buton mor" data-cs="cekmeceAc">💬 Oyuncular · Sohbet</button><button class="cs-buton" data-cs="paylas">📤 Kodu paylaş</button>' + (window.ArenaOda ? '<button class="cs-buton altin" data-cs="davet">🔔 Herkese davet</button>' : "") + '<button class="cs-buton kirmizi genis" data-cs="kapat">Odadan çık</button>';
     else h += '<button class="cs-buton genis" data-cs="panoKapat">Tamam</button>';
     pano("Ayarlar", h + "</div>");
   }
@@ -926,6 +929,7 @@
     else if (a === "botBitir") botSiraVer();
     else if (a === "botYeni") { otoIptal(); bot = { s: T.yeniOyun(), dusun: false, yigin: [] }; zarlar = []; zarIndeks = 0; if (ekran !== "bot") botCiz(); else botGuncelle(); }
     else if (a === "paylas") paylas();
+    else if (a === "davet") { if (oda && window.ArenaOda) window.ArenaOda.davetGonder(oda.kod); }
     else if (a === "otur") {
       var ko = (oda.veri && oda.veri.koltuk) || {}, i = !ko[0] ? 0 : 1;
       oda.ref.child("koltuk/" + i).transaction(function (c) { return c ? undefined : uid; }).catch(function (er) { toast(hataMetni(er)); });
@@ -1136,6 +1140,8 @@
   window.ArenaCanliSalon = {
     ac: ac, kapat: kapat,
     bot: function () { ac(); if (oda) return true; botBaslat(); return true; },
+    // Bildirimden / Oyun Odası'ndan gelen kodla doğrudan masaya gir
+    katil: function (kod) { ac(); if (oda && oda.kod === String(kod || "").toUpperCase()) return true; if (oda) { toast("Önce bu odadan çık."); return true; } bot = null; odayaKatil(kod); return true; },
     acikMi: function () { return !!(root && root.classList.contains("ac")); },
     // Salt okunur tanılama (test ve destek için): oyun durumu
     tani: function () { return { kod: oda && oda.kod, ekran: ekran, s: bot ? bot.s : (oda && oda.veri && oda.veri.tavla ? T.normal(oda.veri.tavla) : null) }; }

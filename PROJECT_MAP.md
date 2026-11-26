@@ -69,3 +69,17 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
   Otomatik Oyun (`arenaTavlaOto`, varsayılan açık), hamle hamle Geri Al, Öneri (`T.botDizisi`), Ayarlar (ses, bot seviyesi Kolay/Orta),
   İstatistik/Başarılar (bu cihazdaki kayıt `arenaTavlaKayit`). Çevrimiçi odada sohbet rakip kartına ya da Ayarlar'a dokununca açılır.
 - Elmas para birimi yoktur (0 gösterilir, + "yakında"); can göstergesi görseldeki gibi sabittir.
+
+## Oyun Odası — tüm oyunlar için çok oyunculu + sesli davet bildirimi — 26 Kasım 2026
+- `oyun-odasi.js` (`window.ArenaOda`): Canlı Salon (tavla) mantığında oda sistemi; veri yolu aynı (`salon/oda/<KOD>`, `salon/ilan/<KOD>`,
+  yayımlanmış kurallar değişmedi). 5 karakterli kod, özel oda / açık masa, kodla katılma, kurucu başlatır, kurucu çıkarsa devredilir.
+  - XOX, Dörtlü, Dama: gerçek sıra tabanlı maç (`oyunVeri`, Firebase transaction), izleyiciler, rövanş (taraflar değişir), çıkan pes etmiş sayılır.
+    Kurallar `oda-kural.js` (`window.ArenaOdaKural`, testleri `tests/oda-kural.test.js`).
+  - Diğer bütün oyunlar: yarış. Geri sayımla aynı anda başlama, ortak tohum (`ArenaOyunlari.baslat({seed})` ya da açılışta tohumlu
+    `Math.random`), canlı skor çubuğu (`.oo-bar`), süre 3/5/10 dk, sonuç sıralaması (tamamlayan > puan > süre). Skor kaynağı:
+    `ArenaOyunlari` api'si, `ArenaMiniOyunlar.durum()` (mini-oyunlar.js + arcade-eklentisi.js) ya da `Puan` farkı; yoksa "Bitir".
+  - Girişler: kategori kartlarındaki "👥 Online" düğmesi, alt menü Arkadaşlar (lobi), zil (gelen davetler + açık masalar), `#oda=KOD`.
+- Davet: "🔔 Herkese davet" → `worker.js` `room_invite` (oda üyesi olmalı, oda başına 60 sn sınır, en fazla 500 cihaz, ölü jetonları
+  siler). Bildirim kanalı `arena_davet` (sesli, titreşimli, yüksek öncelik), başlıkta davet eden + oyun, metinde oda kodu.
+  `arena.js`: uygulama açıkken sesli afiş (`ArenaOda.davetGeldi`), bildirime dokununca doğrudan odaya (`ArenaOda.davetAc`; tavla odaları
+  `ArenaCanliSalon.katil`). Worker, `worker.js` main'e gelince `.github/workflows/main.yml` ile yayımlanır. Testi: `tests/worker-oda-davet.test.js`.

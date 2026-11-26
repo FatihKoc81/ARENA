@@ -163,7 +163,7 @@ function kategori(id){
 function eylem(k){
  if(k==='menu'){if(typeof window.arenaOpenMenu==='function')window.arenaOpenMenu();return;}
  if(k==='settings'||k==='profile'||k==='login')return H.account();
- if(k==='notifications')return H.soon('Bildirimler');
+ if(k==='notifications'){if(window.ArenaOda)return window.ArenaOda.davetler();return H.soon('Bildirimler');}
  if(k==='league')return H.league();
  if(k==='tum')return kategoriyeKaydir();
  if(k==='onceki')return dondur(-1);
@@ -188,7 +188,7 @@ nav.addEventListener('click',function(e){
  if(k==='play')return oyna(sonOyun());
  if(k==='league')return H.league();
  if(k==='challenge')return H.challenge();
- if(k==='friends')return H.soon('Arkadaşlar');
+ if(k==='friends'){if(window.ArenaOda)return window.ArenaOda.ac();return H.soon('Arkadaşlar');}
  if(k==='profile')return H.account();
 });
 window.addEventListener('arena:game-start',function(e){var id=e.detail&&e.detail.id;if(id&&H.defs[id]){try{localStorage.setItem('azSonOyun',id);}catch(_){}}setTimeout(gorev,0);});

@@ -676,9 +676,15 @@
             if (pushDeneme++ < 5) setTimeout(pushKur, 4000);
           })),
           Promise.resolve(PN.addListener("pushNotificationReceived", function (n) {
+            var d = (n && n.data) || {};
+            // Oda daveti uygulama açıkken gelirse: sesli afiş + kod + tek dokunuşla katıl (oyun-odasi.js)
+            if (d.eventType === "room_invite" && window.ArenaOda) { window.ArenaOda.davetGeldi(d); return; }
             toast("🔔 " + ((n && n.title) || "ARENA") + (n && n.body ? " · " + n.body : ""));
           })),
-          Promise.resolve(PN.addListener("pushNotificationActionPerformed", function () {
+          Promise.resolve(PN.addListener("pushNotificationActionPerformed", function (a) {
+            var d = (a && a.notification && a.notification.data) || {};
+            // Bildirime dokunuldu: doğrudan davet edilen odaya / oyuna gir
+            if (d.eventType === "room_invite" && window.ArenaOda) { window.ArenaOda.davetAc(d); return; }
             ac("siralama");
           }))
         ]).then(function () {
@@ -687,7 +693,14 @@
             kanal = Promise.resolve(PN.createChannel({
               id: "default", name: "ARENA Bildirimleri",
               description: "ARENA oyun ve davet bildirimleri", importance: 5, visibility: 1
-            }));
+            })).then(function () {
+              // Oda davetleri: yüksek öncelik, sesli ve titreşimli (sistem bildirim sesi)
+              return PN.createChannel({
+                id: "arena_davet", name: "ARENA oda davetleri",
+                description: "Arkadaşların oda kurunca gelen sesli davetler (oda kodu bildirimde yazar)",
+                importance: 5, visibility: 1, vibration: true, lights: true, lightColor: "#FFD45E"
+              });
+            });
           }
           return kanal;
         }).then(function () {
