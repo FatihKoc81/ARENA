@@ -1,6 +1,15 @@
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 let sequence=0;
+// Ses listesi bir kez sorulur (okuma şık şık yapıldığından her parçada sormak gecikme ekliyordu)
+const voiceCache={};
 async function getTurkishVoice(profile){
+ const key=profile||"default";
+ if(Object.prototype.hasOwnProperty.call(voiceCache,key))return voiceCache[key];
+ const v=await findTurkishVoice(profile);
+ if(v!==null)voiceCache[key]=v;
+ return v;
+}
+async function findTurkishVoice(profile){
  try{
   const result=await TextToSpeech.getSupportedVoices();
   const voices=(result.voices||[]).map((v,index)=>({...v,index})).filter(v=>/^tr([-_]|$)/i.test(v.lang||""));

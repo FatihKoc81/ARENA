@@ -101,3 +101,67 @@ test("yankı ayırt etme", () => {
   assert.strictEqual(S.yankiMi("Soru Güneş"), true);
   assert.strictEqual(S.yankiMi("güneş sisteminde kendi ekseni etrafında"), true);
 });
+
+// ---- Okuma sürerken anında cevap (2026-11-26): yankı okunan metinle hizalanıp ayıklanır
+const soruM = "Dünyanın en büyük okyanusu hangisidir?";
+test("okuma parça parça: soru ve her şık ayrı", () => {
+  assert.deepStrictEqual(S.okumaParcalari(soruM, ok), ["Soru. " + soruM, "A şıkkı: Atlas Okyanusu.", "B şıkkı: Hint Okyanusu.", "C şıkkı: Arktik Okyanusu.", "D şıkkı: Pasifik Okyanusu."]);
+});
+test("yankı ayıklama: okunan kısım düşer, oyuncunun sözü kalır", () => {
+  const p = S.okumaParcalari(soruM, ok), R = S.kelimeler(p.join(" "));
+  const sonC = S.kelimeler(p.slice(0, 4).join(" ")).length, sonB = S.kelimeler(p.slice(0, 3).join(" ")).length;
+  assert.strictEqual(S.yankiAyikla("soru dünyanın en büyük okyanusu hangisidir a şıkkı atlas okyanusu b şıkkı hint okyanusu c şıkkı arktik be", R, 0, sonC), "be");
+  assert.strictEqual(S.yankiAyikla("c şıkkı arktik okyanusu pasifik", R, sonB, sonC), "pasifik");
+  assert.strictEqual(S.yankiAyikla("bee şıkkı hint okyanusu", R, 0, sonB), "");
+  assert.strictEqual(S.yankiAyikla("hint", R, sonB, sonC), "hint"); // okuma C'deyken söylenen B
+});
+function sahteOkuyucu() {
+  const k = { okunan: [], bitir: [] };
+  window.ArenaTTS = { speak: t => new Promise(r => { k.okunan.push(t); k.bitir.push(r); }), stop: () => Promise.resolve() };
+  k.ilerle = async () => { k.bitir.shift()(); await bekle(5); };
+  return k;
+}
+test("okuma bitmeden ara sonuçla cevap verilir", async () => {
+  const t = sahteOkuyucu(), k = sahteTanima(); let cevap = null;
+  S.oku(soruM, ok, undefined, true); await bekle(5);
+  S.cevapDinle({ secenekler: () => ok, gecerli: () => cevap === null, durum: () => {}, cevapla: i => { cevap = i; } });
+  await t.ilerle(); await t.ilerle(); // soru ve A okundu, B okunuyor
+  assert.strictEqual(t.okunan.length, 3);
+  const ara = x => k.son.onresult({ results: [Object.assign([{ transcript: x }], { isFinal: false })] });
+  ara("a şıkkı atlas okyanusu b şıkkı hint"); await bekle(700);
+  assert.strictEqual(cevap, null, "okuma yankısı cevap sayılmaz");
+  ara("a şıkkı atlas okyanusu b şıkkı hint okyanusu de"); await bekle(50);
+  assert.strictEqual(cevap, null, "ara sonuç hemen kabul edilmez");
+  await bekle(600);
+  assert.strictEqual(cevap, 3, "oyuncunun 'de'si kısa bekleyişten sonra kabul edilir");
+  S.durdur(); delete window.ArenaTTS;
+});
+test("Android kısmi sonuçları: aynı şık iki kez gelince hemen kabul", async () => {
+  const dinleyici = {}; let basladi = 0, cevap = null;
+  const eklenti = {
+    available: async () => ({ available: true }), checkPermissions: async () => ({ speechRecognition: "granted" }),
+    addListener: async (ad, f) => { dinleyici[ad] = f; return { remove: async () => { delete dinleyici[ad]; } }; },
+    start: async o => { basladi++; assert.strictEqual(o.partialResults, true); }, stop: async () => {}
+  };
+  window.Capacitor = { isNativePlatform: () => true, Plugins: { SpeechRecognition: eklenti } };
+  S.cevapDinle({ secenekler: () => ok, gecerli: () => cevap === null, durum: () => {}, cevapla: i => { cevap = i; } });
+  await bekle(10);
+  assert.strictEqual(basladi, 1);
+  dinleyici.partialResults({ matches: ["pasi"] });
+  dinleyici.partialResults({ matches: ["pasifik"] }); await bekle(5);
+  assert.strictEqual(cevap, 3);
+  delete window.Capacitor;
+});
+test("Android: sessizlikte oturum bekçiyle kapanır ve yeniden dinlenir", async () => {
+  const dinleyici = {}; let basladi = 0;
+  const eklenti = {
+    addListener: async (ad, f) => { dinleyici[ad] = f; return { remove: async () => {} }; },
+    start: async () => { basladi++; }, stop: async () => {}
+  };
+  window.Capacitor = { isNativePlatform: () => true, Plugins: { SpeechRecognition: eklenti } };
+  S.cevapDinle({ secenekler: () => ok, gecerli: () => true, durum: () => {}, cevapla: () => {} });
+  await bekle(10);
+  dinleyici.listeningState({ status: "stopped" }); await bekle(1600);
+  assert.strictEqual(basladi, 2);
+  S.cevapDinlemeKes(); delete window.Capacitor;
+});

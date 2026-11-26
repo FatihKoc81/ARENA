@@ -35,46 +35,72 @@
       } catch (e) { bitti(); }
     });
   }
-  // birlikte: mikrofon açık kalsın (soru okunurken de cevap dinlenir)
-  function soyle(metin, profil, birlikte) {
-    var j = ++jeton;
-    if (!birlikte) dinlemeyiKes();
+  // Okuma parça parça yapılır (soru, sonra her şık ayrı): hangi parçanın okunduğu bilinir, böylece
+  // mikrofonun hoparlörden duyduğu okuma yankısı oyuncunun sözünden ayrılabilir (yankiAyikla).
+  // okuma.no = şu an okunan parça, okuma.bas[k] = k. parçanın kelime listesindeki başlangıcı.
+  var okuma = { aktif: false, parcalar: [], kelime: [], bas: [0], no: -1, bitis: 0 };
+  function tekSoyle(metin, profil, j) {
+    if (j !== jeton) return Promise.resolve();
     if (window.ArenaTTS && typeof window.ArenaTTS.speak === "function") {
-      return Promise.resolve().then(function () { return window.ArenaTTS.stop(); }).catch(function () {})
-        .then(function () { if (j !== jeton) return; return window.ArenaTTS.speak(metin, profil); })
+      return Promise.resolve().then(function () { return window.ArenaTTS.speak(metin, profil); })
         .catch(function () { if (j === jeton) return webSoyle(metin, profil, j); });
     }
-    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     return webSoyle(metin, profil, j);
   }
-  function okumaMetni(soru, secenekler) {
+  // birlikte: mikrofon açık kalsın (soru okunurken de cevap dinlenir)
+  function soyleParcali(parcalar, profil, birlikte) {
+    var j = ++jeton;
+    if (okuma.aktif) { okuma.aktif = false; okuma.bitis = Date.now(); }
+    if (!birlikte) dinlemeyiKes();
+    var o = { aktif: true, parcalar: parcalar, kelime: [], bas: [], no: 0, bitis: 0 };
+    parcalar.forEach(function (p) { o.bas.push(o.kelime.length); o.kelime = o.kelime.concat(kelimeler(p)); });
+    o.bas.push(o.kelime.length);
+    okuma = o;
+    var dur = window.ArenaTTS && typeof window.ArenaTTS.speak === "function"
+      ? Promise.resolve().then(function () { return window.ArenaTTS.stop(); }).catch(function () {})
+      : Promise.resolve().then(function () { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} });
+    var k = 0;
+    function sonraki() {
+      if (j !== jeton || k >= parcalar.length) return;
+      o.no = k;
+      return tekSoyle(parcalar[k++], profil, j).then(sonraki);
+    }
+    return dur.then(sonraki).catch(function () {}).then(function () { o.aktif = false; o.bitis = Date.now(); });
+  }
+  function soyle(metin, profil, birlikte) { return soyleParcali([String(metin || "")], profil, birlikte); }
+  function okumaParcalari(soru, secenekler) {
     var m = "Soru. " + String(soru || "").replace(/\s+/g, " ").trim();
     if (!/[.?!]$/.test(m)) m += ".";
-    (secenekler || []).forEach(function (s, i) { if (s != null && s !== "") m += " " + HARF[i] + " şıkkı: " + s + "."; });
-    return m;
+    var p = [m];
+    (secenekler || []).forEach(function (s, i) { if (s != null && s !== "") p.push(HARF[i] + " şıkkı: " + s + "."); });
+    return p;
   }
-  function oku(soru, secenekler, profil, birlikte) { return soyle(okumaMetni(soru, secenekler), profil, birlikte); }
+  function okumaMetni(soru, secenekler) { return okumaParcalari(soru, secenekler).join(" "); }
+  function oku(soru, secenekler, profil, birlikte) { return soyleParcali(okumaParcalari(soru, secenekler), profil, birlikte); }
+  function okunuyorMu() { return okuma.aktif || Date.now() - okuma.bitis < 700; }
 
   // ---------------------------------------------------------------- dinleme ve eşleştirme
   function normal(s) {
     return String(s || "").toLocaleLowerCase("tr-TR").replace(/ı/g, "i").normalize("NFD").replace(/[̀-ͯ]/g, "")
       .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   }
-  var HARF_SOZ = { a: 0, be: 1, b: 1, bi: 1, ce: 2, c: 2, ci: 2, se: 2, de: 3, d: 3, di: 3 };
+  // Tanıyıcının harfleri yazış biçimleri: "a", "aa", "be", "bee", "bey", "ce", "se", "cee", "de", "dee"…
+  var HARF_SOZ = { a: 0, aa: 0, be: 1, b: 1, bi: 1, bee: 1, bey: 1, ce: 2, c: 2, ci: 2, se: 2, cee: 2, cey: 2, de: 3, d: 3, di: 3, dee: 3, dey: 3 };
   var SAYI = { sifir: 0, bir: 1, iki: 2, uc: 3, dort: 4, bes: 5, alti: 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, yirmi: 20, otuz: 30, kirk: 40, elli: 50, yuz: 100 };
   var SIRA_SOZ = { birinci: 0, ilk: 0, bir: 0, ikinci: 1, iki: 1, ucuncu: 2, uc: 2, dorduncu: 3, son: 3, dort: 3 };
+  var DOLGU = /\b(cevap|cevabim|cevabi|benim|sikki|siki|sikkini|sik|secenegi|secenek|diyorum|derim|olsun|lutfen|kesin|kesinlikle|bence|galiba|sanirim|evet|tamam|yani|hmm|bir dakika)\b/g;
   // Söylenen cümleden şık indeksini bulur; anlaşılamazsa -1.
   function eslestir(adaylar, secenekler) {
     var se = (secenekler || []).map(function (o, i) { return { i: i, n: normal(o) }; }).filter(function (o) { return o.n; });
     for (var k = 0; k < adaylar.length; k++) {
       var t = normal(adaylar[k]); if (!t) continue;
       // "a", "be şıkkı", "cevap c", "c seçeneği", "dördüncü"
-      var temiz = t.replace(/\b(cevap|cevabim|cevabi|benim|sikki|sik|secenegi|secenek|diyorum|olsun|lutfen|kesin)\b/g, " ").replace(/\s+/g, " ").trim();
+      var temiz = t.replace(DOLGU, " ").replace(/\s+/g, " ").trim();
       // önce şıkkın kendisi (ör. seçenek "1" iken "bir" sıra sözcüğü sanılmasın)
       var tam = se.filter(function (o) { return o.n === temiz || o.n === t; });
       if (tam.length === 1) return tam[0].i;
       if (SAYI.hasOwnProperty(temiz)) { var sy = se.filter(function (o) { return o.n === String(SAYI[temiz]); }); if (sy.length === 1) return sy[0].i; }
-      var m = t.match(/^(a|be|b|ce|c|de|d)\s+(sikki|sik|secenegi)\b/); if (m) return HARF_SOZ[m[1]];
+      var m = t.match(/(?:^|\s)(a|aa|be|b|bee|bey|ce|c|cee|se|de|d|dee)\s+(sikki|siki|sik|secenegi)\b/); if (m) return HARF_SOZ[m[1]];
       if (HARF_SOZ.hasOwnProperty(temiz)) return HARF_SOZ[temiz];
       if (SIRA_SOZ.hasOwnProperty(temiz)) return SIRA_SOZ[temiz];
       var icer = se.filter(function (o) { return o.n.length > 1 && (t.indexOf(o.n) >= 0 || (temiz.length > 2 && o.n.indexOf(temiz) >= 0)); });
@@ -90,57 +116,32 @@
     }
     return -1;
   }
-  function hata(kod, mesaj) { var e = new Error(mesaj); e.kod = kod; return e; }
-  function dinlemeyiKes() {
-    try { if (webTanima) { webTanima.onend = null; webTanima.abort ? webTanima.abort() : webTanima.stop(); } } catch (e) {}
-    webTanima = null;
-    if (yerelDinliyor) { var p = yerelEklenti("SpeechRecognition"); try { if (p && p.stop) p.stop().catch(function () {}); } catch (e) {} yerelDinliyor = false; }
+
+  // ---------------------------------------------------------------- yankı ayıklama
+  // Okuma sürerken mikrofon hoparlörü de duyar; tanıyıcının yazdığı cümle "okuma yankısı + oyuncunun sözü" olur.
+  // Cümledeki kelimeler okunan metinle sırayla hizalanır: okunmuş metindeki sıraya uyan kelimeler yankıdır,
+  // uymayanlar (ör. okuma C şıkkındayken söylenen "be" ya da "Ankara") oyuncunundur.
+  var HARF_KANON = { a: "#a", aa: "#a", b: "#b", be: "#b", bi: "#b", bee: "#b", bey: "#b", c: "#c", ce: "#c", ci: "#c", se: "#c", cee: "#c", cey: "#c", d: "#d", de: "#d", di: "#d", dee: "#d", dey: "#d", siki: "sikki", sik: "sikki", sikk: "sikki" };
+  function kelimeler(s) { return normal(s).split(" ").filter(Boolean).map(function (w) { return HARF_KANON[w] || w; }); }
+  function benzer(a, b) {
+    if (a === b) return true;
+    if (a.charAt(0) === "#" || b.charAt(0) === "#") return false;
+    var n = Math.min(a.length, b.length);
+    return n >= 4 && a.slice(0, n) === b.slice(0, n);
   }
-  function yerelDinle(p) {
-    return Promise.resolve(p.available ? p.available() : { available: true }).then(function (r) {
-      if (r && r.available === false) throw hata("desteklenmiyor", "Bu cihazda konuşma tanıma servisi yok. Google uygulamasını güncelleyip tekrar dene.");
-      return p.checkPermissions ? p.checkPermissions() : { speechRecognition: "granted" };
-    }).then(function (izin) {
-      if (izin && izin.speechRecognition === "granted") return izin;
-      return p.requestPermissions();
-    }).then(function (izin) {
-      if (izin && izin.speechRecognition && izin.speechRecognition !== "granted") throw hata("izin", "Mikrofon izni verilmedi. Ayarlar → Uygulamalar → ARENA → İzinler bölümünden mikrofona izin ver.");
-      yerelDinliyor = true;
-      return p.start({ language: "tr-TR", maxResults: 5, prompt: "Cevabını söyle", partialResults: false, popup: false });
-    }).then(function (r) { yerelDinliyor = false; return (r && r.matches) || []; }, function (e) { yerelDinliyor = false; throw e && e.kod ? e : hata("anlasilmadi", "Ses algılanamadı. Tekrar dene."); });
-  }
-  function webDinle() {
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return Promise.reject(hata("desteklenmiyor", "Bu cihaz sesli cevabı desteklemiyor."));
-    return new Promise(function (ok, red) {
-      var r = new SR(), bitti = false; webTanima = r;
-      r.lang = "tr-TR"; r.continuous = false; r.interimResults = false; r.maxAlternatives = 5;
-      r.onresult = function (e) { bitti = true; ok(Array.prototype.map.call(e.results[0] || [], function (x) { return x.transcript; })); };
-      r.onerror = function (e) { if (bitti) return; bitti = true; red(hata(e && /not-allowed|service-not-allowed/.test(e.error) ? "izin" : "anlasilmadi", e && /not-allowed/.test(e.error) ? "Mikrofon izni verilmedi." : "Ses algılanamadı. Tekrar dene.")); };
-      r.onend = function () { if (webTanima === r) webTanima = null; if (!bitti) { bitti = true; red(hata("anlasilmadi", "Bir şey duyamadım. Tekrar dene.")); } };
-      try { r.start(); } catch (e) { webTanima = null; red(hata("anlasilmadi", "Mikrofon başlatılamadı.")); }
+  // metin: tanıyıcının cümlesi; R: okunan metnin kelimeleri; bas/son: hizalamanın arandığı aralık
+  // (oturum başladığında okunan parçanın başı → şu an okunan parçanın sonu). Oyuncuya ait kelimeleri döndürür.
+  function yankiAyikla(metin, R, bas, son) {
+    var ham = normal(metin).split(" ").filter(Boolean), pos = bas, kalan = [];
+    ham.forEach(function (w) {
+      var k = HARF_KANON[w] || w, bulundu = -1;
+      for (var j = pos; j < son; j++) if (benzer(k, R[j])) { bulundu = j; break; }
+      if (bulundu >= 0) pos = bulundu + 1; else kalan.push(w);
     });
+    return kalan.join(" ");
   }
-  // Mikrofonu açar; söylenen cümleleri ve eşleşen şıkkı döndürür ({i, adaylar}, anlaşılmazsa i = -1).
-  // birlikte: süren okumayı kesmez.
-  function dinleAday(secenekler, birlikte) {
-    if (!birlikte) {
-      jeton++;
-      try { if (window.ArenaTTS) window.ArenaTTS.stop(); } catch (e) {}
-      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
-    }
-    dinlemeyiKes();
-    var p = yerelEklenti("SpeechRecognition");
-    return (p ? yerelDinle(p) : webDinle()).then(function (adaylar) { return { i: eslestir(adaylar, secenekler), adaylar: adaylar }; });
-  }
-  function anlasilmadi(adaylar) {
-    return hata("anlasilmadi", "Şıkkı anlayamadım" + (adaylar[0] ? " (“" + adaylar[0] + "”)" : "") + ". “A”, “be şıkkı” ya da cevabın kendisini söyle.");
-  }
-  function dinle(secenekler) {
-    return dinleAday(secenekler, false).then(function (r) { if (r.i < 0) throw anlasilmadi(r.adaylar); return r.i; });
-  }
-  // Soru okunurken mikrofon hoparlörden gelen okumayı da duyar. Okumanın parçası gibi duran sonuçlar
-  // (uzun cümle, "Soru." ile başlayan, "X şıkkı ..." kalıbı) cevap sayılmaz; oyuncunun kısa cevabı ("be", "Jüpiter") sayılır.
+  // Okuma bilgisi olmayan durumlar için basit sezgi: okumanın parçası gibi duran sonuçlar
+  // (uzun cümle, "Soru." ile başlayan, "X şıkkı ..." kalıbı) cevap sayılmaz.
   function yankiMi(metin) {
     var n = normal(metin); if (!n) return true;
     var k = n.split(" ");
@@ -149,10 +150,119 @@
     if (k.length >= 3 && /\bsikki\b/.test(n)) return true;
     return false;
   }
+
+  // ---------------------------------------------------------------- canlı dinleme oturumu
+  function hata(kod, mesaj) { var e = new Error(mesaj); e.kod = kod; return e; }
+  var aktifOturum = null;
+  function dinlemeyiKes() {
+    if (aktifOturum) { var a = aktifOturum; aktifOturum = null; try { a.kapat(); } catch (e) {} }
+    try { if (webTanima) { webTanima.onend = null; webTanima.abort ? webTanima.abort() : webTanima.stop(); } } catch (e) {}
+    webTanima = null;
+    if (yerelDinliyor) { var p = yerelEklenti("SpeechRecognition"); try { if (p && p.stop) p.stop().catch(function () {}); } catch (e) {} yerelDinliyor = false; }
+  }
+  function yerelIzin(p) {
+    return Promise.resolve(p.available ? p.available() : { available: true }).then(function (r) {
+      if (r && r.available === false) throw hata("desteklenmiyor", "Bu cihazda konuşma tanıma servisi yok. Google uygulamasını güncelleyip tekrar dene.");
+      return p.checkPermissions ? p.checkPermissions() : { speechRecognition: "granted" };
+    }).then(function (izin) {
+      if (izin && izin.speechRecognition === "granted") return izin;
+      return p.requestPermissions();
+    }).then(function (izin) {
+      if (izin && izin.speechRecognition && izin.speechRecognition !== "granted") throw hata("izin", "Mikrofon izni verilmedi. Ayarlar → Uygulamalar → ARENA → İzinler bölümünden mikrofona izin ver.");
+    });
+  }
+  // Android: kısmi sonuçlar (partialResults) olay olarak gelir, oyuncunun sözü cümle bitmeden işlenir.
+  // Eklenti hata/sessizlik bildirmediği için bir bekçi zamanlayıcısı oturumu kapatır.
+  function yerelOturum(p, cb) {
+    var kapali = false, tutamaklar = [], bekci = null, sonT = null, durdu = false;
+    function temizle() {
+      kapali = true; clearTimeout(bekci); clearTimeout(sonT);
+      tutamaklar.forEach(function (h) { Promise.resolve(h).then(function (x) { if (x && x.remove) return x.remove(); }).catch(function () {}); });
+      tutamaklar = [];
+    }
+    function bitir(e) {
+      if (kapali) return; temizle();
+      yerelDinliyor = false; try { if (p.stop) p.stop().catch(function () {}); } catch (x) {}
+      cb.bitti(e);
+    }
+    function bekciKur(ms) { clearTimeout(bekci); bekci = setTimeout(function () { bitir(hata("sessiz", "Bir şey duyamadım.")); }, ms); }
+    var dinleyici = typeof p.addListener === "function";
+    yerelIzin(p).then(function () {
+      if (kapali || !dinleyici) return;
+      return Promise.all([
+        p.addListener("partialResults", function (d) {
+          if (kapali) return;
+          var m = (d && d.matches) || []; if (!m.length) return;
+          bekciKur(durdu ? 1200 : 7000);
+          cb.sonuc(m, durdu);
+          if (durdu && !kapali) bitir(hata("anlasilmadi", "Anlaşılamadı."));
+        }),
+        p.addListener("listeningState", function (d) {
+          if (kapali) return;
+          if (d && d.status === "stopped") { durdu = true; clearTimeout(sonT); sonT = setTimeout(function () { bitir(hata("sessiz", "Bir şey duyamadım.")); }, 1300); }
+          else bekciKur(9000);
+        })
+      ]).then(function (h) { if (kapali) h.forEach(function (x) { if (x && x.remove) x.remove(); }); else tutamaklar = h; });
+    }).then(function () {
+      if (kapali) return;
+      yerelDinliyor = true;
+      if (!dinleyici) { // eski eklenti: tek seferlik sonuç
+        return p.start({ language: "tr-TR", maxResults: 5, prompt: "Cevabını söyle", partialResults: false, popup: false }).then(function (r) {
+          if (kapali) return; var m = (r && r.matches) || [];
+          if (m.length) cb.sonuc(m, true);
+          bitir(hata(m.length ? "anlasilmadi" : "sessiz", "Ses algılanamadı. Tekrar dene."));
+        });
+      }
+      bekciKur(7000);
+      return p.start({ language: "tr-TR", maxResults: 5, partialResults: true, popup: false });
+    }).catch(function (e) { bitir(e && e.kod ? e : hata("anlasilmadi", "Ses algılanamadı. Tekrar dene.")); });
+    return { kapat: function () { if (kapali) return; temizle(); yerelDinliyor = false; try { if (p.stop) p.stop().catch(function () {}); } catch (x) {} } };
+  }
+  // Tarayıcı: interimResults ile ara sonuçlar da gelir.
+  function webOturum(cb) {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { setTimeout(function () { cb.bitti(hata("desteklenmiyor", "Bu cihaz sesli cevabı desteklemiyor.")); }, 0); return { kapat: function () {} }; }
+    var r = new SR(), kapali = false; webTanima = r;
+    function bitir(e) { if (kapali) return; kapali = true; if (webTanima === r) webTanima = null; cb.bitti(e); }
+    r.lang = "tr-TR"; r.continuous = false; r.interimResults = true; r.maxAlternatives = 5;
+    r.onresult = function (e) {
+      if (kapali) return;
+      var res = e.results[e.results.length - 1] || [];
+      var m = Array.prototype.map.call(res, function (x) { return x.transcript; }).filter(Boolean);
+      if (m.length) cb.sonuc(m, res.isFinal !== false);
+    };
+    r.onerror = function (e) { var izin = e && /not-allowed|service-not-allowed/.test(e.error); bitir(hata(izin ? "izin" : (e && e.error === "no-speech" ? "sessiz" : "anlasilmadi"), izin ? "Mikrofon izni verilmedi." : "Ses algılanamadı. Tekrar dene.")); };
+    r.onend = function () { bitir(hata("sessiz", "Bir şey duyamadım. Tekrar dene.")); };
+    try { r.start(); } catch (x) { setTimeout(function () { bitir(hata("anlasilmadi", "Mikrofon başlatılamadı.")); }, 0); }
+    return { kapat: function () { if (kapali) return; kapali = true; if (webTanima === r) webTanima = null; try { r.onend = null; r.abort ? r.abort() : r.stop(); } catch (x) {} } };
+  }
+  function oturumAc(cb) {
+    dinlemeyiKes();
+    var p = yerelEklenti("SpeechRecognition");
+    var h = p ? yerelOturum(p, cb) : webOturum(cb);
+    aktifOturum = h;
+    return h;
+  }
+  function anlasilmadi(adaylar) {
+    return hata("anlasilmadi", "Şıkkı anlayamadım" + (adaylar[0] ? " (“" + adaylar[0] + "”)" : "") + ". “A”, “be şıkkı” ya da cevabın kendisini söyle.");
+  }
+  // Tek seferlik dinleme: söylenen şıkkın indeksini döndürür.
+  function dinle(secenekler) {
+    jeton++;
+    try { if (window.ArenaTTS) window.ArenaTTS.stop(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    return new Promise(function (ok, red) {
+      var son = [], h = oturumAc({
+        sonuc: function (m, final) { son = m; if (!final) return; var i = eslestir(m, secenekler); if (i >= 0) { h.kapat(); ok(i); } },
+        bitti: function (e) { var i = eslestir(son, secenekler); if (i >= 0) ok(i); else red(son.length ? anlasilmadi(son) : e); }
+      });
+    });
+  }
   function durdur() {
     jeton++;
     dinlemeNo++;
     dinlemeyiKes();
+    if (okuma.aktif) { okuma.aktif = false; okuma.bitis = Date.now(); }
     try { if (window.ArenaTTS) window.ArenaTTS.stop(); } catch (e) {}
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
   }
@@ -169,47 +279,86 @@
   // ---------------------------------------------------------------- sesli cevap (otomatik dinleme)
   // Ayar iki oyunda ortak: açılışta açık, oyuncu "Cevapla" düğmesiyle kapatır.
   var CEVAP_ANAHTAR = "arena_voice_answer", dinlemeNo = 0;
+  var ARA_BEKLE = 380, ARA_BEKLE_OKURKEN = 520; // ara sonuç bu kadar değişmeden kalırsa cevap sayılır
   function cevapAcik() { try { return localStorage.getItem(CEVAP_ANAHTAR) !== "0"; } catch (e) { return true; } }
   function cevapAyarla(acik) { try { localStorage.setItem(CEVAP_ANAHTAR, acik ? "1" : "0"); } catch (e) {} }
-  // Mikrofonu açar, söyleneni şıkka çevirip o.cevapla(i) çağırır. Soru okunurken de dinler.
+  // Mikrofonu açar, söyleneni şıkka çevirip o.cevapla(i) çağırır. Soru ve şıklar okunurken de dinler:
+  // oyuncu okumanın bitmesini beklemeden cevabını söyleyebilir, ara sonuç (cümle bitmeden) değerlendirilir.
   //  o.secenekler() → şık metinleri, o.gecerli() → hâlâ aynı soru ve cevap bekleniyor mu,
   //  o.okunuyor() → soru şu an okunuyor mu (okuma sürerken sessizlik/yankı tekrar hakkı harcamaz),
   //  o.elendi(i) → şık elenmiş mi, o.durum("dinliyor" | "hazir"), o.tekrar → okuma bittikten sonra kaç kez yeniden dinlesin (varsayılan 2)
   function cevapDinle(o) {
     var no = ++dinlemeNo, kalan = o.tekrar == null ? 2 : o.tekrar;
     var durum = function (d) { try { if (o.durum) o.durum(d); } catch (e) {} };
-    var okunuyor = function () { try { return !!(o.okunuyor && o.okunuyor()); } catch (e) { return false; } };
+    var disOkuma = function () { try { return !!(o.okunuyor && o.okunuyor()); } catch (e) { return false; } };
+    var okunuyor = function () { return disOkuma() || okunuyorMu(); };
     function yeniden(ms) { setTimeout(bir, ms); }
     function bir() {
       if (no !== dinlemeNo) return;
       if (!o.gecerli()) { durum("hazir"); return; }
       durum("dinliyor");
-      var okurken = okunuyor();
-      dinleAday(o.secenekler(), true).then(function (r) {
-        if (no !== dinlemeNo) return;
-        if (!o.gecerli()) { durum("hazir"); return; }
-        var yanki = (okurken || okunuyor()) && r.adaylar.length && yankiMi(r.adaylar[0]);
-        if (yanki || r.i < 0) {
-          if (okunuyor() || yanki) { yeniden(150); return; }
-          if (kalan-- > 0) { bildir(anlasilmadi(r.adaylar).message); yeniden(350); return; }
-          durum("hazir"); bildir(anlasilmadi(r.adaylar).message); return;
+      var ok0 = okuma;
+      // Okuma sürüyorsa yankı, oturumun başladığı anda okunan parçanın başından itibaren hizalanır.
+      // Okuma bittikten sonra açılan oturum hoparlörü duymaz: yankı ayıklanmaz (ör. "Pasifik" D okunduktan hemen sonra).
+      var yakin = ok0.aktif, bas0 = ok0.aktif ? ok0.bas[Math.max(0, ok0.no)] : 0;
+      var aday = -1, adayT = null, sonDuyulan = [], elenmis = false, bitti = false, h = null;
+      // Yankı bağlamı: hangi okumanın hangi aralığıyla hizalanacak (okuma yoksa null)
+      function baglam() {
+        var ok = okuma;
+        if (ok !== ok0) { // oturum sürerken yeni okuma başladı
+          if (!ok.aktif && Date.now() - ok.bitis > 1500) return null;
+          return { R: ok.kelime, bas: 0, son: ok.aktif ? ok.bas[ok.no + 1] : ok.kelime.length };
         }
-        if (o.elendi && o.elendi(r.i)) { bildir("Bu şık elendi, başka bir şık söyle."); if (okunuyor() || kalan-- > 0) { yeniden(150); return; } durum("hazir"); return; }
+        if (!ok.kelime.length || !yakin) return null; // okuma yok ya da bu oturumdan çok önce bitmişti
+        return { R: ok.kelime, bas: bas0, son: ok.aktif ? ok.bas[ok.no + 1] : ok.kelime.length };
+      }
+      function kabul(i) {
+        if (bitti || no !== dinlemeNo) return;
+        bitti = true; clearTimeout(adayT);
+        if (h) h.kapat(); if (aktifOturum === h) aktifOturum = null;
+        if (!o.gecerli()) { durum("hazir"); return; }
         durum("hazir");
-        o.cevapla(r.i);
-      }, function (e) {
-        if (no !== dinlemeNo) return;
+        o.cevapla(i);
+      }
+      function sonuc(adaylar, final) {
+        if (bitti || no !== dinlemeNo) return;
+        if (!o.gecerli()) { bitti = true; if (h) h.kapat(); durum("hazir"); return; }
+        var b = baglam(), okurken = okunuyor();
+        var oyuncu = adaylar.map(function (a) {
+          var t = b ? yankiAyikla(a, b.R, b.bas, b.son) : a;
+          if (okurken && (b ? t.split(" ").length > 3 : yankiMi(t))) return ""; // okuma sürerken uzun kalıntı yankıdır
+          return t;
+        }).filter(function (t) { return normal(t); });
+        if (!oyuncu.length) { if (final) oturumBitti(null); return; }
+        sonDuyulan = oyuncu;
+        var i = eslestir(oyuncu, o.secenekler());
+        if (i >= 0 && o.elendi && o.elendi(i)) { elenmis = true; i = -1; }
+        if (i < 0) { aday = -1; clearTimeout(adayT); if (final) oturumBitti(null); return; }
+        if (final || i === aday) { kabul(i); return; }
+        aday = i; clearTimeout(adayT);
+        adayT = setTimeout(function () { kabul(i); }, okurken ? ARA_BEKLE_OKURKEN : ARA_BEKLE);
+      }
+      function oturumBitti(e) {
+        if (bitti || no !== dinlemeNo) return;
+        if (aday >= 0) { kabul(aday); return; }
+        bitti = true; clearTimeout(adayT);
+        if (h) h.kapat(); if (aktifOturum === h) aktifOturum = null;
+        if (!o.gecerli()) { durum("hazir"); return; }
         var kod = e && e.kod;
-        if (kod === "anlasilmadi" && o.gecerli() && (okunuyor() || kalan-- > 0)) { yeniden(okunuyor() ? 150 : 350); return; }
+        if (kod === "izin" || kod === "desteklenmiyor") { durum("hazir"); bildir(e.message); return; }
+        var mesaj = elenmis ? "Bu şık elendi, başka bir şık söyle." : sonDuyulan.length ? anlasilmadi(sonDuyulan).message : "";
+        if (okunuyor()) { if (mesaj) bildir(mesaj); yeniden(60); return; }
+        if (kalan-- > 0) { if (mesaj) bildir(mesaj); yeniden(elenmis ? 120 : 250); return; }
         durum("hazir");
-        if (o.gecerli()) bildir((e && e.message) || "Ses algılanamadı. “Cevapla”ya basıp tekrar dene.");
-      });
+        bildir(mesaj || "Ses algılanamadı. “Cevapla”ya basıp tekrar dene.");
+      }
+      h = oturumAc({ sonuc: sonuc, bitti: oturumBitti });
     }
     bir();
     return no;
   }
   function cevapDinlemeKes() { dinlemeNo++; dinlemeyiKes(); }
 
-  window.ArenaSesli = { cevapAcik: cevapAcik, cevapAyarla: cevapAyarla, cevapDinle: cevapDinle, cevapDinlemeKes: cevapDinlemeKes, bildir: bildir, oku: oku, soyle: soyle, dinle: dinle, durdur: durdur, eslestir: eslestir, yankiMi: yankiMi, okumaMetni: okumaMetni, HARF: HARF };
+  window.ArenaSesli = { cevapAcik: cevapAcik, cevapAyarla: cevapAyarla, cevapDinle: cevapDinle, cevapDinlemeKes: cevapDinlemeKes, bildir: bildir, oku: oku, soyle: soyle, soyleParcali: soyleParcali, dinle: dinle, durdur: durdur, eslestir: eslestir, yankiMi: yankiMi, yankiAyikla: yankiAyikla, kelimeler: kelimeler, okumaMetni: okumaMetni, okumaParcalari: okumaParcalari, okunuyorMu: okunuyorMu, HARF: HARF };
   if (typeof module !== "undefined" && module.exports) module.exports = window.ArenaSesli;
 })();
