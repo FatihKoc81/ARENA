@@ -610,7 +610,8 @@ document.addEventListener("anasayfa", gKapat);
 <script src="tavla-motor.js?v=20261123-salon1"></script>
 <script src="canli-salon.js?v=20261126-oda1"></script>
 <script src="zihin-meydani.js?v=20261124-20oyun1"></script>
-<script src="menu.js?v=20261125-geri2"></script>
+<script src="guncelleme.js?v=20261126-kart1"></script>
+<script src="menu.js?v=20261126-gunc1"></script>
 <script src="arena-tasarim.js?v=20261126-oda1"></script>
 <script src="arena-fx.js?v=20261124-fx2"></script>
 <script src="oda-kural.js?v=20261126-oda1"></script>
@@ -619,7 +620,7 @@ document.addEventListener("anasayfa", gKapat);
 <script src="firebase-config.js?v=20261104a"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="auth.js?v=20261108-google-auth-native-fix1"></script>
+<script src="auth.js?v=20261126-gunc1"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="arena.js?v=20261126-oda1"></script>
@@ -673,6 +674,7 @@ document.addEventListener("anasayfa", gKapat);
     a.setAttribute("aria-label", apkUygulamasi ? "ARENA güncellemesini hemen indir" : "ARENA APK dosyasını indir");
     a.addEventListener("click", function (e) {
       e.preventDefault();
+      if (apkUygulamasi && window.arenaGuncellemeKarti) { window.arenaGuncellemeKarti(); return; }
       if (apkUygulamasi && window.Capacitor && window.Capacitor.Plugins &&
           window.Capacitor.Plugins.ArenaUpdater &&
           typeof window.Capacitor.Plugins.ArenaUpdater.startDownload === "function") {
