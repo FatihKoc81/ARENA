@@ -9,22 +9,33 @@ async function getTurkishVoice(profile){
  if(v!==null)voiceCache[key]=v;
  return v;
 }
+// Türkçe sesler arasında en doğal olanı seçer. Android ses adları ("tr-tr-x-xxx-network") cinsiyet
+// söylemez; erkek profil için adı erkek gibi görünen ses, yoksa kadın profilden FARKLI bir Türkçe ses
+// seçilir (aranan erkekle kadın aynı sesle konuşmasın). Ağ (network) sesleri daha az robotiktir.
 async function findTurkishVoice(profile){
  try{
   const result=await TextToSpeech.getSupportedVoices();
   const voices=(result.voices||[]).map((v,index)=>({...v,index})).filter(v=>/^tr([-_]|$)/i.test(v.lang||""));
   if(!voices.length)return null;
-  const male=/male|erkek|man|baritone|ahmet|mehmet|yusuf|burak/i;
-  const premium=/neural|natural|premium|google/i;
-  voices.sort((a,b)=>{
-   const score=v=>(premium.test((v.name||"")+" "+(v.voiceURI||""))?0:20)+(profile==="male"?(male.test((v.name||"")+" "+(v.voiceURI||""))?0:10):0)+(v.localService?2:0);
-   return score(a)-score(b);
-  });
-  return voices[0].index;
+  const ad=v=>(v.name||"")+" "+(v.voiceURI||"");
+  const male=/\bmale\b|erkek|\bman\b|bariton|baritone|ahmet|mehmet|yusuf|burak|kerem|emre/i;
+  const female=/female|kadın|kadin|woman|emel|seda|filiz|yelda/i;
+  const quality=v=>(/network|neural|natural|premium|wavenet|enhanced/i.test(ad(v))||v.localService===false?0:10)+(/local|compact|low/i.test(ad(v))?3:0);
+  voices.sort((a,b)=>quality(a)-quality(b)||String(a.voiceURI||"").localeCompare(String(b.voiceURI||"")));
+  if(profile!=="male"){
+   const k=voices.find(v=>female.test(ad(v)))||voices.find(v=>!male.test(ad(v)))||voices[0];
+   return k.index;
+  }
+  const e=voices.find(v=>male.test(ad(v)));
+  if(e)return e.index;
+  const kadin=await getTurkishVoice("default");
+  const farkli=voices.find(v=>v.index!==kadin&&!female.test(ad(v))&&quality(v)<10)||voices.find(v=>v.index!==kadin);
+  return (farkli||voices[0]).index;
  }catch(e){return null;}
 }
+// Hız/ton doğal bırakılır (eskiden 0.88 idi; yapay ton değişimi sesi robotik yapıyordu).
 async function say(text,voice,profile){
- const options={text,lang:"tr-TR",rate:profile==="male"?0.88:0.92,pitch:profile==="male"?0.88:1.02,volume:1,queueStrategy:0};
+ const options={text,lang:"tr-TR",rate:1.0,pitch:profile==="male"?0.94:1.0,volume:1,queueStrategy:0};
  if(voice!==null&&voice!==undefined)options.voice=voice;
  await TextToSpeech.speak(options);
 }

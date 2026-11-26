@@ -860,6 +860,8 @@
       c.textContent = "👥 Online";
       c.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); ac(id); }, true);
       if (getComputedStyle(k).position === "static") k.style.position = "relative";
+      var yazi = k.querySelector(".zm-yazi");
+      if (yazi) { yazi.insertBefore(c, yazi.firstChild); return; } // Zihin Meydanı: rozet adın üstünde, yazıyla aynı hizada
       k.appendChild(c);
     });
   }

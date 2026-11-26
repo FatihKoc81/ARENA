@@ -25,10 +25,15 @@
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") { bitti(); return; }
       try {
         var sesler = window.speechSynthesis.getVoices() || [], tr = sesler.filter(function (v) { return /^tr([-_]|$)/i.test(v.lang); });
-        if (profil === "male") tr.sort(function (a, b) { var m = /male|erkek|man|ahmet|mehmet|yusuf|burak/i; return (m.test(b.name) ? 1 : 0) - (m.test(a.name) ? 1 : 0); });
+        var kalite = function (v) { return (/natural|neural|online|premium|google/i.test(v.name) ? 0 : 10) + (v.localService ? 1 : 0); };
+        tr.sort(function (a, b) { return kalite(a) - kalite(b); });
+        var erkekAd = /\bmale\b|erkek|\bman\b|ahmet|mehmet|yusuf|burak|tolga|kerem|emre/i, kadinAd = /female|kadın|woman|emel|seda|filiz|yelda/i;
+        var secilen = tr[0];
+        if (profil === "male") secilen = tr.filter(function (v) { return erkekAd.test(v.name); })[0] || tr.filter(function (v) { return !kadinAd.test(v.name); })[1] || tr[1] || tr[0];
+        else secilen = tr.filter(function (v) { return !erkekAd.test(v.name); })[0] || tr[0];
         var u = new SpeechSynthesisUtterance(metin);
-        u.lang = "tr-TR"; u.rate = profil === "male" ? 0.9 : 0.95; u.pitch = profil === "male" ? 0.9 : 1; u.volume = 1;
-        if (tr[0]) u.voice = tr[0];
+        u.lang = "tr-TR"; u.rate = 1; u.pitch = profil === "male" ? 0.94 : 1; u.volume = 1;
+        if (secilen) u.voice = secilen;
         u.onend = u.onerror = function () { bitti(); };
         if (j !== jeton) { bitti(); return; }
         window.speechSynthesis.speak(u);

@@ -19,6 +19,10 @@
   var CSS = [
     ".zm{padding:2px 0 14px}",
     "html body #ana #arenaHubHome>.ar-categories.is-open>.zm{display:block!important;flex:1 1 auto!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}",
+    // Kartlar ekranın kalan alanında dikey ortalanır (üstte yığılmaz), aralar eşit
+    "html body #ana #arenaHubHome>.ar-categories.is-open>.zm{display:flex!important;flex-direction:column!important}",
+    ".zm-grid .zm-kart,.zm-grid .zm-kapi{min-height:clamp(108px,30vw,165px)}",
+    ".zm-grid{flex:1 1 auto;align-content:safe center;row-gap:clamp(14px,2.6vh,26px)!important;column-gap:12px!important;padding:6px 0 10px}",
     ".zm-ust{position:relative;margin:2px 0 10px}",
     ".zm-banner{display:block;width:100%;height:auto;aspect-ratio:1080/130;background:url(assets/zihin/banner.webp) center/100% 100% no-repeat;border:0}",
     ".zm-geri{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:2px solid #d9a93f;background:linear-gradient(145deg,#2a1d6b,#120c3a);color:#fff;font:900 20px/1 system-ui;display:grid;place-items:center;box-shadow:0 4px 10px #000a;cursor:pointer}",
@@ -35,6 +39,7 @@
     ".zm-res{position:absolute;left:0;top:0;bottom:0;width:44%;background-size:cover;background-position:center;-webkit-mask-image:linear-gradient(90deg,#000 62%,transparent);mask-image:linear-gradient(90deg,#000 62%,transparent)}",
     ".zm-yazi{position:relative;margin-left:41%;padding:8px 8px 8px 2px;min-width:0}",
     ".zm-yazi b{display:block;font:900 clamp(14px,3.9vw,22px)/1.1 system-ui,sans-serif;letter-spacing:-.2px;text-shadow:0 2px 0 #0008,0 0 10px #0006}",
+    ".zm-yazi .oo-cip{position:static!important;display:inline-flex!important;height:20px!important;margin:0 0 5px!important;padding:0 7px!important;font-size:10px!important;box-shadow:none!important}",
     ".zm-yazi small{display:block;margin-top:4px;font-size:clamp(10.5px,2.8vw,14px);line-height:1.25;color:#e6ecff;text-shadow:0 1px 2px #000a}",
     ".zm-kapi{border-radius:18px;min-height:clamp(96px,26vw,150px);background:url(assets/zihin/kapi.webp) center/cover no-repeat;box-shadow:0 8px 20px #000a}",
     "@media (prefers-reduced-motion:reduce){.zm-kart{transition:none}}",

@@ -72,36 +72,46 @@
       return ctx;
     } catch (e) { return null; }
   }
-  function ton(frekanslar, bas, sure, ses0) {
+  // Tüm telefon sesleri yumuşak bir "telefon hattı" süzgecinden geçer (sert, cızırtılı sinüs yerine)
+  var hat = null;
+  function cikis(c) {
+    if (hat && hat.context === c) return hat;
+    var lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400; lp.Q.value = 0.5;
+    var hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 280; hp.Q.value = 0.5;
+    var kmp = c.createDynamicsCompressor(); kmp.threshold.value = -20; kmp.ratio.value = 3;
+    lp.connect(hp); hp.connect(kmp); kmp.connect(c.destination);
+    hat = lp; return hat;
+  }
+  // yumusak: sesin sonu kısa bir sönümle biter (tuş "tık"ı gibi)
+  function ton(frekanslar, bas, sure, ses0, yumusak) {
     var c = ses(); if (!c) return;
-    var g = c.createGain(), t = c.currentTime + bas;
+    var g = c.createGain(), t = c.currentTime + bas, v = ses0 || 0.1, acilis = yumusak ? 0.006 : 0.04;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(ses0 || 0.16, t + 0.02);
-    g.gain.setValueAtTime(ses0 || 0.16, t + Math.max(0.03, sure - 0.04));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + sure);
-    g.connect(c.destination);
+    g.gain.exponentialRampToValueAtTime(v, t + acilis);
+    if (yumusak) g.gain.exponentialRampToValueAtTime(0.0001, t + sure);
+    else { g.gain.setValueAtTime(v, t + Math.max(acilis, sure - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, t + sure); }
+    g.connect(cikis(c));
     frekanslar.forEach(function (f) { var o = c.createOscillator(); o.type = "sine"; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + sure + 0.02); });
   }
   var DTMF = { 0: [941, 1336], 1: [697, 1209], 2: [697, 1336], 3: [697, 1477], 4: [770, 1209], 5: [770, 1336], 6: [770, 1477], 7: [852, 1209], 8: [852, 1336], 9: [852, 1477] };
-  // Numara çevirme: 0 5 x x … tuş sesleri. Süreyi (sn) döndürür.
+  // Numara çevirme: akıllı telefondaki gibi kısa, kısık tuş sesleri; düzenli ritim. Süreyi (sn) döndürür.
   function cevir() {
     var no = "05" + String(Math.floor(30 + Math.random() * 25)) + String(Math.floor(1000000 + Math.random() * 8999999)), t = 0;
-    no.split("").forEach(function (d) { ton(DTMF[d], t, 0.09, 0.09); t += 0.09 + 0.05 + Math.random() * 0.05; });
-    return t + 0.3;
+    no.split("").forEach(function (d, i) { ton(DTMF[d], t, 0.11, 0.035, true); t += 0.16 + (i === 3 || i === 6 ? 0.12 : 0); });
+    return t + 0.5;
   }
-  // Çalma sesi (Türkiye'deki gibi 450 Hz "dııt"): her biri 1 sn, arası 1 sn
-  function cal(bas, kez) { for (var k = 0; k < kez; k++) ton([450], bas + k * 2, 1.0, 0.14); return bas + kez * 2 - 0.6; }
+  // Çalma sesi: Türkiye/Avrupa hattı 425 Hz, 1 sn çalar 3 sn susar; yumuşak giriş-çıkış, kısık
+  function cal(bas, kez) { for (var k = 0; k < kez; k++) ton([425], bas + k * 2.4, 1.0, 0.07); return bas + kez * 2.4 - 1.0; }
   // Telefon açılma: kısa "tık" + hat açılma hışırtısı
   function ac(bas) {
     var c = ses(); if (!c) return;
     var t = c.currentTime + bas, n = Math.floor(c.sampleRate * 0.18), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
     for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3) * (i < c.sampleRate * 0.012 ? 1 : 0.25);
     var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = 0.7; g.gain.value = 0.5;
-    s.buffer = b; s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
-    ton([1400, 1800], bas + 0.02, 0.05, 0.08);
+    f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = 0.7; g.gain.value = 0.25;
+    s.buffer = b; s.connect(f); f.connect(g); g.connect(cikis(c)); s.start(t);
   }
-  function kapat(bas) { for (var k = 0; k < 3; k++) ton([425], bas + k * 0.32, 0.18, 0.1); }
+  function kapat(bas) { for (var k = 0; k < 3; k++) ton([425], bas + k * 0.32, 0.18, 0.06); }
 
   // ---------------------------------------------------------------- arayüz
   function stilEkle() {
