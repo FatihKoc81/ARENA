@@ -10,7 +10,7 @@
 <title>ARENA</title>
 <link rel="stylesheet" href="style.css?v=20261104a">
 <link rel="stylesheet" href="masa-premium.css?v=20261112-greenbaize1">
-<link rel="stylesheet" href="yarisma-arena.css?v=20261125-5">
+<link rel="stylesheet" href="yarisma-arena.css?v=20261126-tel1">
 <link rel="stylesheet" href="masa-dunya.css?v=20261115-exitfix1">
 <link rel="stylesheet" href="arena-tasarim.css?v=20261126-1">
 <style id="acilisGizle">html.az-acilis,html.az-acilis body{background:#04060d!important}html.az-acilis body{opacity:0!important}</style><!-- yeni ana ekran (arena-tasarim.js) hazır olana kadar tüm sayfa koyu zeminde gizli: eski başlık/alt çubuk bir an bile görünmesin -->
@@ -51,7 +51,7 @@ h1{display:grid!important;grid-template-columns:1fr auto 1fr;justify-content:nor
 <style id="arenaMiniTTSLayout">
 #oyun .jokerler{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important}
 
-#oyun .jokerler #jYarim{grid-column:1;grid-row:1}#oyun .jokerler #jSeyirci{grid-column:2;grid-row:1}#oyun .jokerler #jCift{grid-column:3;grid-row:1}
+#oyun .jokerler #jYarim{grid-column:1;grid-row:1}#oyun .jokerler #jSeyirci{grid-column:2;grid-row:1}#oyun .jokerler #jTelefon{grid-column:3;grid-row:1}
 #oyun .oyun-footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:8px;margin-top:12px}
 #oyun .oyun-pill{box-sizing:border-box;min-width:0;min-height:42px;border:2px solid #4a5a9a;border-radius:24px;background:#101a38;color:#fff;padding:7px 5px;font:800 13px/1.15 system-ui,sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #oyun button.oyun-pill{cursor:pointer;outline:none;box-shadow:none;-webkit-tap-highlight-color:transparent}#oyun button.oyun-pill:focus,#oyun button.oyun-pill:focus-visible{outline:none;box-shadow:none}
@@ -84,7 +84,7 @@ h1{display:grid!important;grid-template-columns:1fr auto 1fr;justify-content:nor
 <div class="jokerler ya-jokerler">
 <button class="jok ya-jok" id="jYarim"><i class="ya-ikon ya-i-yarim"></i>50:50</button>
 <button class="jok ya-jok ya-bronz" id="jSeyirci"><i class="ya-ikon ya-i-seyirci"></i>Seyirci</button>
-<button class="jok ya-jok" id="jCift"><i class="ya-ikon ya-i-cift"></i>Çift Cevap</button>
+<button class="jok ya-jok" id="jTelefon"><i class="ya-ikon ya-i-telefon"></i>Telefon</button>
 </div>
 <div class="oyun-footer ya-alt">
 <button type="button" id="oyunAltinBtn" class="oyun-pill gold ya-pil ya-altin" aria-label="Altın satın al"></button>
@@ -105,7 +105,8 @@ h1{display:grid!important;grid-template-columns:1fr auto 1fr;justify-content:nor
 </section>
 
 <script src="tts-bridge.js?v=20261115-newsreader-voice2"></script>
-<script src="sesli-yarisma.js?v=20261125-ses3"></script>
+<script src="sesli-yarisma.js?v=20261126-canli1"></script>
+<script src="telefon-jokeri.js?v=20261126-tel1"></script>
 <script src="sorular.js?v=20261108-bank1"></script>
 <script src="seriler.js?v=20261104a"></script>
 <script src="ekonomi.js?v=20261104a"></script>
@@ -145,7 +146,7 @@ if (typeof st.biten !== "number") st.biten = 0; // tamamlanan bölüm sayısı
 if (typeof st.bonus !== "number") st.bonus = 0; // her 3 bölümde kazanılan, sonraki bölüme taşınan can
 const kaydet = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
-let lv, soru, kilit, jok, butonlar, ciftAktif;
+let lv, soru, kilit, jok, butonlar, telefonda = false, telefonEkran = null;
 let soruSesAcik = (()=>{try{return localStorage.getItem('arena_question_voice')!=='0';}catch(e){return true;}})();
 let soruSesToken = 0, cevapRecognition=null;
 function soruSesDurdur(){soruSesToken++;try{if(window.ArenaSesli)window.ArenaSesli.durdur();}catch(e){}try{if(cevapRecognition){cevapRecognition.onend=null;cevapRecognition.stop();cevapRecognition=null;}}catch(e){}try{if(window.ArenaTTS)window.ArenaTTS.stop();}catch(e){}try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}}
@@ -179,10 +180,10 @@ function sayacYaz() {
   el.classList.toggle("az", !!sureT && kalan <= 5);
 }
 function sureDurdur() { if (sureT) { clearInterval(sureT); sureT = null; } }
-function sureBaslat() {
+function sureBaslat(devam) {
   sureDurdur();
   if (soru >= SURELI_SORU) return;
-  kalan = SURE_SN;
+  if (!devam || kalan <= 0) kalan = SURE_SN;
   sureT = setInterval(() => {
     kalan--;
     if (kalan <= 0) { sureDurdur(); sureBitti(); return; }
@@ -206,19 +207,19 @@ let duel = null;
   ad: "Millionaire",
   baslat: function (d, api) {
     const seviye = Math.min(1 + (d.seed % 10), SEVIYE_SAYISI), seri = d.seed % SERI_SAYISI;
-    duel = { api: api, seviye: seviye, dSeri: seri };
+    duel = { api: api, seviye: seviye, dSeri: seri }; telefonKapat();
     lv = seviyeSorulari(seri, seviye);
     soru = 0; can = CAN_MAX; canYaz();
-    jok = { yarim: 1, seyirci: 1, cift: 1 }; ciftAktif = false;
+    jok = { yarim: 1, seyirci: 1, telefon: 1 };
     $("oSeviye").textContent = "⚔️ Düello";
-    ["jYarim", "jSeyirci", "jCift"].forEach(j => $(j).disabled = false);
+    ["jYarim", "jSeyirci", "jTelefon"].forEach(j => $(j).disabled = false);
     api.ilerle(0, lv.length);
     ekran("oyun");
     goster();
   },
   dur: function () { duel = null; sureDurdur(); }
 };
-document.addEventListener("anasayfa", () => { sureDurdur(); soruSesDurdur(); duel = null; });
+document.addEventListener("anasayfa", () => { sureDurdur(); soruSesDurdur(); telefonKapat(); duel = null; });
 
 function ekran(id) {
   ["ana", "oyun", "son"].forEach(e => $(e).classList.toggle("hidden", e !== id));
@@ -236,13 +237,13 @@ function baslat() {
   // Yarım bırakılan bölüme geri dönünce aynı sorular gelmesin (ve süre hilesi olmasın): her girişte sonraki seri
   if (st.acik) st.seri = (st.seri + 1) % SERI_SAYISI;
   st.acik = true;
+  telefonKapat();
   lv = seviyeSorulari(st.seri, st.seviye);
   soru = 0;
   can = CAN_MAX + st.bonus; st.bonus = 0; kaydet(); canYaz();
-  jok = { yarim: 1, seyirci: 1, cift: 1 };
-  ciftAktif = false;
+  jok = { yarim: 1, seyirci: 1, telefon: 1 };
   $("oSeviye").textContent = "Seviye " + st.seviye;
-  ["jYarim", "jSeyirci", "jCift"].forEach(j => $(j).disabled = false);
+  ["jYarim", "jSeyirci", "jTelefon"].forEach(j => $(j).disabled = false);
   ekran("oyun");
   goster();
 }
@@ -258,7 +259,6 @@ function bol(metin) {
 function goster() {
   const q = lv[soru];
   kilit = false;
-  ciftAktif = false; // çift cevap sadece joker basılan soru için geçerli
   sureDurdur(); sayacYaz();
   $("bar").style.width = (soru / lv.length * 100) + "%";
   soruYaz(q[0]);
@@ -295,22 +295,22 @@ let okuyor=false,okumaSon=0;
 function sesliAkis(sureyle){
   const s0=soru,l0=lv;
   setTimeout(()=>{
-    if(soru!==s0||lv!==l0||kilit)return;
+    if(soru!==s0||lv!==l0||kilit||telefonda)return;
     okuyor=true;
     Promise.resolve(soruSesOku()).catch(()=>{}).then(()=>{okuyor=false;okumaSon=Date.now();if(sureyle&&soru===s0&&lv===l0&&!kilit)sureBaslat();});
     cevapDinlemeBaslat();
-  },350);
+  },200);
 }
 // SESLİ CEVAP: açılışta açık (ayar Dini İmtihan ile ortak). Soru okunduktan sonra mikrofon kendiliğinden açılır.
 let sesliCevap = !window.ArenaSesli || window.ArenaSesli.cevapAcik(), micDurum = "hazir";
 function sesYaz(){const b=$("oyunSesToggle");if(!b)return;b.textContent=soruSesAcik?"🔊 Sesli":"🔇 Sessiz";b.classList.toggle("ya-acik",soruSesAcik);b.classList.toggle("ya-kapali",!soruSesAcik);}
 function micYaz(d){micDurum=d;const b=$("oyunMikrofon");if(!b)return;b.textContent=!sesliCevap?"🎙️ Kapalı":d==="dinliyor"?"🎙️ Dinliyor…":"🎙️ Cevapla";b.classList.toggle("dinliyor",sesliCevap&&d==="dinliyor");b.classList.toggle("ya-acik",sesliCevap);b.classList.toggle("ya-kapali",!sesliCevap);}
 function cevapDinlemeBaslat(elle){
-  if(!window.ArenaSesli||!sesliCevap||kilit||!lv||$("oyun").classList.contains("hidden"))return;
+  if(!window.ArenaSesli||!sesliCevap||kilit||telefonda||!lv||$("oyun").classList.contains("hidden"))return;
   const s0=soru,l0=lv;
   ArenaSesli.cevapDinle({
     secenekler:()=>lv[soru][1],
-    gecerli:()=>soru===s0&&lv===l0&&!kilit&&sesliCevap&&!$("oyun").classList.contains("hidden"),
+    gecerli:()=>soru===s0&&lv===l0&&!kilit&&!telefonda&&sesliCevap&&!$("oyun").classList.contains("hidden"),
     elendi:i=>!!(butonlar[i]&&(butonlar[i].disabled||butonlar[i].classList.contains("gizli"))),
     durum:micYaz,
     okunuyor:()=>okuyor||Date.now()-okumaSon<800,
@@ -330,18 +330,8 @@ function sonraki() {
 }
 
 function cevapla(i) {
-  if (kilit) return;
+  if (kilit || telefonda) return;
   const dogru = lv[soru][2];
-
-  // Çift cevap aktifken ilk yanlış cevap: yanlış şıkkı kaldır, ikinci hak ver
-  if (i !== dogru && ciftAktif) {
-    ciftAktif = false;
-    butonlar[i].disabled = true;
-    butonlar[i].classList.add("yanlis");
-    setTimeout(() => butonlar[i].classList.add("gizli"), 500);
-    setTimeout(() => cevapDinlemeBaslat(), 650); // ikinci hak da sesle verilebilsin
-    return;
-  }
 
   kilit = true;
   soruSesDurdur();
@@ -462,12 +452,28 @@ $("jSeyirci").onclick = () => {
   });
 };
 
-// ÇİFT CEVAP: bu soruda iki cevap hakkı verir
-$("jCift").onclick = () => {
-  if (kilit || !jok.cift) return;
-  jok.cift = 0;
-  ciftAktif = true;
-  $("jCift").disabled = true;
+// TELEFON JOKERİ: 3 rastgele kişiden biri aranır, söylediği şık %85 doğrudur (telefon-jokeri.js).
+// Görüşme sürerken süre durur, okuma ve dinleme kesilir; görüşme bitince süre kaldığı yerden devam eder.
+function telefonKapat() { if (telefonEkran) { const e = telefonEkran; telefonEkran = null; try { e.kapat(); } catch (x) {} } telefonda = false; }
+$("jTelefon").onclick = () => {
+  if (kilit || telefonda || !jok.telefon || !window.ArenaTelefon) return;
+  const s0 = soru, l0 = lv, sureVardi = !!sureT;
+  telefonda = true;
+  sureDurdur(); soruSesDurdur(); okuyor = false;
+  if (window.ArenaSesli) ArenaSesli.cevapDinlemeKes();
+  micYaz("hazir");
+  const acik = [0, 1, 2, 3].filter(i => butonlar[i] && !butonlar[i].classList.contains("gizli") && !butonlar[i].disabled);
+  telefonEkran = ArenaTelefon.ac({
+    secenekler: lv[soru][1], dogru: lv[soru][2], acik: acik,
+    secildi: () => { jok.telefon = 0; $("jTelefon").disabled = true; },
+    bitti: i => {
+      telefonEkran = null; telefonda = false;
+      if (soru !== s0 || lv !== l0 || kilit || $("oyun").classList.contains("hidden")) return;
+      if (i >= 0 && butonlar[i]) { const s = document.createElement("span"); s.className = "ya-telefon-oneri"; s.textContent = " 📞"; butonlar[i].append(s); }
+      sureBaslat(sureVardi); // süre işliyorsa kaldığı yerden; okuma yarıda kesildiyse tam süreyle başlar
+      cevapDinlemeBaslat();
+    }
+  });
 };
 
 $("sMenu").onclick = menu;
