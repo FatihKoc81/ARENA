@@ -282,6 +282,136 @@ async function allowedEvent(type, eventId, matchKey, fromUid, toUid, accessToken
   return false;
 }
 
+// ---------- Oda davetleri (oyun-odasi.js / canli-salon.js) ----------
+// Oda kurucusu ya da üyesi "Herkese davet" deyince diğer ARENA telefonlarına sesli bildirim gider.
+// Bildirim metni yalnızca sunucudaki oda verisinden ve aşağıdaki sabit oyun adlarından kurulur.
+const ROOM_GAMES = {
+  tavla: "Tavla", okey: "Okey", yuzbir: "101", batak: "Batak", poker: "Poker",
+  milyoner: "Milyoner", diniMilyoner: "Dini İmtihan", hizliKarar: "Hızlı Karar", genelKultur: "Genel Kültür",
+  passaparola: "LexiLoop", kelime: "LexiDuel", wordle: "Kelime Dedektifi", rotasyon: "Harf Rotası",
+  wordScramble: "Harf Karmaşası", miniSudoku: "Sudoku", nonogram: "Piksel Bulmaca", game2048: "Sayı Birleştir",
+  minesweeper: "Mayın Avcısı", memory: "Eşleştirme Ustası", islem: "İşlem Oyunu", mathSprint: "Zihin Sprinti",
+  checkers: "Dama", connectFour: "Dörtlü", ticTacToe: "XOX", snake: "Neon Yılan", reflexTap: "Refleks Arenası",
+  carJam: "Car Jam", colorSort: "Renk Tüpleri", liquidSort: "Renk Akışı", ballSort: "Renk Küreleri",
+  matchTriple: "Match Triple", colorHunt: "Ton Avı", colorMemory: "Renk Hafızası"
+};
+const ROOM_INVITE_GAP_MS = 60 * 1000;
+const ROOM_INVITE_MAX_TOKENS = 500;
+
+function plainName(v) {
+  return String(v || "Bir oyuncu").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 24) || "Bir oyuncu";
+}
+
+async function dbWrite(method, path, value, accessToken) {
+  const url = DATABASE_URL + "/" + path.split("/").map(encodeURIComponent).join("/") + ".json";
+  const r = await fetch(url, {
+    method,
+    headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+    body: method === "DELETE" ? undefined : JSON.stringify(value)
+  });
+  if (!r.ok) throw new Error("Firebase yazılamadı (HTTP " + r.status + ")");
+}
+
+async function sendRoomInvite(token, room, code, senderName, accessToken) {
+  const game = ROOM_GAMES[room.oyun] || "ARENA";
+  const r = await fetch(
+    "https://fcm.googleapis.com/v1/projects/" + PROJECT_ID + "/messages:send",
+    {
+      method: "POST",
+      headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          token,
+          notification: {
+            title: "🎮 " + senderName + " seni " + game + " odasına çağırıyor",
+            body: "Oda kodu: " + code + " · Dokun, doğrudan oyuna katıl"
+          },
+          data: { eventType: "room_invite", kod: code, oyun: String(room.oyun || ""), ad: senderName },
+          android: {
+            priority: "HIGH",
+            ttl: "900s",
+            collapse_key: "oda-" + code,
+            notification: {
+              channel_id: "arena_davet",
+              sound: "default",
+              default_sound: true,
+              default_vibrate_timings: true,
+              notification_priority: "PRIORITY_MAX",
+              visibility: "PUBLIC",
+              tag: "oda-" + code
+            }
+          },
+          webpush: {
+            fcmOptions: { link: "https://arenagame.com.tr/#oda=" + code },
+            notification: { icon: "https://arenagame.com.tr/icon-192.png", badge: "https://arenagame.com.tr/icon-192.png", requireInteraction: true }
+          }
+        }
+      })
+    }
+  );
+  let data = {};
+  try { data = await r.json(); } catch (_) {}
+  return { ok: r.ok, status: r.status, data };
+}
+
+async function handleRoomInvite(input, senderUid, env, origin) {
+  const code = String(input.eventId || "").toUpperCase();
+  if (!/^[A-Z0-9]{5}$/.test(code)) return reply({ error: "Geçersiz oda kodu" }, 400, origin);
+
+  const accessToken = await serviceAccessToken(env);
+  const roomPath = "apps/" + APP_NODE + "/salon/oda/" + code;
+  const room = await dbGet(roomPath, accessToken);
+  if (!room || !room.uye || !room.uye[senderUid]) {
+    return reply({ error: "Bu odanın üyesi değilsin" }, 403, origin);
+  }
+  if (room.durum === "bitti" && room.tip !== "yaris") {
+    return reply({ error: "Oda kapalı" }, 403, origin);
+  }
+  const now = Date.now();
+  if (room.davetT && now - Number(room.davetT) < ROOM_INVITE_GAP_MS) {
+    return reply({ error: "Davet az önce gönderildi" }, 429, origin);
+  }
+  await dbWrite("PUT", roomPath + "/davetT", now, accessToken);
+
+  const members = new Set(Object.keys(room.uye));
+  const all = await dbGet("apps/" + APP_NODE + "/fcm", accessToken);
+  const targets = [];
+  const seen = new Set();
+  if (all && typeof all === "object") {
+    for (const [uid, saved] of Object.entries(all)) {
+      if (members.has(uid)) continue;
+      const list = typeof saved === "string" ? [["", saved]] : (saved && typeof saved === "object" ? Object.entries(saved) : []);
+      for (const [dev, tok] of list) {
+        if (typeof tok !== "string" || tok.length <= 20 || seen.has(tok)) continue;
+        seen.add(tok);
+        targets.push({ uid, dev, tok });
+      }
+    }
+  }
+  targets.reverse();                       // en son kaydolan cihazlar önce
+  const chosen = targets.slice(0, ROOM_INVITE_MAX_TOKENS);
+  const senderName = plainName(room.uye[senderUid].ad);
+
+  let sent = 0, failed = 0;
+  const stale = [];
+  for (let i = 0; i < chosen.length; i += 50) {
+    const batch = chosen.slice(i, i + 50);
+    const res = await Promise.all(batch.map(t => sendRoomInvite(t.tok, room, code, senderName, accessToken).catch(() => ({ ok: false, status: 0 }))));
+    res.forEach((x, j) => {
+      if (x.ok) { sent++; return; }
+      failed++;
+      const st = x.data && x.data.error && x.data.error.status;
+      if (x.status === 404 || st === "NOT_FOUND" || st === "UNREGISTERED") stale.push(batch[j]);
+    });
+  }
+  // Artık geçersiz olan (uygulaması silinmiş) cihaz kayıtlarını temizle
+  await Promise.all(stale.slice(0, 100).map(t =>
+    dbWrite("DELETE", "apps/" + APP_NODE + "/fcm/" + t.uid + (t.dev ? "/" + t.dev : ""), null, accessToken).catch(() => {})
+  ));
+
+  return reply({ ok: true, sent, failed, cleaned: stale.length }, 200, origin);
+}
+
 async function sendToToken(token, title, body, eventType, accessToken) {
   const r = await fetch(
     "https://fcm.googleapis.com/v1/projects/" +
@@ -313,7 +443,7 @@ async function sendToToken(token, title, body, eventType, accessToken) {
             priority: "HIGH",
             notification: {
               channel_id: "default",
-              click_action: "FCM_PLUGIN_ACTIVITY"
+              sound: "default"
             }
           }
         }
@@ -371,6 +501,14 @@ export default {
       }
 
       const input = await request.json();
+
+      if (String(input.eventType || "") === "room_invite") {
+        if (!env.FIREBASE_SERVICE_ACCOUNT || !env.FIREBASE_API_KEY) {
+          return reply({ error: "Worker secrets missing" }, 500, origin);
+        }
+        const inviter = await verifyFirebaseUser(idToken, env);
+        return await handleRoomInvite(input, inviter, env, origin);
+      }
 
       const to = String(input.to || "");
       const eventId = String(input.eventId || "");
