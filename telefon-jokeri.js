@@ -35,12 +35,13 @@
   function rastgele(rnd) { return typeof rnd === "function" ? rnd : Math.random; }
   function sec(dizi, r) { return dizi[Math.floor(r() * dizi.length) % dizi.length]; }
 
-  // Birbirinden farklı n kişi (ad + soyad, ünvan, cinsiyet); en az bir kadın ve bir erkek
-  function isimler(n, rnd) {
+  // Birbirinden farklı n kişi (ad + soyad, ünvan, cinsiyet); en az bir kadın ve bir erkek.
+  // sadeceKadin: cihazda erkek Türkçe ses yoksa erkek isim listelenmez (erkek isim + kadın sesi olmasın).
+  function isimler(n, rnd, sadeceKadin) {
     var r = rastgele(rnd), liste = [], adlar = {}, unvanlar = {};
     n = n || 3;
     for (var guvenlik = 0; liste.length < n && guvenlik < 200; guvenlik++) {
-      var erkek = liste.length === 0 ? r() < 0.5 : liste.length === 1 ? !liste[0].erkek : r() < 0.5;
+      var erkek = sadeceKadin ? false : liste.length === 0 ? r() < 0.5 : liste.length === 1 ? !liste[0].erkek : r() < 0.5;
       var ad = sec(erkek ? ERKEK : KADIN, r), soyad = sec(SOYAD, r), unvan = sec(UNVAN, r);
       if (adlar[ad] || unvanlar[unvan]) continue;
       adlar[ad] = unvanlar[unvan] = 1;
@@ -147,14 +148,18 @@
     if (!window.ArenaSesli || typeof window.ArenaSesli.soyle !== "function") return bekle;
     // ses çalışmazsa da yazı okunabilecek kadar ekranda kalsın
     var enAz = new Promise(function (r) { setTimeout(r, Math.min(6000, 1200 + metin.length * 45)); });
-    return Promise.all([Promise.race([Promise.resolve(window.ArenaSesli.soyle(metin, erkek ? "male" : undefined)).catch(function () {}), bekle]), enAz]);
+    // cümle cümle söylenir: araya doğal duraklar girer, diksiyon acele etmez
+    var parcalar = String(metin).split(/(?<=[.!?…])\s+/).filter(Boolean), A = window.ArenaSesli;
+    var soz = typeof A.soyleParcali === "function" ? A.soyleParcali(parcalar, erkek ? "male" : undefined) : A.soyle(metin, erkek ? "male" : undefined);
+    return Promise.all([Promise.race([Promise.resolve(soz).catch(function () {}), bekle]), enAz]);
   }
 
   function aramaEkrani(o) {
     stilEkle();
     var eski = document.getElementById("arenaTelefon"); if (eski) eski.remove();
     var kok = document.createElement("div"); kok.id = "arenaTelefon"; kok.setAttribute("role", "dialog"); kok.setAttribute("aria-label", "Telefon jokeri");
-    var kisiler = isimler(3);
+    var erkekSes = !!(window.ArenaSesli && typeof window.ArenaSesli.erkekSesVar === "function" && window.ArenaSesli.erkekSesVar());
+    var kisiler = isimler(3, null, !erkekSes);
     kok.innerHTML = '<div class="tj-kart"><h3>📞 Telefon Jokeri</h3><p class="tj-alt">Kimi aramak istersin?</p><div class="tj-liste"></div><button type="button" class="tj-vazgec">Vazgeç</button></div>';
     var liste = kok.querySelector(".tj-liste"), bitti = false;
     function son(i) { if (bitti) return; bitti = true; try { kok.remove(); } catch (e) {} if (o.bitti) o.bitti(i); }

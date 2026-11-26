@@ -35,3 +35,11 @@ test("cümle şıkkı ve harfi söyler, art arda aynı kalıp gelmez", () => {
   }
   assert.ok(gorulen.size > 20, "çeşit " + gorulen.size);
 });
+test("cihazda erkek ses yoksa yalnızca kadın kişiler listelenir", () => {
+  for (let k = 1; k < 30; k++) {
+    const l = T.isimler(3, tohumlu(k), true);
+    assert.strictEqual(l.length, 3);
+    assert.ok(l.every(x => !x.erkek));
+    assert.strictEqual(new Set(l.map(x => x.ilk)).size, 3);
+  }
+});

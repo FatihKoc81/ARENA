@@ -32,7 +32,7 @@
         if (profil === "male") secilen = tr.filter(function (v) { return erkekAd.test(v.name); })[0] || tr.filter(function (v) { return !kadinAd.test(v.name); })[1] || tr[1] || tr[0];
         else secilen = tr.filter(function (v) { return !erkekAd.test(v.name); })[0] || tr[0];
         var u = new SpeechSynthesisUtterance(metin);
-        u.lang = "tr-TR"; u.rate = 1; u.pitch = profil === "male" ? 0.94 : 1; u.volume = 1;
+        u.lang = "tr-TR"; u.rate = 0.9; u.pitch = 1; u.volume = 1;
         if (secilen) u.voice = secilen;
         u.onend = u.onerror = function () { bitti(); };
         if (j !== jeton) { bitti(); return; }
@@ -45,7 +45,7 @@
   // okuma.no = şu an okunan parça, okuma.bas[k] = k. parçanın kelime listesindeki başlangıcı.
   var okuma = { aktif: false, parcalar: [], kelime: [], bas: [0], no: -1, bitis: 0 };
   function tekSoyle(metin, profil, j) {
-    if (j !== jeton) return Promise.resolve();
+    if (j !== jeton || arkaPlan()) return Promise.resolve();
     if (window.ArenaTTS && typeof window.ArenaTTS.speak === "function") {
       return Promise.resolve().then(function () { return window.ArenaTTS.speak(metin, profil); })
         .catch(function () { if (j === jeton) return webSoyle(metin, profil, j); });
@@ -271,8 +271,30 @@
     try { if (window.ArenaTTS) window.ArenaTTS.stop(); } catch (e) {}
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
   }
-  // Uygulama arka plana geçince ses dursun
-  document.addEventListener("visibilitychange", function () { if (document.hidden) durdur(); });
+  // Uygulama arka plana geçince ses dursun ve arka planda yeni okuma başlamasın
+  // (oyun sayacı arka planda sürüp sonraki soruyu okutuyordu). Capacitor "pause"/"resume" olaylarını document'a,
+  // App eklentisi appStateChange'i verir; WebView her zaman visibilitychange göndermez.
+  var arkada = false;
+  function arkaPlan() { return arkada || document.hidden === true; }
+  function arkayaGec() { arkada = true; durdur(); }
+  function oneGel() { arkada = false; }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) arkayaGec(); else oneGel(); });
+  document.addEventListener("pause", arkayaGec, false);
+  document.addEventListener("resume", oneGel, false);
+  if (typeof window.addEventListener === "function") { window.addEventListener("pagehide", arkayaGec); window.addEventListener("pageshow", oneGel); }
+  try {
+    var App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (App && App.addListener) App.addListener("appStateChange", function (d) { if (d && d.isActive === false) arkayaGec(); else oneGel(); });
+  } catch (e) {}
+  // Erkek sesi gerçekten var mı? (Telefon jokeri yalnızca varsa erkek kişi listeler; isim ve ses uyuşsun.)
+  function erkekSesVar() {
+    if (window.ArenaTTS && typeof window.ArenaTTS.speak === "function") return !!window.ArenaTTS.erkekVar;
+    try {
+      return (window.speechSynthesis.getVoices() || []).some(function (v) {
+        return /^tr([-_]|$)/i.test(v.lang) && /\bmale\b|erkek|\bman\b|ahmet|mehmet|yusuf|burak|tolga|kerem|emre/i.test(v.name);
+      });
+    } catch (e) { return false; }
+  }
 
   function bildir(m) {
     try {
@@ -364,6 +386,6 @@
   }
   function cevapDinlemeKes() { dinlemeNo++; dinlemeyiKes(); }
 
-  window.ArenaSesli = { cevapAcik: cevapAcik, cevapAyarla: cevapAyarla, cevapDinle: cevapDinle, cevapDinlemeKes: cevapDinlemeKes, bildir: bildir, oku: oku, soyle: soyle, soyleParcali: soyleParcali, dinle: dinle, durdur: durdur, eslestir: eslestir, yankiMi: yankiMi, yankiAyikla: yankiAyikla, kelimeler: kelimeler, okumaMetni: okumaMetni, okumaParcalari: okumaParcalari, okunuyorMu: okunuyorMu, HARF: HARF };
+  window.ArenaSesli = { erkekSesVar: erkekSesVar, arkaPlan: arkaPlan, cevapAcik: cevapAcik, cevapAyarla: cevapAyarla, cevapDinle: cevapDinle, cevapDinlemeKes: cevapDinlemeKes, bildir: bildir, oku: oku, soyle: soyle, soyleParcali: soyleParcali, dinle: dinle, durdur: durdur, eslestir: eslestir, yankiMi: yankiMi, yankiAyikla: yankiAyikla, kelimeler: kelimeler, okumaMetni: okumaMetni, okumaParcalari: okumaParcalari, okunuyorMu: okunuyorMu, HARF: HARF };
   if (typeof module !== "undefined" && module.exports) module.exports = window.ArenaSesli;
 })();

@@ -27,15 +27,16 @@ async function findTurkishVoice(profile){
    return k.index;
   }
   const e=voices.find(v=>male.test(ad(v)));
+  window.ArenaTTS.erkekVar=!!e;
   if(e)return e.index;
   const kadin=await getTurkishVoice("default");
   const farkli=voices.find(v=>v.index!==kadin&&!female.test(ad(v))&&quality(v)<10)||voices.find(v=>v.index!==kadin);
   return (farkli||voices[0]).index;
  }catch(e){return null;}
 }
-// Hız/ton doğal bırakılır (eskiden 0.88 idi; yapay ton değişimi sesi robotik yapıyordu).
+// Ton doğal; hız biraz yavaş (0.9) ki diksiyon anlaşılır olsun. Yapay ton değişimi sesi robotik yapıyordu.
 async function say(text,voice,profile){
- const options={text,lang:"tr-TR",rate:1.0,pitch:profile==="male"?0.94:1.0,volume:1,queueStrategy:0};
+ const options={text,lang:"tr-TR",rate:0.9,pitch:1.0,volume:1,queueStrategy:0};
  if(voice!==null&&voice!==undefined)options.voice=voice;
  await TextToSpeech.speak(options);
 }
@@ -47,6 +48,10 @@ window.ArenaTTS={
   if(id!==sequence)return;
   await say("Soru. "+question,voice,profile);
  },
+ erkekVar:false, // adı erkek olduğunu söyleyen bir Türkçe ses bulunduysa true (Android adları çoğu zaman söylemez)
+ hazirla:()=>getTurkishVoice("male").catch(()=>null),
  speak:async(text,profile)=>{const voice=await getTurkishVoice(profile);await say(text,voice,profile);},
  stop:async()=>{sequence++;await TextToSpeech.stop();}
 };
+
+setTimeout(()=>{try{window.ArenaTTS.hazirla();}catch(e){}},1500);
