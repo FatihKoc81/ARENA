@@ -35,10 +35,14 @@ html.az-nav #azNav{display:block}
 
 /* Üst sahne */
 /* Üst sahne çentik / durum çubuğu alanının altına da uzanır: üstte siyah şerit kalmaz (butonlar güvenli alanda kalır). */
-#azHome .az-hero{left:0;top:calc(-1*env(safe-area-inset-top));width:calc(1080*var(--ux));height:calc(330*var(--u) + env(safe-area-inset-top));object-fit:cover;object-position:50% 100%}
-#azHome .az-hs-menu{left:calc(28*var(--ux));top:calc(74*var(--u));width:calc(106*var(--ux));height:calc(82*var(--u))}
-#azHome .az-hs-bell{left:calc(860*var(--ux));top:calc(74*var(--u));width:calc(88*var(--ux));height:calc(82*var(--u))}
-#azHome .az-hs-gear{left:calc(965*var(--ux));top:calc(74*var(--u));width:calc(88*var(--ux));height:calc(82*var(--u))}
+/* Sahne resmi (1080×330) oranı korunarak tam genişlikte çizilir (2026-11-26): uzun ekranlarda "cover" yanları kırpıyordu,
+   menü / zil / ayar simgeleri kenardan taşıyordu. Resmin üstünde kalan boşluk (durum çubuğu dahil) gökyüzü rengiyle dolar.
+   Resim pikseli y → ekranda 330u − 330ux + y·ux; dokunma alanları bu formülle resimdeki simgelerin üstüne oturur. */
+#azHome .az-hero-ust{position:absolute;left:0;top:calc(-1*env(safe-area-inset-top));width:calc(1080*var(--ux));height:calc(env(safe-area-inset-top) + 330*var(--u) - min(330*var(--u),330*var(--ux)) + 2px);background:linear-gradient(180deg,#02040c,#04091a);pointer-events:none}
+#azHome .az-hero{left:0;top:calc(330*var(--u) - min(330*var(--u),330*var(--ux)));width:calc(1080*var(--ux));height:min(calc(330*var(--u)),calc(330*var(--ux)));object-fit:cover;object-position:50% 100%}
+#azHome .az-hs-menu{left:calc(28*var(--ux));top:max(0px,calc(330*var(--u) - 256*var(--ux)));width:calc(106*var(--ux));height:calc(82*var(--ux));border-radius:50%}
+#azHome .az-hs-bell{left:calc(860*var(--ux));top:max(0px,calc(330*var(--u) - 256*var(--ux)));width:calc(88*var(--ux));height:calc(82*var(--ux));border-radius:50%}
+#azHome .az-hs-gear{left:calc(965*var(--ux));top:max(0px,calc(330*var(--u) - 256*var(--ux)));width:calc(88*var(--ux));height:calc(82*var(--ux));border-radius:50%}
 #azHome .az-rozet{position:absolute;right:calc(2*var(--ux));top:calc(-6*var(--u));min-width:calc(36*var(--u));height:calc(36*var(--u));padding:0 calc(8*var(--u));
   border-radius:99px;background:#e3192b;border:calc(3*var(--u)) solid #fff;box-sizing:border-box;font:900 calc(22*var(--u))/calc(30*var(--u)) system-ui;color:#fff;display:none}
 #azHome .az-rozet.on{display:block}

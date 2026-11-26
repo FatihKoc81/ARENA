@@ -35,7 +35,7 @@ function slaytlar(){
 var root=document.createElement('div');root.id='azHome';
 function build(){
  var h='';
- h+='<img class="az-art az-hero" src="'+A+'hero.webp" alt="ARENA Oyun Platformu" decoding="async" fetchpriority="high">';
+ h+='<div class="az-hero-ust"></div>';h+='<img class="az-art az-hero" src="'+A+'hero.webp" alt="ARENA Oyun Platformu" decoding="async" fetchpriority="high">';
  h+='<button class="az-hs-menu" data-az="menu" aria-label="Menü"></button>';
  h+='<button class="az-hs-bell" data-az="notifications" aria-label="Bildirimler"><span class="az-rozet" id="azRozet"></span></button>';
  h+='<button class="az-hs-gear" data-az="settings" aria-label="Ayarlar"></button>';
