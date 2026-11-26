@@ -40,7 +40,10 @@
     "#arGuncKart .ar-gunc-kur{border:2px solid #2f7be5;color:#4ea0ff}" +
     "#arGuncKart .ar-gunc-sonra{margin-top:12px;border:2px solid #4d5a70;color:#c9d3e6}" +
     "#arGuncKart button:active{transform:scale(.985);background:#ffffff0d}" +
-    "#arGuncKart button[disabled]{opacity:.6}";
+    "#arGuncKart button[disabled]{opacity:.85}" +
+    "#arGuncKart .ar-gunc-cubuk{display:none;height:8px;margin:-8px 0 18px;border-radius:99px;background:#1b2a47;overflow:hidden}" +
+    "#arGuncKart .ar-gunc-cubuk.acik{display:block}" +
+    "#arGuncKart .ar-gunc-cubuk i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#2f7be5,#4ea0ff);transition:width .25s}";
 
   var katman = null, sonEtiket = "";
   function kur() {
@@ -51,12 +54,14 @@
     katman.innerHTML =
       '<div id="arGuncKart" role="dialog" aria-modal="true" aria-labelledby="arGuncBaslik">' +
       '<h2 id="arGuncBaslik">ARENA GÜNCELLEMESİ</h2><p id="arGuncMetin"></p>' +
+      '<div class="ar-gunc-cubuk" aria-hidden="true"><i></i></div>' +
       '<button type="button" class="ar-gunc-kur">İNDİR VE KUR</button>' +
       '<button type="button" class="ar-gunc-sonra">ŞİMDİ DEĞİL</button></div>';
     document.body.appendChild(katman);
     katman.addEventListener("click", function (e) {
       if (e.target === katman || e.target.closest(".ar-gunc-sonra")) { ertele(); kapat(); return; }
-      if (e.target.closest(".ar-gunc-kur")) indir(e.target.closest(".ar-gunc-kur"));
+      var kb = e.target.closest(".ar-gunc-kur");
+      if (kb) { if (kb.textContent === "KUR") kurTekrar(kb); else indir(kb); }
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") kapat(); });
   }
@@ -67,6 +72,7 @@
     sonEtiket = etiket || "";
     var b = katman.querySelector(".ar-gunc-kur");
     b.disabled = false; b.textContent = "İNDİR VE KUR";
+    cubuk(null);
     document.getElementById("arGuncMetin").textContent = metin(etiket);
     katman.classList.add("acik");
   }
@@ -76,21 +82,67 @@
     return C && C.Plugins && C.Plugins.ArenaUpdater &&
       typeof C.Plugins.ArenaUpdater.startDownload === "function" ? C.Plugins.ArenaUpdater : null;
   }
+  function yaziYaz(m) { document.getElementById("arGuncMetin").textContent = m; }
+  function cubuk(yuzde) {
+    var c = katman.querySelector(".ar-gunc-cubuk");
+    c.classList.toggle("acik", yuzde !== null);
+    c.firstChild.style.width = (yuzde === null ? 0 : Math.max(0, Math.min(100, yuzde))) + "%";
+  }
+  var izinBekliyor = false, dinleyici = null;
+  // F-TRADE gibi: uygulama içinde %0→%100 indir, bitince kurulum ekranını aç
   function indir(btn) {
     var up = eklenti();
     if (!up) { kapat(); kok.location.assign(APK_ADRES); return; }
-    btn.disabled = true; btn.textContent = "İNDİRİLİYOR…";
-    up.startDownload({ url: APK_ADRES }).then(function () {
-      document.getElementById("arGuncMetin").textContent =
-        "Yeni APK indiriliyor. İndirme bitince Android bildirimine dokunup kurulumu onaylayın.";
-      btn.textContent = "İNDİRİLİYOR";
-      setTimeout(kapat, 3500);
-    }).catch(function (err) {
-      btn.disabled = false; btn.textContent = "İNDİR VE KUR";
-      document.getElementById("arGuncMetin").textContent =
-        "Güncelleme başlatılamadı: " + (err && err.message ? err.message : err);
-    });
+    btn.disabled = true;
+    if (typeof up.downloadAndInstall !== "function") { // eski APK: indirme yöneticisi
+      btn.textContent = "İNDİRİLİYOR…";
+      up.startDownload({ url: APK_ADRES }).then(function () {
+        yaziYaz("Yeni APK indiriliyor. İndirme bitince Android bildirimine dokunup kurulumu onaylayın.");
+        setTimeout(kapat, 3500);
+      }).catch(hata);
+      return;
+    }
+    btn.textContent = "İNDİRİLİYOR %0"; cubuk(0); yaziYaz("ARENA indiriliyor, uygulamadan çıkma.");
+    try {
+      if (dinleyici && dinleyici.remove) dinleyici.remove();
+      var d = up.addListener("guncellemeIlerleme", function (e) {
+        var y = e && e.yuzde;
+        if (y >= 0) { btn.textContent = "İNDİRİLİYOR %" + y; cubuk(y); }
+        else btn.textContent = "İNDİRİLİYOR… " + Math.round(((e && e.inen) || 0) / 1048576) + " MB";
+      });
+      Promise.resolve(d).then(function (x) { dinleyici = x; });
+    } catch (e) {}
+    up.downloadAndInstall({ url: APK_ADRES }).then(function (r) {
+      cubuk(100);
+      if (r && r.durum === "izin") {
+        izinBekliyor = true;
+        btn.disabled = false; btn.textContent = "KUR";
+        yaziYaz("İndirme tamam (%100). Açılan ekranda \"Bu kaynaktan izin ver\"i aç ve geri dön; kurulum kendiliğinden başlar.");
+      } else {
+        btn.disabled = false; btn.textContent = "KUR";
+        yaziYaz("İndirme tamam (%100). Kurulum ekranında \"Güncelle\"ye dokun.");
+      }
+    }).catch(hata);
+    function hata(err) {
+      btn.disabled = false; btn.textContent = "İNDİR VE KUR"; cubuk(null);
+      yaziYaz("Güncelleme başlatılamadı: " + (err && err.message ? err.message : err));
+    }
   }
+  // KUR: indirilen dosyayı yeniden indirmeden kur
+  function kurTekrar(btn) {
+    var up = eklenti();
+    if (!up || typeof up.installDownloaded !== "function") return indir(btn);
+    up.installDownloaded().then(function (r) {
+      if (r && r.durum === "izin") { izinBekliyor = true; yaziYaz("Önce \"Bu kaynaktan izin ver\"i aç, sonra geri dön."); }
+      else izinBekliyor = false;
+    }).catch(function () { indir(btn); });
+  }
+  // İzin ekranından dönünce kurulumu kendiliğinden başlat
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden || !izinBekliyor || !katman) return;
+    izinBekliyor = false;
+    setTimeout(function () { kurTekrar(katman.querySelector(".ar-gunc-kur")); }, 400);
+  });
 
   function sonSurum() {
     return fetch(SON_SURUM, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" })

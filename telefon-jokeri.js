@@ -11,7 +11,8 @@
   var ERKEK = ["Mehmet", "Ahmet", "Mustafa", "Ali", "Hüseyin", "Hasan", "İbrahim", "Murat", "Emre", "Burak", "Serkan", "Volkan", "Kemal", "Osman", "Yusuf", "Ömer", "Cem", "Can", "Barış", "Tolga", "Onur", "Kaan", "Erdem", "Selim", "Levent", "Tarık", "Halil", "Recep", "Uğur", "Oğuz"];
   var KADIN = ["Ayşe", "Fatma", "Emine", "Hatice", "Zeynep", "Elif", "Merve", "Esra", "Özlem", "Derya", "Gül", "Sibel", "Aslı", "Ebru", "Seda", "Burcu", "Hülya", "Nur", "Selin", "Ceren", "Melike", "Pınar", "Dilek", "Tuba", "Büşra", "Gizem", "Sevgi", "Yasemin", "Nilay", "Damla"];
   var SOYAD = ["Yılmaz", "Kaya", "Demir", "Şahin", "Çelik", "Yıldız", "Yıldırım", "Öztürk", "Aydın", "Özdemir", "Arslan", "Doğan", "Kılıç", "Aslan", "Çetin", "Kara", "Koç", "Kurt", "Özkan", "Şimşek", "Polat", "Korkmaz", "Erdoğan", "Güneş", "Aksoy", "Tekin", "Bulut", "Avcı", "Taş", "Uçar"];
-  var UNVAN = ["Lise arkadaşın", "Kuzenin", "Tarih öğretmeni", "Komşun", "İş arkadaşın", "Bilgi yarışması meraklısı", "Kitap kurdu dostun", "Üniversiteden arkadaşın", "Mahalleden arkadaşın", "Edebiyat öğretmeni", "Coğrafya öğretmeni", "Emekli öğretmen", "Teyzenin oğlu", "Bulmaca ustası", "Kütüphaneci arkadaşın"];
+  var UNVAN = ["Lise arkadaşın", "Kuzenin", "Tarih öğretmeni", "Komşun", "İş arkadaşın", "Bilgi yarışması meraklısı", "Kitap kurdu dostun", "Üniversiteden arkadaşın", "Mahalleden arkadaşın", "Edebiyat öğretmeni", "Coğrafya öğretmeni", "Emekli öğretmen", "Bulmaca ustası", "Kütüphaneci arkadaşın"];
+  var UNVAN_E = ["Teyzenin oğlu", "Amcanın oğlu", "Ağabeyinin arkadaşı"], UNVAN_K = ["Teyzenin kızı", "Amcanın kızı", "Ablanın arkadaşı"];
 
   var GIRIS = ["", "", "", "Alo! ", "Alo, efendim? Tamam, dinledim. ", "Hah, bunu biliyorum! ", "Alo, hemen söylüyorum. ", "Hmm, bir saniye… ", "Selam! Hiç beklemeden söyleyeyim. "];
   var KALIP = [
@@ -35,14 +36,17 @@
   function rastgele(rnd) { return typeof rnd === "function" ? rnd : Math.random; }
   function sec(dizi, r) { return dizi[Math.floor(r() * dizi.length) % dizi.length]; }
 
-  // Birbirinden farklı n kişi (ad + soyad, ünvan, cinsiyet); en az bir kadın ve bir erkek.
-  // sadeceKadin: cihazda erkek Türkçe ses yoksa erkek isim listelenmez (erkek isim + kadın sesi olmasın).
-  function isimler(n, rnd, sadeceKadin) {
+  // Birbirinden farklı n kişi (ad + soyad, ünvan, cinsiyet): üçte ikisi erkek (3 kişide 2 erkek, 1 kadın), sıra karışık.
+  // Ünvan cinsiyete uyar ("Teyzenin oğlu" yalnızca erkekte).
+  function isimler(n, rnd) {
     var r = rastgele(rnd), liste = [], adlar = {}, unvanlar = {};
     n = n || 3;
-    for (var guvenlik = 0; liste.length < n && guvenlik < 200; guvenlik++) {
-      var erkek = sadeceKadin ? false : liste.length === 0 ? r() < 0.5 : liste.length === 1 ? !liste[0].erkek : r() < 0.5;
-      var ad = sec(erkek ? ERKEK : KADIN, r), soyad = sec(SOYAD, r), unvan = sec(UNVAN, r);
+    var erkekSay = Math.max(1, Math.min(n - 1, Math.round(n * 2 / 3))), cins = [];
+    for (var c = 0; c < n; c++) cins.push(c < erkekSay);
+    for (var x = cins.length - 1; x > 0; x--) { var y = Math.floor(r() * (x + 1)) % (x + 1), t = cins[x]; cins[x] = cins[y]; cins[y] = t; }
+    for (var guvenlik = 0; liste.length < n && guvenlik < 300; guvenlik++) {
+      var erkek = cins[liste.length];
+      var ad = sec(erkek ? ERKEK : KADIN, r), soyad = sec(SOYAD, r), unvan = sec(UNVAN.concat(erkek ? UNVAN_E : UNVAN_K), r);
       if (adlar[ad] || unvanlar[unvan]) continue;
       adlar[ad] = unvanlar[unvan] = 1;
       liste.push({ ad: ad + " " + soyad, ilk: ad, unvan: unvan, erkek: erkek, bas: ad.charAt(0) + soyad.charAt(0) });
@@ -158,8 +162,7 @@
     stilEkle();
     var eski = document.getElementById("arenaTelefon"); if (eski) eski.remove();
     var kok = document.createElement("div"); kok.id = "arenaTelefon"; kok.setAttribute("role", "dialog"); kok.setAttribute("aria-label", "Telefon jokeri");
-    var erkekSes = !!(window.ArenaSesli && typeof window.ArenaSesli.erkekSesVar === "function" && window.ArenaSesli.erkekSesVar());
-    var kisiler = isimler(3, null, !erkekSes);
+    var kisiler = isimler(3);
     kok.innerHTML = '<div class="tj-kart"><h3>📞 Telefon Jokeri</h3><p class="tj-alt">Kimi aramak istersin?</p><div class="tj-liste"></div><button type="button" class="tj-vazgec">Vazgeç</button></div>';
     var liste = kok.querySelector(".tj-liste"), bitti = false;
     function son(i) { if (bitti) return; bitti = true; try { kok.remove(); } catch (e) {} if (o.bitti) o.bitti(i); }

@@ -199,6 +199,79 @@ jobs:
               enqueue(call);
             }
 
+            // F-TRADE gibi: APK uygulamanın kendi önbelleğine indirilir (Downloads'ta kaybolmaz), ilerleme yüzdesi
+            // "guncellemeIlerleme" olayıyla gelir; bitince Android kurulum ekranı doğrudan açılır.
+            @PluginMethod
+            public void downloadAndInstall(PluginCall call) {
+              final String url = call.getString("url", "https://github.com/FatihKoc81/Arena/releases/latest/download/Arena.apk");
+              if (!URLUtil.isHttpsUrl(url) || !url.contains("github.com/FatihKoc81/Arena/")) { call.reject("Güvenli olmayan güncelleme adresi."); return; }
+              new Thread(() -> {
+                java.io.File dir = new java.io.File(getContext().getCacheDir(), "updates");
+                dir.mkdirs();
+                java.io.File tmp = new java.io.File(dir, "ARENA.apk.part"), apk = new java.io.File(dir, "ARENA.apk");
+                java.net.HttpURLConnection c = null;
+                try {
+                  java.net.URL u = new java.net.URL(url);
+                  for (int i = 0; ; i++) {
+                    if (i > 6) throw new java.io.IOException("Çok fazla yönlendirme");
+                    c = (java.net.HttpURLConnection) u.openConnection();
+                    c.setInstanceFollowRedirects(false);
+                    c.setConnectTimeout(20000); c.setReadTimeout(30000);
+                    c.setRequestProperty("User-Agent", "ARENA-Guncelleyici");
+                    int k = c.getResponseCode();
+                    if (k >= 300 && k < 400) {
+                      String loc = c.getHeaderField("Location"); c.disconnect(); c = null;
+                      u = new java.net.URL(u, loc);
+                      if (!"https".equals(u.getProtocol())) throw new java.io.IOException("Güvensiz yönlendirme");
+                      continue;
+                    }
+                    if (k != 200) throw new java.io.IOException("HTTP " + k);
+                    break;
+                  }
+                  long top = c.getContentLengthLong(), n = 0; int son = -2;
+                  try (java.io.InputStream in = new java.io.BufferedInputStream(c.getInputStream());
+                       java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
+                    byte[] buf = new byte[65536]; int r;
+                    while ((r = in.read(buf)) != -1) {
+                      out.write(buf, 0, r); n += r;
+                      int yuzde = top > 0 ? (int) (n * 100 / top) : -1;
+                      if (yuzde != son) { son = yuzde; notifyListeners("guncellemeIlerleme", new JSObject().put("yuzde", yuzde).put("inen", n).put("toplam", top)); }
+                    }
+                  }
+                  if (top > 0 && tmp.length() != top) throw new java.io.IOException("İndirme yarım kaldı");
+                  if (apk.exists()) apk.delete();
+                  if (!tmp.renameTo(apk)) throw new java.io.IOException("Dosya kaydedilemedi");
+                  call.resolve(new JSObject().put("durum", kur(apk)));
+                } catch (Exception e) {
+                  tmp.delete();
+                  call.reject("APK indirilemedi: " + e.getMessage());
+                } finally { if (c != null) c.disconnect(); }
+              }).start();
+            }
+
+            // İzin verildikten sonra (uygulamaya dönünce) indirilen dosyayı yeniden indirmeden kur.
+            @PluginMethod
+            public void installDownloaded(PluginCall call) {
+              java.io.File apk = new java.io.File(new java.io.File(getContext().getCacheDir(), "updates"), "ARENA.apk");
+              if (!apk.exists()) { call.reject("İndirilmiş APK yok."); return; }
+              try { call.resolve(new JSObject().put("durum", kur(apk))); }
+              catch (Exception e) { call.reject("Kurulum açılamadı: " + e.getMessage()); }
+            }
+
+            private String kur(java.io.File apk) {
+              Context ctx = getContext();
+              if (android.os.Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
+                ctx.startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                  Uri.parse("package:" + ctx.getPackageName())).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                return "izin";
+              }
+              Uri uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".arenaupdates", apk);
+              ctx.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+              return "kurulum";
+            }
+
             private void enqueue(PluginCall call) {
               try {
                 String url = call.getString("url", "https://github.com/FatihKoc81/Arena/releases/latest/download/Arena.apk");
@@ -292,19 +365,200 @@ jobs:
             }
           }
           JAVA
+          cat > "$SRC/ArenaUpdateProvider.java" <<'JAVA'
+          package com.fatihkoc.arena.mobile;
+          // Güncelleme APK'sını kurulum ekranına vermek için ayrı dosya sağlayıcı (Capacitor'unkiyle çakışmasın)
+          public class ArenaUpdateProvider extends androidx.core.content.FileProvider {}
+          JAVA
+          mkdir -p android/app/src/main/res/xml
+          echo '<?xml version="1.0" encoding="utf-8"?><paths><cache-path name="updates" path="updates/"/></paths>' > android/app/src/main/res/xml/arena_update_paths.xml
+          cat > "$SRC/ArenaSesPlugin.java" <<'JAVA'
+          package com.fatihkoc.arena.mobile;
+
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.os.Bundle;
+          import android.speech.tts.TextToSpeech;
+          import android.speech.tts.UtteranceProgressListener;
+          import android.speech.tts.Voice;
+          import com.getcapacitor.*;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.*;
+          import java.util.*;
+          import java.util.concurrent.*;
+
+          // Android ses adları cinsiyet söylemez. Her Türkçe ses kısa bir cümleyi dosyaya okur, sesin perdesi (F0)
+          // ölçülür: ~165 Hz altı erkek. Sonuç cihazda saklanır; ilk açılışta bir kez ölçülür.
+          @CapacitorPlugin(name = "ArenaSes")
+          public class ArenaSesPlugin extends Plugin {
+            private TextToSpeech tts;
+            private volatile boolean hazir = false, baslatildi = false;
+            private final List<PluginCall> bekleyen = new ArrayList<>();
+            private final Map<String, PluginCall> konusmalar = new ConcurrentHashMap<>();
+            private final Map<String, CountDownLatch> dosyalar = new ConcurrentHashMap<>();
+            private final Map<String, Boolean> dosyaTamam = new ConcurrentHashMap<>();
+            private final ExecutorService is = Executors.newSingleThreadExecutor();
+
+            @Override public void load() {
+              tts = new TextToSpeech(getContext(), durum -> {
+                hazir = durum == TextToSpeech.SUCCESS;
+                if (hazir) tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                  @Override public void onStart(String id) {}
+                  @Override public void onDone(String id) { bitir(id, true); }
+                  @Override public void onError(String id) { bitir(id, false); }
+                  @Override public void onStop(String id, boolean kesildi) { bitir(id, false); }
+                });
+                List<PluginCall> l;
+                synchronized (bekleyen) { baslatildi = true; l = new ArrayList<>(bekleyen); bekleyen.clear(); }
+                for (PluginCall c : l) sesler(c);
+              });
+            }
+
+            private void bitir(String id, boolean tamam) {
+              CountDownLatch l = dosyalar.remove(id);
+              if (l != null) { dosyaTamam.put(id, tamam); l.countDown(); }
+              PluginCall c = konusmalar.remove(id);
+              if (c != null) c.resolve(new JSObject().put("tamam", tamam));
+            }
+
+            @PluginMethod public void sesler(PluginCall call) {
+              synchronized (bekleyen) { if (!baslatildi) { bekleyen.add(call); return; } }
+              if (!hazir) { call.reject("Ses motoru açılamadı."); return; }
+              is.execute(() -> {
+                try {
+                  SharedPreferences sp = getContext().getSharedPreferences("arena_ses", Context.MODE_PRIVATE);
+                  String motor = tts.getDefaultEngine();
+                  List<Voice> tr = new ArrayList<>();
+                  Set<Voice> vs = tts.getVoices();
+                  if (vs != null) for (Voice v : vs) { Locale l = v.getLocale(); if (l != null && "tr".equals(l.getLanguage())) tr.add(v); }
+                  Collections.sort(tr, (a, b) -> a.getName().compareTo(b.getName()));
+                  JSArray dizi = new JSArray();
+                  int olculen = 0;
+                  for (Voice v : tr) {
+                    Set<String> oz = v.getFeatures();
+                    boolean kurulu = oz == null || !oz.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED);
+                    String anahtar = "f0|" + motor + "|" + v.getName();
+                    float f0 = sp.getFloat(anahtar, -1f);
+                    if (f0 < 0 && kurulu && olculen < 10) { olculen++; f0 = olc(v); if (f0 > 0) sp.edit().putFloat(anahtar, f0).apply(); }
+                    JSObject o = new JSObject();
+                    o.put("ad", v.getName()); o.put("f0", (double) f0); o.put("ag", v.isNetworkConnectionRequired());
+                    o.put("kalite", v.getQuality()); o.put("kurulu", kurulu);
+                    dizi.put(o);
+                  }
+                  call.resolve(new JSObject().put("sesler", dizi).put("motor", motor == null ? "" : motor));
+                } catch (Exception e) { call.reject("Ses listesi alınamadı: " + e.getMessage()); }
+              });
+            }
+
+            private float olc(Voice v) {
+              File f = new File(getContext().getCacheDir(), "arena_ses_olc.wav");
+              String id = "olc-" + System.nanoTime();
+              try {
+                if (f.exists()) f.delete();
+                CountDownLatch l = new CountDownLatch(1);
+                dosyalar.put(id, l);
+                int sonuc;
+                synchronized (this) { tts.setVoice(v); sonuc = tts.synthesizeToFile("Merhaba, bugün hava çok güzel. Nasılsın, iyi misin?", new Bundle(), f, id); }
+                if (sonuc != TextToSpeech.SUCCESS) { dosyalar.remove(id); return -1; }
+                if (!l.await(12, TimeUnit.SECONDS)) { dosyalar.remove(id); return -1; }
+                Boolean tamam = dosyaTamam.remove(id);
+                if (tamam == null || !tamam) return -1;
+                return perde(f);
+              } catch (Exception e) { return -1; }
+              finally { f.delete(); }
+            }
+
+            private static int le16(byte[] d, int o) { return (d[o] & 0xff) | ((d[o + 1] & 0xff) << 8); }
+            private static int le32(byte[] d, int o) { return le16(d, o) | (le16(d, o + 2) << 16); }
+
+            // WAV (PCM 16 bit) → ortanca temel frekans, Hz. Oktav hatasına karşı en iyinin %88'ine ulaşan ilk tepe seçilir.
+            static float perde(File f) throws IOException {
+              byte[] d = new byte[(int) f.length()];
+              try (DataInputStream in = new DataInputStream(new FileInputStream(f))) { in.readFully(d); }
+              if (d.length < 44 || d[0] != 'R' || d[1] != 'I' || d[2] != 'F' || d[3] != 'F') return -1;
+              int p = 12, sr = 0, bit = 16, kanal = 1, veri = -1, uzun = 0;
+              while (p + 8 <= d.length) {
+                String ad = new String(d, p, 4, "US-ASCII");
+                int boy = le32(d, p + 4);
+                if (ad.equals("fmt ") && p + 24 <= d.length) { kanal = Math.max(1, le16(d, p + 10)); sr = le32(d, p + 12); bit = le16(d, p + 22); }
+                else if (ad.equals("data")) { veri = p + 8; uzun = (boy <= 0 || boy > d.length - veri) ? d.length - veri : boy; break; }
+                if (boy < 0) break;
+                p += 8 + boy + (boy & 1);
+              }
+              if (veri < 0 || sr < 8000 || bit != 16) return -1;
+              int adim = sr > 16000 ? 2 : 1, hz = sr / adim, n = uzun / (2 * kanal) / adim;
+              float[] x = new float[n];
+              float tepe = 0;
+              for (int i = 0; i < n; i++) { int o = veri + i * adim * 2 * kanal; x[i] = (short) le16(d, o) / 32768f; tepe = Math.max(tepe, Math.abs(x[i])); }
+              if (tepe < 1e-3f) return -1;
+              int cer = Math.max(256, hz / 25), minL = Math.max(2, hz / 400), maxL = hz / 60;
+              double[] r = new double[maxL + 1];
+              List<Float> f0 = new ArrayList<>();
+              for (int b = 0; b + cer + maxL < n; b += cer / 2) {
+                double e = 0;
+                for (int i = 0; i < cer; i++) e += x[b + i] * x[b + i];
+                if (Math.sqrt(e / cer) < tepe * 0.08) continue;
+                double eniyi = 0;
+                for (int L = minL; L <= maxL; L++) {
+                  double s = 0, e2 = 0;
+                  for (int i = 0; i < cer; i++) { s += x[b + i] * x[b + i + L]; e2 += x[b + i + L] * x[b + i + L]; }
+                  r[L] = s / Math.sqrt(e * e2 + 1e-12);
+                  if (r[L] > eniyi) eniyi = r[L];
+                }
+                if (eniyi < 0.6) continue;
+                for (int L = minL + 1; L < maxL; L++) {
+                  if (r[L] >= eniyi * 0.88 && r[L] >= r[L - 1] && r[L] >= r[L + 1]) { f0.add((float) hz / L); break; }
+                }
+              }
+              if (f0.size() < 3) return -1;
+              Collections.sort(f0);
+              return f0.get(f0.size() / 2);
+            }
+
+            @PluginMethod public void konus(PluginCall call) {
+              if (!hazir) { call.reject("Ses motoru hazır değil."); return; }
+              String metin = call.getString("metin", ""), ses = call.getString("ses", null);
+              Double hiz = call.getDouble("hiz", 0.9);
+              synchronized (this) {
+                boolean bulundu = false;
+                if (ses != null) {
+                  Set<Voice> vs = tts.getVoices();
+                  if (vs != null) for (Voice v : vs) if (v.getName().equals(ses)) { tts.setVoice(v); bulundu = true; break; }
+                }
+                if (!bulundu) tts.setLanguage(new Locale("tr", "TR"));
+                tts.setSpeechRate(hiz == null ? 0.9f : hiz.floatValue());
+                tts.setPitch(1f);
+                String id = "k-" + System.nanoTime();
+                konusmalar.put(id, call);
+                if (tts.speak(metin, TextToSpeech.QUEUE_FLUSH, new Bundle(), id) != TextToSpeech.SUCCESS) { konusmalar.remove(id); call.reject("Okunamadı."); }
+              }
+            }
+
+            @PluginMethod public void dur(PluginCall call) {
+              try { if (tts != null) tts.stop(); } catch (Exception e) {}
+              call.resolve();
+            }
+
+            @Override protected void handleOnDestroy() {
+              try { if (tts != null) tts.shutdown(); } catch (Exception e) {}
+              is.shutdownNow();
+            }
+          }
+          JAVA
           node - "$ID" <<'NODE'
           const fs=require('fs');
           const id=process.argv[2], mf='android/app/src/main/AndroidManifest.xml';
           let x=fs.readFileSync(mf,'utf8');
           if(!x.includes('android.permission.REQUEST_INSTALL_PACKAGES')) x=x.replace('<application','<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application');
           if(!x.includes('ArenaDownloadReceiver')) x=x.replace('</application>', '  <receiver android:name=".ArenaDownloadReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.DOWNLOAD_COMPLETE"/></intent-filter></receiver>\n  <activity android:name=".ArenaInstallActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>\n</application>');
+          if(!x.includes('ArenaUpdateProvider')) x=x.replace('</application>', '  <provider android:name=".ArenaUpdateProvider" android:authorities="${applicationId}.arenaupdates" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/arena_update_paths"/></provider>\n</application>');
           fs.writeFileSync(mf,x);
           const main='android/app/src/main/java/'+id.split('.').join('/')+'/MainActivity.java';
           if(fs.existsSync(main)){
             let a=fs.readFileSync(main,'utf8');
             if(!a.includes('ArenaUpdaterPlugin')) {
               a=a.replace('import com.getcapacitor.BridgeActivity;','import com.getcapacitor.BridgeActivity;\nimport com.fatihkoc.arena.mobile.ArenaUpdaterPlugin;');
-              a=a.replace('public class MainActivity extends BridgeActivity {','public class MainActivity extends BridgeActivity {\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(ArenaUpdaterPlugin.class);\n        super.onCreate(savedInstanceState);\n    }');
+              a=a.replace('public class MainActivity extends BridgeActivity {','public class MainActivity extends BridgeActivity {\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(ArenaUpdaterPlugin.class);\n        registerPlugin(ArenaSesPlugin.class);\n        super.onCreate(savedInstanceState);\n    }');
               fs.writeFileSync(main,a);
             }
           } else { throw new Error('MainActivity.java bulunamadı: '+main); }

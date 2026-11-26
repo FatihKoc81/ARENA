@@ -27,7 +27,7 @@ async function findTurkishVoice(profile){
    return k.index;
   }
   const e=voices.find(v=>male.test(ad(v)));
-  window.ArenaTTS.erkekVar=!!e;
+  if(!yerel())window.ArenaTTS.erkekVar=!!e;
   if(e)return e.index;
   const kadin=await getTurkishVoice("default");
   const farkli=voices.find(v=>v.index!==kadin&&!female.test(ad(v))&&quality(v)<10)||voices.find(v=>v.index!==kadin);
@@ -40,6 +40,36 @@ async function say(text,voice,profile){
  if(voice!==null&&voice!==undefined)options.voice=voice;
  await TextToSpeech.speak(options);
 }
+// ---- ARENA yerel ses eklentisi (ArenaSes): sesin perdesi ölçülerek erkek/kadın ayrılır (APK içinde)
+const ERKEK_HZ=165;
+function yerel(){try{const C=window.Capacitor;return (C&&C.Plugins&&C.Plugins.ArenaSes)||null;}catch(e){return null;}}
+let yerelListe=null,yerelSoz=null;
+function yerelSesler(){
+ if(yerelListe)return Promise.resolve(yerelListe);
+ const P=yerel();if(!P||typeof P.sesler!=="function")return Promise.resolve(null);
+ if(!yerelSoz)yerelSoz=P.sesler().then(r=>{yerelListe=(r&&r.sesler)||[];window.ArenaTTS.erkekVar=yerelListe.some(v=>v.f0>0&&v.f0<ERKEK_HZ);return yerelListe;}).catch(()=>{yerelSoz=null;return null;});
+ return yerelSoz;
+}
+// Kaliteli (yüksek quality), kurulu, cihazda çalışan ses öne
+function sirala(l){return l.slice().sort((a,b)=>(b.kalite||0)-(a.kalite||0)||(a.ag?1:0)-(b.ag?1:0)||String(a.ad).localeCompare(String(b.ad)));}
+function yerelAdaylar(liste,profile){
+ const olc=liste.filter(v=>v.kurulu!==false&&v.f0>0);
+ return sirala(olc.filter(v=>profile==="male"?v.f0<ERKEK_HZ:v.f0>=ERKEK_HZ));
+}
+async function yerelSoyle(text,profile){
+ const P=yerel();if(!P)return false;
+ const liste=await yerelSesler();if(!liste)return false;
+ const aday=yerelAdaylar(liste,profile),no=sequence;
+ if(!aday.length&&profile==="male")return false; // erkek ses yoksa eski yola düş
+ if(!aday.length){await P.konus({metin:text,ses:null,hiz:0.9});return true;}
+ // İnternet sesi açılmazsa (çevrimdışı) sıradaki sese geç; durdurulduysa tekrar deneme
+ for(const v of aday.slice(0,3)){
+  const r=await P.konus({metin:text,ses:v.ad,hiz:0.9});
+  if(!r||r.tamam!==false||no!==sequence)return true;
+ }
+ return true;
+}
+
 window.ArenaTTS={
  speakParts:async(question,answers,profile)=>{
   const id=++sequence;
@@ -49,9 +79,12 @@ window.ArenaTTS={
   await say("Soru. "+question,voice,profile);
  },
  erkekVar:false, // adı erkek olduğunu söyleyen bir Türkçe ses bulunduysa true (Android adları çoğu zaman söylemez)
- hazirla:()=>getTurkishVoice("male").catch(()=>null),
- speak:async(text,profile)=>{const voice=await getTurkishVoice(profile);await say(text,voice,profile);},
- stop:async()=>{sequence++;await TextToSpeech.stop();}
+ hazirla:()=>yerelSesler().then(l=>l||getTurkishVoice("male")).catch(()=>null),
+ speak:async(text,profile)=>{
+  try{if(await yerelSoyle(text,profile))return;}catch(e){}
+  const voice=await getTurkishVoice(profile);await say(text,voice,profile);
+ },
+ stop:async()=>{sequence++;try{const P=yerel();if(P&&P.dur)await P.dur();}catch(e){}await TextToSpeech.stop();}
 };
 
 setTimeout(()=>{try{window.ArenaTTS.hazirla();}catch(e){}},1500);
