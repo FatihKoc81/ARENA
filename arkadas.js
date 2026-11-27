@@ -80,6 +80,7 @@
     yukleniyor = true; sonYenile = Date.now();
     bekleyen = api({ eventType: "friend_list" }).then(function (d) {
       liste = (d.friends || []).map(function (f) { return { uid: f.uid, ad: f.ad, foto: f.foto || "", on: !!f.online }; });
+      gelenIstek = (d.requests || []).map(function (x) { return { uid: x.uid, ad: x.ad }; });
       hata = "";
       try { localStorage.setItem(ONBELLEK, JSON.stringify(liste)); } catch (e) {}
     }).catch(function () { hata = "Arkadaş listesi alınamadı."; }).then(function () { yukleniyor = false; guncelle(); return liste; });
@@ -116,7 +117,26 @@
       '<div class="ark-bas">👥 Arkadaşların<small>dokun: istek + kod tek tıkla</small><button data-ark="ekle">➕ Ekle</button></div>' +
       '<div class="ark-liste">' + icHtml(kod) + "</div></div>";
   }
+  // Sıralamadan arkadaşlık isteği (sunucu: friend_request / friend_accept / friend_reject)
+  var gelenIstek = [], gonderilen = {};
+  function arkadasMi(u) { return (liste || []).some(function (x) { return x.uid === u; }); }
+  function istekAt(u, ad) {
+    if (gonderilen[u] || arkadasMi(u)) return;
+    gonderilen[u] = 1; guncelle();
+    api({ eventType: "friend_request", to: u }).then(function (d) {
+      if (d && d.friend) { toast("✓ " + (ad || "Oyuncu") + " artık arkadaşın."); yenile(true); }
+      else toast("👥 " + (ad || "Oyuncu") + " kişisine arkadaşlık isteği gönderildi.");
+    }).catch(function (e) { delete gonderilen[u]; guncelle(); toast(e && e.message === "oturum" ? "Önce çevrimiçi ol." : ((e && e.veri && e.veri.error) || "İstek gönderilemedi, tekrar dene.")); });
+  }
+  function istekYanit(u, kabul) {
+    var x = gelenIstek.filter(function (y) { return y.uid === u; })[0];
+    gelenIstek = gelenIstek.filter(function (y) { return y.uid !== u; }); guncelle();
+    api({ eventType: kabul ? "friend_accept" : "friend_reject", to: u }).then(function () {
+      if (kabul) { toast("✓ " + ((x && x.ad) || "Oyuncu") + " artık arkadaşın."); yenile(true); }
+    }).catch(function () { toast("İşlem yapılamadı, tekrar dene."); yenile(true); });
+  }
   function guncelle() {
+    try { document.dispatchEvent(new CustomEvent("arena-arkadas")); } catch (e) {}
     document.querySelectorAll(".ark-kutu").forEach(function (k) {
       var l = k.querySelector(".ark-liste"); if (!l) return;
       var h = icHtml(k.dataset.kod || ""); if (l.dataset.h !== h) { l.dataset.h = h; l.innerHTML = h; }
@@ -202,5 +222,7 @@
   }
 
   window.ArenaArkadas = { kutu: kutu, yenile: yenile, odadanEkle: odadanEkle, davet: davet, paylas: paylas, ekle: eklePenceresi,
-    liste: function () { return (liste || []).slice(); } };
+    liste: function () { return (liste || []).slice(); },
+    arkadasMi: arkadasMi, istekAt: istekAt, istekKabul: function (u) { istekYanit(u, true); }, istekRed: function (u) { istekYanit(u, false); },
+    gelenIstekler: function () { return gelenIstek.slice(); }, gonderildi: function (u) { return !!gonderilen[u]; } };
 })();

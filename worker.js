@@ -415,7 +415,7 @@ async function handleRoomInvite(input, senderUid, env, origin) {
 // ---------------------------------------------------------------- arkadaşlar
 // apps/<APP>/arkadas/<uid>/<arkadasUid> = { ad, foto, t }. İstemcinin bu düğüme kuralı yoktur (okuyamaz, yazamaz);
 // yalnız bu sunucu yazar: aynı odada bulunan oyuncular karşılıklı arkadaş olur, kullanıcı adıyla da eklenebilir.
-const FRIEND_EVENTS = new Set(["friend_list", "friend_room", "friend_add", "friend_remove"]);
+const FRIEND_EVENTS = new Set(["friend_list", "friend_room", "friend_add", "friend_remove", "friend_request", "friend_accept", "friend_reject"]);
 const FRIEND_MAX = 100;
 const FRIEND_INVITE_GAP_MS = 20 * 1000;
 const UID_RE = /^[A-Za-z0-9_-]{6,128}$/;
@@ -448,7 +448,49 @@ async function handleFriends(type, input, me, env, origin) {
       .map(([uid, v]) => ({ uid, ad: plainName(v.ad), foto: plainPhoto(v.foto), t: Number(v.t) || 0, online: !!on[uid] }))
       .sort((a, b) => (b.online - a.online) || (b.t - a.t))
       .slice(0, FRIEND_MAX);
-    return reply({ ok: true, friends }, 200, origin);
+    const req = await dbGet(root + "arkadasIstek/" + me, accessToken).catch(() => null);
+    const requests = Object.entries(req && typeof req === "object" ? req : {})
+      .filter(([uid, v]) => UID_RE.test(uid) && v && typeof v === "object")
+      .map(([uid, v]) => ({ uid, ad: plainName(v.ad), t: Number(v.t) || 0 }))
+      .sort((a, b) => b.t - a.t).slice(0, 50);
+    return reply({ ok: true, friends, requests }, 200, origin);
+  }
+
+  // Sıralamadan arkadaşlık isteği: apps/<APP>/arkadasIstek/<alıcı>/<gönderen> = { ad, t }; kabul edilince karşılıklı arkadaş.
+  if (type === "friend_request" || type === "friend_accept" || type === "friend_reject") {
+    const to = String(input.to || "");
+    if (!UID_RE.test(to) || to === me) return reply({ error: "Geçersiz oyuncu" }, 400, origin);
+    if (type === "friend_reject") {
+      await dbWrite("DELETE", root + "arkadasIstek/" + me + "/" + to, null, accessToken);
+      return reply({ ok: true }, 200, origin);
+    }
+    const [already, incoming, tName, myName] = await Promise.all([
+      dbGet(root + "arkadas/" + me + "/" + to, accessToken).catch(() => null),
+      dbGet(root + "arkadasIstek/" + me + "/" + to, accessToken).catch(() => null),
+      dbGet(root + "users/" + to + "/ad", accessToken).catch(() => null),
+      dbGet(root + "users/" + me + "/ad", accessToken).catch(() => null)
+    ]);
+    if (already) return reply({ ok: true, friend: true }, 200, origin);
+    if (type === "friend_accept" && !incoming) return reply({ error: "İstek bulunamadı" }, 404, origin);
+    if (incoming) {
+      // Karşı taraf zaten istek atmışsa (ya da kabul): karşılıklı arkadaş olurlar
+      const patch = {};
+      patch["arkadas/" + me + "/" + to] = friendEntry(tName || incoming.ad || "Oyuncu", "", now);
+      patch["arkadas/" + to + "/" + me] = friendEntry(myName || "Oyuncu", "", now);
+      patch["arkadasIstek/" + me + "/" + to] = null;
+      patch["arkadasIstek/" + to + "/" + me] = null;
+      await dbWrite("PATCH", root.replace(/\/$/, ""), patch, accessToken);
+      return reply({ ok: true, friend: true }, 200, origin);
+    }
+    if (tName == null) return reply({ error: "Oyuncu bulunamadı" }, 404, origin);
+    const prev = await dbGet(root + "arkadasIstek/" + to + "/" + me, accessToken).catch(() => null);
+    if (prev && now - (Number(prev.t) || 0) < FRIEND_INVITE_GAP_MS) return reply({ ok: true, sent: 0, pending: true }, 200, origin);
+    await dbWrite("PUT", root + "arkadasIstek/" + to + "/" + me, { ad: plainName(myName || "Oyuncu"), t: now }, accessToken);
+    const saved = await dbGet(root + "fcm/" + to, accessToken).catch(() => null);
+    const toks = [...new Set((typeof saved === "string" ? [saved] : Object.values(saved && typeof saved === "object" ? saved : {}))
+      .filter(t => typeof t === "string" && t.length > 20))].slice(-10);
+    const res = await Promise.all(toks.map(t => sendToToken(t, "👥 Arkadaşlık isteği", plainName(myName || "Bir oyuncu") + " seni arkadaş olarak eklemek istiyor.", "friend_request", accessToken).catch(() => ({ ok: false }))));
+    return reply({ ok: true, sent: res.filter(x => x && x.ok).length, pending: true }, 200, origin);
   }
 
   if (type === "friend_room") {

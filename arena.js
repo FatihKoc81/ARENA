@@ -112,7 +112,7 @@
     ".ar-ad{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}" +
     ".ar-on{width:9px;height:9px;border-radius:50%;background:#22c55e;flex:none}" +
     ".ar-pu{font-weight:800;color:#ffe27a}" +
-    ".ar-sr.k{padding:5px 10px;margin-bottom:5px}.ar-sr.k .ar-dv{padding:4px 10px}" +
+    ".ar-sr.k{padding:5px 10px;margin-bottom:5px}.ar-sr.k .ar-dv{padding:4px 10px}.ar-sr .ar-ak{margin-right:6px;font-size:14px;font-weight:800}" +
     ".ar-dv{border:0;border-radius:10px;background:#a3231c;color:#fff;font-size:16px;padding:6px 10px;cursor:pointer}.ar-dv[disabled]{opacity:.3}" +
     ".ar-bos{text-align:center;color:#8e9bc4;padding:24px 8px}" +
     ".ar-ara{display:none;gap:6px;padding:0 10px 6px}.ar-ara.show{display:flex}.ar-ai{flex:1;min-width:0;box-sizing:border-box;border:2px solid #4a5a9a;background:#101a38;color:#fff;border-radius:12px;padding:9px 10px;font:600 16px system-ui,sans-serif;outline:0}.ar-ai:focus{border-color:#7d97ff}.ar-ag{border:0;border-radius:12px;background:#a3231c;color:#fff;padding:0 14px;font:800 14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}" +
@@ -733,10 +733,22 @@
       if (pushDeneme++ < 5) setTimeout(pushKur, 4000);
     }
   }
+  function arkBtn(x) {
+    var A = window.ArenaArkadas;
+    if (!A || !A.istekAt) return "";
+    if (A.arkadasMi && A.arkadasMi(x.uid)) return '<span class="ar-dv ar-ak" title="Arkadaşın" style="background:#1f7a3a;cursor:default">✓</span>';
+    if (A.gonderildi && A.gonderildi(x.uid)) return '<span class="ar-dv ar-ak" title="İstek gönderildi" style="background:#3a4466;cursor:default">⏳</span>';
+    return '<button class="ar-dv ar-ak" title="Arkadaşlık isteği" style="background:#2f5fd0" data-ark="' + esc(x.uid) + '" data-a="' + esc(x.ad) + '">👤+</button>';
+  }
   function htmlIstekler() {
     var g = Object.keys(istekGelen), d = Object.keys(istekGiden);
-    if (!g.length && !d.length) return "";
+    var fi = window.ArenaArkadas && ArenaArkadas.gelenIstekler ? ArenaArkadas.gelenIstekler() : [];
+    if (!g.length && !d.length && !fi.length) return "";
     var h = '<div class="ar-ben" style="text-align:left"><b>📨 İstekler</b>';
+    fi.forEach(function (v) {
+      h += '<div class="ar-sr"><span class="ar-ad">' + esc(v.ad) + '<small class="ar-lgs">👥 arkadaşlık isteği</small></span>' +
+        '<button class="ar-dv" style="background:#2fb81a" data-act="fKabul" data-id="' + esc(v.uid) + '">✅</button><button class="ar-dv" data-act="fRed" data-id="' + esc(v.uid) + '">✖</button></div>';
+    });
     g.forEach(function (k) {
       var v = istekGelen[k], ne = v.oyun && OYUN[v.oyun] ? oyunAd(v.oyun) : "Fark etmez";
       h += '<div class="ar-sr"><span class="ar-ad">' + esc(v.fromAd) + '<small class="ar-lgs">' + esc(ne) + " · " + (v.durum === "bekliyor" ? istekKalan(v) : v.durum === "kabul" ? "kabul ettin, bekleniyor" : "başlıyor") + "</small></span>";
@@ -1119,6 +1131,7 @@
       });
     }).catch(function () { toast("Aranamadı, tekrar dene."); });
   }
+  document.addEventListener("arena-arkadas", function () { if (panel && panel.classList.contains("show")) { cancelAnimationFrame(yT); yT = requestAnimationFrame(ciz); } });
   function panelEl() {
     if (panel) return panel;
     panel = document.createElement("div");
@@ -1144,6 +1157,8 @@
           [{ t: "Tamam", c: "gri", f: function () {} }]);
         return;
       }
+      var fk = e.target.closest("[data-ark]");
+      if (fk) { if (cevrimici(true)) ArenaArkadas.istekAt(fk.getAttribute("data-ark"), fk.getAttribute("data-a")); return; }
       var d = e.target.closest("[data-u]"), a = e.target.closest("[data-act]");
       if (d && !d.disabled) { if (d.getAttribute("data-off")) istekSec(d.getAttribute("data-u"), d.getAttribute("data-a")); else davetSec(d.getAttribute("data-u"), d.getAttribute("data-a")); }
       if (a) {
@@ -1158,6 +1173,8 @@
         else if (act === "iKatil") { var iv = istekGelen[id]; if (iv && iv.duel) { kok.child("istekler/" + id).remove().catch(function () {}); panel.classList.remove("show"); duelAc(iv.duel); } }
         else if (act === "iBasla") { panel.classList.remove("show"); istekBaslat(id, istekGiden[id]); }
         else if (act === "iIptal") kok.child("istekler/" + id).remove().catch(function () {});
+        else if (act === "fKabul") ArenaArkadas.istekKabul(id);
+        else if (act === "fRed") ArenaArkadas.istekRed(id);
         else if (act === "meydan") { panel.classList.remove("show"); meydanOku(); }
       }
     });
@@ -1189,6 +1206,7 @@
   function yenile() {
     if (!panel || !panel.classList.contains("show")) return;
     onlineBak();
+    if (sekme === "siralama" && window.ArenaArkadas && ArenaArkadas.yenile) ArenaArkadas.yenile(false);
     cancelAnimationFrame(yT);
     yT = requestAnimationFrame(ciz);
   }
@@ -1229,9 +1247,9 @@
       var sen = me ? ' <b style="color:#ffd35a;font-size:14px;white-space:nowrap">#' + esc(String(g.no)) + "</b>" : "";
       h += '<div class="ar-sr k' + (me ? " me" : "") + '"' + (me ? ' data-me="1" data-sr="' + esc(String(g.no)) + '" style="cursor:pointer"' : "") + '><span class="ar-no">' + (i < 3 ? madal[i] : esc(String(g.no))) + '</span><span class="ar-ad">' + esc(x.ad) + sen + '<small class="ar-lgs">' + esc(ligAd(lg)) + "</small></span>" +
         (on ? '<i class="ar-on"></i>' : "") + '<span class="ar-pu">' + fmt(deger) + "</span>" +
-        (me ? "" : '<button class="ar-dv" data-u="' + esc(x.uid) + '" data-a="' + esc(x.ad) + '"' + (on ? "" : ' data-off="1"') + ">" + (on ? "⚔️" : "📨") + "</button>") + "</div>";
+        (me ? "" : arkBtn(x) + '<button class="ar-dv" title="Oyun isteği" data-u="' + esc(x.uid) + '" data-a="' + esc(x.ad) + '"' + (on ? "" : ' data-off="1"') + ">🎮</button>") + "</div>";
     });
-    return h + '<div class="ar-bos" style="font-size:12px">● yeşil nokta = çevrimiçi · ⚔️ hemen düello · 📨 48 saat geçerli istek</div>';
+    return h + '<div class="ar-bos" style="font-size:12px">● yeşil nokta = çevrimiçi · 👤+ arkadaşlık isteği · 🎮 oyun seç, istek gönder</div>';
   }
   function htmlLig() {
     if (!db) return '<div class="ar-bos">Lig için firebase-config.js doldurulmalı.</div>';

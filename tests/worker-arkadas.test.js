@@ -135,3 +135,34 @@ test("arkadaşa davet: yalnız onun telefonlarına sesli bildirim; arkadaş değ
   r = await w.fetch(istek({ eventType: "room_invite", eventId: "BOSOD", to: "ayseUid123" }, "yabanci999"), env);
   assert.equal(r.status, 403);
 });
+
+test("sıralamadan arkadaşlık isteği: bildirim, kabul → karşılıklı arkadaş; red siler; karşılıklı istek kendiliğinden kabul", async () => {
+  const w = await workerYukle(), env = ortam(), db = veritabani(); const k = sahteSunucu(db);
+  let r = await w.fetch(istek({ eventType: "friend_request", to: "ayseUid123" }, "fatihUid1"), env);
+  assert.equal(r.status, 200); assert.equal((await r.json()).pending, true);
+  assert.equal(db.apps.arena.arkadasIstek.ayseUid123.fatihUid1.ad, "Fatih");
+  assert.ok(k.fcm.some(m => m.token.startsWith("ayse") && m.data.eventType === "friend_request"));
+  r = await w.fetch(istek({ eventType: "friend_list" }, "ayseUid123"), env);
+  assert.deepEqual((await r.json()).requests.map(x => [x.uid, x.ad]), [["fatihUid1", "Fatih"]]);
+  r = await w.fetch(istek({ eventType: "friend_accept", to: "aliUid4567" }, "ayseUid123"), env);
+  assert.equal(r.status, 404);
+  r = await w.fetch(istek({ eventType: "friend_accept", to: "fatihUid1" }, "ayseUid123"), env);
+  assert.equal(r.status, 200);
+  assert.equal(db.apps.arena.arkadas.ayseUid123.fatihUid1.ad, "Fatih");
+  assert.equal(db.apps.arena.arkadas.fatihUid1.ayseUid123.ad, "Ayşe");
+  assert.ok(!db.apps.arena.arkadasIstek.ayseUid123.fatihUid1);
+  r = await w.fetch(istek({ eventType: "friend_request", to: "fatihUid1" }, "fatihUid1"), env);
+  assert.equal(r.status, 400);
+  r = await w.fetch(istek({ eventType: "friend_request", to: "yokUid000" }, "fatihUid1"), env);
+  assert.equal(r.status, 404);
+  // red
+  db.apps.arena.users.aliUid4567 = { ad: "Ali" };
+  await w.fetch(istek({ eventType: "friend_request", to: "aliUid4567" }, "fatihUid1"), env);
+  r = await w.fetch(istek({ eventType: "friend_reject", to: "fatihUid1" }, "aliUid4567"), env);
+  assert.equal(r.status, 200); assert.ok(!db.apps.arena.arkadasIstek.aliUid4567.fatihUid1);
+  // karşılıklı istek
+  await w.fetch(istek({ eventType: "friend_request", to: "aliUid4567" }, "fatihUid1"), env);
+  r = await w.fetch(istek({ eventType: "friend_request", to: "fatihUid1" }, "aliUid4567"), env);
+  assert.equal((await r.json()).friend, true);
+  assert.ok(db.apps.arena.arkadas.aliUid4567.fatihUid1 && db.apps.arena.arkadas.fatihUid1.aliUid4567);
+});
