@@ -1,0 +1,137 @@
+// worker.js arkadaşlar: odadan karşılıklı arkadaşlık, kullanıcı adıyla ekleme, liste (çevrimiçi önce),
+// yalnız arkadaşa sesli oda daveti (yetki, hız sınırı, bildirim içeriği). Gerçek Firebase/FCM çağrılmaz.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const crypto = require("node:crypto");
+
+async function workerYukle() {
+  const hedef = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "arena-worker-ark-")), "worker.mjs");
+  fs.copyFileSync(path.join(__dirname, "..", "worker.js"), hedef);
+  return (await import("file://" + hedef)).default;
+}
+
+function ortam() {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+  return {
+    FIREBASE_API_KEY: "test-anahtar",
+    FIREBASE_SERVICE_ACCOUNT: JSON.stringify({
+      client_email: "test@example.iam.gserviceaccount.com",
+      private_key: privateKey.export({ type: "pkcs8", format: "pem" }),
+      token_uri: "https://oauth2.googleapis.com/token"
+    })
+  };
+}
+
+function sahteSunucu(db) {
+  const kayit = { fcm: [], yazilan: [], silinen: [] };
+  const yaz = (yol, v) => {
+    const parca = yol.split("/").filter(Boolean), son = parca.pop();
+    const ust = parca.reduce((o, k) => (o[k] = o[k] && typeof o[k] === "object" ? o[k] : {}), db);
+    if (v === null) delete ust[son]; else ust[son] = v;
+  };
+  globalThis.fetch = async (url, opt = {}) => {
+    const u = String(url);
+    const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json" } });
+    if (u.startsWith("https://identitytoolkit.googleapis.com/")) return json({ users: [{ localId: JSON.parse(opt.body).idToken }] });
+    if (u.startsWith("https://oauth2.googleapis.com/token")) return json({ access_token: "erisim", expires_in: 3600 });
+    if (u.startsWith("https://fcm.googleapis.com/")) {
+      const m = JSON.parse(opt.body).message; kayit.fcm.push(m);
+      if (m.token.startsWith("olu-")) return json({ error: { status: "UNREGISTERED" } }, 404);
+      return json({ name: "ok" });
+    }
+    const dbYol = decodeURIComponent(u.split(".app/")[1].replace(/\.json$/, ""));
+    const al = (p) => p.split("/").reduce((o, k) => (o == null ? undefined : o[k]), db);
+    if (!opt.method || opt.method === "GET") return json(al(dbYol) ?? null);
+    if (opt.method === "PUT") { yaz(dbYol, JSON.parse(opt.body)); kayit.yazilan.push(dbYol); return json(null); }
+    if (opt.method === "PATCH") {
+      const g = JSON.parse(opt.body);
+      for (const [k, v] of Object.entries(g)) { yaz(dbYol + "/" + k, v); kayit.yazilan.push(dbYol + "/" + k); }
+      return json(g);
+    }
+    if (opt.method === "DELETE") { yaz(dbYol, null); kayit.silinen.push(dbYol); return json(null); }
+    return json({}, 500);
+  };
+  return kayit;
+}
+
+function istek(body, tok) {
+  return new Request("https://arena-bildirim.example/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok, Origin: "capacitor://localhost" },
+    body: JSON.stringify(body)
+  });
+}
+
+function veritabani() {
+  return {
+    adlar: { ayse_k: "ayseUid123" },
+    apps: { arena: {
+      users: { ayseUid123: { ad: "Ayşe", puan: 5 }, fatihUid1: { ad: "Fatih", puan: 9 } },
+      online: { aliUid4567: true },
+      salon: { oda: {
+        TAVLA: { kur: "fatihUid1", oyun: "tavla", durum: "bekliyor", uye: { fatihUid1: { ad: "Fatih", oturum: "x", foto: "https://lh3.example/f.jpg" }, aliUid4567: { ad: "Ali", oturum: "y" } } },
+        BOSOD: { kur: "fatihUid1", oyun: "tavla", durum: "bekliyor", uye: { fatihUid1: { ad: "Fatih", oturum: "x" } } }
+      } },
+      fcm: {
+        ayseUid123: { c1: "ayse-cihaz-jetonu-xxxxxxxxxxxxxxxx", c2: "olu-ayse-jetonu-xxxxxxxxxxxxxxxxxx" },
+        aliUid4567: { c1: "ali-cihaz-jetonu-xxxxxxxxxxxxxxxxx" },
+        yabanci999: { c1: "yabanci-jetonu-xxxxxxxxxxxxxxxxxxx" }
+      }
+    } }
+  };
+}
+
+test("aynı odadaki oyuncular karşılıklı arkadaş olur; üye olmayan ekleyemez", async () => {
+  const w = await workerYukle(), env = ortam(), db = veritabani(); sahteSunucu(db);
+  let r = await w.fetch(istek({ eventType: "friend_room", eventId: "TAVLA" }, "fatihUid1"), env);
+  assert.equal(r.status, 200); assert.equal((await r.json()).added, 1);
+  const a = db.apps.arena.arkadas;
+  assert.equal(a.fatihUid1.aliUid4567.ad, "Ali");
+  assert.equal(a.aliUid4567.fatihUid1.ad, "Fatih");
+  assert.equal(a.aliUid4567.fatihUid1.foto, "https://lh3.example/f.jpg");
+  r = await w.fetch(istek({ eventType: "friend_room", eventId: "TAVLA" }, "yabanci999"), env);
+  assert.equal(r.status, 403);
+});
+
+test("kullanıcı adıyla ekleme ve liste: çevrimiçi arkadaş önce, ad ve durum doğru", async () => {
+  const w = await workerYukle(), env = ortam(), db = veritabani(); sahteSunucu(db);
+  await w.fetch(istek({ eventType: "friend_room", eventId: "TAVLA" }, "fatihUid1"), env);
+  let r = await w.fetch(istek({ eventType: "friend_add", eventId: "@Ayse_K" }, "fatihUid1"), env);
+  assert.equal(r.status, 200); assert.deepEqual((await r.json()).friend, { uid: "ayseUid123", ad: "Ayşe" });
+  assert.equal(db.apps.arena.arkadas.ayseUid123.fatihUid1.ad, "Fatih");
+  r = await w.fetch(istek({ eventType: "friend_add", eventId: "yokboyle" }, "fatihUid1"), env);
+  assert.equal(r.status, 404);
+  r = await w.fetch(istek({ eventType: "friend_list" }, "fatihUid1"), env);
+  const d = await r.json();
+  assert.deepEqual(d.friends.map(f => [f.uid, f.online]), [["aliUid4567", true], ["ayseUid123", false]]);
+  r = await w.fetch(istek({ eventType: "friend_remove", to: "ayseUid123" }, "fatihUid1"), env);
+  assert.equal(r.status, 200);
+  assert.ok(!db.apps.arena.arkadas.fatihUid1.ayseUid123 && !db.apps.arena.arkadas.ayseUid123.fatihUid1);
+});
+
+test("arkadaşa davet: yalnız onun telefonlarına sesli bildirim; arkadaş değilse reddedilir; hız sınırı", async () => {
+  const w = await workerYukle(), env = ortam(), db = veritabani(); const k = sahteSunucu(db);
+  await w.fetch(istek({ eventType: "friend_add", eventId: "ayse_k" }, "fatihUid1"), env);
+  let r = await w.fetch(istek({ eventType: "room_invite", eventId: "BOSOD", to: "yabanci999" }, "fatihUid1"), env);
+  assert.equal(r.status, 403);
+  r = await w.fetch(istek({ eventType: "room_invite", eventId: "bosod", to: "ayseUid123" }, "fatihUid1"), env);
+  assert.equal(r.status, 200);
+  const d = await r.json();
+  assert.equal(d.sent, 1); assert.equal(d.devices, 2);
+  assert.deepEqual(k.fcm.map(m => m.token).sort(), ["ayse-cihaz-jetonu-xxxxxxxxxxxxxxxx", "olu-ayse-jetonu-xxxxxxxxxxxxxxxxxx"]);
+  const m = k.fcm.find(x => x.token.startsWith("ayse"));
+  assert.equal(m.data.eventType, "room_invite"); assert.equal(m.data.kod, "BOSOD"); assert.equal(m.data.oyun, "tavla");
+  assert.equal(m.android.notification.channel_id, "arena_davet"); assert.equal(m.android.priority, "HIGH");
+  assert.match(m.notification.title, /Fatih/); assert.match(m.notification.body, /BOSOD/);
+  assert.ok(k.silinen.includes("apps/arena/fcm/ayseUid123/c2"), "ölü jeton silinir");
+  assert.ok(!k.fcm.some(x => x.token.startsWith("yabanci") || x.token.startsWith("ali")), "başkasına gitmez");
+  r = await w.fetch(istek({ eventType: "room_invite", eventId: "BOSOD", to: "ayseUid123" }, "fatihUid1"), env);
+  assert.equal(r.status, 429);
+  // odaya üye olmayan kişi davet gönderemez
+  db.apps.arena.arkadas.yabanci999 = { ayseUid123: { ad: "Ayşe", t: 1 } };
+  r = await w.fetch(istek({ eventType: "room_invite", eventId: "BOSOD", to: "ayseUid123" }, "yabanci999"), env);
+  assert.equal(r.status, 403);
+});

@@ -412,6 +412,137 @@ async function handleRoomInvite(input, senderUid, env, origin) {
   return reply({ ok: true, sent, failed, cleaned: stale.length }, 200, origin);
 }
 
+// ---------------------------------------------------------------- arkadaşlar
+// apps/<APP>/arkadas/<uid>/<arkadasUid> = { ad, foto, t }. İstemcinin bu düğüme kuralı yoktur (okuyamaz, yazamaz);
+// yalnız bu sunucu yazar: aynı odada bulunan oyuncular karşılıklı arkadaş olur, kullanıcı adıyla da eklenebilir.
+const FRIEND_EVENTS = new Set(["friend_list", "friend_room", "friend_add", "friend_remove"]);
+const FRIEND_MAX = 100;
+const FRIEND_INVITE_GAP_MS = 20 * 1000;
+const UID_RE = /^[A-Za-z0-9_-]{6,128}$/;
+
+function plainPhoto(v) {
+  const u = String(v || "");
+  return /^https:\/\/[^\s"'<>]{1,500}$/.test(u) ? u : "";
+}
+
+function friendEntry(name, photo, now) {
+  const e = { ad: plainName(name), t: now };
+  const f = plainPhoto(photo);
+  if (f) e.foto = f;
+  return e;
+}
+
+async function handleFriends(type, input, me, env, origin) {
+  const accessToken = await serviceAccessToken(env);
+  const root = "apps/" + APP_NODE + "/";
+  const now = Date.now();
+
+  if (type === "friend_list") {
+    const [list, online] = await Promise.all([
+      dbGet(root + "arkadas/" + me, accessToken),
+      dbGet(root + "online", accessToken).catch(() => null)
+    ]);
+    const on = online && typeof online === "object" ? online : {};
+    const friends = Object.entries(list && typeof list === "object" ? list : {})
+      .filter(([uid, v]) => UID_RE.test(uid) && v && typeof v === "object")
+      .map(([uid, v]) => ({ uid, ad: plainName(v.ad), foto: plainPhoto(v.foto), t: Number(v.t) || 0, online: !!on[uid] }))
+      .sort((a, b) => (b.online - a.online) || (b.t - a.t))
+      .slice(0, FRIEND_MAX);
+    return reply({ ok: true, friends }, 200, origin);
+  }
+
+  if (type === "friend_room") {
+    const code = String(input.eventId || "").toUpperCase();
+    if (!/^[A-Z0-9]{5}$/.test(code)) return reply({ error: "Geçersiz oda kodu" }, 400, origin);
+    const room = await dbGet(root + "salon/oda/" + code, accessToken);
+    if (!room || !room.uye || !room.uye[me]) return reply({ error: "Bu odanın üyesi değilsin" }, 403, origin);
+    const others = Object.keys(room.uye).filter(u => u !== me && UID_RE.test(u)).slice(0, 8);
+    if (!others.length) return reply({ ok: true, added: 0 }, 200, origin);
+    const mine = room.uye[me] || {};
+    const patch = {};
+    for (const o of others) {
+      const x = room.uye[o] || {};
+      patch[me + "/" + o] = friendEntry(x.ad, x.foto, now);
+      patch[o + "/" + me] = friendEntry(mine.ad, mine.foto, now);
+    }
+    await dbWrite("PATCH", root + "arkadas", patch, accessToken);
+    return reply({ ok: true, added: others.length }, 200, origin);
+  }
+
+  if (type === "friend_add") {
+    const name = String(input.eventId || "").trim().replace(/^@/, "").toLowerCase();
+    if (!/^[a-z][a-z0-9_]{2,17}$/.test(name)) return reply({ error: "Kullanıcı adı geçersiz" }, 400, origin);
+    const target = await dbGet("adlar/" + name, accessToken);
+    if (typeof target !== "string" || !UID_RE.test(target)) return reply({ error: "Bu kullanıcı adıyla biri yok" }, 404, origin);
+    if (target === me) return reply({ error: "Kendini ekleyemezsin" }, 400, origin);
+    const [tName, myName] = await Promise.all([
+      dbGet(root + "users/" + target + "/ad", accessToken).catch(() => null),
+      dbGet(root + "users/" + me + "/ad", accessToken).catch(() => null)
+    ]);
+    const patch = {};
+    patch[me + "/" + target] = friendEntry(tName || name, "", now);
+    patch[target + "/" + me] = friendEntry(myName || "Oyuncu", "", now);
+    await dbWrite("PATCH", root + "arkadas", patch, accessToken);
+    return reply({ ok: true, friend: { uid: target, ad: plainName(tName || name) } }, 200, origin);
+  }
+
+  // friend_remove
+  const to = String(input.to || "");
+  if (!UID_RE.test(to)) return reply({ error: "Geçersiz oyuncu" }, 400, origin);
+  const patch = {};
+  patch[me + "/" + to] = null;
+  patch[to + "/" + me] = null;
+  await dbWrite("PATCH", root + "arkadas", patch, accessToken);
+  return reply({ ok: true }, 200, origin);
+}
+
+// Tek bir arkadaşa oda daveti: aynı sesli bildirim (arena_davet kanalı); dokununca kodla odaya girer.
+async function handleFriendInvite(input, sender, env, origin) {
+  const code = String(input.eventId || "").toUpperCase();
+  const to = String(input.to || "");
+  if (!/^[A-Z0-9]{5}$/.test(code)) return reply({ error: "Geçersiz oda kodu" }, 400, origin);
+  if (!UID_RE.test(to) || to === sender) return reply({ error: "Geçersiz alıcı" }, 400, origin);
+
+  const accessToken = await serviceAccessToken(env);
+  const root = "apps/" + APP_NODE + "/";
+  const roomPath = root + "salon/oda/" + code;
+  const [room, friend] = await Promise.all([
+    dbGet(roomPath, accessToken),
+    dbGet(root + "arkadas/" + sender + "/" + to, accessToken)
+  ]);
+  if (!room || !room.uye || !room.uye[sender]) return reply({ error: "Bu odanın üyesi değilsin" }, 403, origin);
+  if (room.durum === "bitti" && room.tip !== "yaris") return reply({ error: "Oda kapalı" }, 403, origin);
+  if (!friend) return reply({ error: "Bu oyuncu arkadaş listende değil" }, 403, origin);
+  if (room.uye[to]) return reply({ ok: true, sent: 0, already: true }, 200, origin);
+  const now = Date.now();
+  const last = room.davetKime && Number(room.davetKime[to]);
+  if (last && now - last < FRIEND_INVITE_GAP_MS) return reply({ error: "Davet az önce gönderildi" }, 429, origin);
+  await dbWrite("PUT", roomPath + "/davetKime/" + to, now, accessToken);
+
+  const saved = await dbGet(root + "fcm/" + to, accessToken);
+  const list = typeof saved === "string" ? [["", saved]] : (saved && typeof saved === "object" ? Object.entries(saved) : []);
+  const seen = new Set();
+  const targets = [];
+  for (const [dev, tok] of list) {
+    if (typeof tok !== "string" || tok.length <= 20 || seen.has(tok)) continue;
+    seen.add(tok); targets.push({ dev, tok });
+  }
+  const chosen = targets.slice(-10);
+  const senderName = plainName(room.uye[sender].ad);
+  const res = await Promise.all(chosen.map(t => sendRoomInvite(t.tok, room, code, senderName, accessToken).catch(() => ({ ok: false, status: 0 }))));
+  let sent = 0;
+  const stale = [];
+  res.forEach((x, j) => {
+    if (x.ok) { sent++; return; }
+    const st = x.data && x.data.error && x.data.error.status;
+    if (x.status === 404 || st === "NOT_FOUND" || st === "UNREGISTERED") stale.push(chosen[j]);
+  });
+  await Promise.all(stale.map(t =>
+    dbWrite("DELETE", root + "fcm/" + to + (t.dev ? "/" + t.dev : ""), null, accessToken).catch(() => {})
+  ));
+  return reply({ ok: true, sent, failed: chosen.length - sent, devices: chosen.length }, 200, origin);
+}
+
 async function sendToToken(token, title, body, eventType, accessToken) {
   const r = await fetch(
     "https://fcm.googleapis.com/v1/projects/" +
@@ -507,7 +638,17 @@ export default {
           return reply({ error: "Worker secrets missing" }, 500, origin);
         }
         const inviter = await verifyFirebaseUser(idToken, env);
+        // to = arkadaşın uid'i: yalnız ona; to yok ya da "*": herkese davet
+        if (input.to && input.to !== "*") return await handleFriendInvite(input, inviter, env, origin);
         return await handleRoomInvite(input, inviter, env, origin);
+      }
+
+      if (FRIEND_EVENTS.has(String(input.eventType || ""))) {
+        if (!env.FIREBASE_SERVICE_ACCOUNT || !env.FIREBASE_API_KEY) {
+          return reply({ error: "Worker secrets missing" }, 500, origin);
+        }
+        const me = await verifyFirebaseUser(idToken, env);
+        return await handleFriends(String(input.eventType), input, me, env, origin);
       }
 
       const to = String(input.to || "");

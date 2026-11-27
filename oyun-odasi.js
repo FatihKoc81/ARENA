@@ -433,12 +433,14 @@
   function kodKarti(v) {
     return '<div class="oo-kart"><div class="oo-etiket">ODA KODU</div><button class="oo-kodkutu" data-oo="paylas" aria-label="Kodu paylaş">' + esc(oda.kod) + "</button>" +
       '<p class="oo-p" style="text-align:center">Arkadaşın ARENA\'da <b>Oyun Odası → Kodla katıl</b> bölümüne bu kodu yazsın ya da gelen bildirime dokunsun.</p>' +
-      '<div class="oo-iki"><button class="oo-bt altin" data-oo="davet">🔔 Herkese davet</button><button class="oo-bt" data-oo="paylas">📤 Kodu paylaş</button></div></div>';
+      '<div class="oo-iki"><button class="oo-bt altin" data-oo="davet">🔔 Herkese davet</button><button class="oo-bt" data-oo="paylas">📤 Kodu paylaş</button></div>' +
+      (window.ArenaArkadas ? ArenaArkadas.kutu(oda.kod, false) : "") + "</div>";
   }
   function odaCiz() {
     if (!oda || !oda.v) return;
     var v = oda.v, o = oyunBilgi(v.oyun), h = "";
     var uyeSay = Object.keys(v.uye || {}).length;
+    if (uyeSay >= 2 && window.ArenaArkadas) ArenaArkadas.odadanEkle(oda.kod, uyeSay);
     var bas = esc(o.ikon + " " + o.ad) + "<small>Oda " + esc(oda.kod) + " · " + uyeSay + " kişi" + (v.acik ? " · açık masa" : " · özel") + "</small>";
     if (v.tip === "sira") {
       var ov = v.oyunVeri, ko = v.koltuk || {}, hazir = ko[0] && ko[1], benK = benimKoltuk(v);
@@ -742,6 +744,7 @@
   function paylas() {
     if (!oda) return;
     var o = oyunBilgi(oda.v && oda.v.oyun);
+    if (window.ArenaArkadas) { ArenaArkadas.paylas(oda.kod, o.ad); return; }
     var metin = "ARENA'da " + o.ad + " odam hazır! Oyun Odası → Kodla katıl: " + oda.kod;
     try { if (navigator.share) { navigator.share({ title: "ARENA Oyun Odası", text: metin }).catch(function () {}); return; } } catch (e) {}
     try { navigator.clipboard.writeText(metin).then(function () { toast("Davet metni kopyalandı: " + oda.kod); }, function () { toast("Oda kodu: " + oda.kod); }); } catch (e) { toast("Oda kodu: " + oda.kod); }

@@ -1,0 +1,206 @@
+// arkadas.js — window.ArenaArkadas: oyundaki arkadaşlar, tek dokunuşla oda daveti ve gerçek paylaşım.
+// - Arkadaş listesi bildirim sunucusunda (worker.js, friend_* olayları) tutulur: aynı odada bulunan oyuncular
+//   otomatik ve karşılıklı arkadaş olur; kullanıcı adıyla da eklenebilir. Liste bu cihazda önbelleğe alınır.
+// - Davet (room_invite + to): yalnız o arkadaşın telefonlarına sesli bildirim (kanal arena_davet). Bildirime dokununca
+//   uygulama açılır ve doğrudan odaya girer (arena.js → ArenaOda.davetAc), kodu yazmış sayılır.
+// - Paylaş: APK'da Android paylaşım menüsü (@capacitor/share; WhatsApp, SMS…). Yoksa navigator.share, o da yoksa
+//   WhatsApp bağlantısı; en son pano. Metinde kod ve doğrudan katılma bağlantısı (#oda=KOD) vardır.
+(function () {
+  "use strict";
+  var PUSH_URL = "https://arena-bildirim.fatihkoc7.workers.dev/send";
+  var ONBELLEK = "arenaArkadaslar";
+  var SITE = "https://arenagame.com.tr/";
+  var liste = null, yukleniyor = false, hata = "", sonYenile = 0, bekleyen = null;
+  var gonderildi = {};       // kod + ":" + uid -> zaman
+  var eklendi = {};          // odadanEkle tekrarını önler
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function renk(ad) { var h = 0; ad = String(ad || "?"); for (var i = 0; i < ad.length; i++) h = (h * 31 + ad.charCodeAt(i)) % 360; return "hsl(" + h + " 62% 42%)"; }
+  try { var o = JSON.parse(localStorage.getItem(ONBELLEK) || "null"); if (Array.isArray(o)) liste = o; } catch (e) {}
+
+  // ---------------------------------------------------------------- stil
+  var CSS = [
+    ".ark-kutu{width:100%;max-width:520px;margin:4px auto 0;text-align:left;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#f5f8ff}",
+    ".ark-bas{display:flex;align-items:center;gap:8px;margin:0 2px 6px;font-weight:900;font-size:14px;color:#ffe08a}",
+    ".ark-bas small{flex:1;min-width:0;font-weight:700;font-size:11.5px;color:#a9c3ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".ark-bas button{flex-shrink:0;border:1px solid #4b7cc4;background:linear-gradient(145deg,#1d4a8c,#0d2550);color:#fff;border-radius:999px;padding:5px 11px;font:800 12.5px system-ui,sans-serif;cursor:pointer}",
+    ".ark-liste{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ark-liste::-webkit-scrollbar{display:none}",
+    ".ark-k{position:relative;flex:0 0 auto;width:96px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px 7px;border-radius:16px;border:1px solid #2f5a9a;background:linear-gradient(160deg,#12305f,#0a1a38);color:#fff;font-family:inherit;cursor:pointer;touch-action:manipulation;transition:transform .12s,filter .12s}",
+    ".ark-k:active{transform:scale(.96);filter:brightness(1.15)}",
+    ".ark-k b{display:block;max-width:100%;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".ark-k small{display:block;max-width:100%;font-size:11px;font-weight:800;color:#ffd25e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".ark-k.on{border-color:#5ef0ae;box-shadow:0 0 0 1px #5ef0ae44}",
+    ".ark-k.gitti{border-color:#5ef0ae;background:linear-gradient(160deg,#0f5a3e,#08301f)}.ark-k.gitti small{color:#a8ffd2}",
+    ".ark-k.gidiyor{opacity:.6}",
+    ".ark-av{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:19px;color:#fff;background-size:cover;background-position:center;border:2px solid #ffffff40;box-shadow:0 3px 8px #0008}",
+    ".ark-av i{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#7a869a;border:2px solid #0a1a38}.ark-k.on .ark-av i{background:#3dff9a;box-shadow:0 0 6px #3dff9a}",
+    ".ark-bos{padding:10px 12px;border-radius:14px;border:1px dashed #33598f;color:#a9c3ea;font-size:12.5px;line-height:1.45}",
+    // Canlı Salon sahnesi tasarım pikseliyle ölçeklenir: aynı kutu büyük ölçüde
+    ".ark-kutu.ark-buyuk{max-width:780px;margin-top:2px}",
+    ".ark-buyuk .ark-bas{font-size:23px;gap:12px;margin-bottom:8px}.ark-buyuk .ark-bas small{font-size:18px}.ark-buyuk .ark-bas button{font-size:20px;padding:8px 18px}",
+    ".ark-buyuk .ark-liste{gap:12px}",
+    ".ark-buyuk .ark-k{width:136px;padding:10px 8px 9px;border-radius:20px;gap:4px}.ark-buyuk .ark-k b{font-size:19px}.ark-buyuk .ark-k small{font-size:16px}",
+    ".ark-buyuk .ark-av{width:60px;height:60px;font-size:27px}.ark-buyuk .ark-av i{width:16px;height:16px}",
+    ".ark-buyuk .ark-bos{font-size:20px;padding:14px 18px;border-radius:20px}",
+    // kullanıcı adıyla ekle penceresi ve bildirim
+    ".ark-perde{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:#020611b3;padding:14px}",
+    ".ark-pen{width:min(400px,94vw);padding:16px;border-radius:20px;border:2px solid #e0b24a;background:linear-gradient(160deg,#16336c,#0a1634 70%);color:#fff;font:600 14px/1.45 system-ui,sans-serif;box-shadow:0 20px 50px #000}",
+    ".ark-pen h3{margin:0 0 6px;font:900 19px Georgia,serif;color:#ffe08a}.ark-pen p{margin:0 0 10px;color:#c9dbff;font-size:13px}",
+    ".ark-pen input{width:100%;box-sizing:border-box;height:48px;border-radius:12px;border:1px solid #3e6aa8;background:#061127;color:#fff;font:800 18px system-ui,sans-serif;padding:0 12px;outline:none}",
+    ".ark-pen input:focus{border-color:#ffd25e}",
+    ".ark-pen .ark-iki{display:flex;gap:8px;margin-top:12px}.ark-pen .ark-iki button{flex:1;min-height:46px;border-radius:14px;border:1px solid #4b7cc4;background:linear-gradient(145deg,#1d4a8c,#0d2550);color:#fff;font:900 15px system-ui,sans-serif;cursor:pointer}",
+    ".ark-pen .ark-iki .altin{border-color:#f5cf62;background:linear-gradient(145deg,#f7d46b,#c18a1d 55%,#8a5a0c);color:#2b1800}",
+    ".ark-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);z-index:2147483002;max-width:88vw;padding:10px 16px;border-radius:14px;background:#0f1d3cf2;border:1px solid #4f78bd;color:#fff;font:800 14px/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 10px 24px #000a;transition:opacity .4s;pointer-events:none}",
+    ".ark-toast.cik{opacity:0}"
+  ].join("\n");
+  function stil() { if (document.getElementById("arkStil")) return; var st = document.createElement("style"); st.id = "arkStil"; st.textContent = CSS; document.head.appendChild(st); }
+  function toast(m) {
+    stil();
+    var e = document.querySelector(".ark-toast"); if (e) e.remove();
+    var t = document.createElement("div"); t.className = "ark-toast"; t.setAttribute("role", "status"); t.textContent = m;
+    document.body.appendChild(t);
+    setTimeout(function () { t.classList.add("cik"); }, 2800); setTimeout(function () { t.remove(); }, 3300);
+  }
+
+  // ---------------------------------------------------------------- sunucu
+  function kullanici() { try { return firebase.auth().currentUser; } catch (e) { return null; } }
+  function api(govde) {
+    var u = kullanici();
+    if (!u) return Promise.reject(new Error("oturum"));
+    return u.getIdToken().then(function (tok) {
+      return fetch(PUSH_URL, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok }, body: JSON.stringify(govde) });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { d = d || {}; d._durum = r.status; if (!r.ok) { var e = new Error(d.error || ("HTTP " + r.status)); e.durum = r.status; e.veri = d; throw e; } return d; });
+    });
+  }
+  function yenile(zorla) {
+    if (yukleniyor) return bekleyen;
+    if (!zorla && Date.now() - sonYenile < 15000) return Promise.resolve(liste);
+    if (!kullanici()) return Promise.resolve(liste);
+    yukleniyor = true; sonYenile = Date.now();
+    bekleyen = api({ eventType: "friend_list" }).then(function (d) {
+      liste = (d.friends || []).map(function (f) { return { uid: f.uid, ad: f.ad, foto: f.foto || "", on: !!f.online }; });
+      hata = "";
+      try { localStorage.setItem(ONBELLEK, JSON.stringify(liste)); } catch (e) {}
+    }).catch(function () { hata = "Arkadaş listesi alınamadı."; }).then(function () { yukleniyor = false; guncelle(); return liste; });
+    return bekleyen;
+  }
+  function odadanEkle(kod, kisi) {
+    kod = String(kod || "").toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(kod)) return;
+    var k = kod + ":" + (kisi | 0); if (eklendi[k]) return; eklendi[k] = 1;
+    api({ eventType: "friend_room", eventId: kod }).then(function (d) { if (d && d.added) yenile(true); }).catch(function () { delete eklendi[k]; });
+  }
+
+  // ---------------------------------------------------------------- görünüm
+  function kartHtml(f, kod) {
+    var g = gonderildi[kod + ":" + f.uid], durum = g === "…" ? "gidiyor" : (g ? "gitti" : "");
+    var alt = g === "…" ? "Gönderiliyor…" : (g ? "✓ Gönderildi" : (f.on ? "● Davet et" : "Davet et"));
+    var av = f.foto ? ' style="background-image:url(' + esc(JSON.stringify(f.foto)) + ')"' : ' style="background:' + renk(f.ad) + '"';
+    return '<button class="ark-k' + (f.on ? " on" : "") + (durum ? " " + durum : "") + '" data-ark="davet" data-uid="' + esc(f.uid) + '" data-kod="' + esc(kod) + '" aria-label="' + esc(f.ad) + ' kişisine davet ve oda kodu gönder">' +
+      '<span class="ark-av"' + av + ">" + (f.foto ? "" : esc(String(f.ad || "?").charAt(0).toUpperCase())) + "<i></i></span><b>" + esc(f.ad) + "</b><small>" + alt + "</small></button>";
+  }
+  function icHtml(kod) {
+    if (!liste || !liste.length) {
+      if (!liste && yukleniyor) return '<div class="ark-bos">Arkadaşların yükleniyor…</div>';
+      if (!liste && hata) return '<div class="ark-bos">' + esc(hata) + ' <b data-ark="yenile" style="color:#ffe08a;cursor:pointer">Tekrar dene</b></div>';
+      return '<div class="ark-bos">Birlikte oynadığın oyuncular burada sıralanır. Birine dokun: istek ve oda kodu tek seferde, sesli bildirimle telefonuna gider. <b>➕ Ekle</b> ile kullanıcı adından da ekleyebilirsin.</div>';
+    }
+    return liste.map(function (f) { return kartHtml(f, kod); }).join("");
+  }
+  // Oda bekleme ekranına konacak kutu. buyuk: Canlı Salon sahnesi (tasarım pikseli).
+  function kutu(kod, buyuk) {
+    stil();
+    kod = String(kod || "").toUpperCase();
+    if (!liste || Date.now() - sonYenile > 15000) setTimeout(function () { yenile(false); }, 0);
+    return '<div class="ark-kutu' + (buyuk ? " ark-buyuk" : "") + '" data-kod="' + esc(kod) + '">' +
+      '<div class="ark-bas">👥 Arkadaşların<small>dokun: istek + kod tek tıkla</small><button data-ark="ekle">➕ Ekle</button></div>' +
+      '<div class="ark-liste">' + icHtml(kod) + "</div></div>";
+  }
+  function guncelle() {
+    document.querySelectorAll(".ark-kutu").forEach(function (k) {
+      var l = k.querySelector(".ark-liste"); if (!l) return;
+      var h = icHtml(k.dataset.kod || ""); if (l.dataset.h !== h) { l.dataset.h = h; l.innerHTML = h; }
+    });
+  }
+
+  // ---------------------------------------------------------------- eylemler
+  function davet(uid, kod) {
+    var k = kod + ":" + uid;
+    if (gonderildi[k] === "…") return;
+    var f = (liste || []).filter(function (x) { return x.uid === uid; })[0] || { ad: "Arkadaşın" };
+    if (gonderildi[k] && Date.now() - gonderildi[k] < 20000) { toast("✓ " + f.ad + " kişisine davet az önce gitti."); return; }
+    gonderildi[k] = "…"; guncelle();
+    api({ eventType: "room_invite", eventId: kod, to: uid }).then(function (d) {
+      if (d.already) { delete gonderildi[k]; guncelle(); toast(f.ad + " zaten odada."); return; }
+      gonderildi[k] = Date.now(); guncelle();
+      if (d.sent) toast("🔔 " + f.ad + " kişisine istek ve oda kodu (" + kod + ") gönderildi.");
+      else toast(f.ad + " kişisinin telefonu bildirim almıyor. Kodu paylaşarak gönder: " + kod);
+    }).catch(function (e) {
+      delete gonderildi[k]; guncelle();
+      if (e && e.durum === 429) { gonderildi[k] = Date.now(); guncelle(); toast("✓ " + f.ad + " kişisine davet az önce gitti."); return; }
+      if (e && e.message === "oturum") { toast("Davet için çevrimiçi oturum gerekli."); return; }
+      toast("Davet gönderilemedi" + (e && e.veri && e.veri.error ? ": " + e.veri.error : ". İnternetini kontrol et."));
+    });
+  }
+  function eklePenceresi() {
+    stil();
+    var p = document.createElement("div"); p.className = "ark-perde";
+    p.innerHTML = '<div class="ark-pen" role="dialog" aria-label="Arkadaş ekle"><h3>➕ Arkadaş ekle</h3><p>Arkadaşının ARENA kullanıcı adını yaz. Birlikte oynadığın oyuncular zaten kendiliğinden eklenir.</p>' +
+      '<input maxlength="19" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="kullanici_adi"><div class="ark-iki"><button data-k="0">Vazgeç</button><button class="altin" data-k="1">Ekle</button></div></div>';
+    var inp = p.querySelector("input");
+    function kapat() { p.remove(); }
+    function gonder() {
+      var ad = String(inp.value || "").trim().replace(/^@/, "").toLowerCase();
+      if (!/^[a-z][a-z0-9_]{2,17}$/.test(ad)) { toast("Kullanıcı adı geçersiz (3-18 karakter; a-z, 0-9, _)."); return; }
+      api({ eventType: "friend_add", eventId: ad }).then(function (d) {
+        kapat(); toast("✓ " + ((d.friend && d.friend.ad) || ad) + " arkadaş listene eklendi."); yenile(true);
+      }).catch(function (e) { toast(e && e.message === "oturum" ? "Önce çevrimiçi ol." : ((e && e.veri && e.veri.error) || "Eklenemedi, tekrar dene.")); });
+    }
+    p.addEventListener("click", function (e) { if (e.target === p) { kapat(); return; } var b = e.target.closest("[data-k]"); if (!b) return; if (b.dataset.k === "1") gonder(); else kapat(); });
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); gonder(); } });
+    document.body.appendChild(p);
+    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-ark]"); if (!b) return;
+    var a = b.dataset.ark;
+    if (a === "davet") davet(b.dataset.uid, b.dataset.kod);
+    else if (a === "ekle") eklePenceresi();
+    else if (a === "yenile") yenile(true);
+  });
+
+  // ---------------------------------------------------------------- paylaş
+  function paylasEklentisi() {
+    try {
+      var C = window.Capacitor; if (!C) return null;
+      if (typeof C.isPluginAvailable === "function" && !C.isPluginAvailable("Share")) return null;
+      var p = C.Plugins && C.Plugins.Share; if (!p && typeof C.registerPlugin === "function") p = C.registerPlugin("Share");
+      return p && typeof p.share === "function" ? p : null;
+    } catch (e) { return null; }
+  }
+  function panoya(metin, kod) {
+    try { navigator.clipboard.writeText(metin).then(function () { toast("Davet metni kopyalandı: " + kod); }, function () { toast("Oda kodu: " + kod); }); } catch (e) { toast("Oda kodu: " + kod); }
+  }
+  // Oda kodunu Android paylaşım menüsüyle gönder (WhatsApp, SMS, Telegram…)
+  function paylas(kod, oyunAd) {
+    kod = String(kod || "").toUpperCase();
+    var metin = "🎲 ARENA'da " + (oyunAd || "oyun") + " masam hazır, gel birlikte oynayalım!\nOda kodu: " + kod +
+      "\nARENA'da Kodla Katıl'a yaz ya da dokun: " + SITE + "#oda=" + kod;
+    var baslik = "ARENA davet · " + kod;
+    var P = paylasEklentisi();
+    if (P) {
+      P.share({ title: baslik, text: metin, dialogTitle: "Oda kodunu gönder" }).catch(function (e) {
+        // kullanıcı menüyü kapattıysa bir şey yapma; eklenti hata verirse panoya
+        if (!/cancel/i.test(String(e && (e.message || e)))) panoya(metin, kod);
+      });
+      return;
+    }
+    try { if (navigator.share) { navigator.share({ title: baslik, text: metin }).catch(function () {}); return; } } catch (e) {}
+    // Eski APK (paylaşım eklentisi yok): WhatsApp'ı aç, metni ayrıca panoya da al
+    panoya(metin, kod);
+    try { window.open("https://wa.me/?text=" + encodeURIComponent(metin), "_blank"); } catch (e) {}
+  }
+
+  window.ArenaArkadas = { kutu: kutu, yenile: yenile, odadanEkle: odadanEkle, davet: davet, paylas: paylas, ekle: eklePenceresi,
+    liste: function () { return (liste || []).slice(); } };
+})();

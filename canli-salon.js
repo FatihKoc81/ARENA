@@ -205,9 +205,12 @@
     ".cs-hs .cs-nokta{position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:50%;background:#ff3b55;box-shadow:0 0 10px #ff3b55;display:none}.cs-hs .cs-nokta.var{display:block}",
     ".cs-katman{position:absolute;inset:0;z-index:2;pointer-events:none}",
     ".cs-katman>*{pointer-events:auto}",
-    ".cs-katman .cs-bekle{position:absolute;left:30px;right:30px;top:40px;bottom:40px;border-radius:24px;background:#030a1ad9;gap:18px;padding:24px}",
+    ".cs-katman .cs-bekle{position:absolute;left:30px;right:30px;top:40px;bottom:40px;border-radius:24px;background:#030a1ad9;gap:16px;padding:22px;justify-content:safe center;overflow-y:auto;scrollbar-width:none}",
     ".cs-katman .cs-bekle p{font-size:24px;max-width:30em}",
-    ".cs-katman .cs-kodkutu{font-size:64px}",
+    ".cs-katman .cs-kodkutu{font-size:54px;padding:8px 16px 8px 26px}",
+    ".cs-katman .cs-bekle p{font-size:20px;line-height:1.4}",
+    ".cs-katman .cs-bekle .cs-izgara{width:min(100%,780px)!important;grid-template-columns:repeat(3,minmax(0,1fr))}",
+    ".cs-katman .cs-bekle .cs-buton{min-height:62px;font-size:21px;padding:8px 10px}",
     ".cs-katman .cs-buton{min-height:70px;font-size:24px;border-radius:22px}",
     ".cs-katman .cs-sonuc{border-radius:24px}",
     ".cs-katman .cs-sonuc>div{width:520px;padding:30px;border-radius:30px}",
@@ -688,6 +691,9 @@
       }
     }
     var kisi = function (i) { return ko[i] && uyeler[ko[i]] ? uyeler[ko[i]] : null; };
+    // Aynı masada bulunan oyuncular arkadaş listesine kendiliğinden eklenir (sunucu, karşılıklı)
+    var uyeSay = Object.keys(uyeler).length;
+    if (uyeSay >= 2 && window.ArenaArkadas) ArenaArkadas.odadanEkle(oda.kod, uyeSay);
     var adlar = { 0: "Beyaz", 1: "Kırmızı" }, fotolar = {}, altlar = {};
     [0, 1].forEach(function (i) { var u = kisi(i); if (u) { adlar[i] = u.ad || "Oyuncu"; fotolar[i] = u.foto || ""; } else adlar[i] = "Boş koltuk"; altlar[i] = i === 0 ? "(Beyaz)" : "(Kırmızı)"; });
     if (ben >= 0) adlar[ben] = "Sen";
@@ -701,13 +707,13 @@
     if (!s) {
       var hazir = kisi(0) && kisi(1);
       html = '<div class="cs-bekle"><div style="font-size:15px;font-weight:800;letter-spacing:3px;color:#ffe9a8">ODA KODU</div><div class="cs-kodkutu">' + esc(oda.kod) + "</div>" +
-        "<p>" + (hazir ? "İki oyuncu hazır: <b>" + esc(kisi(0).ad) + "</b> (Beyaz) ve <b>" + esc(kisi(1).ad) + "</b> (Kırmızı)." : "Arkadaşın ARENA'da <b>Oyun Masası → Canlı Salon → Kodla Katıl</b> bölümüne bu kodu yazsın.") + "</p>" +
+        "<p>" + (hazir ? "İki oyuncu hazır: <b>" + esc(kisi(0).ad) + "</b> (Beyaz) ve <b>" + esc(kisi(1).ad) + "</b> (Kırmızı)." : "Aşağıdan bir arkadaşına dokun: istek ve kod telefonuna sesli bildirimle gider, dokununca masaya oturur. Ya da kodu paylaş.") + "</p>" +
         '<div class="cs-izgara" style="width:min(100%,520px)">' +
         (ben < 0 && (!ko[0] || !ko[1]) ? '<button class="cs-buton yesil genis" data-cs="otur">🪑 Masaya otur</button>' : "") +
         '<button class="cs-buton mor" data-cs="paylas">📤 Kodu paylaş</button>' +
         (window.ArenaOda ? '<button class="cs-buton altin" data-cs="davet">🔔 Herkese davet</button>' : "") +
         (hazir && v.kur === uid ? '<button class="cs-buton altin" data-cs="baslat">▶ Başlat</button>' : '<button class="cs-buton" disabled>' + (hazir ? "Kurucu başlatacak…" : "Rakip bekleniyor…") + "</button>") +
-        "</div></div>";
+        "</div>" + (window.ArenaArkadas && !hazir ? ArenaArkadas.kutu(oda.kod, true) : "") + "</div>";
     } else if (s.kazanan >= 0) {
       var benKazandim = ben === s.kazanan;
       if (ben >= 0 && oda.sayildi !== oda.kod + ":" + s.hamle) { oda.sayildi = oda.kod + ":" + s.hamle; kayitEkle(benKazandim ? "onG" : "onM"); }
@@ -792,6 +798,7 @@
   }
   function paylas() {
     if (!oda) return;
+    if (window.ArenaArkadas) { ArenaArkadas.paylas(oda.kod, "Tavla"); return; }
     var metin2 = "ARENA Canlı Salon'da tavla masam hazır! Oyun Masası → Canlı Salon → Kodla Katıl: " + oda.kod;
     try { if (navigator.share) { navigator.share({ title: "ARENA Tavla", text: metin2 }).catch(function () {}); return; } } catch (e) {}
     try { navigator.clipboard.writeText(metin2).then(function () { toast("Davet metni kopyalandı: " + oda.kod); }, function () { toast("Oda kodu: " + oda.kod); }); } catch (e) { toast("Oda kodu: " + oda.kod); }

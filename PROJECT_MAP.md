@@ -83,3 +83,17 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
   siler). Bildirim kanalı `arena_davet` (sesli, titreşimli, yüksek öncelik), başlıkta davet eden + oyun, metinde oda kodu.
   `arena.js`: uygulama açıkken sesli afiş (`ArenaOda.davetGeldi`), bildirime dokununca doğrudan odaya (`ArenaOda.davetAc`; tavla odaları
   `ArenaCanliSalon.katil`). Worker, `worker.js` main'e gelince `.github/workflows/main.yml` ile yayımlanır. Testi: `tests/worker-oda-davet.test.js`.
+
+## Tavla masası yeni görsel + arkadaşa tek dokunuşla davet — 27 Kasım 2026
+- Masa zemini sahibinin 27 Kasım görselinden: `tools/tavla-gorsel/masa2.py` (`masa.webp`, yıldızlı `tas-*.webp`, `zar.webp`,
+  ayrı katman `zar-panel.webp`). Rakip kartı solda üstte, Sen sağda üstte; pip kutuları Siz (üst) / Rakip (alt).
+  "Atılan Zarlar" (`#csZp`) sıra bendeyken sağda, rakip/bot oynarken `.sol` sınıfıyla rakibin kartının altına kayar.
+  Öneri düğmesi görselde yok, Ayarlar penceresinde. `hazirla.py` artık yalnız lobiyi üretir.
+- `arkadas.js` (`window.ArenaArkadas`): oda bekleme ekranında (Canlı Salon ve Oyun Odası) "Kodu paylaş"ın altında arkadaş
+  listesi. Birine dokununca `room_invite` + `to` → yalnız onun telefonlarına sesli bildirim (kanal `arena_davet`), dokununca
+  doğrudan odaya girer (`ArenaOda.davetAc`). Aynı odada bulunanlar otomatik, karşılıklı arkadaş olur (`friend_room`);
+  ➕ Ekle ile kullanıcı adından (`friend_add`). Liste `friend_list` (çevrimiçi önce), önbellek `arenaArkadaslar`.
+- Firebase: `apps/<APP>/arkadas/<uid>/<uid2>` yalnız `worker.js` (servis hesabı) yazar/okur; istemci kuralı yok (varsayılan kapalı).
+  Arkadaşa davet hız sınırı oda+alıcı başına 20 sn (`davetKime`). Testleri: `tests/worker-arkadas.test.js`.
+- Paylaş: APK'da `@capacitor/share` (Android paylaşım menüsü: WhatsApp, SMS…); eski APK'da WhatsApp bağlantısı + pano.
+  Metinde `https://arenagame.com.tr/#oda=KOD` (web sürümünde doğrudan odaya girer).
