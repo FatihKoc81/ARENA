@@ -24,7 +24,7 @@
     ".zm-grid .zm-kart,.zm-grid .zm-kapi{min-height:clamp(108px,30vw,165px)}",
     ".zm-grid{flex:1 1 auto;align-content:safe center;row-gap:clamp(14px,2.6vh,26px)!important;column-gap:12px!important;padding:6px 0 10px}",
     ".zm-ust{position:relative;margin:2px 0 10px}",
-    ".zm-banner{display:block;width:100%;height:auto;aspect-ratio:1080/130;background:url(assets/zihin/banner.webp) center/100% 100% no-repeat;border:0}",
+    ".zm-banner{display:block;width:100%;height:auto;aspect-ratio:1080/130;background:url(assets/zihin/banner-bilgi.webp) center/100% 100% no-repeat;border:0}",
     ".zm-geri{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:2px solid #d9a93f;background:linear-gradient(145deg,#2a1d6b,#120c3a);color:#fff;font:900 20px/1 system-ui;display:grid;place-items:center;box-shadow:0 4px 10px #000a;cursor:pointer}",
     ".zm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}",
     ".zm-kart{position:relative;display:flex;align-items:center;min-height:clamp(96px,26vw,150px);padding:0;border-radius:18px;overflow:hidden;text-align:left;color:#fff;cursor:pointer;" +
@@ -82,7 +82,7 @@
 
   function html() {
     cssEkle();
-    var h = '<div class="zm"><div class="zm-ust"><div class="zm-banner" role="img" aria-label="Zihin Meydanı"></div><button type="button" class="zm-geri" data-category-back aria-label="Kategorilere dön">←</button></div><div class="zm-grid">';
+    var h = '<div class="zm"><div class="zm-ust"><div class="zm-banner" role="img" aria-label="Bilgi Oyunları"></div><button type="button" class="zm-geri" data-category-back aria-label="Kategorilere dön">←</button></div><div class="zm-grid">';
     KARTLAR.forEach(function (k) {
       h += '<button type="button" class="zm-kart ' + k.renk + '" data-launch="' + k.id + '"><span class="zm-res" style="background-image:url(assets/zihin/' + k.resim + '.webp)"></span>' +
         '<span class="zm-yazi"><b>' + esc(k.ad) + "</b><small>" + esc(k.alt) + "</small></span></button>";
@@ -210,7 +210,7 @@
       ? "<p>Doğru cevap: <b>" + o.puan + "</b></p><p>En iyi serin: <b>" + Math.max(rekor, o.puan) + "</b></p>"
       : "<p><b>" + o.puan + " / " + o.sorular.length + "</b> doğru</p><p>En iyi: <b>" + Math.max(rekor, o.puan) + "/10</b></p>";
     root.innerHTML = ust(o.baslik) + '<div class="zq-sonuc"><div class="kupa">' + (yeni ? "🏆" : (o.puan ? "⭐" : "💪")) + "</div><h3>" + (yeni ? "Yeni rekor!" : "Oyun bitti") + "</h3>" + metin +
-      '<button class="zq-buton" data-zq="tekrar">🔁 Tekrar oyna</button><button class="zq-buton ikinci" data-zq="kapat">Zihin Meydanı\'na dön</button></div>';
+      '<button class="zq-buton" data-zq="tekrar">🔁 Tekrar oyna</button><button class="zq-buton ikinci" data-zq="kapat">Bilgi Oyunları\'na dön</button></div>';
     if (yeni) ses("win");
   }
   function tikla(e) {

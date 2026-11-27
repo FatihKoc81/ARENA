@@ -60,7 +60,7 @@
   // ---------------------------------------------------------------- ekran yönü (masa.js ile aynı yöntem)
   function yonEklenti() { try { var C = window.Capacitor; if (!C) return null; var p = C.Plugins && C.Plugins.ScreenOrientation; if (!p && typeof C.registerPlugin === "function") p = C.registerPlugin("ScreenOrientation"); return p || null; } catch (e) { return null; } }
   function yatayKilit() { var p = yonEklenti(); try { if (p && p.lock) { p.lock({ orientation: "landscape" }).catch(function () {}); return; } } catch (e) {} try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (e) {} }
-  function yonSerbest() { var p = yonEklenti(); try { if (p && p.unlock) { p.unlock().catch(function () {}); return; } } catch (e) {} try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {} }
+  function yonSerbest() { /* ana sayfa dikey sabit */ var p = yonEklenti(); try { if (p && p.lock) { p.lock({ orientation: "portrait" }).catch(function () {}); return; } } catch (e) {} try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(function () {}); } catch (e) {} }
 
   // ---------------------------------------------------------------- stil
   var CSS = [

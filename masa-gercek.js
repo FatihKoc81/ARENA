@@ -57,7 +57,7 @@
   /* ---------- yön kilidi ---------- */
   function yonEklenti() { try { var Cp = window.Capacitor; if (!Cp) return null; var p = Cp.Plugins && Cp.Plugins.ScreenOrientation; if (!p && typeof Cp.registerPlugin === "function") p = Cp.registerPlugin("ScreenOrientation"); return p || null; } catch (_) { return null; } }
   function yatayKilitle() { var p = yonEklenti(); try { if (p && p.lock) { p.lock({ orientation: "landscape" }).catch(function () {}); return; } } catch (_) {} try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (_) {} }
-  function kilidiAc() { var p = yonEklenti(); try { if (p && p.unlock) p.unlock().catch(function () {}); else if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {} }
+  function kilidiAc() { /* ana sayfa dikey sabit */ var p = yonEklenti(); try { if (p && p.lock) { p.lock({ orientation: "portrait" }).catch(function () {}); return; } } catch (_) {} try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(function () {}); } catch (_) {} }
 
   /* ---------- sahne: görsel 1870×841 koordinatında ---------- */
   var kok = null, sahne = null, art = null, masaEl = null, ucus = null, g = null, nesil = 0, cevir = false, W = 0, H = 0, olc = 1, ox = 0, oy = 0;

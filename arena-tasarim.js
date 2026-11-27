@@ -14,7 +14,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 /* Kategori kartları: tasarımdaki 3×3 ızgara (tuval koordinatları). */
 var KAT=[
  {id:'bilgi',ad:'Bilgi<br>Oyunları'},{id:'kelime',ad:'Kelime<br>Oyunları'},{id:'zeka',ad:'Zeka<br>Oyunları'},
- {id:'klasik',ad:'Klasik<br>Oyunlar'},{id:'kart',ad:'Kart<br>Oyunları'},{id:'strateji',ad:'Strateji<br>Oyunları'},
+ {id:'klasik',ad:'Klasik<br>Oyunlar'},{id:'kart',ad:'Taktik<br>Oyunları'},{id:'strateji',ad:'Strateji<br>Oyunları'},
  {id:'masa',ad:'Masa<br>Oyunları'},{id:'aksiyon',ad:'Aksiyon<br>Oyunları'},{id:'diger',ad:'Diğer<br>Oyunlar'}];
 var KX=[[25,360],[380,703],[722,1057]],KY=[[1075,1222],[1270,1418],[1460,1610]];
 var KISA=[{k:'reward',ad:'Günlük<br>Ödül',x:[35,185]},{k:'tasks',ad:'Günlük<br>Görev',x:[215,358]},{k:'achievements',ad:'Başarılar',x:[388,530]},
@@ -27,7 +27,7 @@ function toplam(){return KAT.reduce(function(t,k){return t+sayi(k.id);},0);}
 
 function slaytlar(){
  return [
-  {b1:toplam()+' OYUN',b2:'TEK PLATFORMDA!',a1:'Bilgi • Strateji • Klasik • Kart • Zeka • Aksiyon',a2:'ve Daha Fazlası...',cta:'Tüm Oyunları Keşfet',git:'tum'},
+  {b1:toplam()+' OYUN',b2:'TEK PLATFORMDA!',a1:'Bilgi • Strateji • Klasik • Masa • Zeka • Aksiyon',a2:'ve Daha Fazlası...',cta:'Tüm Oyunları Keşfet',git:'tum'},
   {b1:'CANLI SALON',b2:'ÇEVRİMİÇİ TAVLA',a1:'Oda kur, kodu paylaş, arkadaşınla',a2:'aynı masada oyna.',cta:'Masaya Otur',git:'canliSalon'},
   {b1:'MİLYONER',b2:'15 SORU · BÜYÜK ÖDÜL',a1:'Jokerlerini akıllıca kullan,',a2:'zirveye sen çık.',cta:'Hemen Başla',git:'milyoner'}];
 }
@@ -157,7 +157,7 @@ function oyna(id){try{localStorage.setItem('azSonOyun',id);}catch(_){}H.launchGa
 function sonOyun(){var id='milyoner';try{id=localStorage.getItem('azSonOyun')||id;}catch(_){}if(!H.defs[id])id='milyoner';return id;}
 function kategoriyeKaydir(){var g=root.querySelector('.az-kategori');if(g)window.scrollTo({top:Math.max(0,g.getBoundingClientRect().top+window.scrollY-12),behavior:azHareket?'auto':'smooth'});}
 function kategori(id){
- if(id==='kart'&&window.ArenaMasaOyunlari&&typeof window.ArenaMasaOyunlari.lobby==='function'){try{window.ArenaMasaOyunlari.lobby();return;}catch(_){}}
+ if(id==='masa'&&window.ArenaMasaOyunlari&&typeof window.ArenaMasaOyunlari.lobby==='function'){try{window.ArenaMasaOyunlari.lobby();return;}catch(_){}}
  H.category(id,true);window.scrollTo(0,0);
 }
 function eylem(k){
