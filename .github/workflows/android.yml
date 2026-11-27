@@ -124,6 +124,10 @@ jobs:
             if (!m.includes('<application')) throw new Error('AndroidManifest.xml içinde application etiketi bulunamadı');
             m = m.replace('<application', '<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/>\n    <application');
           }
+          // Whisper sesli cevap: WebView mikrofonu (getUserMedia). Capacitor ikisini birden ister; biri yoksa reddeder.
+          for (const izin of ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS']) {
+            if (!m.includes(izin)) m = m.replace('<application', '<uses-permission android:name=\"' + izin + '\"/>\n    <application');
+          }
           fs.writeFileSync(mf, m);
           console.log('Firebase Android yapılandırması tamamlandı:', appId);
           NODE

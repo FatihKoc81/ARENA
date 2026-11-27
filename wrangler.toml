@@ -1,0 +1,10 @@
+# arena-bildirim worker (bildirimler + sesli cevap). .github/workflows/main.yml bununla dağıtır.
+name = "arena-bildirim"
+main = "worker.js"
+compatibility_date = "2026-11-04"
+# Panelden girilen değişkenler silinmesin (sırlar zaten korunur)
+keep_vars = true
+
+# Workers AI: Whisper (sesli cevap) — ücretsiz günlük kota
+[ai]
+binding = "AI"

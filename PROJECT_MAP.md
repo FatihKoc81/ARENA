@@ -35,6 +35,11 @@ Bu akış, dosya bazında tam bağımlılık incelemesiyle ayrıca doğrulanmal�
   Bilgi Düellosu kartı `Arena.meydanOku()` eşleşmesini açar.
 - `sesli-yarisma.js` (`window.ArenaSesli`): sesli soru/şık okuma ve sesle cevap; Milyoner (`index.html`) ve
   Dini İmtihan (`dini-milyoner.js`) kullanır. Testleri: `tests/sesli-yarisma.test.js`.
+  27 Kasım 2026: dinleme önce Whisper ile yapılır (mikrofon kaydı, gürültüye göre ayarlı sessizlik algılama, kısık ses
+  yükseltme → `worker.js` `POST /stt` → Workers AI `@cf/openai/whisper-large-v3-turbo`, şıklar ön bilgi; telefon
+  eşleştiremezse `POST /sec` → `@cf/meta/llama-3.1-8b-instruct-fast` şıkkı seçer). Ücretsiz Workers AI günlük kotası;
+  `wrangler.toml` AI bağlamasını verir. Whisper'a ulaşılamazsa / mikrofon izni yoksa eski Android tanıyıcısı.
+  Testleri: `tests/sesli-whisper.test.js` (sahte AI ve mikrofon; gerçek cihazda denenmedi).
 
 ## Kimlik ve giriş
 - Firebase projesi: `arena-mobile-1453`

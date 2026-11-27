@@ -4,7 +4,10 @@
 //  ArenaSesli.dinle(secenekler)              → mikrofonu açar, söylenen şıkkın indeksini döndürür (Promise<number>)
 //  ArenaSesli.durdur()                       → okumayı ve dinlemeyi keser
 // Okuma: APK'da yerel TTS (tts-bridge.js → window.ArenaTTS), tarayıcıda Web Speech API.
-// Dinleme: APK'da @capacitor-community/speech-recognition (Android SpeechRecognizer); tarayıcıda webkitSpeechRecognition.
+// Dinleme: önce Whisper (mikrofon kaydı → arena-bildirim worker /stt → Workers AI whisper-large-v3-turbo, ücretsiz kota);
+//  kısık ya da yuvarlanmış sözü de anlar. Telefon şıkkı eşleştiremezse worker /sec küçük bir dil modeline sorar.
+//  Whisper kullanılamazsa (internet yok, kota, mikrofon izni): APK'da @capacitor-community/speech-recognition
+//  (Android SpeechRecognizer), tarayıcıda webkitSpeechRecognition.
 (function () {
   "use strict";
   if (window.ArenaSesli) return;
@@ -93,7 +96,19 @@
   var HARF_SOZ = { a: 0, aa: 0, be: 1, b: 1, bi: 1, bee: 1, bey: 1, ce: 2, c: 2, ci: 2, se: 2, cee: 2, cey: 2, de: 3, d: 3, di: 3, dee: 3, dey: 3 };
   var SAYI = { sifir: 0, bir: 1, iki: 2, uc: 3, dort: 4, bes: 5, alti: 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, yirmi: 20, otuz: 30, kirk: 40, elli: 50, yuz: 100 };
   var SIRA_SOZ = { birinci: 0, ilk: 0, bir: 0, ikinci: 1, iki: 1, ucuncu: 2, uc: 2, dorduncu: 3, son: 3, dort: 3 };
-  var DOLGU = /\b(cevap|cevabim|cevabi|benim|sikki|siki|sikkini|sik|secenegi|secenek|diyorum|derim|olsun|lutfen|kesin|kesinlikle|bence|galiba|sanirim|evet|tamam|yani|hmm|bir dakika)\b/g;
+  var DOLGU = /\b(cevap|cevabim|cevabi|benim|sikki|siki|sikkini|sik|secenegi|secenek|diyorum|derim|olsun|lutfen|kesin|kesinlikle|bence|galiba|sanirim|evet|tamam|yani|hmm|bir dakika|seciyorum|secerim|sectim|sec|isaretle|olacak|olmali|herhalde|diyelim|dir|yi|yu|ye|ya|e|i|u|hm|ee|ii)\b/g;
+  // Yazım/yuvarlama farkına dayanıklı benzerlik (0–1), ör. "pasifk okyanus" ~ "pasifik okyanusu"
+  function benzerlik(a, b) {
+    if (a === b) return 1;
+    var n = a.length, m = b.length; if (!n || !m) return 0;
+    var d = [], i, j;
+    for (j = 0; j <= m; j++) d[j] = j;
+    for (i = 1; i <= n; i++) {
+      var onceki = d[0]; d[0] = i;
+      for (j = 1; j <= m; j++) { var t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, onceki + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)); onceki = t; }
+    }
+    return 1 - d[m] / Math.max(n, m);
+  }
   // Söylenen cümleden şık indeksini bulur; anlaşılamazsa -1.
   function eslestir(adaylar, secenekler) {
     var se = (secenekler || []).map(function (o, i) { return { i: i, n: normal(o) }; }).filter(function (o) { return o.n; });
@@ -117,6 +132,15 @@
         var puan = se.map(function (o) { var ow = o.n.split(" "); return { i: o.i, p: kel.filter(function (w) { return ow.some(function (x) { return x === w || (w.length > 3 && x.indexOf(w) === 0); }); }).length }; });
         puan.sort(function (a, b) { return b.p - a.p; });
         if (puan[0] && puan[0].p > 0 && (!puan[1] || puan[0].p > puan[1].p)) return puan[0].i;
+      }
+      // bulanık: söylenen ile şık (ya da şıkkın bir kelimesi) yazımca çok yakınsa
+      if (temiz.length >= 3) {
+        var bp = se.map(function (o) {
+          var en = benzerlik(temiz, o.n);
+          o.n.split(" ").forEach(function (x) { if (x.length > 3) en = Math.max(en, benzerlik(temiz, x) - 0.04); });
+          return { i: o.i, p: en };
+        }).sort(function (a, b) { return b.p - a.p; });
+        if (bp[0] && bp[0].p >= 0.72 && (!bp[1] || bp[0].p - bp[1].p >= 0.12)) return bp[0].i;
       }
     }
     return -1;
@@ -241,10 +265,148 @@
     try { r.start(); } catch (x) { setTimeout(function () { bitir(hata("anlasilmadi", "Mikrofon başlatılamadı.")); }, 0); }
     return { kapat: function () { if (kapali) return; kapali = true; if (webTanima === r) webTanima = null; try { r.onend = null; r.abort ? r.abort() : r.stop(); } catch (x) {} } };
   }
+
+  // ---------------------------------------------------------------- Whisper (kayıt → worker → yazı)
+  var STT_URL = "https://arena-bildirim.fatihkoc7.workers.dev";
+  var whisperKapaliKadar = 0, mik = null, mikBirakT = null;
+  function whisperUygun() {
+    if (Date.now() < whisperKapaliKadar) return false;
+    if (window.ARENA_WHISPER === false) return false;
+    var md = typeof navigator !== "undefined" && navigator.mediaDevices;
+    return !!(md && md.getUserMedia && (window.AudioContext || window.webkitAudioContext) && typeof fetch === "function");
+  }
+  function whisperKapat(ms) { whisperKapaliKadar = Date.now() + ms; }
+  // Mikrofon sorular arasında açık kalır (her soruda yeniden açmak ilk heceyi kaçırır); boşta 20 sn sonra kapanır.
+  function mikAc() {
+    clearTimeout(mikBirakT);
+    if (mik) return mik.hazir;
+    var m = { stream: null, ctx: null, kaynak: null };
+    m.hazir = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })
+      .then(function (st) {
+        if (mik !== m) { st.getTracks().forEach(function (t) { t.stop(); }); throw hata("iptal", "iptal"); }
+        var AC = window.AudioContext || window.webkitAudioContext;
+        m.stream = st; m.ctx = new AC(); m.kaynak = m.ctx.createMediaStreamSource(st);
+        return Promise.resolve(m.ctx.resume && m.ctx.resume()).catch(function () {}).then(function () { return m; });
+      });
+    mik = m;
+    m.hazir.catch(function () { if (mik === m) mik = null; });
+    return m.hazir;
+  }
+  function mikBirak() {
+    clearTimeout(mikBirakT);
+    var m = mik; mik = null; if (!m) return;
+    try { if (m.stream) m.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    try { if (m.ctx && m.ctx.close) m.ctx.close(); } catch (e) {}
+  }
+  function mikBosta() { clearTimeout(mikBirakT); mikBirakT = setTimeout(mikBirak, 20000); }
+  function wavB64(parcalar, oran) {
+    var top = 0; parcalar.forEach(function (p) { top += p.length; });
+    var adim = oran / 16000, n = Math.floor(top / adim), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    function yaz(o, t) { for (var k = 0; k < t.length; k++) v.setUint8(o + k, t.charCodeAt(k)); }
+    yaz(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); yaz(8, "WAVE"); yaz(12, "fmt "); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); yaz(36, "data"); v.setUint32(40, n * 2, true);
+    var hepsi = new Float32Array(top), o = 0; parcalar.forEach(function (p) { hepsi.set(p, o); o += p.length; });
+    // ses seviyesi düşükse yükselt (kısık konuşma): tepe 0.9'a çekilir, en fazla 8 kat
+    var tepe = 0; for (var q = 0; q < hepsi.length; q++) { var a = Math.abs(hepsi[q]); if (a > tepe) tepe = a; }
+    var kazanc = tepe > 0 ? Math.min(8, 0.9 / tepe) : 1;
+    for (var i = 0; i < n; i++) {
+      var bas = Math.floor(i * adim), son = Math.min(top, Math.floor((i + 1) * adim)), t = 0;
+      for (var j = bas; j < son; j++) t += hepsi[j];
+      var x = Math.max(-1, Math.min(1, (t / Math.max(1, son - bas)) * kazanc));
+      v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true);
+    }
+    var b = new Uint8Array(buf), s = "";
+    for (var k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000));
+    return btoa(s);
+  }
+  function sttIste(yol, govde, ms) {
+    var ac = typeof AbortController === "function" ? new AbortController() : null;
+    var t = setTimeout(function () { if (ac) ac.abort(); }, ms);
+    return fetch(STT_URL + yol, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(govde), signal: ac ? ac.signal : undefined })
+      .then(function (r) { if (!r.ok) throw hata("stt", "HTTP " + r.status); return r.json(); })
+      .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); throw e; });
+  }
+  // Yazıdan şık: yalnız telefon eşleştiremediğinde; hata olursa -1.
+  function sikYorumla(metin, secenekler) {
+    if (!metin || Date.now() < whisperKapaliKadar) return Promise.resolve(-1);
+    return sttIste("/sec", { text: metin, secenekler: secenekler }, 4000)
+      .then(function (j) { var i = j && typeof j.index === "number" ? j.index : -1; return i >= 0 && i < (secenekler || []).length ? i : -1; })
+      .catch(function () { return -1; });
+  }
+  // Tek söz dinler: ses seviyesiyle konuşmanın başı/sonu bulunur (gürültüye göre ayarlı eşik, kısık sese duyarlı),
+  // konuşma bitince (0,65 sn sessizlik) kayıt Whisper'a gider. cb.sonuc(metinler, true, "whisper") / cb.bitti(hata).
+  // Whisper'a ulaşılamazsa yedek() telefonun kendi tanıyıcısını açar.
+  function whisperOturum(cb, yedek) {
+    var kapali = false, isleyici = null, m0 = null, yedekH = null;
+    function birak() { if (isleyici) { try { isleyici.onaudioprocess = null; isleyici.disconnect(); if (m0) m0.kaynak.disconnect(isleyici); } catch (e) {} isleyici = null; } }
+    function bitir(e) { if (kapali) return; kapali = true; birak(); mikBosta(); cb.bitti(e); }
+    function yedegeGec() {
+      if (kapali) return; birak(); mikBirak();
+      yedekH = yedek(); // yedek oturum aynı cb ile devam eder
+    }
+    mikAc().then(function (m) {
+      if (kapali) return;
+      m0 = m;
+      var oran = m.ctx.sampleRate || 48000, BOY = 2048, parcaMs = BOY / oran * 1000;
+      var onceki = [], kayit = [], gurultu = -1, konusuyor = false, ustteSay = 0, sessizMs = 0, sesMs = 0, gecen = 0;
+      var ONCE = Math.ceil(400 / parcaMs);
+      isleyici = m.ctx.createScriptProcessor(BOY, 1, 1);
+      isleyici.onaudioprocess = function (ev) {
+        if (kapali) return;
+        var d = new Float32Array(ev.inputBuffer.getChannelData(0)), t = 0;
+        for (var i = 0; i < d.length; i++) t += d[i] * d[i];
+        var rms = Math.sqrt(t / d.length); gecen += parcaMs;
+        if (gurultu < 0) gurultu = rms;
+        if (!konusuyor) gurultu = rms < gurultu ? gurultu * 0.7 + rms * 0.3 : gurultu * 0.97 + rms * 0.03;
+        var esik = Math.max(0.004, Math.min(0.05, gurultu * 2.4));
+        if (!konusuyor) {
+          onceki.push(d); if (onceki.length > ONCE) onceki.shift();
+          ustteSay = rms > esik ? ustteSay + 1 : 0;
+          if (ustteSay >= 2) { konusuyor = true; kayit = onceki.slice(); onceki = []; sesMs = ustteSay * parcaMs; sessizMs = 0; }
+          else if (gecen > 9000) bitir(hata("sessiz", "Bir şey duyamadım."));
+          return;
+        }
+        kayit.push(d);
+        if (rms > esik * 0.8) { sesMs += parcaMs; sessizMs = 0; } else sessizMs += parcaMs;
+        var sure = kayit.length * parcaMs;
+        if ((sessizMs >= 650 && sesMs >= 180) || sure >= 8000) gonder(kayit, oran);
+        else if (sessizMs >= 650) { konusuyor = false; ustteSay = 0; kayit = []; } // kısa çıt: konuşma sayılmaz
+      };
+      m.kaynak.connect(isleyici); isleyici.connect(m.ctx.destination);
+    }).catch(function (e) {
+      if (kapali) return;
+      if (e && e.kod === "iptal") return;
+      // izin yok / mikrofon açılamadı: bu oturumda Whisper denenmez, telefonun tanıyıcısı kullanılır
+      whisperKapat(10 * 60000); yedegeGec();
+    });
+    function gonder(parcalar, oran) {
+      birak();
+      var t0 = Date.now(), b64 = wavB64(parcalar, oran);
+      try { if (cb.bekliyor) cb.bekliyor(); } catch (e) {}
+      sttIste("/stt", { audio: b64, secenekler: cb.secenekler ? cb.secenekler() : [] }, 9000).then(function (j) {
+        if (kapali) return;
+        var metin = String((j && j.text) || "").trim();
+        if (metin) cb.sonuc([metin], true, "whisper");
+        bitir(hata(metin ? "anlasilmadi" : "sessiz", metin ? "Anlaşılamadı." : "Bir şey duyamadım."));
+      }).catch(function () {
+        if (kapali) return;
+        whisperKapat(3 * 60000);
+        // kaydedilen söz kaybolmasın diye kullanıcıya tekrar söyletmek gerekir; yedek tanıyıcı hemen açılır
+        bildir("Sesli cevap sunucusuna ulaşılamadı, telefonun tanıyıcısıyla dinliyorum. Tekrar söyle.");
+        yedegeGec();
+        if (window.ARENA_STT_LOG) window.ARENA_STT_LOG("hata", Date.now() - t0);
+      });
+    }
+    return { kapat: function () { if (yedekH) { yedekH.kapat(); return; } if (kapali) return; kapali = true; birak(); mikBosta(); } };
+  }
+  function telefonOturumu(cb) {
+    var p = yerelEklenti("SpeechRecognition");
+    return p ? yerelOturum(p, cb) : webOturum(cb);
+  }
   function oturumAc(cb) {
     dinlemeyiKes();
-    var p = yerelEklenti("SpeechRecognition");
-    var h = p ? yerelOturum(p, cb) : webOturum(cb);
+    var h = whisperUygun() ? whisperOturum(cb, function () { return telefonOturumu(cb); }) : telefonOturumu(cb);
     aktifOturum = h;
     return h;
   }
@@ -258,6 +420,7 @@
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     return new Promise(function (ok, red) {
       var son = [], h = oturumAc({
+        secenekler: function () { return secenekler; },
         sonuc: function (m, final) { son = m; if (!final) return; var i = eslestir(m, secenekler); if (i >= 0) { h.kapat(); ok(i); } },
         bitti: function (e) { var i = eslestir(son, secenekler); if (i >= 0) ok(i); else red(son.length ? anlasilmadi(son) : e); }
       });
@@ -267,6 +430,7 @@
     jeton++;
     dinlemeNo++;
     dinlemeyiKes();
+    mikBirak();
     if (okuma.aktif) { okuma.aktif = false; okuma.bitis = Date.now(); }
     try { if (window.ArenaTTS) window.ArenaTTS.stop(); } catch (e) {}
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
@@ -328,7 +492,7 @@
       // Okuma sürüyorsa yankı, oturumun başladığı anda okunan parçanın başından itibaren hizalanır.
       // Okuma bittikten sonra açılan oturum hoparlörü duymaz: yankı ayıklanmaz (ör. "Pasifik" D okunduktan hemen sonra).
       var yakin = ok0.aktif, bas0 = ok0.aktif ? ok0.bas[Math.max(0, ok0.no)] : 0;
-      var aday = -1, adayT = null, sonDuyulan = [], elenmis = false, bitti = false, h = null;
+      var aday = -1, adayT = null, sonDuyulan = [], elenmis = false, bitti = false, h = null, yorumda = false;
       // Yankı bağlamı: hangi okumanın hangi aralığıyla hizalanacak (okuma yoksa null)
       function baglam() {
         var ok = okuma;
@@ -347,8 +511,8 @@
         durum("hazir");
         o.cevapla(i);
       }
-      function sonuc(adaylar, final) {
-        if (bitti || no !== dinlemeNo) return;
+      function sonuc(adaylar, final, kaynak) {
+        if (bitti || no !== dinlemeNo || yorumda) return;
         if (!o.gecerli()) { bitti = true; if (h) h.kapat(); durum("hazir"); return; }
         var b = baglam(), okurken = okunuyor();
         var oyuncu = adaylar.map(function (a) {
@@ -360,13 +524,24 @@
         sonDuyulan = oyuncu;
         var i = eslestir(oyuncu, o.secenekler());
         if (i >= 0 && o.elendi && o.elendi(i)) { elenmis = true; i = -1; }
+        if (i < 0 && final && kaynak === "whisper" && !elenmis && !okurken && /[a-z]/.test(normal(oyuncu[0]))) {
+          // Telefon eşleştiremedi: sözü dil modeline yorumlat ("şu okyanus olan, büyük olan…" gibi)
+          yorumda = true; aday = -1; clearTimeout(adayT);
+          sikYorumla(oyuncu[0], o.secenekler()).then(function (j) {
+            yorumda = false;
+            if (bitti || no !== dinlemeNo) return;
+            if (j >= 0 && o.elendi && o.elendi(j)) { elenmis = true; j = -1; }
+            if (j >= 0) kabul(j); else oturumBitti(null);
+          });
+          return;
+        }
         if (i < 0) { aday = -1; clearTimeout(adayT); if (final) oturumBitti(null); return; }
         if (final || i === aday) { kabul(i); return; }
         aday = i; clearTimeout(adayT);
         adayT = setTimeout(function () { kabul(i); }, okurken ? ARA_BEKLE_OKURKEN : ARA_BEKLE);
       }
       function oturumBitti(e) {
-        if (bitti || no !== dinlemeNo) return;
+        if (bitti || no !== dinlemeNo || yorumda) return;
         if (aday >= 0) { kabul(aday); return; }
         bitti = true; clearTimeout(adayT);
         if (h) h.kapat(); if (aktifOturum === h) aktifOturum = null;
@@ -379,13 +554,13 @@
         durum("hazir");
         bildir(mesaj || "Ses algılanamadı. “Cevapla”ya basıp tekrar dene.");
       }
-      h = oturumAc({ sonuc: sonuc, bitti: oturumBitti });
+      h = oturumAc({ sonuc: sonuc, bitti: oturumBitti, secenekler: function () { return o.secenekler(); } });
     }
     bir();
     return no;
   }
   function cevapDinlemeKes() { dinlemeNo++; dinlemeyiKes(); }
 
-  window.ArenaSesli = { erkekSesVar: erkekSesVar, arkaPlan: arkaPlan, cevapAcik: cevapAcik, cevapAyarla: cevapAyarla, cevapDinle: cevapDinle, cevapDinlemeKes: cevapDinlemeKes, bildir: bildir, oku: oku, soyle: soyle, soyleParcali: soyleParcali, dinle: dinle, durdur: durdur, eslestir: eslestir, yankiMi: yankiMi, yankiAyikla: yankiAyikla, kelimeler: kelimeler, okumaMetni: okumaMetni, okumaParcalari: okumaParcalari, okunuyorMu: okunuyorMu, HARF: HARF };
+  window.ArenaSesli = { erkekSesVar: erkekSesVar, arkaPlan: arkaPlan, cevapAcik: cevapAcik, cevapAyarla: cevapAyarla, cevapDinle: cevapDinle, cevapDinlemeKes: cevapDinlemeKes, bildir: bildir, benzerlik: benzerlik, wavB64: wavB64, whisperUygun: whisperUygun, oku: oku, soyle: soyle, soyleParcali: soyleParcali, dinle: dinle, durdur: durdur, eslestir: eslestir, yankiMi: yankiMi, yankiAyikla: yankiAyikla, kelimeler: kelimeler, okumaMetni: okumaMetni, okumaParcalari: okumaParcalari, okunuyorMu: okunuyorMu, HARF: HARF };
   if (typeof module !== "undefined" && module.exports) module.exports = window.ArenaSesli;
 })();

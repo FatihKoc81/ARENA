@@ -598,6 +598,71 @@ async function sendToToken(token, title, body, eventType, accessToken) {
   };
 }
 
+// ---------------------------------------------------------------- sesli cevap (Milyoner / Dini İmtihan)
+// Workers AI ücretsiz günlük kotası: Whisper large-v3-turbo (konuşma → yazı) ve küçük bir dil modeli
+// (yazı → şık, yalnız telefon kendi eşleştiremezse). Oturum gerekmez: misafir oyuncular da kullanır.
+const STT_MODEL = "@cf/openai/whisper-large-v3-turbo";
+const PICK_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+const STT_MAX_B64 = 1400000; // ~1 MB WAV ≈ 30 s, 16 kHz mono
+// Whisper'ın sessizlikte uydurduğu altyazı kalıpları
+const STT_HAYAL = /altyaz[ıi]|abone ol|izledi[gğ]iniz i[cç]in|te[sş]ekk[uü]rler\.?$|m\.?\s?k\.?$|amara\.org|subtitle/i;
+
+function sttTemizle(text) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t || STT_HAYAL.test(t)) return "";
+  // ön bilginin (initial_prompt) geri okunması: "Bilgi yarışması cevabı. A şıkkı, B şıkkı…"
+  if (/bilgi yar[ıi][sş]mas[ıi]/i.test(t) || (t.match(/ş[ıi]kk[ıi]/gi) || []).length >= 3) return "";
+  return t.slice(0, 300);
+}
+
+function secenekListesi(x) {
+  return (Array.isArray(x) ? x : []).slice(0, 4).map(s => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, 120));
+}
+
+async function handleStt(request, env, origin) {
+  if (!env.AI) return reply({ error: "stt_unavailable" }, 503, origin);
+  const input = await request.json();
+  const audio = typeof input.audio === "string" ? input.audio : "";
+  if (!audio || audio.length > STT_MAX_B64 || !/^[A-Za-z0-9+/=]+$/.test(audio.slice(0, 200))) {
+    return reply({ error: "bad_audio" }, 400, origin);
+  }
+  const secenek = secenekListesi(input.secenekler);
+  const harf = ["A", "B", "C", "D"];
+  // Şıkları ön bilgi olarak vermek Whisper'ın yuvarlanmış kelimeleri doğru yazmasını sağlar.
+  const prompt = "Bilgi yarışması cevabı. A şıkkı, B şıkkı, C şıkkı, D şıkkı. " +
+    secenek.map((s, i) => s ? harf[i] + ") " + s + "." : "").join(" ");
+  const t0 = Date.now();
+  const r = await env.AI.run(STT_MODEL, {
+    audio,
+    language: "tr",
+    task: "transcribe",
+    initial_prompt: prompt.slice(0, 600),
+    vad_filter: true
+  });
+  return reply({ text: sttTemizle(r && r.text), ms: Date.now() - t0 }, 200, origin);
+}
+
+async function handlePick(request, env, origin) {
+  if (!env.AI) return reply({ error: "stt_unavailable" }, 503, origin);
+  const input = await request.json();
+  const text = String(input.text || "").replace(/\s+/g, " ").trim().slice(0, 200);
+  const secenek = secenekListesi(input.secenekler);
+  if (!text || secenek.length < 2) return reply({ index: -1 }, 200, origin);
+  const harf = ["A", "B", "C", "D"];
+  const r = await env.AI.run(PICK_MODEL, {
+    messages: [
+      { role: "system", content: "Bir Türkçe bilgi yarışmasında oyuncunun sesli cevabı yazıya döküldü; yazı hatalı, eksik ya da yuvarlanmış olabilir. Oyuncunun hangi şıkkı seçtiğini bul. Yalnızca tek harf yaz: A, B, C ya da D. Oyuncu bir şık seçmiyorsa (soru soruyor, düşünüyor, alakasız konuşuyor) yalnızca YOK yaz." },
+      { role: "user", content: secenek.map((s, i) => harf[i] + ") " + s).join("\n") + "\n\nOyuncunun sözü: \"" + text + "\"" }
+    ],
+    max_tokens: 4,
+    temperature: 0
+  });
+  const cevap = String((r && r.response) || "").trim().toUpperCase();
+  const m = cevap.match(/^[^A-ZÇĞİÖŞÜ]*([ABCD])\b/);
+  const index = m && !/^YOK/.test(cevap) ? harf.indexOf(m[1]) : -1;
+  return reply({ index: index < secenek.length ? index : -1 }, 200, origin);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -613,6 +678,15 @@ export default {
 
     if (request.method === "GET" && url.pathname === "/") {
       return reply({ ok: true, service: "ARENA push gateway" }, 200, origin);
+    }
+
+    if (request.method === "POST" && (url.pathname === "/stt" || url.pathname === "/sec")) {
+      if (origin && !ALLOWED_ORIGINS.has(origin)) return reply({ error: "Origin not allowed" }, 403, origin);
+      try {
+        return url.pathname === "/stt" ? await handleStt(request, env, origin) : await handlePick(request, env, origin);
+      } catch (e) {
+        return reply({ error: "stt_failed" }, 502, origin);
+      }
     }
 
     if (request.method !== "POST" || url.pathname !== "/send") {
