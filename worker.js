@@ -585,7 +585,36 @@ async function handleFriendInvite(input, sender, env, origin) {
   return reply({ ok: true, sent, failed: chosen.length - sent, devices: chosen.length }, 200, origin);
 }
 
-async function sendToToken(token, title, body, eventType, accessToken) {
+// Oyun daveti / isteği: sesli ve titreşimli kanal (arena_davet), bildirime dokununca doğrudan oyuna girilir.
+const GAME_EVENTS = new Set(["invite", "invite_accepted", "request", "request_accepted", "request_start", "match"]);
+
+async function gameMessage(type, eventId, fromUid, toUid, accessToken) {
+  const root = "apps/" + APP_NODE + "/";
+  let v = null;
+  if (type === "invite") v = await dbGet(root + "invites/" + toUid + "/" + eventId, accessToken).catch(() => null);
+  else if (type === "invite_accepted") v = await dbGet(root + "invites/" + fromUid + "/" + eventId, accessToken).catch(() => null);
+  else if (type.startsWith("request")) v = await dbGet(root + "istekler/" + eventId, accessToken).catch(() => null);
+  else v = await dbGet(root + "duels/" + eventId, accessToken).catch(() => null);
+  v = v && typeof v === "object" ? v : {};
+  const fromName = plainName(
+    type === "request_accepted" ? v.toAd :
+    type === "invite_accepted" ? await dbGet(root + "users/" + fromUid + "/ad", accessToken).catch(() => "") :
+    type === "match" ? (v.ad && v.ad[fromUid]) : v.fromAd
+  ) || "Bir oyuncu";
+  const game = v.oyunAd ? plainName(v.oyunAd) : "";
+  const g = game ? game + " " : "";
+  const t = {
+    invite: ["⚔️ " + fromName + " seni " + g + "düellosuna çağırıyor", "Dokun, kabul et ve hemen oyna."],
+    invite_accepted: ["✅ " + fromName + " düelloyu kabul etti", "Dokun, oyuna gir."],
+    request: ["🎮 " + fromName + " seni " + (game ? game + " oynamaya" : "oyuna") + " çağırıyor", "Dokun, kabul et (48 saat geçerli)."],
+    request_accepted: ["✅ " + fromName + " oyun isteğini kabul etti", "Dokun, " + (game || "oyunu") + " başlat."],
+    request_start: ["▶️ " + fromName + " oyunu başlattı", "Dokun, " + (game || "oyuna") + " katıl."],
+    match: ["⚔️ Meydan Oku: " + fromName + " ile eşleştin", "Dokun, oyuna gir."]
+  }[type];
+  return { title: t[0], body: t[1], data: { eventType: type, eventId: String(eventId), oyun: String(v.oyun || ""), ad: fromName } };
+}
+
+async function sendToToken(token, title, body, eventType, accessToken, extra) {
   const r = await fetch(
     "https://fcm.googleapis.com/v1/projects/" +
     PROJECT_ID + "/messages:send",
@@ -599,10 +628,10 @@ async function sendToToken(token, title, body, eventType, accessToken) {
         message: {
           token,
           notification: { title, body },
-          data: {
+          data: Object.assign({
             eventType: String(eventType),
             url: "https://arenagame.com.tr/"
-          },
+          }, extra && extra.data ? extra.data : {}),
           webpush: {
             fcmOptions: {
               link: "https://arenagame.com.tr/"
@@ -614,7 +643,16 @@ async function sendToToken(token, title, body, eventType, accessToken) {
           },
           android: {
             priority: "HIGH",
-            notification: {
+            ttl: extra ? "600s" : undefined,
+            notification: extra ? {
+              channel_id: "arena_davet",
+              sound: "default",
+              default_sound: true,
+              default_vibrate_timings: true,
+              notification_priority: "PRIORITY_MAX",
+              visibility: "PUBLIC",
+              tag: String(eventType) + "-" + String((extra.data && extra.data.eventId) || "")
+            } : {
               channel_id: "default",
               sound: "default"
             }
@@ -826,14 +864,16 @@ export default {
         }, 200, origin);
       }
 
+      const gm = GAME_EVENTS.has(eventType) ? await gameMessage(eventType, eventId, senderUid, to, accessToken) : null;
       const results = await Promise.all(
         unique.map(t =>
           sendToToken(
             t,
-            MESSAGES[eventType][0],
-            MESSAGES[eventType][1],
+            gm ? gm.title : MESSAGES[eventType][0],
+            gm ? gm.body : MESSAGES[eventType][1],
             eventType,
-            accessToken
+            accessToken,
+            gm ? { data: gm.data } : undefined
           )
         )
       );

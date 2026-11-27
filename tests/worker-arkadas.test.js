@@ -166,3 +166,15 @@ test("sıralamadan arkadaşlık isteği: bildirim, kabul → karşılıklı arka
   assert.equal((await r.json()).friend, true);
   assert.ok(db.apps.arena.arkadas.aliUid4567.fatihUid1 && db.apps.arena.arkadas.fatihUid1.aliUid4567);
 });
+
+test("oyun isteği bildirimi: sesli kanal, gönderenin adı ve oyun, dokununca oyuna girmek için eventId", async () => {
+  const w = await workerYukle(), env = ortam(), db = veritabani(); const k = sahteSunucu(db);
+  db.apps.arena.istekler = { fatihUid1_ayseUid123: { from: "fatihUid1", fromAd: "Fatih", to: "ayseUid123", toAd: "Ayşe", oyun: "milyoner", oyunAd: "Milyoner", durum: "bekliyor", t: 1, bitis: Date.now() + 1e7 } };
+  const r = await w.fetch(istek({ eventType: "request", to: "ayseUid123", eventId: "fatihUid1_ayseUid123" }, "fatihUid1"), env);
+  assert.equal(r.status, 200);
+  const m = k.fcm.find(x => x.token.startsWith("ayse"));
+  assert.equal(m.android.notification.channel_id, "arena_davet");
+  assert.equal(m.android.notification.default_sound, true);
+  assert.equal(m.data.eventType, "request"); assert.equal(m.data.eventId, "fatihUid1_ayseUid123"); assert.equal(m.data.oyun, "milyoner");
+  assert.match(m.notification.title, /Fatih.*Milyoner/);
+});

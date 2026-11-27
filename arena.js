@@ -457,7 +457,7 @@
   }
   function davetGonder(hedef, hedefAd, oyun) {
     var ref = kok.child("invites/" + hedef).push(), bitti = false;
-    ref.set({ from: uid, fromAd: adim(), oyun: oyun, durum: "bekliyor", t: ts() }).then(function () {
+    ref.set({ from: uid, fromAd: adim(), oyun: oyun, oyunAd: oyunAd(oyun), durum: "bekliyor", t: ts() }).then(function () {
       pushGonder(hedef, "invite", ref.key);
     });
     toast("📨 " + esc(hedefAd) + " kişisine " + esc(oyunAd(oyun)) + " isteği gönderildi");
@@ -479,16 +479,50 @@
     var v = s.val(); if (!v) return;
     if (v.durum !== "bekliyor" || simdi() - (v.t || 0) > DAVET_SN * 1000) { s.ref.remove(); return; }
     if (!OYUN[v.oyun]) { s.ref.update({ durum: "red" }); return; }
+    var kabulEdildi = false, kapat = function () {};
+    function kabul() {
+      if (kabulEdildi) return; kabulEdildi = true;
+      duelOlustur(v.oyun, { uid: v.from, ad: v.fromAd }, { uid: uid, ad: adim() }).then(function (id) {
+        s.ref.update({ durum: "kabul", duel: id }).then(function () { pushGonder(v.from, "invite_accepted", s.key); }); duelAc(id);
+      });
+    }
+    gelenDavet[s.key] = function () { try { kapat(); } catch (e) {} kabul(); };
+    s.ref.on("value", function (x) { if (!x.exists()) { s.ref.off(); delete gelenDavet[s.key]; try { kapat(); } catch (e) {} } });
+    if (dokunulan && dokunulan.t === "invite" && dokunulan.id === s.key) { dokunulan = null; kabul(); return; }
     bildirim("⚔️ " + v.fromAd, "seni " + oyunAd(v.oyun) + " düellosuna çağırıyor");
-    var kapat = afis("⚔️ <b>" + esc(v.fromAd) + "</b> seni <b>" + esc(oyunAd(v.oyun)) + "</b> düellosuna çağırıyor!", [
-      { t: "✅ Kabul", f: function () {
-        duelOlustur(v.oyun, { uid: v.from, ad: v.fromAd }, { uid: uid, ad: adim() }).then(function (id) {
-          s.ref.update({ durum: "kabul", duel: id }).then(function () { pushGonder(v.from, "invite_accepted", s.key); }); duelAc(id);
-        });
-      } },
+    kapat = afis("⚔️ <b>" + esc(v.fromAd) + "</b> seni <b>" + esc(oyunAd(v.oyun)) + "</b> düellosuna çağırıyor!", [
+      { t: "✅ Kabul", f: kabul },
       { t: "Reddet", c: "gri", f: function () { s.ref.update({ durum: "red" }); } }
     ], DAVET_SN);
-    s.ref.on("value", function (x) { if (!x.exists()) { s.ref.off(); kapat(); } });
+  }
+  // Bildirime dokunuldu: ilgili oyuna doğrudan gir (veri henüz yüklenmediyse yüklenince)
+  var gelenDavet = {}, dokunulan = null;
+  function dokunmaIsle() {
+    var d = dokunulan; if (!d) return;
+    if (d.t === "invite" && gelenDavet[d.id]) { dokunulan = null; gelenDavet[d.id](); return; }
+    if (d.t === "match" && d.id && kok) { dokunulan = null; if (!duelAktif) duelAc(d.id); return; }
+    if (d.t === "request" && istekGelen[d.id]) {
+      var v = istekGelen[d.id]; dokunulan = null;
+      if (v.durum === "bekliyor") istekKabul(d.id, v);
+      else if (v.durum === "basla" && v.duel) { kok.child("istekler/" + d.id).remove().catch(function () {}); duelAc(v.duel); }
+      return;
+    }
+    if (d.t === "request_start" && istekGelen[d.id] && istekGelen[d.id].duel) {
+      var w = istekGelen[d.id]; dokunulan = null; kok.child("istekler/" + d.id).remove().catch(function () {}); duelAc(w.duel); return;
+    }
+    if (d.t === "request_accepted" && istekGiden[d.id] && istekGiden[d.id].durum === "kabul") {
+      var y = istekGiden[d.id]; dokunulan = null; istekBaslat(d.id, y); return;
+    }
+    if (simdi() - d.zaman > 20000) { dokunulan = null; ac("siralama"); }
+  }
+  function bildirimDokunuldu(dt) {
+    var t = String(dt.eventType || ""), id = String(dt.eventId || "");
+    if (!id || ["invite", "match", "request", "request_start", "request_accepted"].indexOf(t) < 0) { ac("siralama"); return; }
+    dokunulan = { t: t, id: id, zaman: simdi() };
+    dokunmaIsle();
+    if (dokunulan) {
+      var n = 0, iv = setInterval(function () { if (!dokunulan || ++n > 40) { clearInterval(iv); if (dokunulan) { dokunulan = null; ac("siralama"); } return; } dokunmaIsle(); }, 500);
+    }
   }
 
 
@@ -548,6 +582,7 @@
     var an = k + ":" + v.durum;
     if (istekGosterildi[an]) return;
     istekGosterildi[an] = 1;
+    if (dokunulan && dokunulan.id === k) { dokunmaIsle(); return; }
     if (v.durum === "bekliyor") {
       bildirim("📨 " + v.fromAd, "seni oyuna çağırıyor");
       istekSor(k, v);
@@ -685,7 +720,7 @@
             var d = (a && a.notification && a.notification.data) || {};
             // Bildirime dokunuldu: doğrudan davet edilen odaya / oyuna gir
             if (d.eventType === "room_invite" && window.ArenaOda) { window.ArenaOda.davetAc(d); return; }
-            ac("siralama");
+            bildirimDokunuldu(d);
           }))
         ]).then(function () {
           var kanal = Promise.resolve();
