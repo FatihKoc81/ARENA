@@ -5,14 +5,9 @@ const ana=document.getElementById('ana'),title=document.querySelector('body>h1')
 if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
 {id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','diniMilyoner','hizliKarar','genelKultur','bilgiDuellosu'],planned:[]},
-{id:'kelime',name:'Kelime Oyunları',icon:'🔤',desc:'Harflerle kelimeler üret',count:'',color:'blue',games:['passaparola','kelime','wordle','rotasyon','wordScramble'],planned:[]},
-{id:'zeka',name:'Zeka Oyunları',icon:'🧊',desc:'Akıl yürüt, bulmacayı çöz',count:'',color:'green',games:['miniSudoku','nonogram','game2048','minesweeper'],planned:[]},
-{id:'klasik',name:'Klasik Oyunlar',icon:'🎲',desc:'Her zaman sevilen klasikler',count:'',color:'red',games:['memory','islem','mathSprint'],planned:[]},
-{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Yakında yeni oyunlar',count:'',color:'gold',games:[],planned:[]},
-{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, rakibini yen',count:'',color:'violet',games:['checkers','connectFour','ticTacToe'],planned:[]},
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla, Batak ve Poker masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','poker'],planned:[]},
-{id:'aksiyon',name:'Aksiyon Oyunları',icon:'🎮',desc:'Refleks ve hız',count:'',color:'blue',games:['snake','reflexTap','carJam'],planned:[]},
-{id:'diger',name:'Diğer Oyunlar',icon:'🧩',desc:'Renk ve eşleştirme oyunları',count:'',color:'gold',games:['colorSort','liquidSort','ballSort','matchTriple','colorHunt','colorMemory'],planned:[]},
+{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['checkers','connectFour','ticTacToe','passaparola','kelime','wordle','rotasyon','wordScramble','miniSudoku','nonogram','game2048','minesweeper','memory','islem','mathSprint'],planned:[]},
+{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','reflexTap','carJam','colorSort','liquidSort','ballSort','matchTriple','colorHunt','colorMemory'],planned:[]},
 ];
 const defs={
 okey:{name:'Okey',icon:'🀄',desc:'Dört kişilik masada taşlarını diz, botlara karşı oyna',re:/__arena_okey_never__/i},
@@ -340,7 +335,8 @@ function category(id,push){
  const panel=home.querySelector('.ar-categories');if(!panel)return;
  const live=c.games.filter(k=>found[k]||(k==='canliSalon'&&window.ArenaCanliSalon)||(k==='bilgiDuellosu'&&window.Arena)||(window.ArenaZihinMeydani&&window.ArenaZihinMeydani.varMi(k))||(['okey','yuzbir','batak','poker'].includes(k)&&window.ArenaMasaOyunlari)||(window.ArenaMiniOyunlar&&window.ArenaMiniOyunlar.varMi(k))).map(k=>({id:k,...defs[k]}));
  const categoryArt={bilgi:'knowledge',kelime:'words',masa:'table',sudoku:'logic',sayi:'numbers',renk:'colors',dikkat:'memory',refleks:'reflex',zeka:'logic',klasik:'numbers',kart:'table',strateji:'logic',aksiyon:'reflex',diger:'colors'}[id]||'knowledge';
- const cards=live.map(g=>'<button class="ar-game-card'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" data-launch="'+g.id+'"><i class="ar-game-art"><img loading="eager" decoding="async" src="assets/game-art/'+categoryArt+'.svg" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span></button>').join('');
+ const gameArt={passaparola:'words',kelime:'words',wordle:'words',rotasyon:'words',wordScramble:'words',miniSudoku:'logic',nonogram:'logic',game2048:'logic',minesweeper:'logic',memory:'numbers',islem:'numbers',mathSprint:'numbers',snake:'reflex',reflexTap:'reflex',carJam:'reflex',colorSort:'colors',liquidSort:'colors',ballSort:'colors',matchTriple:'colors',colorHunt:'colors',colorMemory:'colors'};
+ const cards=live.map(g=>'<button class="ar-game-card'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" data-launch="'+g.id+'"><i class="ar-game-art"><img loading="eager" decoding="async" src="assets/game-art/'+(gameArt[g.id]||categoryArt)+'.svg" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span></button>').join('');
  const planned=c.planned.map(n=>'<div class="ar-game-card soon"><i>🔒</i><span><strong>'+n+'</strong><small>Yakında eklenecek</small></span></div>').join('');
  panel.classList.add('is-open');panel.classList.remove('ac-yeni');panel.dataset.openCategory=id;
  const zihin=id==='bilgi'&&window.ArenaZihinMeydani;

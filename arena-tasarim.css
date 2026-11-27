@@ -99,8 +99,8 @@ html.az-nav #azNav{display:block}
 /* Kategoriler */
 #azHome .az-kategori{left:calc(14*var(--ux));top:calc(1062*var(--u));width:calc(1052*var(--ux));height:calc(556*var(--u))}
 #azHome .az-kat{border-radius:calc(30*var(--u))}
-#azHome .az-kat .az-ad1{top:calc(28*var(--u));text-align:left;font:800 calc(34*var(--u))/calc(36*var(--u)) system-ui;white-space:normal;width:calc(150*var(--ux))}
-#azHome .az-kat .az-say{top:calc(108*var(--u));font:600 calc(25*var(--u))/calc(30*var(--u)) system-ui;color:#f2f5ff;width:calc(150*var(--ux));text-align:center}
+#azHome .az-kat .az-ad1{top:calc(56*var(--u));text-align:left;font:800 calc(40*var(--u))/calc(44*var(--u)) system-ui;white-space:normal;width:calc(175*var(--ux))}
+#azHome .az-kat .az-say{top:calc(160*var(--u));font:600 calc(30*var(--u))/calc(34*var(--u)) system-ui;color:#f2f5ff;width:calc(175*var(--ux));text-align:left}
 
 /* Öne çıkanlar */
 #azHome .az-onebaslik{left:0;top:calc(1652*var(--u));width:calc(1080*var(--ux));height:calc(76*var(--u))}
