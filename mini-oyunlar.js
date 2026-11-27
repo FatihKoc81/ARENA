@@ -368,13 +368,40 @@ function sortGhost(screen,from,box,size){
  g.style.cssText="position:absolute!important;left:0!important;top:0!important;width:"+size+"px!important;height:"+size+"px!important;margin:0!important;z-index:40!important;pointer-events:none!important;display:block!important;border-radius:50%!important;animation:none!important;border:"+cs.border+"!important;background-color:"+cs.backgroundColor+"!important;background-image:"+cs.backgroundImage+"!important;box-shadow:"+cs.boxShadow+"!important;opacity:1!important;filter:none!important;-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform";
  screen.appendChild(g);return g;
 }
-/* İniş halkası: topun renginde, net kenarlı ince halka dışa açılıp söner (bulanık parıltı yok) */
+/* İniş halkası (referans video): top tüpe oturunca etrafında beyaz, yassı (Satürn halkası gibi) net bir halka
+   açılıp söner. */
 function sortRing(screen,box,el){
- if(!el.isConnected)return;var r=el.getBoundingClientRect(),c=getComputedStyle(el).backgroundColor||"#fff",o=document.createElement("i");
- o.className="sort-ring";o.style.cssText="position:absolute;left:"+Math.round(r.left-box.left)+"px;top:"+Math.round(r.top-box.top)+"px;width:"+Math.round(r.width)+"px;height:"+Math.round(r.height)+"px;border-radius:50%;border:2px solid "+c+";box-sizing:border-box;pointer-events:none;z-index:39";
+ if(!el.isConnected)return;var r=el.getBoundingClientRect(),o=document.createElement("i"),w=r.width*1.75,h=r.width*.5;
+ o.className="sort-ring";o.style.cssText="position:absolute;left:"+Math.round(r.left-box.left+r.width/2-w/2)+"px;top:"+Math.round(r.top-box.top+r.height/2-h/2)+"px;width:"+Math.round(w)+"px;height:"+Math.round(h)+"px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 6px #fffc,inset 0 0 4px #fff8;box-sizing:border-box;pointer-events:none;z-index:41";
  screen.appendChild(o);
- if(o.animate){var a=o.animate([{transform:"scale(1)",opacity:.9},{transform:"scale(1.55)",opacity:0}],{duration:360,easing:"cubic-bezier(.2,.7,.3,1)"});a.onfinish=function(){o.remove();};}
- setTimeout(function(){if(o.isConnected)o.remove();},500);
+ if(o.animate){var a=o.animate([{transform:"scale(.45)",opacity:0},{transform:"scale(.9)",opacity:1,offset:.25},{transform:"scale(1.3)",opacity:0}],{duration:420,easing:"cubic-bezier(.2,.7,.3,1)"});a.onfinish=function(){o.remove();};}
+ setTimeout(function(){if(o.isConnected)o.remove();},600);
+}
+/* Akış yolu: kaynaktan dik yükseliş → iki tüpün üstünden tek parça yumuşak kemer (kübik Bezier, uçlarda dik teğet)
+   → hedef tüpe dik düşüş. Noktalar yol uzunluğuna göre örneklenir; böylece top sabit hızda süzülür, köşe yapmaz. */
+function sortFlowPath(x0,y0,sx,sy,dx,dy,ey){
+ var arcH=Math.max(24,Math.min(90,18+Math.abs(dx-sx)*.22)),py=Math.min(sy,dy)-arcH,pts=[[x0,y0]];
+ if(Math.abs(y0-sy)>1||Math.abs(x0-sx)>1)pts.push([sx,sy]);
+ for(var n=1;n<=24;n++){var t=n/24,u=1-t;pts.push([u*u*u*sx+3*u*u*t*sx+3*u*t*t*dx+t*t*t*dx,u*u*u*sy+3*u*u*t*py+3*u*t*t*py+t*t*t*dy]);}
+ if(Math.abs(ey-dy)>1)pts.push([dx,ey]);
+ var cum=[0];for(var k=1;k<pts.length;k++)cum.push(cum[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
+ return{pts:pts,cum:cum,len:cum[cum.length-1]||1};
+}
+/* Tüp tamamlandı (referans video): tüpün üstüne ışık sütunu, beyaz parlama ve tüpten dışa saçılan konfeti */
+function sortTubeDoneFx(screen,box,tube){
+ if(!tube||!tube.isConnected)return;var r=tube.getBoundingClientRect(),cx=r.left-box.left+r.width/2,cy=r.top-box.top+r.height/2;
+ var beam=document.createElement("i");beam.className="sort-beam";beam.style.cssText="position:absolute;left:"+Math.round(cx-r.width*.35)+"px;top:"+Math.round(r.top-box.top-r.height*.9)+"px;width:"+Math.round(r.width*.7)+"px;height:"+Math.round(r.height*1.9)+"px;pointer-events:none;z-index:42;border-radius:40%;background:linear-gradient(to top,#fff0,#fffe 45%,#fff 60%,#fff0);filter:blur(1px);transform-origin:50% 100%";
+ var flash=document.createElement("i");flash.className="sort-flash";flash.style.cssText="position:absolute;left:"+Math.round(cx-r.width*1.1)+"px;top:"+Math.round(cy-r.width*1.1)+"px;width:"+Math.round(r.width*2.2)+"px;height:"+Math.round(r.width*2.2)+"px;pointer-events:none;z-index:42;border-radius:50%;background:radial-gradient(circle,#fff 0,#fffc 30%,#fff0 70%)";
+ screen.appendChild(beam);screen.appendChild(flash);
+ if(beam.animate){beam.animate([{transform:"scaleY(.1)",opacity:0},{transform:"scaleY(1)",opacity:1,offset:.3},{transform:"scaleY(1.15)",opacity:0}],{duration:900,easing:"ease-out",fill:"forwards"});
+  flash.animate([{transform:"scale(.3)",opacity:0},{transform:"scale(1)",opacity:.95,offset:.25},{transform:"scale(1.4)",opacity:0}],{duration:700,easing:"ease-out",fill:"forwards"});}
+ var cols=["#ffdf4d","#ff4f86","#4eeaff","#73f58b","#c78bff","#ffffff"];
+ for(var n=0;n<26;n++){var c=document.createElement("i"),ang=Math.random()*Math.PI*2,dist=60+Math.random()*140,w=4+Math.random()*5;
+  c.className="sort-burst";c.style.cssText="position:absolute;left:"+Math.round(cx)+"px;top:"+Math.round(cy)+"px;width:"+w.toFixed(1)+"px;height:"+(w*1.8).toFixed(1)+"px;border-radius:2px;pointer-events:none;z-index:43;background:"+cols[n%cols.length];
+  screen.appendChild(c);
+  if(c.animate)c.animate([{transform:"translate3d(0,0,0) rotate(0deg)",opacity:1},{transform:"translate3d("+(Math.cos(ang)*dist).toFixed(1)+"px,"+(Math.sin(ang)*dist-40).toFixed(1)+"px,0) rotate("+Math.round(Math.random()*540)+"deg)",opacity:1,offset:.55},{transform:"translate3d("+(Math.cos(ang)*dist*1.2).toFixed(1)+"px,"+(Math.sin(ang)*dist+60).toFixed(1)+"px,0) rotate("+Math.round(Math.random()*900)+"deg)",opacity:0}],{duration:1100+Math.random()*500,easing:"cubic-bezier(.15,.7,.4,1)",fill:"forwards"});
+ }
+ setTimeout(function(){screen.querySelectorAll(".sort-beam,.sort-flash,.sort-burst").forEach(function(e){e.remove();});},1800);
 }
 function sortLiftY(tubeR,size){return tubeR.t-size-8;}
 function sortBallFx(pre){
@@ -404,24 +431,26 @@ function sortBallFx(pre){
    setTimeout(function(){if(gb.isConnected)gb.remove();back.style.visibility="";},500);}
  }
  if(!fresh)return;
- /* 3) Hamle: her küre yükselir, karşı tüpün üstüne süzülür ve içine düşer */
+ /* 3) Hamle (referans video): toplar kaynaktan yükselir, tek parça kemerle karşı tüpün üstüne süzülür ve düşer;
+    aynı renk grup aynı yoldan zincir gibi arka arkaya akar. */
  var dt=tubeOf(move.to);if(!dt)return;
  var dballs=Array.from(dt.querySelectorAll(".mg-ball")),targets=dballs.slice(-move.count),dtr=sortBallRect(dt);
  var srcTube=tubeOf(move.from),srcR=srcTube?sortBallRect(srcTube):pre.tube;
+ var dcol=s.tubes[move.to],full=dcol.length===s.cap&&dcol.every(function(c){return c===dcol[0];}),left=targets.length;
+ function landed(){left--;if(left===0&&full&&!reduce)sortTubeDoneFx(screen,box,dt);}
  targets.reverse().forEach(function(target,k){
   /* k=0 en üstteki (havada bekleyen) küre; diğerleri kaynak tüpte onun altındaydı */
   var tr=sortBallRect(target),size=tr.w,from=k===0&&pre.float?pre.float:pre.balls[pre.balls.length-1-k];
-  if(!from){target.style.visibility="";return;}
-  var liftS=sortLiftY(srcR,size),liftD=sortLiftY(dtr,size),sxp=srcR.l+srcR.w/2-size/2,dxp=dtr.l+dtr.w/2-size/2,hy=Math.min(liftS,liftD);
+  if(!from){target.style.visibility="";landed();return;}
+  var liftS=sortLiftY(srcR,size),liftD=sortLiftY(dtr,size),sxp=srcR.l+srcR.w/2-size/2,dxp=dtr.l+dtr.w/2-size/2;
   var g=sortGhost(screen,target,box,size);target.style.visibility="hidden";
-  if(reduce||!g.animate){g.remove();target.style.visibility="";return;}
-  var up=Math.abs(from.t-hy),across=Math.hypot(dxp-sxp,liftD-hy),down=Math.abs(tr.t-hy),tot=up+across+down||1;
-  var dur=Math.max(520,Math.min(1000,tot*1.25)),o1=Math.max(.05,up/tot),o2=Math.min(.95,(up+across)/tot);
-  var kf=[{transform:at(g,from.l,from.t),easing:"cubic-bezier(.3,.6,.4,1)"},{transform:at(g,sxp,hy),offset:o1,easing:"cubic-bezier(.45,.05,.55,.95)"},{transform:at(g,dxp,hy),offset:o2,easing:"cubic-bezier(.55,0,.85,.35)"},{transform:at(g,dxp,tr.t),offset:1}];
-  if(up<2)kf.splice(1,1);
-  var an=g.animate(kf,{duration:dur,delay:k*90,fill:"both"});
-  an.onfinish=function(){g.remove();target.style.visibility="";if(target.animate)target.animate([{transform:"scale(1.12,.86) translateY(3px)"},{transform:"scale(.96,1.05)"},{transform:"none"}],{duration:220,easing:"ease-out"});sortRing(screen,box,target);};
-  setTimeout(function(){if(g.isConnected)g.remove();if(target.isConnected)target.style.visibility="";},dur+k*90+400);
+  if(reduce||!g.animate){g.remove();target.style.visibility="";landed();return;}
+  var path=sortFlowPath(from.l,from.t,sxp,liftS,dxp,liftD,tr.t),kf=path.pts.map(function(pt,n){return{transform:at(g,pt[0],pt[1]),offset:path.cum[n]/path.len};});
+  var dur=Math.round(Math.max(480,Math.min(950,300+path.len*.9))),delay=k*110;
+  var an=g.animate(kf,{duration:dur,delay:delay,easing:"cubic-bezier(.38,.08,.5,1)",fill:"both"});
+  var done=false;function finish(){if(done)return;done=true;if(g.isConnected)g.remove();if(!target.isConnected)return;target.style.visibility="";if(target.animate)target.animate([{transform:"scale(1.14,.84) translateY(3px)"},{transform:"scale(.95,1.06) translateY(-2px)"},{transform:"none"}],{duration:240,easing:"ease-out"});sortRing(screen,box,target);landed();}
+  an.onfinish=finish;
+  setTimeout(finish,dur+delay+400);
  });
  if(s.done){
   var fxw=document.createElement("div");fxw.className="sort-win-fx";
