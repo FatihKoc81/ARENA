@@ -151,24 +151,85 @@ async function serviceAccessToken(env) {
   return cachedAccessToken;
 }
 
-async function verifyFirebaseUser(idToken, env) {
+// Firebase ID jetonu yerelde doğrulanır (Google securetoken anahtarları, RS256): Worker'daki FIREBASE_API_KEY
+// yanlış/kısıtlı olsa bile arkadaşlık ve oyun istekleri "Firebase oturumu doğrulanamadı" hatasına düşmez.
+// Jeton JWT değilse veya anahtarlar alınamazsa Identity Toolkit lookup (ortam anahtarı, sonra web anahtarı) denenir.
+const WEB_API_KEY = "AIzaSyDMpwjW6V9RscX91l0lQHZPgwrgZQnPor4";
+const JWK_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+let cachedJwks = null;
+let cachedJwksExpiry = 0;
+
+function b64urlBytes(s) {
+  s = String(s).replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function googleJwks() {
+  const now = Date.now();
+  if (cachedJwks && now < cachedJwksExpiry) return cachedJwks;
+  const r = await fetch(JWK_URL);
+  if (!r.ok) throw new Error("JWK alınamadı");
+  const d = await r.json();
+  if (!d || !Array.isArray(d.keys)) throw new Error("JWK geçersiz");
+  const m = /max-age=(\d+)/.exec(r.headers.get("Cache-Control") || "");
+  cachedJwks = d.keys;
+  cachedJwksExpiry = now + Math.min(Number(m ? m[1] : 3600), 21600) * 1000;
+  return cachedJwks;
+}
+
+// Dönüş: uid | null (jeton geçersiz) | undefined (JWT değil / anahtar alınamadı → lookup denensin)
+async function verifyIdTokenJwt(idToken) {
+  const parts = String(idToken).split(".");
+  if (parts.length !== 3) return undefined;
+  let header, payload;
+  try {
+    header = JSON.parse(new TextDecoder().decode(b64urlBytes(parts[0])));
+    payload = JSON.parse(new TextDecoder().decode(b64urlBytes(parts[1])));
+  } catch (e) { return undefined; }
+  if (!header || header.alg !== "RS256" || !header.kid) return undefined;
+  let keys;
+  try { keys = await googleJwks(); } catch (e) { return undefined; }
+  const jwk = keys.find(k => k.kid === header.kid);
+  if (!jwk) return undefined;
+  const key = await crypto.subtle.importKey("jwk", { kty: "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true },
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64urlBytes(parts[2]),
+    new TextEncoder().encode(parts[0] + "." + parts[1]));
+  if (!ok) return null;
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.aud !== PROJECT_ID || payload.iss !== "https://securetoken.google.com/" + PROJECT_ID) return null;
+  if (!(payload.exp > now - 300) || !(payload.iat < now + 300)) return null;
+  if (typeof payload.sub !== "string" || !payload.sub || payload.sub.length > 128) return null;
+  return payload.sub;
+}
+
+async function lookupUid(idToken, key) {
+  if (!key) return null;
   const r = await fetch(
-    "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" +
-    encodeURIComponent(env.FIREBASE_API_KEY || ""),
+    "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(key),
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Referer: "https://arenagame.com.tr/" },
       body: JSON.stringify({ idToken })
     }
   );
+  const d = await r.json().catch(() => ({}));
+  return r.ok && d.users && d.users[0] && d.users[0].localId ? d.users[0].localId : null;
+}
 
-  const d = await r.json();
-
-  if (!r.ok || !d.users || !d.users[0] || !d.users[0].localId) {
-    throw new Error("Firebase oturumu doğrulanamadı");
+async function verifyFirebaseUser(idToken, env) {
+  const jwt = await verifyIdTokenJwt(idToken).catch(() => undefined);
+  if (typeof jwt === "string") return jwt;
+  if (jwt === undefined) {
+    const uid = await lookupUid(idToken, env.FIREBASE_API_KEY).catch(() => null) ||
+      (env.FIREBASE_API_KEY !== WEB_API_KEY ? await lookupUid(idToken, WEB_API_KEY).catch(() => null) : null);
+    if (uid) return uid;
   }
-
-  return d.users[0].localId;
+  throw new Error("Firebase oturumu doğrulanamadı");
 }
 
 async function dbGet(path, accessToken) {

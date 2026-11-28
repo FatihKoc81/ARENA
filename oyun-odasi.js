@@ -284,7 +284,7 @@
   }
 
   // ---------------------------------------------------------------- oda kur / katıl / çık
-  function odaKur(oyun, acik) {
+  function odaKur(oyun, acik, cb, hata) {
     baglan().then(function () {
       var deneme = 0;
       (function dene() {
@@ -297,11 +297,12 @@
           if (t === "sira") v.koltuk = { 0: uid };
           return v;
         }, function (err, ok) {
-          if (err || !ok) { if (++deneme < 4 && !err) dene(); else toast(hataMetni(err)); return; }
+          if (err || !ok) { if (++deneme < 4 && !err) dene(); else { toast(hataMetni(err)); if (hata) hata(err); } return; }
           odaGir(kod, oturum);
+          if (cb) cb(kod);
         }, false);
       })();
-    }).catch(function () { toast("Çevrimiçi bağlantı kurulamadı."); });
+    }).catch(function (e) { toast("Çevrimiçi bağlantı kurulamadı."); if (hata) hata(e); });
   }
   function katil(kod) {
     kod = kodTemiz(kod);
@@ -897,7 +898,9 @@
   }
 
   window.ArenaOda = {
-    ac: ac, kapat: kapat, katil: katil, davetGonder: davetGonder, davetGeldi: davetGeldi, davetAc: davetAc,
+    ac: ac, kapat: kapat, katil: katil,
+    oyunlar: function () { return oyunListesi(); },
+    kurKod: function (oyun, cb, hata) { kur(); odaKur(oyun, false, cb, hata); }, davetGonder: davetGonder, davetGeldi: davetGeldi, davetAc: davetAc,
     davetler: function () { kur(); davetlerCiz(); return true; },
     acikMi: acikMi, geri: geri,
     tani: function () { return { kod: oda && oda.kod, ekran: ekran, v: oda && oda.v, yaris: yaris && { oyun: yaris.oyun, tur: yaris.tur, skor: yaris.skor, bitti: yaris.bitti } }; }

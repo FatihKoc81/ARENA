@@ -83,7 +83,25 @@
   function ts() { return firebase.database.ServerValue.TIMESTAMP; }
   function ana() { var h = document.querySelector("h1"); if (h) h.click(); }
   function karistir(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function oyunAd(id) { return (OYUN[id] && OYUN[id].ad) || id; }
+  function oyunAd(id) {
+    if (OYUN[id] && OYUN[id].ad) return OYUN[id].ad;
+    try { var d = window.ArenaHub && ArenaHub.defs && ArenaHub.defs[id]; if (d && d.name) return d.name; } catch (e) {}
+    return id;
+  }
+  // Düellosu olmayan oyunlar Oyun Odası üzerinden (oda kodu) oynanır.
+  function odaOyunlari() { try { return (window.ArenaOda && ArenaOda.oyunlar) ? ArenaOda.oyunlar() : []; } catch (e) { return []; } }
+  function odaOyunu(id) { return !OYUN[id] && odaOyunlari().some(function (o) { return o.id === id; }); }
+  function oyunVar(id) { return !!id && (!!OYUN[id] || odaOyunu(id)); }
+  function oyunaGir(v) {
+    if (v.duel) { duelAc(v.duel); return; }
+    if (v.oda && window.ArenaOda) ArenaOda.katil(v.oda);
+  }
+  function odaKurIcin(oyun) {
+    return new Promise(function (ok, red) {
+      if (!window.ArenaOda || !ArenaOda.kurKod) { red(new Error("oda")); return; }
+      ArenaOda.kurKod(oyun, ok, red);
+    });
+  }
 
   // ---------- görünüm (CSS) ----------
   var css = document.createElement("style");
@@ -415,12 +433,14 @@
     { re: /Rotasyon/i, renk: "#8a3300", simge: "c", sira: 5, genis: true }
   ];
   function oyunKartlari(baslik, metin, cb) {
-    var ids = Object.keys(OYUN);
+    var ids = Object.keys(OYUN), ikon = {};
     if (ids.indexOf("rotasyon") < 0) ids.push("rotasyon"); // Rotasyon her zaman listede
-    var liste = ids.map(function (id) {
+    odaOyunlari().forEach(function (o) { ikon[o.id] = o.ikon; if (ids.indexOf(o.id) < 0) ids.push(o.id); }); // tüm hub oyunları
+    var RENK = ["#1d4e89", "#7a1f5c", "#2d6a2f", "#8a5a00", "#3b3f9e", "#9a2f2f", "#11616b", "#5b3a8c"];
+    var liste = ids.map(function (id, n) {
       var ad = id === "rotasyon" && !OYUN[id] ? "Rotasyon" : oyunAd(id), s = null;
       KART_STIL.forEach(function (x) { if (!s && (x.re.test(ad) || x.re.test(id))) s = x; });
-      return { id: id, ad: ad, s: s || { renk: "#222f45", simge: "", sira: 9 } };
+      return { id: id, ad: ad, ik: ikon[id] || "", s: s || { renk: RENK[n % RENK.length], sira: 9 } };
     }).sort(function (a, b) { return a.s.sira - b.s.sira; });
     var ov = document.createElement("div");
     ov.style.cssText = "position:fixed;inset:0;z-index:100030;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;font-family:system-ui,sans-serif";
@@ -429,8 +449,8 @@
       '<div style="font-size:15px;font-weight:600;line-height:1.35;margin-bottom:10px">' + metin + "</div>" +
       '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">';
     liste.forEach(function (o, i) {
-      h += '<button data-i="' + i + '" style="' + (o.s.genis ? "grid-column:1/-1;height:76px;" : "height:86px;") + "background:" + o.s.renk + ';border:2px solid rgba(255,255,255,.25);border-radius:18px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 15px system-ui,sans-serif;padding:4px;cursor:pointer">' +
-        (o.s.simge ? '<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><use href="#i-' + o.s.simge + '"/></svg>' : "") + "<span>" + esc(o.ad) + "</span></button>";
+      h += '<button data-i="' + i + '" style="height:72px;background:' + o.s.renk + ';border:2px solid rgba(255,255,255,.25);border-radius:18px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 15px system-ui,sans-serif;padding:4px;cursor:pointer">' +
+        (o.ik ? '<span style="font-size:24px;line-height:1">' + esc(o.ik) + "</span>" : "") + "<span>" + esc(o.ad) + "</span></button>";
     });
     h += '</div><button data-i="-1" style="display:block;width:100%;margin-top:10px;border:0;border-radius:16px;padding:12px;background:#8b8f9c;color:#fff;font:800 16px system-ui,sans-serif;cursor:pointer">Vazgeç</button></div>';
     ov.innerHTML = h;
@@ -440,14 +460,12 @@
       var i = b ? +b.getAttribute("data-i") : -1;
       ov.remove();
       if (i < 0) return;
-      if (!OYUN[liste[i].id]) { toast(liste[i].ad + " düellosu henüz hazır değil."); return; }
+      if (!oyunVar(liste[i].id)) { toast(liste[i].ad + " henüz hazır değil."); return; }
       cb(liste[i].id);
     });
     document.body.appendChild(ov);
   }
   function oyunSec(baslik, cb) {
-    var ids = Object.keys(OYUN);
-    if (!ids.length) { toast("Düello için kayıtlı oyun yok."); return; }
     oyunKartlari(baslik, "Hangi oyunu oynayacaksınız?", cb);
   }
   function davetSec(hedef, hedefAd) {
@@ -465,11 +483,11 @@
     var zt = setTimeout(function () { if (!bitti) { son(); toast(esc(hedefAd) + " yanıt vermedi."); } }, DAVET_SN * 1000);
     ref.on("value", function (s) {
       var v = s.val(); if (!v || bitti) return;
-      if (v.durum === "kabul" && v.duel) {
+      if (v.durum === "kabul" && (v.duel || v.oda)) {
         son();
         bildirim("✅ İstek kabul edildi", hedefAd + " düelloyu kabul etti. Oyun başlıyor!");
         afis("✅ <b>" + esc(hedefAd) + "</b> isteğini kabul etti!", null, 3);
-        duelAc(v.duel);
+        oyunaGir(v);
       } else if (v.durum === "red") {
         son(); toast("❌ " + esc(hedefAd) + " isteği reddetti");
       }
@@ -478,10 +496,16 @@
   function davetGeldi(s) {
     var v = s.val(); if (!v) return;
     if (v.durum !== "bekliyor" || simdi() - (v.t || 0) > DAVET_SN * 1000) { s.ref.remove(); return; }
-    if (!OYUN[v.oyun]) { s.ref.update({ durum: "red" }); return; }
+    if (!oyunVar(v.oyun)) { s.ref.update({ durum: "red" }); return; }
     var kabulEdildi = false, kapat = function () {};
     function kabul() {
       if (kabulEdildi) return; kabulEdildi = true;
+      if (!OYUN[v.oyun]) {
+        odaKurIcin(v.oyun).then(function (kod) {
+          s.ref.update({ durum: "kabul", oda: kod }).then(function () { pushGonder(v.from, "invite_accepted", s.key); });
+        }).catch(function () { kabulEdildi = false; toast("Oda kurulamadı, tekrar dene."); });
+        return;
+      }
       duelOlustur(v.oyun, { uid: v.from, ad: v.fromAd }, { uid: uid, ad: adim() }).then(function (id) {
         s.ref.update({ durum: "kabul", duel: id }).then(function () { pushGonder(v.from, "invite_accepted", s.key); }); duelAc(id);
       });
@@ -504,11 +528,11 @@
     if (d.t === "request" && istekGelen[d.id]) {
       var v = istekGelen[d.id]; dokunulan = null;
       if (v.durum === "bekliyor") istekKabul(d.id, v);
-      else if (v.durum === "basla" && v.duel) { kok.child("istekler/" + d.id).remove().catch(function () {}); duelAc(v.duel); }
+      else if (v.durum === "basla" && (v.duel || v.oda)) { kok.child("istekler/" + d.id).remove().catch(function () {}); oyunaGir(v); }
       return;
     }
-    if (d.t === "request_start" && istekGelen[d.id] && istekGelen[d.id].duel) {
-      var w = istekGelen[d.id]; dokunulan = null; kok.child("istekler/" + d.id).remove().catch(function () {}); duelAc(w.duel); return;
+    if (d.t === "request_start" && istekGelen[d.id] && (istekGelen[d.id].duel || istekGelen[d.id].oda)) {
+      var w = istekGelen[d.id]; dokunulan = null; kok.child("istekler/" + d.id).remove().catch(function () {}); oyunaGir(w); return;
     }
     if (d.t === "request_accepted" && istekGiden[d.id] && istekGiden[d.id].durum === "kabul") {
       var y = istekGiden[d.id]; dokunulan = null; istekBaslat(d.id, y); return;
@@ -534,8 +558,6 @@
   function istekSec(hedef, hedefAd) {
     if (!cevrimici(true)) return;
     bildirimIzni();
-    var ids = Object.keys(OYUN);
-    if (!ids.length) { toast("Düello için kayıtlı oyun yok."); return; }
     oyunKartlari("📨 " + hedefAd, "İstek 48 saat geçerli.<br>Kabul ederse sana haber gelir.", function (id) { istekGonder(hedef, hedefAd, id); });
   }
   function istekGonder(hedef, hedefAd, oyun) {
@@ -555,18 +577,24 @@
         toast("✅ Kabul ettin. " + esc(v.fromAd) + " onaylayınca oyun başlayacak.");
       }).catch(function () { toast("Kabul edilemedi, tekrar dene."); });
     }
-    if (v.oyun && OYUN[v.oyun]) bitir(v.oyun); else oyunSec("🎲 " + v.fromAd, bitir);
+    if (oyunVar(v.oyun)) bitir(v.oyun); else oyunSec("🎲 " + v.fromAd, bitir);
   }
   function istekSor(k, v) {
     var ref = kok.child("istekler/" + k);
-    afis("📨 <b>" + esc(v.fromAd) + "</b> seni " + (v.oyun && OYUN[v.oyun] ? "<b>" + esc(oyunAd(v.oyun)) + "</b> oynamaya" : "oyuna") + " çağırıyor!<br><small>" + istekKalan(v) + "</small>", [
+    afis("📨 <b>" + esc(v.fromAd) + "</b> seni " + (oyunVar(v.oyun) ? "<b>" + esc(oyunAd(v.oyun)) + "</b> oynamaya" : "oyuna") + " çağırıyor!<br><small>" + istekKalan(v) + "</small>", [
       { t: "✅ Kabul", f: function () { istekKabul(k, v); } },
       { t: "Reddet", c: "gri", f: function () { ref.update({ durum: "red" }); } }
     ], 25);
   }
   function istekBaslat(k, v) {
-    if (!v || !OYUN[v.oyun]) { toast("Oyun bulunamadı."); return; }
+    if (!v || !oyunVar(v.oyun)) { toast("Oyun bulunamadı."); return; }
     var ref = kok.child("istekler/" + k);
+    if (!OYUN[v.oyun]) {
+      odaKurIcin(v.oyun).then(function (kod) {
+        ref.update({ durum: "basla", oda: kod, baslaT: ts() }).then(function () { pushGonder(v.to, "request_start", k); });
+      }).catch(function () { toast("Başlatılamadı, tekrar dene."); });
+      return;
+    }
     duelOlustur(v.oyun, { uid: v.from, ad: v.fromAd }, { uid: v.to, ad: v.toAd }).then(function (id) {
       ref.update({ durum: "basla", duel: id, baslaT: ts() }).then(function () { pushGonder(v.to, "request_start", k); });
       duelAc(id);
@@ -586,10 +614,10 @@
     if (v.durum === "bekliyor") {
       bildirim("📨 " + v.fromAd, "seni oyuna çağırıyor");
       istekSor(k, v);
-    } else if (v.durum === "basla" && v.duel) {
+    } else if (v.durum === "basla" && (v.duel || v.oda)) {
       bildirim("▶ " + v.fromAd, "Oyun başlıyor, katıl!");
       afis("▶ <b>" + esc(v.fromAd) + "</b> oyunu başlattı!", [
-        { t: "▶ Katıl", f: function () { s.ref.remove().catch(function () {}); duelAc(v.duel); } },
+        { t: "▶ Katıl", f: function () { s.ref.remove().catch(function () {}); oyunaGir(v); } },
         { t: "Sonra", c: "gri", f: function () {} }
       ], 60);
     }
@@ -785,10 +813,10 @@
         '<button class="ar-dv" style="background:#2fb81a" data-act="fKabul" data-id="' + esc(v.uid) + '">✅</button><button class="ar-dv" data-act="fRed" data-id="' + esc(v.uid) + '">✖</button></div>';
     });
     g.forEach(function (k) {
-      var v = istekGelen[k], ne = v.oyun && OYUN[v.oyun] ? oyunAd(v.oyun) : "Fark etmez";
+      var v = istekGelen[k], ne = oyunVar(v.oyun) ? oyunAd(v.oyun) : "Fark etmez";
       h += '<div class="ar-sr"><span class="ar-ad">' + esc(v.fromAd) + '<small class="ar-lgs">' + esc(ne) + " · " + (v.durum === "bekliyor" ? istekKalan(v) : v.durum === "kabul" ? "kabul ettin, bekleniyor" : "başlıyor") + "</small></span>";
       if (v.durum === "bekliyor") h += '<button class="ar-dv" style="background:#2fb81a" data-act="iKabul" data-id="' + esc(k) + '">✅</button><button class="ar-dv" data-act="iRed" data-id="' + esc(k) + '">✖</button>';
-      else if (v.durum === "basla" && v.duel) h += '<button class="ar-dv" style="background:#2fb81a" data-act="iKatil" data-id="' + esc(k) + '">▶</button>';
+      else if (v.durum === "basla" && (v.duel || v.oda)) h += '<button class="ar-dv" style="background:#2fb81a" data-act="iKatil" data-id="' + esc(k) + '">▶</button>';
       h += "</div>";
     });
     d.forEach(function (k) {
@@ -1205,7 +1233,7 @@
         else if (act === "mac") duelAc(id);
         else if (act === "iKabul") istekKabul(id, istekGelen[id]);
         else if (act === "iRed") kok.child("istekler/" + id).update({ durum: "red" });
-        else if (act === "iKatil") { var iv = istekGelen[id]; if (iv && iv.duel) { kok.child("istekler/" + id).remove().catch(function () {}); panel.classList.remove("show"); duelAc(iv.duel); } }
+        else if (act === "iKatil") { var iv = istekGelen[id]; if (iv && (iv.duel || iv.oda)) { kok.child("istekler/" + id).remove().catch(function () {}); panel.classList.remove("show"); oyunaGir(iv); } }
         else if (act === "iBasla") { panel.classList.remove("show"); istekBaslat(id, istekGiden[id]); }
         else if (act === "iIptal") kok.child("istekler/" + id).remove().catch(function () {});
         else if (act === "fKabul") ArenaArkadas.istekKabul(id);
