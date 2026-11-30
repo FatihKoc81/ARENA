@@ -13,6 +13,12 @@
     var m = /(\d+)/.exec(String(etiket || ""));
     return m ? parseInt(m[1], 10) : 0;
   }
+  // yeni etiketler v1.0.N; karşılaştırma sürüm notundaki versionCode ile (eski vN etiketlerinde etiketteki sayı)
+  function kodu(etiket, not) {
+    var m = /versionCode=(\d+)/.exec(String(not || ""));
+    if (m) return parseInt(m[1], 10);
+    return /^v?\d+$/.test(String(etiket || "")) ? surumNo(etiket) : 0;
+  }
   function yeniMi(son, yuklu) {
     return surumNo(son) > 0 && surumNo(yuklu) > 0 && surumNo(son) > surumNo(yuklu);
   }
@@ -21,7 +27,7 @@
                  : "ARENA'nın en son sürümü indirilsin ve kurulsun mu?";
   }
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { surumNo: surumNo, yeniMi: yeniMi, metin: metin };
+    module.exports = { surumNo: surumNo, yeniMi: yeniMi, metin: metin, kodu: kodu };
   }
   if (!kok.document || !kok.document.createElement) return;
   var document = kok.document;
@@ -147,7 +153,7 @@
   function sonSurum() {
     return fetch(SON_SURUM, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (j) { return String(j.tag_name || ""); });
+      .then(function (j) { var t = String(j.tag_name || ""); return { etiket: t, kod: kodu(t, j.body) }; });
   }
   function yukluSurum() {
     var C = kok.Capacitor, App = C && C.Plugins && C.Plugins.App;
@@ -158,7 +164,7 @@
   // Menüden: en son sürümü yazarak kartı aç (sürüm alınamazsa genel metinle)
   kok.arenaGuncellemeKarti = function () {
     goster("");
-    sonSurum().then(function (t) {
+    sonSurum().then(function (x) { var t = x.etiket;
       if (katman && katman.classList.contains("acik") && !sonEtiket) {
         sonEtiket = t; document.getElementById("arGuncMetin").textContent = metin(t);
       }
@@ -169,9 +175,9 @@
   function otomatikKontrol() {
     if (!eklenti()) return;
     Promise.all([sonSurum(), yukluSurum()]).then(function (s) {
-      var son = s[0], yuklu = s[1], ertelenen = "";
+      var son = s[0].etiket, yuklu = s[1], ertelenen = "";
       try { ertelenen = localStorage.getItem(ERTELE_ANAHTAR) || ""; } catch (e) {}
-      if (yeniMi(son, yuklu) && ertelenen !== son) goster(son);
+      if (yeniMi("v" + s[0].kod, yuklu) && ertelenen !== son) goster(son);
     }).catch(function () {});
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(otomatikKontrol, 2500); });

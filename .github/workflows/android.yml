@@ -668,7 +668,13 @@ jobs:
           ls -l $RES/mipmap-xxxhdpi
 
       - name: Sürüm kodunu artır
-        run: sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
+        # versionCode güncelleme için her derlemede artar (gizli); kullanıcının gördüğü ad 1.0.N (sahip 2026-11-30: "V1.0.0 olarak devam")
+        run: |
+          N=$(( ${{ github.run_number }} - 1159 )); [ $N -lt 0 ] && N=0
+          echo "SURUM=1.0.$N" >> $GITHUB_ENV
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.$N\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
 
       - name: Gizli imza anahtarını çöz
         env:
@@ -749,7 +755,8 @@ jobs:
       - name: GitHub Release oluştur
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ github.run_number }}
-          name: ARENA v${{ github.run_number }}
+          tag_name: v${{ env.SURUM }}
+          name: ARENA v${{ env.SURUM }}
+          body: "versionCode=${{ github.run_number }}"
           files: Arena.apk
           make_latest: true

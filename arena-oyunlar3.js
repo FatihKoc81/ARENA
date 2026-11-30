@@ -11,10 +11,31 @@
   // raf = { on: [x,x,x] (null boş), arka: [[...3], ...] }. Ürün başka rafın boş yerine taşınır; ön sırada 3 aynı ürün silinir,
   // ön sıra boşalınca arkadaki sıra öne gelir.
   var URUN = ["🥤", "🧃", "🍎", "🍌", "🍇", "🍪", "🧁", "🍩", "🥕", "🍋", "🍓", "🧀", "🥛", "🍫", "🍭", "🧸"];
+  // Market ürünleri (sahip 2026-11-30, Play Store'daki raf oyunları gibi): şişe, kutu, kavanoz… çizimle, 3B ışıklı.
+  // Her tür = biçim + renk; aynı biçimin türleri renkten ayrılır.
+  var RENKU = { kir: ["#ff8a80", "#e53935", "#8e1b18"], mav: ["#82c4ff", "#1e88e5", "#0d3f7a"], sar: ["#fff59d", "#fbc02d", "#a77800"], tur: ["#ffcc80", "#fb8c00", "#a04f00"],
+    cam: ["#a5f3ff", "#00acc1", "#005f6b"], pem: ["#ffb3cf", "#ec407a", "#8c1747"], mor: ["#d9a7ff", "#8e24aa", "#4a0f5e"], yes: ["#b9f6a6", "#43a047", "#1b5e20"] };
+  var URUN_T = [[0, "kir"], [1, "mav"], [2, "sar"], [3, "tur"], [4, "cam"], [5, "pem"], [6, "mor"], [7, "yes"], [0, "yes"], [1, "kir"], [2, "mav"], [3, "mor"], [4, "kir"], [5, "sar"], [6, "tur"], [7, "pem"]];
+  function urunSvg(i) {
+    var t = URUN_T[i % URUN_T.length], c = RENKU[t[1]], g = "url(#ru" + i + ")", id = "ru" + i,
+      d = '<defs><linearGradient id="' + id + '" x1="0" x2="1"><stop offset="0" stop-color="' + c[1] + '"/><stop offset=".28" stop-color="' + c[0] + '"/><stop offset=".55" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient></defs>',
+      L = '<rect x="10" y="38" width="20" height="13" rx="3" fill="#fff" opacity=".9"/><circle cx="20" cy="44.5" r="4" fill="' + c[1] + '"/>', b;
+    switch (t[0]) {
+      case 0: b = '<path d="M16 4h8v6c0 4 8 6 8 14v34q0 4-4 4H12q-4 0-4-4V24c0-8 8-10 8-14z" fill="' + g + '"/><rect x="15" y="1" width="10" height="6" rx="1.5" fill="' + c[2] + '"/>' + L; break; // şişe
+      case 1: b = '<rect x="6" y="12" width="28" height="50" rx="4" fill="' + g + '"/><ellipse cx="20" cy="13" rx="14" ry="3.5" fill="#d9dde3"/><ellipse cx="20" cy="13" rx="9" ry="2" fill="#aab1bb"/><rect x="6" y="30" width="28" height="18" fill="#fff" opacity=".85"/><text x="20" y="43" font-size="10" font-weight="900" text-anchor="middle" fill="' + c[2] + '" font-family="sans-serif">' + (i < 8 ? "COLA" : "SODA") + "</text>"; break; // kutu içecek
+      case 2: b = '<rect x="4" y="6" width="32" height="56" rx="2.5" fill="' + g + '"/><rect x="4" y="6" width="32" height="7" fill="' + c[2] + '" opacity=".55"/><circle cx="20" cy="36" r="9" fill="#fff" opacity=".9"/><circle cx="20" cy="36" r="5" fill="' + c[1] + '"/><rect x="9" y="17" width="22" height="5" rx="2" fill="#fff" opacity=".8"/>'; break; // gevrek kutusu
+      case 3: b = '<rect x="5" y="24" width="30" height="38" rx="8" fill="' + g + '"/><rect x="7" y="16" width="26" height="10" rx="3" fill="' + c[2] + '"/><rect x="7" y="16" width="26" height="3" rx="1.5" fill="#fff" opacity=".35"/><rect x="9" y="36" width="22" height="14" rx="3" fill="#fff" opacity=".9"/><circle cx="20" cy="43" r="4" fill="' + c[1] + '"/>'; break; // kavanoz
+      case 4: b = '<path d="M8 22l12-12 12 12v38q0 2-2 2H10q-2 0-2-2z" fill="' + g + '"/><path d="M8 22l12-12 12 12z" fill="#fff" opacity=".55"/><rect x="17" y="6" width="6" height="6" rx="1" fill="' + c[2] + '"/>' + L; break; // süt kutusu
+      case 5: b = '<rect x="9" y="22" width="22" height="40" rx="9" fill="' + g + '"/><rect x="16" y="12" width="8" height="11" fill="#eceff1"/><path d="M14 8h16v5H14z" fill="#cfd8dc"/><rect x="26" y="8" width="8" height="3" rx="1.5" fill="#cfd8dc"/>' + L; break; // şampuan
+      case 6: b = '<path d="M5 10l3-3 3 3 3-3 3 3 3-3 3 3 3-3 3 3 3-3 3 3v50l-3 3-3-3-3 3-3-3-3 3-3-3-3 3-3-3-3 3-3-3-3 3z" fill="' + g + '"/><ellipse cx="20" cy="35" rx="11" ry="8" fill="#fff" opacity=".9"/><text x="20" y="38.5" font-size="9" font-weight="900" text-anchor="middle" fill="' + c[2] + '" font-family="sans-serif">CİPS</text>'; break; // cips
+      default: b = '<path d="M7 18h26l-4 44H11z" fill="' + g + '"/><rect x="5" y="14" width="30" height="6" rx="3" fill="#f5f5f5"/><path d="M8 14q12-10 24 0z" fill="#fafafa" opacity=".9"/><rect x="22" y="0" width="3" height="12" rx="1.5" transform="rotate(12 23 6)" fill="' + c[2] + '"/>' + L; // bardak
+    }
+    return '<svg viewBox="0 0 40 64" aria-hidden="true">' + d + b + "</svg>";
+  }
   var RF = {
     uret: function (seviye, rnd) {
       rnd = rnd || Math.random;
-      var tur = Math.min(URUN.length, 4 + seviye), raf = Math.min(12, 4 + Math.ceil(seviye / 1.5)), kume = [];
+      var tur = Math.min(URUN.length, 5 + seviye), raf = Math.min(15, 3 * Math.ceil((6 + Math.ceil(seviye / 1.5)) / 3)), kume = [];
       for (var t = 0; t < tur; t++) for (var k = 0; k < 3; k++) kume.push(t);
       if (seviye > 3) for (t = 0; t < Math.min(tur, seviye - 3); t++) for (k = 0; k < 3; k++) kume.push(t);
       karistir(kume, rnd);
@@ -195,20 +216,23 @@
     var st = document.createElement("style"); st.id = "ao3Css";
     st.textContent = [
       "#ao2 .g:has(.rfo){padding:0;justify-content:stretch;overflow:hidden}",
-      "#ao2 .rfo{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 8px calc(env(safe-area-inset-bottom) + 10px);background:radial-gradient(ellipse at 50% 0%,#ffe0a8 0%,#f3b56a 30%,#b8682f 75%,#7a3d17 100%)}",
+      "#ao2 .rfo{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px calc(env(safe-area-inset-bottom) + 8px);background:radial-gradient(ellipse at 50% 30%,#6b4128 0%,#4a2a17 55%,#2c180c 100%)}",
       "#ao2 .rfo-ust{width:min(100%,470px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}",
-      "#ao2 .rfo-ust span{justify-self:start;padding:6px 12px;border-radius:999px;background:#5a2a0ecc;border:2px solid #ffd27a;color:#fff3cf;font-weight:900;font-size:14px;white-space:nowrap}#ao2 .rfo-ust span:last-child{justify-self:end}",
+      "#ao2 .rfo-ust span{justify-self:start;padding:6px 12px;border-radius:999px;background:#2c180ccc;border:2px solid #ffd27a;color:#fff3cf;font-weight:900;font-size:14px;white-space:nowrap}#ao2 .rfo-ust span:last-child{justify-self:end}",
       "#ao2 .rfo-sure{min-width:92px;text-align:center;padding:5px 14px;border-radius:14px;background:linear-gradient(180deg,#fff,#ffe9b8);border:3px solid #7a3d17;color:#5a2a0e;font-weight:950;font-size:20px;box-shadow:0 4px 0 #5a2a0e}#ao2 .rfo-sure.az{color:#d0242f;animation:rfoNab .8s infinite}",
       "#ao2 .rfo-kombo{height:20px;color:#fff;font-weight:950;text-shadow:0 2px 0 #7a3d17,0 0 8px #ff8a00}",
-      "#ao2 .dolap{flex:none;margin:auto 0;max-height:100%;overflow:auto;width:min(100%,470px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;align-content:center;gap:10px 7px;padding:10px 9px;border-radius:18px;background:linear-gradient(180deg,#6b3816,#4a230b);box-shadow:inset 0 0 0 4px #8d4f22,inset 0 0 0 7px #3a1a06,0 14px 30px #0008}",
-      "#ao2 .raf{position:relative;min-width:0;aspect-ratio:1.15;border-radius:8px;background:linear-gradient(180deg,#3b1d08 0%,#5a2e10 55%,#6d3a16 100%);box-shadow:inset 0 3px 8px #0009;overflow:hidden}",
-      "#ao2 .raf::after{content:'';position:absolute;left:0;right:0;bottom:0;height:15%;background:linear-gradient(180deg,#e9a45c,#b86a2c 40%,#7a3d17);box-shadow:0 -2px 4px #0006;z-index:3}",
-      "#ao2 .raf.hedef{box-shadow:inset 0 3px 8px #0009,0 0 0 3px #7cff6b}",
-      "#ao2 .raf .sira{position:absolute;left:1%;right:1%;bottom:14%;top:6%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}",
-      "#ao2 .raf .sira.arka{z-index:1;transform:translateY(-9%) scale(.86);filter:brightness(.38) saturate(.6);pointer-events:none}",
-      "#ao2 .raf .sira.on{z-index:2}",
-      "#ao2 .urun{display:flex;align-items:flex-end;justify-content:center;height:100%;min-width:0;font-size:clamp(28px,10.5vw,50px);line-height:1;touch-action:none;position:relative}",
-      "#ao2 .urun b{display:block;font-weight:400;filter:drop-shadow(0 3px 2px #0008);transform-origin:50% 100%;transition:transform .12s}",
+      "#ao2 .dolap-alan{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;container-type:size}",
+      "#ao2 .dolap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:7px;border-radius:10px;background:#d9a066;box-shadow:inset 0 0 0 2px #f6d2a2,0 0 0 3px #8a5226,0 16px 34px #000b}",
+      "#ao2 .raf{position:relative;min-width:0;min-height:0;container-type:size;background:linear-gradient(180deg,#8f5a2f 0%,#b9804c 30%,#d6a26b 100%);box-shadow:inset 0 0 0 3px #e7b47c,inset 0 7px 9px -3px #3a1d0a;overflow:hidden}",
+      "#ao2 .raf::after{content:'';position:absolute;left:3px;right:3px;bottom:0;height:11%;background:linear-gradient(180deg,#ffe2b8,#eab176 45%,#b57339);box-shadow:0 -3px 5px #0004;z-index:3}",
+      "#ao2 .raf.hedef{box-shadow:inset 0 0 0 3px #7cff6b,inset 0 7px 9px -3px #3a1d0a}",
+      "#ao2 .raf .sira{position:absolute;left:5%;right:5%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}",
+      "#ao2 .raf .sira.on{z-index:2;bottom:10%;height:82%}",
+      "#ao2 .raf .sira.arka{z-index:1;bottom:26%;height:62%;left:12%;right:12%;filter:brightness(.38) saturate(.6);pointer-events:none}",
+      "#ao2 .urun{display:flex;align-items:flex-end;justify-content:center;height:100%;min-width:0;font-size:min(29cqw,56cqh);line-height:1;touch-action:none;position:relative}",
+      "#ao2 .sira.arka .urun{font-size:min(24cqw,44cqh)}",
+      "#ao2 .urun svg{height:96%;width:auto;max-width:100%;display:block}#ao2 .rfo-ucan svg{width:1em;height:1.6em;display:block}",
+      "#ao2 .urun b{display:flex;align-items:flex-end;justify-content:center;height:100%;width:100%;font-weight:400;filter:drop-shadow(0 3px 2px #0008);transform-origin:50% 100%;transition:transform .12s}",
       "#ao2 .urun.sec b{transform:translateY(-14%) scale(1.12);filter:drop-shadow(0 0 6px #ffe36b) drop-shadow(0 4px 3px #0008)}",
       "#ao2 .urun.tasindi b{visibility:hidden}",
       "#ao2 .urun.gel b{animation:rfoGel .32s ease-out}#ao2 .sira.on.one b{animation:rfoOne .35s ease-out}",
@@ -240,7 +264,7 @@
   // arka sıra koyu görünür; ürün parmakla sürüklenip başka rafın boş yerine bırakılır (dokun-dokun da çalışır),
   // aynı 3 ürün patlar, arka sıra öne gelir; süre, kombo ve yıldız.
   var rf = null, rfSaat = 0, rfSur = null;
-  function rfSure(sev) { return 50 + 9 * Math.min(URUN.length, 4 + sev) + (sev > 3 ? 6 * Math.min(16, sev - 3) : 0); }
+  function rfSure(sev) { return 50 + 9 * Math.min(URUN.length, 5 + sev) + (sev > 3 ? 6 * Math.min(16, sev - 3) : 0); }
   function rfYeni(sev) {
     sev = sev || Number(oku("arenaRafSeviye") || 1);
     rf = { sev: sev, raflar: RF.uret(sev), sec: null, hamle: 0, kalan: rfSure(sev), top: rfSure(sev), kombo: 0, sonEs: 0, son: "", kilit: false, gel: null, one: {} };
@@ -257,21 +281,23 @@
     }, 1000);
   }
   function rfSaatYaz(n) { n = Math.max(0, n); return "⏱ " + Math.floor(n / 60) + ":" + ("0" + (n % 60)).slice(-2); }
+  // dolap ekranı doldurur: 3 sütun, raf oranı en/boy 1:1.05, alanın eni ya da boyu hangisi yetiyorsa
+  function rfBoyut() { var R = Math.ceil(rf.raflar.length / 3); return "width:min(100cqw,520px,calc(100cqh * 3 / " + (R * 0.92).toFixed(2) + "));aspect-ratio:3/" + (R * 0.92).toFixed(2) + ";grid-template-rows:repeat(" + R + ",minmax(0,1fr))"; }
   function rfYildiz() { var o = rf.kalan / rf.top; return o > 0.5 ? 3 : o > 0.25 ? 2 : 1; }
   function rfCiz() {
     var h = '<div class="rfo"><div class="rfo-ust"><span>Seviye ' + rf.sev + '</span><div class="rfo-sure' + (rf.kalan <= 10 ? " az" : "") + '">' + rfSaatYaz(rf.kalan) + "</div><span>Hamle " + rf.hamle + "</span></div>" +
-      '<div class="rfo-kombo">' + (rf.kombo > 1 ? "KOMBO x" + rf.kombo : "") + '</div><div class="dolap">';
+      '<div class="rfo-kombo">' + (rf.kombo > 1 ? "KOMBO x" + rf.kombo : "") + '</div><div class="dolap-alan"><div class="dolap" style="' + rfBoyut() + '">';
     rf.raflar.forEach(function (x, r) {
       var arka = x.arka[0] || [];
-      h += '<div class="raf" data-raf="' + r + '"><div class="sira arka">' + [0, 1, 2].map(function (p) { return '<span class="urun">' + (arka[p] != null ? "<b>" + URUN[arka[p]] + "</b>" : "") + "</span>"; }).join("") + "</div>";
+      h += '<div class="raf" data-raf="' + r + '"><div class="sira arka">' + [0, 1, 2].map(function (p) { return '<span class="urun">' + (arka[p] != null ? "<b>" + urunSvg(arka[p]) + "</b>" : "") + "</span>"; }).join("") + "</div>";
       h += '<div class="sira on' + (rf.one[r] ? " one" : "") + '">';
       x.on.forEach(function (u, p) {
         var c = "urun" + (rf.sec && rf.sec[0] === r && rf.sec[1] === p ? " sec" : "") + (rf.gel && rf.gel[0] === r && rf.gel[1] === p ? " gel" : "");
-        h += '<span class="' + c + '" data-r="' + r + '" data-p="' + p + '">' + (u != null ? "<b>" + URUN[u] + "</b>" : "") + "</span>";
+        h += '<span class="' + c + '" data-r="' + r + '" data-p="' + p + '">' + (u != null ? "<b>" + urunSvg(u) + "</b>" : "") + "</span>";
       });
       h += "</div></div>";
     });
-    h += '</div><div class="rfo-alt"><button data-a="yeni">↻ Baştan</button></div>';
+    h += '</div></div><div class="rfo-alt"><button data-a="yeni">↻ Baştan</button></div>';
     if (rf.son === "kazandi") { var y = rfYildiz(); h += '<div class="rfo-son"><div><b>Seviye ' + rf.sev + ' tamam!</b><i>' + "⭐".repeat(y) + "☆".repeat(3 - y) + "</i><p>" + rf.hamle + " hamle · " + (rf.top - rf.kalan) + ' sn</p><button data-a="sonraki">Sonraki seviye ›</button></div></div>'; }
     else if (rf.son) h += '<div class="rfo-son"><div><b>' + (rf.son === "sure" ? "Süre doldu!" : "Hamle kalmadı!") + "</b><p>Raflarda boş yer kalmadı ya da süre bitti. Yeniden dene.</p><button data-a=\"yeni\">Tekrar dene</button></div></div>";
     A.ciz(h + "</div>");
@@ -326,7 +352,7 @@
     if (!rfSur || rfSur.bos) return;
     if (!rfSur.ucan) {
       if (Math.abs(e.clientX - rfSur.x) + Math.abs(e.clientY - rfSur.y) < 10) return;
-      var f = document.createElement("div"); f.className = "rfo-ucan"; f.textContent = URUN[rf.raflar[rfSur.r].on[rfSur.p]];
+      var f = document.createElement("div"); f.className = "rfo-ucan"; f.innerHTML = urunSvg(rf.raflar[rfSur.r].on[rfSur.p]);
       document.getElementById("ao2").appendChild(f); rfSur.ucan = f; rfSur.el.classList.add("tasindi"); rf.sec = null;
       document.querySelectorAll("#ao2 .urun.sec").forEach(function (x) { x.classList.remove("sec"); });
     }
