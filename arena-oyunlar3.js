@@ -58,8 +58,10 @@
     koy: function (raflar, kr, kp, hr, hp) {
       var u = raflar[kr].on[kp]; if (u == null || kr === hr) return -1;
       var h = raflar[hr].on; if (hp == null || h[hp] != null) hp = h.indexOf(null); if (hp < 0) return -1;
-      raflar[kr].on[kp] = null; h[hp] = u; return hp;
+      raflar[kr].on[kp] = null; h[hp] = u; RF.oneAl(raflar[kr]); return hp;
     },
+    // ön sıra boşalınca arka sıra öne gelir (eşleşmeden de)
+    oneAl: function (x) { var g = false; while (x.on.every(function (v) { return v == null; }) && x.arka.length) { x.on = x.arka.shift(); g = true; } return g; },
     eslesen: function (raflar) { var o = []; raflar.forEach(function (x, i) { if (x.on[0] != null && x.on[0] === x.on[1] && x.on[1] === x.on[2]) o.push(i); }); return o; },
     sikisti: function (raflar) { return !RF.eslesen(raflar).length && raflar.every(function (x) { return x.on.indexOf(null) < 0; }); },
     temizle: function (raflar) {
@@ -282,7 +284,7 @@
   }
   function rfSaatYaz(n) { n = Math.max(0, n); return "⏱ " + Math.floor(n / 60) + ":" + ("0" + (n % 60)).slice(-2); }
   // dolap ekranı doldurur: 3 sütun, raf oranı en/boy 1:1.05, alanın eni ya da boyu hangisi yetiyorsa
-  function rfBoyut() { var R = Math.ceil(rf.raflar.length / 3); return "width:min(100cqw,520px,calc(100cqh * 3 / " + (R * 0.92).toFixed(2) + "));aspect-ratio:3/" + (R * 0.92).toFixed(2) + ";grid-template-rows:repeat(" + R + ",minmax(0,1fr))"; }
+  function rfBoyut() { var R = Math.ceil(rf.raflar.length / 3); var en = "min(100cqw,calc(100cqh * 3 / " + (R * 0.92).toFixed(2) + "),520px)"; return "width:" + en + ";height:min(100cqh,calc(" + en + " * " + (R * 1.08 / 3).toFixed(3) + "));grid-template-rows:repeat(" + R + ",minmax(0,1fr))"; }
   function rfYildiz() { var o = rf.kalan / rf.top; return o > 0.5 ? 3 : o > 0.25 ? 2 : 1; }
   function rfCiz() {
     var h = '<div class="rfo"><div class="rfo-ust"><span>Seviye ' + rf.sev + '</span><div class="rfo-sure' + (rf.kalan <= 10 ? " az" : "") + '">' + rfSaatYaz(rf.kalan) + "</div><span>Hamle " + rf.hamle + "</span></div>" +
@@ -315,7 +317,8 @@
     }
   }
   function rfBirak(kr, kp, hr, hp) {
-    var yer = RF.koy(rf.raflar, kr, kp, hr, hp); if (yer < 0) return false;
+    var arkaVar = rf.raflar[kr].arka.length, yer = RF.koy(rf.raflar, kr, kp, hr, hp); if (yer < 0) return false;
+    if (rf.raflar[kr].arka.length < arkaVar) rf.one[kr] = 1;
     rf.hamle++; rf.sec = null; rf.gel = [hr, yer];
     rfCiz();
     var es = RF.eslesen(rf.raflar);

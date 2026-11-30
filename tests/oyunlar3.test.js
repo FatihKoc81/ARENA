@@ -53,3 +53,8 @@ test("Raf: sürükle-bırak belirli yuvaya koyar, sıkışma algılanır", () =>
   assert.ok(!K.RF.sikisti(t));
   assert.ok(K.RF.sikisti([{ on: [1, 2, 3], arka: [] }, { on: [3, 2, 1], arka: [] }]));
 });
+test("Raf: ön sıra taşımayla boşalınca arka sıra öne gelir", () => {
+  const r = [{ on: [4, null, null], arka: [[1, 2, 3]] }, { on: [null, null, null], arka: [] }];
+  assert.strictEqual(K.RF.koy(r, 0, 0, 1, 0), 0);
+  assert.deepStrictEqual(r[0].on, [1, 2, 3]); assert.strictEqual(r[0].arka.length, 0);
+});
