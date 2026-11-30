@@ -14,8 +14,8 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 /* Kategori kartları: tasarımdaki 3×3 ızgara (tuval koordinatları). */
 /* 4 kategori (2026-11-27): 2×2 ızgara, kategoriler4.webp ile aynı koordinatlar. */
 var KAT=[
- {id:'bilgi',ad:'Bilgi<br>Oyunları'},{id:'masa',ad:'Masa<br>Oyunları'},
- {id:'strateji',ad:'Strateji<br>Oyunları'},{id:'kart',ad:'Taktik<br>Oyunları'}];
+ {id:'bilgi',ad:'Bilgi<br>Oyunları'},{id:'kart',ad:'Taktik<br>Oyunları'},
+ {id:'strateji',ad:'Strateji<br>Oyunları'},{id:'masa',ad:'Masa<br>Oyunları'}];
 var KX=[[24,529],[551,1056]],KY=[[1085,1325],[1355,1595]];
 var KISA=[{k:'reward',ad:'Günlük<br>Ödül',x:[35,185]},{k:'tasks',ad:'Günlük<br>Görev',x:[215,358]},{k:'achievements',ad:'Başarılar',x:[388,530]},
  {k:'season',ad:'Sezon<br>Pass',x:[562,703]},{k:'market',ad:'Market',x:[734,878]},{k:'chest',ad:'Sandık',x:[905,1048]}];
@@ -27,7 +27,7 @@ function toplam(){return KAT.reduce(function(t,k){return t+sayi(k.id);},0);}
 
 function slaytlar(){
  return [
-  {b1:toplam()+' OYUN',b2:'TEK PLATFORMDA!',a1:'Bilgi • Masa • Strateji • Taktik',a2:'ve Daha Fazlası...',cta:'Tüm Oyunları Keşfet',git:'tum'},
+  {b1:toplam()+' OYUN',b2:'TEK PLATFORMDA!',a1:'Bilgi • Taktik • Strateji • Masa',a2:'ve Daha Fazlası...',cta:'Tüm Oyunları Keşfet',git:'tum'},
   {b1:'CANLI SALON',b2:'ÇEVRİMİÇİ TAVLA',a1:'Oda kur, kodu paylaş, arkadaşınla',a2:'aynı masada oyna.',cta:'Masaya Otur',git:'canliSalon'},
   {b1:'MİLYONER',b2:'15 SORU · BÜYÜK ÖDÜL',a1:'Jokerlerini akıllıca kullan,',a2:'zirveye sen çık.',cta:'Hemen Başla',git:'milyoner'}];
 }
@@ -50,7 +50,7 @@ function build(){
  h+='<img class="az-art az-kisayol" src="'+A+'kisayol.webp" alt="" decoding="async">';
  KISA.forEach(function(s){h+='<button class="az-short az-press" data-az="'+s.k+'" style="left:'+ux(s.x[0])+';width:'+ux(s.x[1]-s.x[0])+'"><span class="az-t">'+s.ad+'</span></button>';});
  h+='<div class="az-afis" role="region" aria-roledescription="carousel" aria-label="Öne çıkanlar"><div class="az-afis-ray" id="azRay"></div></div><div class="az-noktalar" id="azNokta"></div>';
- h+='<img class="az-art az-kategori" src="'+A+'kategoriler4.webp" alt="" decoding="async">';
+ h+='<img class="az-art az-kategori" src="'+A+'kategoriler4.webp?v=2" alt="" decoding="async">';
  KAT.forEach(function(k,i){var x=KX[i%2],y=KY[Math.floor(i/2)];
   h+='<button class="az-kat az-press" data-az-kat="'+k.id+'" style="left:'+ux(x[0])+';top:'+u(y[0])+';width:'+ux(x[1]-x[0])+';height:'+u(y[1]-y[0])+'" aria-label="'+k.ad.replace('<br>',' ')+'">'+
    '<span class="az-t az-ad1" style="left:'+ux(306)+'">'+k.ad+'</span><span class="az-t az-say" data-az-say="'+k.id+'" style="left:'+ux(306)+'"></span></button>';});
