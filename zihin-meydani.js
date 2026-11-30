@@ -47,6 +47,9 @@
     "#zmOyun{position:fixed;inset:0;z-index:30400;display:none;flex-direction:column;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;" +
       "background:radial-gradient(120% 70% at 50% -5%,#3b1d7a 0,#141445 45%,#060a1f 100%);padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 14px);overflow:auto;-webkit-tap-highlight-color:transparent}",
     "#zmOyun.ac{display:flex}",
+    // Sahip 2026-11-28 "çok yukarıda kalmış, ortala": başlık üstte kalır, altındaki içerik (resim kartı küçülmeden)
+    // kalan yüksekliğin ortasına gelir; sığmazsa üstten başlar ve kayar.
+    "#zmOyun>.zq-ust+*{margin-top:auto!important}#zmOyun>:last-child{margin-bottom:auto!important}#zmOyun>.zq-ust{flex:none}",
     "#zmOyun *{box-sizing:border-box}",
     ".zq-ust{display:flex;align-items:center;gap:10px;min-height:48px}",
     ".zq-ust h2{flex:1;margin:0;text-align:center;font:900 clamp(20px,5.6vw,28px)/1.1 Georgia,serif;color:#ffe08a;text-shadow:0 2px 0 #6b4b12,0 0 14px #ffb30055}",
@@ -82,7 +85,8 @@
 
   function html() {
     cssEkle();
-    var h = '<div class="zm"><div class="zm-ust"><div class="zm-banner" role="img" aria-label="Bilgi Oyunları"></div><button type="button" class="zm-geri" data-category-back aria-label="Kategorilere dön">←</button></div><div class="zm-grid">';
+    // Üst şerit menu.js'deki ortak .ar-inline-category-head (Strateji Oyunları ile aynı).
+    var h = '<div class="zm"><div class="zm-grid">';
     KARTLAR.forEach(function (k) {
       h += '<button type="button" class="zm-kart ' + k.renk + '" data-launch="' + k.id + '"><span class="zm-res" style="background-image:url(assets/zihin/' + k.resim + '.webp)"></span>' +
         '<span class="zm-yazi"><b>' + esc(k.ad) + "</b><small>" + esc(k.alt) + "</small></span></button>";

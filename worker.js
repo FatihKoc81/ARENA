@@ -349,10 +349,10 @@ async function allowedEvent(type, eventId, matchKey, fromUid, toUid, accessToken
 const ROOM_GAMES = {
   tavla: "Tavla", okey: "Okey", yuzbir: "101", batak: "Batak", poker: "Poker",
   milyoner: "Milyoner", diniMilyoner: "Dini İmtihan", hizliKarar: "Hızlı Karar", genelKultur: "Genel Kültür",
-  passaparola: "LexiLoop", kelime: "LexiDuel", wordle: "Kelime Dedektifi", rotasyon: "Harf Rotası",
+  passaparola: "LexiLoop", kelime: "Harf Alayım", wordle: "Kelime Dedektifi", rotasyon: "Harf Rotası",
   wordScramble: "Harf Karmaşası", miniSudoku: "Sudoku", nonogram: "Piksel Bulmaca", game2048: "Sayı Birleştir",
   minesweeper: "Mayın Avcısı", memory: "Eşleştirme Ustası", islem: "İşlem Oyunu", mathSprint: "Zihin Sprinti",
-  checkers: "Dama", connectFour: "Dörtlü", ticTacToe: "XOX", snake: "Neon Yılan", reflexTap: "Refleks Arenası",
+  checkers: "Dama", connectFour: "Dörtlü", ticTacToe: "SOS", snake: "Neon Yılan", reflexTap: "Refleks Arenası",
   carJam: "Car Jam", colorSort: "Renk Tüpleri", liquidSort: "Renk Akışı", ballSort: "Renk Küreleri",
   matchTriple: "Match Triple", colorHunt: "Ton Avı", colorMemory: "Renk Hafızası"
 };

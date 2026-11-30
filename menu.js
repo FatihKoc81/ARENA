@@ -5,9 +5,9 @@ const ana=document.getElementById('ana'),title=document.querySelector('body>h1')
 if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
 {id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','diniMilyoner','hizliKarar','genelKultur','bilgiDuellosu'],planned:[]},
-{id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla, Batak ve Poker masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','poker'],planned:[]},
-{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['checkers','connectFour','ticTacToe','passaparola','kelime','wordle','rotasyon','wordScramble','miniSudoku','nonogram','game2048','minesweeper','memory','islem','mathSprint'],planned:[]},
-{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','reflexTap','carJam','colorSort','liquidSort','ballSort','matchTriple','colorHunt','colorMemory'],planned:[]},
+{id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla, Batak ve Poker masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','poker','checkers'],planned:[]},
+{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['satranc','xox','ticTacToe','passaparola','kelime','rotasyon','wordScramble','miniSudoku','game2048','blokbulmaca','okbulmaca','halkalar','solitaire','memory','islem','mathSprint'],planned:[]},
+{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['kumblok','snake','reflexTap','carJam','colorSort','liquidSort','ballSort','matchTriple','colorHunt','colorMemory'],planned:[]},
 ];
 const defs={
 okey:{name:'Okey',icon:'🀄',desc:'Dört kişilik masada taşlarını diz, botlara karşı oyna',re:/__arena_okey_never__/i},
@@ -17,27 +17,34 @@ poker:{name:'Poker',icon:'🃏',desc:'Texas Hold’em masasına otur',re:/__aren
 milyoner:{name:'Millionaire',icon:'🏆',desc:'Büyük ödül için soruları doğru cevapla',re:/milyoner|oyuna başla/i},
 diniMilyoner:{name:'Dini İmtihan',icon:'🕌',desc:'İslam dini üzerine 15 soruluk bilgi yarışması',re:/__arena_dini_milyoner__/i},
 passaparola:{name:'LexiLoop',icon:'🔤',desc:'Harf harf cevapla, süreye karşı yarış',re:/pass.?aparola|lexiloop/i},
-kelime:{name:'LexiDuel',icon:'⚔️',desc:'Harfleri aç, kelimeleri bul ve zamana karşı yarış',re:/kelime oyunu|lexiduel/i},
+kelime:{name:'Harf Alayım',icon:'⚔️',desc:'Harfleri aç, kelimeleri bul ve zamana karşı yarış',re:/kelime oyunu|lexiduel/i},
 rotasyon:{name:'Harf Rotası',icon:'🧩',desc:'Harfleri birleştir, kelimeleri keşfet',re:/rotasyon/i},
 islem:{name:'İşlem Oyunu',icon:'➗',desc:'Sayılarla hedefe ulaş',re:/[iİ]şlem oyunu|🔢 [iİ]şlem/i},
 wordScramble:{name:'Harf Karmaşası',icon:'🔤',desc:'Karışık harflerden kelimeyi bul',re:/__arena_extra_word__/i},
 wordle:{name:'Kelime Dedektifi',icon:'🟩',desc:'Altı denemede beş harfli kelimeyi bul',re:/__arena_wordle__/i},
 snake:{name:'Neon Yılan',icon:'🐍',desc:'Yemleri topla, büyü, duvarlara çarpma',re:/__arena_snake__/i},
-checkers:{name:'Dama Düellosu',icon:'⚫',desc:'Zorunlu alma ve taş yükseltmeyle rakibi yen',re:/__arena_checkers__/i},
+checkers:{name:'Dama',icon:'⚫',desc:'Türk daması: taşlar düz ve yana gider',re:/__arena_checkers__/i},
 hizliKarar:{name:'Hızlı Karar',icon:'⏱️',desc:'Sınırlı sürede doğru cevabı bul',re:/__arena_hizli_karar__/i},
 genelKultur:{name:'Genel Kültür',icon:'🌍',desc:'Tüm konulardan seçme sorular',re:/__arena_genel_kultur__/i},
 bilgiDuellosu:{name:'Bilgi Düellosu',icon:'⚔️',desc:'Rakibinle bilgini karşılaştır',re:/__arena_bilgi_duellosu__/i},
 canliSalon:{name:'Canlı Salon · Tavla',icon:'🎙️',desc:'Arkadaşlarınla farklı şehirlerden sesli, çevrimiçi tavla',re:/__arena_canli_salon__/i},
-miniSudoku:{name:'Sudoku Pro 9×9',icon:'🔢',desc:'1–9 rakamlarıyla klasik Sudoku çöz',re:/__arena_extra_sudoku__/i},
+miniSudoku:{name:'Sudoku Pro',icon:'🔢',desc:'1–9 rakamlarıyla klasik Sudoku çöz',re:/__arena_extra_sudoku__/i},
 nonogram:{name:'Piksel Bulmaca',icon:'🧩',desc:'Satır ve sütun ipuçlarıyla resmi çöz',re:/__arena_nonogram__/i},
 mathSprint:{name:'Zihin Sprinti',icon:'➗',desc:'30 saniyede işlemleri çöz',re:/__arena_extra_math__/i},
-game2048:{name:'Sayı Birleştir',icon:'🔢',desc:'Aynı sayıları birleştirerek 2048’e ulaş',re:/__arena_extra_2048__/i},
-ticTacToe:{name:'XOX Düellosu',icon:'❎',desc:'Botuna karşı üç taşı sırala',re:/__arena_extra_xo__/i},
+game2048:{name:'Sayı Birleştir',icon:'🔢',desc:'Sayıyı sütuna bırak, aynıları birleştir',re:/__arena_extra_2048__/i},
+halkalar:{name:'Halkalar',icon:'⭕',desc:'Halkaları döndür, renkleri birleştir',re:/__arena_halka__/i},
+kumblok:{name:'Kum Blok',icon:'🟧',desc:'Aynı renk kumu soldan sağa ulaştır',re:/__arena_kum__/i},
+satranc:{name:'Satranç',icon:'♞',desc:'Bota karşı klasik satranç',re:/__arena_satranc__/i},
+xox:{name:'XOX',icon:'❌',desc:'3×3, 5×5, 7×7 · bot ya da iki kişi',re:/__arena_xox__/i},
+blokbulmaca:{name:'Ahşap Blok',icon:'🟫',desc:'Blokları yerleştir, sıraları temizle',re:/__arena_blok__/i},
+okbulmaca:{name:'Ok Bulmaca',icon:'➡️',desc:'Önü açık oka dokun, tahtayı temizle',re:/__arena_ok__/i},
+solitaire:{name:'Solitaire',icon:'🃏',desc:'Klasik kart sıralama',re:/__arena_solitaire__/i},
+ticTacToe:{name:'SOS',icon:'🆘',desc:'S ya da O koy, SOS yap, puanı topla',re:/__arena_extra_xo__/i},
 connectFour:{name:'Dörtlü Düello',icon:'🔴',desc:'Dört taşı yan yana getir',re:/__arena_extra_c4__/i},
 minesweeper:{name:'Mayın Avcısı',icon:'💣',desc:'Sayı ipuçlarıyla mayınları bul',re:/__arena_extra_mines__/i},
 colorSort:{name:'Renk Tüpleri',icon:'🧪',desc:'200 giderek zorlaşan seviyede parlak topları ayır',re:/__arena_extra_color__/i},liquidSort:{name:'Renk Akışı',icon:'💧',desc:'Renkli sıvıları 200 seviyede tüplere ayır',re:/__arena_extra_liquid__/i},ballSort:{name:'Renk Küreleri',icon:'🔵',desc:'Renkli parlak topları 200 seviyede grupla',re:/__arena_extra_ball__/i},
-carJam:{name:'Car Jam',icon:'🚌',desc:'Araçları kaydır, otobüse yol aç',re:/__arena_car_jam__/i},
-matchTriple:{name:'Match Triple',icon:'🛍️',desc:'Raflardaki ürünleri üçlü eşleştir',re:/__arena_match_triple__/i},
+carJam:{name:'Otobüs',icon:'🚌',desc:'Arabaları çıkar, aynı renk yolcuları bindir',re:/__arena_car_jam__/i},
+matchTriple:{name:'Raf Eşleştir',icon:'🛒',desc:'Aynı 3 ürünü aynı rafa diz',re:/__arena_match_triple__/i},
 colorMemory:{name:'Renk Hafızası',icon:'🧠',desc:'Renk dizisini ezberle · 20 seviye',re:/__arena_extra_cmemory__/i},colorHunt:{name:'Ton Avı',icon:'🎨',desc:'Farklı renk tonunu bul · 20 seviye',re:/__arena_extra_chunt__/i},
 memory:{name:'Eşleştirme Ustası',icon:'🧠',desc:'Aynı sembolleri eşleştir',re:/__arena_extra_memory__/i},
 reflexTap:{name:'Refleks Arenası',icon:'⚡',desc:'Yeşil ekrana zamanında dokun',re:/__arena_extra_reflex__/i}
@@ -336,18 +343,28 @@ function category(id,push){
  const live=c.games.filter(k=>found[k]||(k==='canliSalon'&&window.ArenaCanliSalon)||(k==='bilgiDuellosu'&&window.Arena)||(window.ArenaZihinMeydani&&window.ArenaZihinMeydani.varMi(k))||(['okey','yuzbir','batak','poker'].includes(k)&&window.ArenaMasaOyunlari)||(window.ArenaMiniOyunlar&&window.ArenaMiniOyunlar.varMi(k))).map(k=>({id:k,...defs[k]}));
  const categoryArt={bilgi:'knowledge',kelime:'words',masa:'table',sudoku:'logic',sayi:'numbers',renk:'colors',dikkat:'memory',refleks:'reflex',zeka:'logic',klasik:'numbers',kart:'table',strateji:'logic',aksiyon:'reflex',diger:'colors'}[id]||'knowledge';
  const gameArt={passaparola:'words',kelime:'words',wordle:'words',rotasyon:'words',wordScramble:'words',miniSudoku:'logic',nonogram:'logic',game2048:'logic',minesweeper:'logic',memory:'numbers',islem:'numbers',mathSprint:'numbers',snake:'reflex',reflexTap:'reflex',carJam:'reflex',colorSort:'colors',liquidSort:'colors',ballSort:'colors',matchTriple:'colors',colorHunt:'colors',colorMemory:'colors'};
- const cards=live.map(g=>'<button class="ar-game-card'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" data-launch="'+g.id+'"><i class="ar-game-art"><img loading="eager" decoding="async" src="assets/game-art/'+(gameArt[g.id]||categoryArt)+'.svg" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span></button>').join('');
+ // Sahip 2026-11-28: her oyunun kendi simgesi (tools/oyun-simgeleri.py → assets/game-art/oyun-<id>.svg).
+ const OYUN_SIMGE=new Set(['halkalar','kumblok','satranc','xox','blokbulmaca','okbulmaca','halkalar','solitaire','okey','yuzbir','canliSalon','batak','poker','checkers','connectFour','ticTacToe','passaparola','kelime','wordle','rotasyon','wordScramble','miniSudoku','game2048','memory','islem','mathSprint','snake','reflexTap','carJam','colorSort','liquidSort','ballSort','matchTriple','colorHunt','colorMemory']);
+ if(!document.getElementById('arKategoriSimetri')){const st=document.createElement('style');st.id='arKategoriSimetri';
+  // Sahip 2026-11-28 "Oyunları yukarı alma. Simetrik olsun. Tüm kategoriler için": kartlar başlık ile alt menü arasında dikeyde ortalanır; sığmazsa üstten kayar (safe).
+  st.textContent='html body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list.ar-inline-game-list{flex:1 1 auto!important;min-height:0!important;align-content:safe center!important;overflow-y:auto!important;padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))}';
+  /* sahip 2026-11-28: son sıradaki kartlar alt menünün arkasında yarıda kalıyordu; liste alt menü kadar boşlukla biter */
+  st.textContent+='html body #ana #arenaHubHome>.ar-categories.is-open>.zm{padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))!important}';
+  document.head.appendChild(st);}
+ const cards=live.map(g=>'<button class="ar-game-card'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" data-launch="'+g.id+'"><i class="ar-game-art"><img loading="eager" decoding="async" src="assets/game-art/'+(OYUN_SIMGE.has(g.id)?'oyun-'+g.id:(gameArt[g.id]||categoryArt))+'.svg" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span></button>').join('');
  const planned=c.planned.map(n=>'<div class="ar-game-card soon"><i>🔒</i><span><strong>'+n+'</strong><small>Yakında eklenecek</small></span></div>').join('');
  panel.classList.add('is-open');panel.classList.remove('ac-yeni');panel.dataset.openCategory=id;
  const zihin=id==='bilgi'&&window.ArenaZihinMeydani;
- panel.innerHTML=zihin?window.ArenaZihinMeydani.html():'<div class="ar-inline-category-head"><button type="button" class="ar-inline-back" data-category-back aria-label="Kategorilere dön">←</button><span>'+c.icon+' '+c.name+'</span></div><div class="ar-inline-game-list">'+(cards+planned)+'</div>';
+ const head='<div class="ar-inline-category-head"><button type="button" class="ar-inline-back" data-category-back aria-label="Kategorilere dön">←</button><span>'+c.icon+' '+c.name+'</span></div>';
+ // Sahip 2026-11-28: Bilgi Oyunları'nın üst şeridi Strateji Oyunları'ndakiyle aynı (banner yerine ortak başlık).
+ panel.innerHTML=zihin?head+window.ArenaZihinMeydani.html():head+'<div class="ar-inline-game-list">'+(cards+planned)+'</div>';
 panel.querySelectorAll('[data-launch]').forEach(function(card){
    card.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();launchGame(card.dataset.launch);});
  });
  view.hidden=true;home.hidden=false;document.documentElement.classList.add('arena-home-fixed');navActive('games');
  if(push)try{history.pushState({arenaCategory:id},'','#kategori-'+id);}catch(_){}
 }
-function launchGame(id){let opened=false;try{if(id==='milyoner'){const game=document.getElementById('oyun'),start=document.getElementById('basla');if(typeof window.ArenaLaunchMilyoner==='function')opened=window.ArenaLaunchMilyoner()===true;if(!opened&&typeof window.guvenliBaslat==='function'){window.guvenliBaslat();opened=!!(game&&!game.classList.contains('hidden'));}if(!opened&&start){start.click();opened=!!(game&&!game.classList.contains('hidden'));}if(!opened&&game){opened=getComputedStyle(game).display!=='none'&&getComputedStyle(game).visibility!=='hidden';}}else if(window.ArenaZihinMeydani&&window.ArenaZihinMeydani.varMi(id)){opened=window.ArenaZihinMeydani.ac(id)!==false;}else if(id==='bilgiDuellosu'&&window.Arena&&typeof window.Arena.meydanOku==='function'){window.Arena.meydanOku();opened=true;}else if(id==='canliSalon'&&window.ArenaCanliSalon){opened=window.ArenaCanliSalon.ac()!==false;}else if(['okey','yuzbir','batak','poker'].includes(id)&&window.ArenaMasaOyunlari&&typeof window.ArenaMasaOyunlari.ac==='function'){window.ArenaMasaOyunlari.ac(id);opened=true;}else if(window.ArenaMiniOyunlar&&window.ArenaMiniOyunlar.varMi(id)){opened=window.ArenaMiniOyunlar.ac(id)!==false;}else{findGames();let b=found[id];if(!b||!document.contains(b)){const d=defs[id];if(d){b=Array.from(ana.querySelectorAll('button')).find(x=>!home.contains(x)&&!view.contains(x)&&d.re.test((x.id==='basla'?'Milyoner ':'')+(x.textContent||'').replace(/\\s+/g,' ')));if(b)found[id]=b;}}if(b&&typeof b.click==='function'&&!b.disabled){b.click();opened=true;}}}catch(err){console.error('ARENA oyun başlatma hatası:',id,err);}if(opened){document.documentElement.classList.remove('arena-home-fixed');try{window.dispatchEvent(new CustomEvent('arena:game-start',{detail:{id:id}}));}catch(_){}return;}document.documentElement.classList.add('arena-home-fixed');soon('Bu oyun şu anda açılamadı: '+(defs[id]?.name||id));}
+function launchGame(id){let opened=false;try{if(id==='milyoner'){const game=document.getElementById('oyun'),start=document.getElementById('basla');if(typeof window.ArenaLaunchMilyoner==='function')opened=window.ArenaLaunchMilyoner()===true;if(!opened&&typeof window.guvenliBaslat==='function'){window.guvenliBaslat();opened=!!(game&&!game.classList.contains('hidden'));}if(!opened&&start){start.click();opened=!!(game&&!game.classList.contains('hidden'));}if(!opened&&game){opened=getComputedStyle(game).display!=='none'&&getComputedStyle(game).visibility!=='hidden';}}else if(window.ArenaZihinMeydani&&window.ArenaZihinMeydani.varMi(id)){opened=window.ArenaZihinMeydani.ac(id)!==false;}else if(id==='bilgiDuellosu'&&window.Arena&&typeof window.Arena.meydanOku==='function'){window.Arena.meydanOku();opened=true;}else if(id==='canliSalon'&&window.ArenaCanliSalon){opened=window.ArenaCanliSalon.ac()!==false;}else if(['okey','yuzbir','batak','poker'].includes(id)&&window.ArenaMasaOyunlari&&typeof window.ArenaMasaOyunlari.ac==='function'){window.ArenaMasaOyunlari.ac(id);opened=true;}else if(window.ArenaMiniOyunlar&&window.ArenaMiniOyunlar.varMi(id)){opened=window.ArenaMiniOyunlar.ac(id)!==false;}else{findGames();let b=found[id];if(!b||!document.contains(b)){const d=defs[id];if(d){b=Array.from(ana.querySelectorAll('button')).find(x=>!home.contains(x)&&!view.contains(x)&&d.re.test((x.id==='basla'?'Milyoner ':'')+(x.textContent||'').replace(/\\s+/g,' ')));if(b)found[id]=b;}}if(b&&typeof b.click==='function'&&!b.disabled){b.click();opened=true;}}}catch(err){console.error('ARENA oyun başlatma hatası:',id,err);}if(opened){/* Bilgi Düellosu yalnız Meydan Oku penceresini açar: ana sayfa düzeni kalmalı (sahip 2026-11-28 ekran kaydı: sayfa bozuluyordu) */if(id!=='bilgiDuellosu')document.documentElement.classList.remove('arena-home-fixed');try{window.dispatchEvent(new CustomEvent('arena:game-start',{detail:{id:id}}));}catch(_){}return;}document.documentElement.classList.add('arena-home-fixed');soon('Bu oyun şu anda açılamadı: '+(defs[id]?.name||id));}
 function dailyMission(){const el=document.querySelector('#arenaHubHome .ar-daily');if(!el)return;let key='arenaDailyGames_'+new Date().getFullYear()+'-'+(new Date().getMonth()+1)+'-'+new Date().getDate(),data={games:[],claimed:false};try{data=JSON.parse(localStorage.getItem(key)||'null')||data;}catch(_){}const count=Math.min(3,(data.games||[]).length),small=el.querySelector('.ar-daily-copy small'),bar=el.querySelector('.ar-progress i'),reward=el.querySelector('.ar-daily-reward');if(small)small.textContent=count>=3?'Görev tamamlandı! Günlük ödülünü kazandın.':count+'/3 farklı oyun oynadın.';if(bar)bar.style.width=(count/3*100)+'%';if(reward)reward.textContent=count>=3?'✓ Tamamlandı':'🪙 +150';}
 window.addEventListener('arena:game-start',e=>{const id=e.detail&&e.detail.id;if(!id)return;let key='arenaDailyGames_'+new Date().getFullYear()+'-'+(new Date().getMonth()+1)+'-'+new Date().getDate(),data={games:[],claimed:false};try{data=JSON.parse(localStorage.getItem(key)||'null')||data;}catch(_){}data.games=Array.from(new Set([...(data.games||[]),id]));if(data.games.length>=3&&!data.claimed){data.claimed=true;try{if(window.Ekonomi&&Ekonomi.ekle){Ekonomi.ekle(150);profile();}}catch(_){}}try{localStorage.setItem(key,JSON.stringify(data));}catch(_){}dailyMission();});
 function league(){if(window.Arena&&Arena.ac)Arena.ac('siralama');else alert('Lig sıralaması yüklenemedi.');}
@@ -372,7 +389,23 @@ window.addEventListener('load',()=>{findGames();profile();dailyMission();});wind
   ana.scrollTop=0;
   window.scrollTo(0,0);
 });
-window.addEventListener('arena:home',goHome);window.addEventListener('anasayfa',goHome);window.addEventListener('popstate',e=>{const panel=home.querySelector('.ar-categories');if(panel&&panel.classList.contains('is-open')){restoreCategories();}else if(!view.hidden)goHome();});if(window.Puan&&Puan.degisti)Puan.degisti(profile);setTimeout(profile,300);setTimeout(profile,1200);
+window.addEventListener('arena:home',goHome);
+// Sahip 2026-11-28: oyunun "Ana Menü" düğmesi (LexiDuel, LexiLoop…) #ana'yı yeniden gösteriyor ama ana sayfa düzenini
+// (arena-home-fixed) geri koymuyordu; açık kategori sayfası bozuk görünüyordu. #ana görünür olunca düzen geri gelir.
+window.arenaAnaSayfa=goHome;
+// alt menünün gerçek yüksekliği (liste sonunda o kadar boşluk bırakılır)
+setInterval(()=>{try{let h=0;['azNav','arenaNeonNav'].forEach(x=>{const n=document.getElementById(x);if(n&&getComputedStyle(n).display!=='none'){const t=n.getBoundingClientRect().top;if(t>0&&t<innerHeight)h=Math.max(h,innerHeight-t);}});document.documentElement.style.setProperty('--ar-alt-menu',Math.max(24,Math.min(260,Math.round(h)+12))+'px');}catch(_){}},700);
+// Sahip 2026-11-28 "üstte ARENA varsa tıklayınca ana sayfaya götürsün": Harf Rotası'nın ⚡ARENA⚡ yazısı ve
+// Milyoner / Dini İmtihan'ın ARENA logosu ana sayfaya döner (önce oyun kendi kapanışını yapar).
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#cmBack,.ya-bas .ya-logo');if(!t)return;e.preventDefault();e.stopImmediatePropagation();
+ try{if(t.id==='cmBack'){const cm=document.getElementById('cm');if(cm)cm.style.display='none';}}catch(_){}
+ try{const dm=t.closest('#arenaDiniMillion');if(dm){const h=dm.querySelector('[data-dm="home"]');if(h)h.click();}}catch(_){}
+ goHome();},true);
+// Bindirme (overlay) oyunlar kapanınca ana sayfa düzeni geri gelmiyordu (launchGame arena-home-fixed'i kaldırıyor):
+// ekranın ortasında artık #ana görünüyorsa düzen geri konur.
+setInterval(()=>{const r=document.documentElement;if(r.classList.contains('arena-home-fixed')||ana.classList.contains('hidden')||ana.hidden)return;
+ const el=document.elementFromPoint(innerWidth/2,innerHeight/2);if(!el||ana.contains(el)||el===document.body||el===r)r.classList.add('arena-home-fixed');},400);
+try{new MutationObserver(()=>{if(!ana.classList.contains('hidden')&&!ana.hidden&&!document.documentElement.classList.contains('arena-home-fixed'))document.documentElement.classList.add('arena-home-fixed');}).observe(ana,{attributes:true,attributeFilter:['class','hidden']});}catch(_){}window.addEventListener('anasayfa',goHome);window.addEventListener('popstate',e=>{const panel=home.querySelector('.ar-categories');if(panel&&panel.classList.contains('is-open')){restoreCategories();}else if(!view.hidden)goHome();});if(window.Puan&&Puan.degisti)Puan.degisti(profile);setTimeout(profile,300);setTimeout(profile,1200);
 /* Unified responsive home layout: identical on web and APK. */
 const unifiedHome=document.createElement('style');
 unifiedHome.id='arenaUnifiedResponsiveHome';

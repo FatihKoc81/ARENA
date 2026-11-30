@@ -2913,7 +2913,7 @@
   const ana = document.getElementById("ana");
   const menuBtn = document.createElement("button");
   menuBtn.className = "btn ikinci oval";
-  menuBtn.textContent = "LexiDuel";
+  menuBtn.textContent = "Harf Alayım";
   ana.append(menuBtn);
 
   // ---------- Ekran ----------
@@ -2924,7 +2924,7 @@
   sec.id = "kk";
   sec.innerHTML = `
     <div id="kkGiris">
-      <h2><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" style="vertical-align:middle;margin-right:8px"><use href="#i-k"/></svg>LexiDuel</h2>
+      <h2><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" style="vertical-align:middle;margin-right:8px"><use href="#i-k"/></svg>Harf Alayım</h2>
       <p class="alt">İpucunu oku, kelimeyi bul.<br>Ne kadar az harf açarsan o kadar çok<br>puan kazanırsın. ${TUR} kelime, her kelime<br>için ${SURE} saniye ve ${HAK} tahmin hakkı var.</p>
       <button class="btn" id="kkBasla">▶️ Başla</button>
       <button class="btn ikinci" id="kkGeri">Ana menü</button>
@@ -3231,7 +3231,7 @@
   // Başlığa tıklanınca (ortak.js) süreyi durdur ve ana sayfaya dön
   // DÜELLO (arena.js): iki oyuncu aynı kelimelerle oynar, ilk DUELLO_HEDEF kelimeyi bilen kazanır
   (window.ArenaOyunlari = window.ArenaOyunlari || {}).kelime = {
-    ad: "LexiDuel",
+    ad: "Harf Alayım",
     baslat: function (d, api) {
       duel = { api: api, elendi: false };
       ana.classList.add("hidden"); sec.classList.remove("hidden");

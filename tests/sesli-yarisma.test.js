@@ -80,6 +80,7 @@ test("dinleme kesilince gelen eski sonuç yok sayılır", async () => {
   assert.strictEqual(cevap, null);
 });
 
+// Sahip 2026-11-28 "biz onu duyarken o da bizi duysun": okuma sürerken de dinlenir.
 test("okuma sürerken: hoparlörden duyulan okuma cevap sayılmaz, kısa cevap sayılır", async () => {
   const k = sahteTanima(); let cevap = null, okunuyor = true, son = "";
   S.cevapDinle({ secenekler: () => ok, gecerli: () => cevap === null, okunuyor: () => okunuyor, durum: d => { son = d; }, cevapla: i => { cevap = i; } });
@@ -134,7 +135,7 @@ test("okuma bitmeden ara sonuçla cevap verilir", async () => {
   assert.strictEqual(cevap, null, "ara sonuç hemen kabul edilmez");
   await bekle(600);
   assert.strictEqual(cevap, 3, "oyuncunun 'de'si kısa bekleyişten sonra kabul edilir");
-  S.durdur(); delete window.ArenaTTS;
+  S.durdur(); delete window.ArenaTTS; await bekle(750);
 });
 test("Android kısmi sonuçları: aynı şık iki kez gelince hemen kabul", async () => {
   const dinleyici = {}; let basladi = 0, cevap = null;
@@ -164,4 +165,18 @@ test("Android: sessizlikte oturum bekçiyle kapanır ve yeniden dinlenir", async
   dinleyici.listeningState({ status: "stopped" }); await bekle(1600);
   assert.strictEqual(basladi, 2);
   S.cevapDinlemeKes(); delete window.Capacitor;
+});
+
+// "Cevapla" okurken basılırsa okuma susar; dinleme zaten açıktır.
+test("okurken 'Cevapla': okuma susar, dinleme sürer", async () => {
+  await bekle(800);
+  const t = sahteOkuyucu(), k = sahteTanima(); let cevap = null, durumlar = [];
+  S.oku(soruM, ok, undefined, true); await bekle(5);
+  S.cevapDinle({ secenekler: () => ok, gecerli: () => cevap === null, okunuyor: () => true, durum: d => durumlar.push(d), cevapla: i => { cevap = i; } });
+  assert.strictEqual(durumlar[durumlar.length - 1], "dinliyor");
+  assert.strictEqual(k.sayi, 1, "okurken de dinler");
+  S.okumayiKes();
+  k.soyle("ce"); await bekle(5);
+  assert.strictEqual(cevap, 2);
+  S.durdur(); delete window.ArenaTTS; await bekle(750);
 });

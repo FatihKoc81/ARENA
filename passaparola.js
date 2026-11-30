@@ -1480,15 +1480,35 @@ body.ppOyunda{padding-top:calc(48px + env(safe-area-inset-top))!important;paddin
 body.ppOyunda #pp.ppK{margin-top:0!important;padding:8px 8px!important;box-sizing:border-box!important}
 body.ppOyunda #ppSoru{text-wrap:balance;text-align:center}
 html.pp-keyboard-open body.ppOyunda #pp.ppK{margin-top:0!important;padding:4px 8px!important;max-height:calc(var(--pp-visual-height, 620px) - 58px)!important;overflow:hidden!important}
-html.pp-keyboard-open body.ppOyunda #ppOyun{transform:scale(.78)!important;transform-origin:top center!important;width:128.2%!important;margin-left:-14.1%!important}
-html.pp-keyboard-open body.ppOyunda #ppHarfler{margin:0 auto 6px!important;transform:none!important;height:250px!important}
-html.pp-keyboard-open body.ppOyunda #ppSoru{font-size:15px!important;line-height:1.2!important;margin:2px 0 6px!important;min-height:0!important;text-align:center!important}
+html.pp-keyboard-open body.ppOyunda #ppOyun{transform:scale(var(--pp-s,.78))!important;transform-origin:top center!important;width:calc(100% / var(--pp-s,.78))!important;margin-left:calc((100% - 100% / var(--pp-s,.78)) / 2)!important}
+html.pp-keyboard-open body.ppOyunda #ppHarfler{margin:0 auto calc(6px + 250px * (var(--pp-hs,1) - 1))!important;transform:scale(var(--pp-hs,1))!important;transform-origin:top center!important;height:250px!important}
+html.pp-keyboard-open body.ppOyunda #ppSoru{font-size:15px!important;line-height:1.2!important;margin:2px 0 6px!important;min-height:calc(2.4em + 16px)!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important}
+html.pp-keyboard-open body.ppOyunda #pp.ppK{position:fixed!important;top:calc(58px + env(safe-area-inset-top) + 6px)!important;left:6px!important;right:6px!important;width:auto!important;margin:0!important;transform:none!important}
 html.pp-keyboard-open body.ppOyunda #ppCevap{min-height:42px!important;padding:7px!important}
-html.pp-keyboard-open body.ppOyunda #ppGeriBildirim{min-height:14px!important;margin-top:2px!important}
+html.pp-keyboard-open body.ppOyunda #ppGeriBildirim{height:24px!important;min-height:24px!important;line-height:24px!important;overflow:hidden!important;margin-top:2px!important}
 html.pp-keyboard-open body.ppOyunda .ppSatir{gap:7px!important}
 html.pp-keyboard-open body.ppOyunda .ppSatir .btn{margin-top:3px!important;padding:9px!important;font-size:15px!important}
 `;
   document.head.append(stl);
+  // Sahip 2026-11-28 "kartı büyüt, harf halkası özellikle büyüsün": klavye açıkken oyun sabit .78 küçültülüyordu ve
+  // kartın altında boş yer kalıyordu. Halka 320 px'e çıkar, ölçek klavyenin üstündeki alana sığacak kadar (en çok 1).
+  let ppOlcuH = 0; // bu oyun için ölçek hesaplandığı yükseklik (sahip: "kart yukarı aşağı oynamasın")
+  const ppBuyut = h => {
+    const o = document.getElementById("ppOyun"), b = document.querySelector("body>h1");
+    if (!o || o.classList.contains("hidden")) { ppOlcuH = 0; return; }
+    if (ppOlcuH && Math.abs(h - ppOlcuH) < 120) return;
+    ppOlcuH = h;
+    const kok = document.documentElement.style;
+    const HS = 1.28; // halka %28 büyük (250 → 320 px), harfler ve ışık orantılı
+    kok.setProperty("--pp-hs", "1");
+    const dogal = o.offsetHeight; // transform ölçülen yüksekliği değiştirmez
+    if (!dogal) return;
+    const alan = h - (b ? b.offsetHeight : 58) - 22;
+    // önce halka büyür; alan yetmezse halka küçülür, en sonda tüm oyun ölçeklenir
+    const hs = Math.max(1, Math.min(HS, 1 + (alan - dogal) / 250));
+    kok.setProperty("--pp-hs", hs.toFixed(3));
+    kok.setProperty("--pp-s", String(Math.max(0.6, Math.min(1, alan / (dogal + 250 * (hs - 1)))).toFixed(3)));
+  };
   const ppViewport = () => {
     const vv = window.visualViewport;
     const h = Math.round(vv ? vv.height : innerHeight);
@@ -1496,8 +1516,9 @@ html.pp-keyboard-open body.ppOyunda .ppSatir .btn{margin-top:3px!important;paddi
     const full = Math.max(window.screen ? window.screen.height : innerHeight, innerHeight);
     const open = full - h > 145;
     document.documentElement.classList.toggle("pp-keyboard-open", open);
+    if (open) ppBuyut(h);
     if (open && document.body.classList.contains("ppOyunda")) {
-      sec.style.marginTop = "-36px";
+      sec.style.marginTop = ""; // kart başlığın altında sabit (CSS position:fixed)
       scrollTo(0, 0);
     } else if (!open) {
       sec.style.marginTop = "";

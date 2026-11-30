@@ -86,7 +86,7 @@ const canli=!!window.ArenaCanliSalon;
 const big=[['okey','OKEY','Botlara karşı',''],['yuzbir','101','Botlara karşı','']].concat(canli?[['tavla','TAVLA','Çevrimiçi rakip','']]:[]).concat([['batak','BATAK','İhaleli · botlara karşı','']]);
 const btn=x=>x[0]==='tavla'?'<button class="aw2-oyna canli" data-at="salon">🌍 Canlı</button>':'<button class="aw2-oyna" data-at="start" data-game="'+x[0]+'">▶ Oyna</button>';
 const bigHtml=big.map(x=>'<div class="aw2-kart"><div class="aw2-res" style="background-image:url(assets/masa/'+x[0]+'.webp)"></div><div class="aw2-ad"><span>'+x[1]+'</span></div><div class="aw2-alt">'+x[2]+'</div>'+btn(x)+'</div>').join('');
-const small=[['poker','Poker','start','poker'],['checkers','Dama','mini','dama']];
+const small=[['poker','Poker','start','poker'],['checkers','Dama','mini','dama'],['satranc','Satranç','mini','satranc']];
 const smallHtml=small.map(x=>'<button class="aw2-mini" data-at="'+x[2]+'" data-game="'+x[0]+'"><span class="aw2-mres" style="background-image:url(assets/masa/'+x[3]+'.webp)"></span><b>'+x[1]+'</b></button>').join('');
 root.hidden=false;
 root.innerHTML='<div class="aw2"><div class="aw2-ust"><button class="aw2-ikon" data-at="close" aria-label="Kapat">✕</button><div class="aw2-logo"><i>♛</i><strong>ARENA</strong><small>Oyun Dünyası</small></div><div class="aw2-altin">🪙 '+altin+'</div></div><div class="aw2-buyuk">'+bigHtml+'</div><div class="aw2-kucuk">'+smallHtml+'<button class="aw2-hemen" data-at="random">🏆 Hemen Oyna</button></div><div id="at-world-toast" class="aw-toast"></div></div>';}

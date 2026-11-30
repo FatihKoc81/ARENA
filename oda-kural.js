@@ -6,7 +6,7 @@
 (function (global) {
   "use strict";
 
-  function kopya(st) { return { b: st.b, sira: st.sira, kz: st.kz, n: st.n | 0, f: st.f == null ? -1 : st.f, son: st.son == null ? null : st.son }; }
+  function kopya(st) { var y = { b: st.b, sira: st.sira, kz: st.kz, n: st.n | 0, f: st.f == null ? -1 : st.f, son: st.son == null ? null : st.son }; if (st.s0 != null) { y.s0 = st.s0 | 0; y.s1 = st.s1 | 0; } if (st.yon) y.yon = st.yon; return y; }
   function gecerliDurum(st, uzunluk) { return !!st && typeof st.b === "string" && st.b.length === uzunluk && (st.sira === 0 || st.sira === 1); }
 
   // ---------------------------------------------------------------- XOX
@@ -30,6 +30,76 @@
       var k = xox.kazanan(y.b);
       if (k) y.kz = k.kim; else if (y.b.indexOf(".") < 0) y.kz = 2; else y.sira = 1 - koltuk;
       return y;
+    }
+  };
+
+  // ---------------------------------------------------------------- SOS (sahip 2026-11-28: XOX yerine SOS)
+  // 6×6 tahta, b[r*6+c] '.', 'S' ya da 'O'. Sıradaki oyuncu boş kareye S ya da O koyar; yatay, dikey ya da çapraz
+  // S-O-S oluşturursa her SOS için 1 puan alır ve tekrar oynar. Tahta dolunca çok puanlı kazanır.
+  // Hamle tek sayı: kare*2 + (O ? 1 : 0). Durumda puanlar s0/s1.
+  var SOS_N = 6, SOS_Y = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  function sosAt(b, r, c) { return r >= 0 && r < SOS_N && c >= 0 && c < SOS_N ? b[r * SOS_N + c] : ""; }
+  var sos = {
+    ad: "SOS", isaret: ["S", "O"], n: SOS_N,
+    yeni: function () { return { b: new Array(SOS_N * SOS_N + 1).join("."), sira: 0, kz: -1, n: 0, f: -1, son: -1, s0: 0, s1: 0 }; },
+    // b tahtasında i karesine harf konunca oluşan SOS hatları (her biri 3 karelik dizi)
+    olusan: function (b, i, harf) {
+      var r = Math.floor(i / SOS_N), c = i % SOS_N, hat = [];
+      for (var d = 0; d < SOS_Y.length; d++) {
+        var dr = SOS_Y[d][0], dc = SOS_Y[d][1];
+        if (harf === "O") {
+          if (sosAt(b, r - dr, c - dc) === "S" && sosAt(b, r + dr, c + dc) === "S") hat.push([(r - dr) * SOS_N + c - dc, i, (r + dr) * SOS_N + c + dc]);
+        } else {
+          for (var y = -1; y <= 1; y += 2) {
+            if (sosAt(b, r + y * dr, c + y * dc) === "O" && sosAt(b, r + 2 * y * dr, c + 2 * y * dc) === "S") hat.push([i, (r + y * dr) * SOS_N + c + y * dc, (r + 2 * y * dr) * SOS_N + c + 2 * y * dc]);
+          }
+        }
+      }
+      return hat;
+    },
+    // tahtadaki bütün SOS hatları (vurgulamak için)
+    hatlar: function (b) {
+      var out = [];
+      for (var i = 0; i < b.length; i++) if (b[i] === "O") {
+        var r = Math.floor(i / SOS_N), c = i % SOS_N;
+        for (var d = 0; d < SOS_Y.length; d++) {
+          var dr = SOS_Y[d][0], dc = SOS_Y[d][1];
+          if (sosAt(b, r - dr, c - dc) === "S" && sosAt(b, r + dr, c + dc) === "S") out.push([(r - dr) * SOS_N + c - dc, i, (r + dr) * SOS_N + c + dc]);
+        }
+      }
+      return out;
+    },
+    kazanan: function (b) { return null; }, // eski arayüz uyumu: SOS'ta kazanan puanla belirlenir (st.kz)
+    hamle: function (st, koltuk, m) {
+      if (!gecerliDurum(st, SOS_N * SOS_N) || st.kz !== -1 || st.sira !== koltuk) return null;
+      m = Number(m);
+      if (!(m >= 0 && m < SOS_N * SOS_N * 2) || Math.floor(m) !== m) return null;
+      var i = m >> 1, harf = m & 1 ? "O" : "S";
+      if (st.b[i] !== ".") return null;
+      var y = kopya(st), a = y.b.split("");
+      if (y.s0 == null) { y.s0 = 0; y.s1 = 0; }
+      var kazanc = sos.olusan(st.b, i, harf).length;
+      a[i] = harf; y.b = a.join(""); y.n++; y.son = i;
+      if (koltuk === 0) y.s0 += kazanc; else y.s1 += kazanc;
+      if (y.b.indexOf(".") < 0) y.kz = y.s0 > y.s1 ? 0 : y.s1 > y.s0 ? 1 : 2;
+      else if (!kazanc) y.sira = 1 - koltuk; // SOS yapan tekrar oynar
+      return y;
+    },
+    // Bot: önce en çok SOS yapan hamle; yoksa rakibe SOS fırsatı bırakmayan rastgele hamle; o da yoksa rastgele.
+    botHamle: function (b, rnd) {
+      rnd = rnd || Math.random;
+      var bos = [], en = 0, enIyi = [];
+      for (var i = 0; i < b.length; i++) if (b[i] === ".") bos.push(i);
+      bos.forEach(function (i) { ["S", "O"].forEach(function (h) { var k = sos.olusan(b, i, h).length; if (k > en) { en = k; enIyi = []; } if (k === en && k > 0) enIyi.push(i * 2 + (h === "O" ? 1 : 0)); }); });
+      if (enIyi.length) return enIyi[Math.floor(rnd() * enIyi.length)];
+      var guvenli = [];
+      bos.forEach(function (i) { ["S", "O"].forEach(function (h) {
+        var a = b.split(""); a[i] = h; var nb = a.join(""), firsat = false;
+        for (var j = 0; j < nb.length && !firsat; j++) if (nb[j] === "." && (sos.olusan(nb, j, "S").length || sos.olusan(nb, j, "O").length)) firsat = true;
+        if (!firsat) guvenli.push(i * 2 + (h === "O" ? 1 : 0));
+      }); });
+      var l = guvenli.length ? guvenli : bos.map(function (i) { return i * 2 + (rnd() < .5 ? 1 : 0); });
+      return l[Math.floor(rnd() * l.length)];
     }
   };
 
@@ -88,27 +158,57 @@
     }
     return out;
   }
-  function damaYasal(b, kim, zorunlu) {
-    var a = typeof b === "string" ? b.split("") : b;
-    if (zorunlu >= 0) return damaTasHamleleri(a, zorunlu, kim, true);
-    var al = [], i;
-    for (i = 0; i < 64; i++) if (taraf(a[i]) === kim) al = al.concat(damaTasHamleleri(a, i, kim, true));
-    if (al.length) return al;
+  // ---------------------------------------------------------------- Türk daması (sahip 2026-11-28: "çapraz değil düz gitsin")
+  // Taşlar ileri ve yana birer kare gider, geri gitmez; dama (R/B) dört yöne istediği kadar gider. Alma zorunlu ve en çok
+  // taş alan dizi seçilmek zorunda; alınan taş hemen kalkar; dama alırken 180° dönemez. Hamle tek adım: art arda almada
+  // sıra aynı oyuncuda kalır (st.f = taş, st.yon = son yön).
+  function tdYonler(p) { return p === "r" ? [[-1, 0], [0, -1], [0, 1]] : p === "b" ? [[1, 0], [0, -1], [0, 1]] : [[-1, 0], [1, 0], [0, -1], [0, 1]]; }
+  function tdAl(a, i, p, yol, al, onceki, out) {
+    var r = Math.floor(i / 8), c = i % 8, kral = p === "R" || p === "B", buldu = false, kim = taraf(p);
+    tdYonler(p).forEach(function (d) {
+      if (onceki && d[0] === -onceki[0] && d[1] === -onceki[1]) return;
+      var rr = r + d[0], cc = c + d[1];
+      if (kral) while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && a[rr * 8 + cc] === ".") { rr += d[0]; cc += d[1]; }
+      if (rr < 0 || rr > 7 || cc < 0 || cc > 7) return;
+      var k = rr * 8 + cc; if (a[k] === "." || taraf(a[k]) === kim) return;
+      var r2 = rr + d[0], c2 = cc + d[1];
+      while (r2 >= 0 && r2 < 8 && c2 >= 0 && c2 < 8 && a[r2 * 8 + c2] === ".") {
+        var h = r2 * 8 + c2, nb = a.slice(); nb[i] = "."; nb[k] = "."; nb[h] = p; buldu = true;
+        tdAl(nb, h, p, yol.concat([h]), al.concat([k]), d, out);
+        if (!kral) break; r2 += d[0]; c2 += d[1];
+      }
+    });
+    if (!buldu && al.length) out.push({ yol: yol, al: al, yon0: null });
+  }
+  function damaYasal(b, kim, zorunlu, yon) {
+    var a = typeof b === "string" ? b.split("") : b, diz = [], i;
+    if (zorunlu >= 0) tdAl(a, zorunlu, a[zorunlu], [zorunlu], [], yon || null, diz);
+    else for (i = 0; i < 64; i++) if (taraf(a[i]) === kim) tdAl(a, i, a[i], [i], [], null, diz);
+    if (diz.length) {
+      var en = 0; diz.forEach(function (x) { if (x.al.length > en) en = x.al.length; });
+      var gor = {}, out = [];
+      diz.forEach(function (x) { if (x.al.length !== en) return; var key = x.yol[0] + ":" + x.yol[1]; if (gor[key]) return; gor[key] = 1; out.push({ from: x.yol[0], to: x.yol[1], cap: x.al[0], kalan: en }); });
+      return out;
+    }
+    if (zorunlu >= 0) return [];
     var hm = [];
-    for (i = 0; i < 64; i++) if (taraf(a[i]) === kim) hm = hm.concat(damaTasHamleleri(a, i, kim, false));
+    for (i = 0; i < 64; i++) if (taraf(a[i]) === kim) {
+      var p = a[i], kral = p === "R" || p === "B", r = Math.floor(i / 8), c = i % 8;
+      tdYonler(p).forEach(function (d) { var rr = r + d[0], cc = c + d[1]; while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && a[rr * 8 + cc] === ".") { hm.push({ from: i, to: rr * 8 + cc, cap: -1, kalan: 0 }); if (!kral) break; rr += d[0]; cc += d[1]; } });
+    }
     return hm;
   }
   var dama = {
     ad: "Dama", berabereSiniri: 200,
     yeni: function () {
       var a = [];
-      for (var i = 0; i < 64; i++) { var r = Math.floor(i / 8), c = i % 8; a.push((r + c) % 2 === 1 ? (r < 3 ? "b" : (r > 4 ? "r" : ".")) : "."); }
+      for (var i = 0; i < 64; i++) { var r = Math.floor(i / 8); a.push(r === 1 || r === 2 ? "b" : (r === 5 || r === 6 ? "r" : ".")); }
       return { b: a.join(""), sira: 0, kz: -1, n: 0, f: -1, son: null };
     },
     taraf: taraf,
     yasal: function (st, koltuk) {
       if (!gecerliDurum(st, 64) || st.kz !== -1 || st.sira !== koltuk) return [];
-      return damaYasal(st.b, koltuk, st.f == null ? -1 : st.f);
+      return damaYasal(st.b, koltuk, st.f == null ? -1 : st.f, st.yon);
     },
     say: function (b, kim) { var n = 0; for (var i = 0; i < 64; i++) if (taraf(b[i]) === kim) n++; return n; },
     hamle: function (st, koltuk, m) {
@@ -117,12 +217,16 @@
       var uygun = dama.yasal(st, koltuk).filter(function (x) { return x.from === from && x.to === to; })[0];
       if (!uygun) return null;
       var y = kopya(st), a = y.b.split(""), p = a[from];
-      a[from] = "."; a[to] = uygun.promote ? (p === "r" ? "R" : (p === "b" ? "B" : p)) : p;
+      a[from] = "."; a[to] = p;
       if (uygun.cap >= 0) a[uygun.cap] = ".";
-      y.b = a.join(""); y.n++; y.son = { from: from, to: to };
-      var zincir = uygun.cap >= 0 ? damaTasHamleleri(a, to, koltuk, true) : [];
-      if (zincir.length) { y.f = to; return y; }            // art arda alma: sıra aynı oyuncuda
-      y.f = -1;
+      y.n++; y.son = { from: from, to: to };
+      if (uygun.cap >= 0 && uygun.kalan > 1) {             // art arda alma: sıra aynı oyuncuda
+        var dr = Math.sign(Math.floor(to / 8) - Math.floor(from / 8)), dc = Math.sign(to % 8 - from % 8);
+        y.b = a.join(""); y.f = to; y.yon = [dr, dc]; return y;
+      }
+      var son = Math.floor(to / 8);
+      if (p === "r" && son === 0) a[to] = "R"; if (p === "b" && son === 7) a[to] = "B";
+      y.b = a.join(""); y.f = -1; delete y.yon;
       var rakip = 1 - koltuk;
       if (!dama.say(y.b, rakip) || !damaYasal(y.b, rakip, -1).length) y.kz = koltuk;
       else if (y.n >= dama.berabereSiniri) y.kz = 2;
@@ -132,7 +236,7 @@
   };
 
   var K = {
-    ticTacToe: xox, connectFour: dort, checkers: dama,
+    ticTacToe: sos, xox: xox, connectFour: dort, checkers: dama, // ticTacToe kimliği artık SOS (eski kayıtlar/odalar bozulmasın diye kimlik aynı)
     varMi: function (oyun) { return oyun === "ticTacToe" || oyun === "connectFour" || oyun === "checkers"; },
     // Paylaşılan tohumdan aynı rastgele diziyi üretir (yarış odalarında aynı bulmaca / aynı dağıtım için).
     rastgele: function (tohum) {

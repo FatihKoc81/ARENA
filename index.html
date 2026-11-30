@@ -16,7 +16,7 @@
 <style id="acilisGizle">html.az-acilis,html.az-acilis body{background:#04060d!important}html.az-acilis body{opacity:0!important}</style><!-- yeni ana ekran (arena-tasarim.js) hazır olana kadar tüm sayfa koyu zeminde gizli: eski başlık/alt çubuk bir an bile görünmesin -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#080c20">
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=7">
+<link rel="icon" type="image/png" href="icon-192.png?v=6">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
 <style id="arenaYeni">
 h1{display:grid!important;grid-template-columns:1fr auto 1fr;justify-content:normal!important}h1 .hl{font-style:normal;justify-self:end;margin-right:.3em}h1 .hl.hs{justify-self:start;margin:0 0 0 .3em;transform:scaleX(-1)}
@@ -285,7 +285,7 @@ function goster() {
    if(!window.ArenaSesli){return;}
    if(!sesliCevap){sesliCevap=true;ArenaSesli.cevapAyarla(true);ArenaSesli.bildir("Sesli cevap açık: cevabını söyle.");cevapDinlemeBaslat(true);return;}
    if(micDurum==="dinliyor"){sesliCevap=false;ArenaSesli.cevapAyarla(false);ArenaSesli.cevapDinlemeKes();micYaz("hazir");ArenaSesli.bildir("Sesli cevap kapatıldı. Açmak için “Cevapla”ya bas.");return;}
-   cevapDinlemeBaslat(true);
+   try{ArenaSesli.okumayiKes();}catch(e){}cevapDinlemeBaslat(true); // okurken basıldı: okuma susar, hemen dinler
   };}
   // Sesli modda süre, soru ve şıklar okunduktan sonra başlar (okuma süresi cevap süresinden yemesin).
   // Mikrofon soru okunurken de açıktır: oyuncu okuma bitmeden cevabını söyleyebilir.
@@ -605,8 +605,10 @@ document.addEventListener("anasayfa", gKapat);
 <script src="masa-gercek.js?v=20261127-dikey1"></script>
 <script src="arena-3d.js?v=20261124-kompakt1"></script>
 <script src="sudoku-pro.js?v=20261126-1"></script>
-<script src="mini-oyunlar.js?v=20261127-akis1"></script>
+<script src="mini-oyunlar.js?v=20261128-sos1"></script>
 <script src="arcade-eklentisi.js?v=20261115-carjam-triple1"></script>
+<script src="arena-oyunlar2.js?v=20261128-2"></script>
+<script src="arena-oyunlar3.js?v=20261128-1"></script>
 <script src="tavla-motor.js?v=20261123-salon1"></script>
 <script src="canli-salon.js?v=20261127-dikey1"></script>
 <script src="zihin-meydani.js?v=20261127-bilgi1"></script>
@@ -614,7 +616,7 @@ document.addEventListener("anasayfa", gKapat);
 <script src="menu.js?v=20261127-kat4"></script>
 <script src="arena-tasarim.js?v=20261127-kat4"></script>
 <script src="arena-fx.js?v=20261126-net1"></script>
-<script src="oda-kural.js?v=20261126-oda1"></script>
+<script src="oda-kural.js?v=20261128-sos1"></script>
 <script src="oyun-odasi.js?v=20261127-ark1"></script>
 <script src="arkadas.js?v=20261127-ark2"></script>
 <script>window.ARENA_APP="arena";</script><!-- sıralama/düello verileri bu adla ayrı tutulur -->
@@ -643,6 +645,14 @@ document.addEventListener("anasayfa", gKapat);
     // Kısa ekranlarda (tarayıcı çubukları açıkken) oyun ekranı sığsın diye boşlukları azalt
     "@media (max-height:800px){#oyun,#son{margin-top:8px!important;padding-top:14px!important;padding-bottom:14px!important}#oyun .sec,#son .btn{padding-top:10px!important;padding-bottom:10px!important}}" +
     "body:has(#ana.hidden) .apk-btn,body:has(#ana.hidden) #altSatir,body:has(#ana.hidden) .ar-adb{display:none!important}" +
+    // Sahip 2026-11-28: oyun ekranlarında ARENA başlığı en üstte sabit (gövdedeki 58 px pay başlık akışta kaldığı için
+    // üstte boşluk bırakıyor, klavye açılınca başlık kayıyordu).
+    "html:not(.arena-home-fixed):not(.az-home) body>h1{position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;z-index:60!important;margin:0!important}" +
+    // Sahip 2026-11-28 "üstteki Arena ve yanlarındaki butonlar net değil": başlık 691×108 px tek resimdi ve gerilerek
+    // büyütülüyordu; artık vektör katmanlar (assets/baslik, tools/baslik-svg.py): her çözünürlükte keskin, logo oranı bozulmaz.
+    "html body>h1{background:url(assets/baslik/menu.svg) left 2.5% center/auto 56% no-repeat,url(assets/baslik/ayar.svg) right 2% center/auto 54% no-repeat,url(assets/baslik/zil.svg) right 13.5% center/auto 54% no-repeat,url(assets/baslik/logo.svg) center/auto 94% no-repeat,url(assets/baslik/zemin.svg) center/100% 100% no-repeat #030a1d!important}" +
+    // Sahip 2026-11-28 "bunları ortasına al": LexiDuel / LexiLoop giriş ve sonuç kartı başlığın altındaki alanın ortasında.
+    "#kk:not(.hidden):has(>#kkOyun.hidden),#pp:not(.hidden):has(>#ppOyun.hidden){position:fixed!important;left:0!important;right:0!important;margin:0 auto!important;top:calc(50% + (58px + env(safe-area-inset-top)) / 2)!important;transform:translateY(-50%)!important;max-height:calc(100dvh - 70px - env(safe-area-inset-top));overflow-y:auto;z-index:5}" +
     "body.ppOyunda{padding-top:calc(58px + env(safe-area-inset-top))!important}" +
     // Kelime Oyunu: başlık Passaparola ile aynı; kart içeriğe göre kısalır (boşluklar azaltıldı)
     "body.kkOyunda{padding-top:calc(58px + env(safe-area-inset-top))!important;padding-bottom:10px!important}" +

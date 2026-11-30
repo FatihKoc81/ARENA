@@ -44,7 +44,7 @@ jobs:
           WEB=$(node -p "require('./capacitor.config.json').webDir || 'www'")
           if [ "$WEB" != "." ]; then
             mkdir -p "$WEB"
-            cp index.html *.css manifest.json sw.js *.js *.svg icon-*.png *.webp "$WEB"/ 2>/dev/null || true
+            cp index.html *.css manifest.json sw.js *.js icon-*.png *.webp "$WEB"/ 2>/dev/null || true
             cp -r assets "$WEB"/ 2>/dev/null || true
           fi
 

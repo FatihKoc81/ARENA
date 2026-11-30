@@ -110,8 +110,9 @@
     ".oo-oyuncular{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}",
     ".oo-oyuncu{flex:1;display:flex;align-items:center;gap:8px;padding:8px;border-radius:14px;background:#0a1531;border:2px solid #23407a;min-width:0}.oo-oyuncu.sira{border-color:#ffd45e;box-shadow:0 0 14px #ffd45e55}",
     ".oo-oyuncu span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:800 14px system-ui}.oo-oyuncu small{display:block;color:#9fb3e0;font-weight:600;font-size:11px}",
-    ".oo-xox{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(86vw,360px);aspect-ratio:1}",
-    ".oo-xox button{border:0;border-radius:16px;background:#0e1f47;color:#fff;font:900 clamp(44px,15vw,72px)/1 system-ui;cursor:pointer;box-shadow:inset 0 0 0 2px #2c4a8a}.oo-xox button.X{color:#59b6ff}.oo-xox button.O{color:#ff6b6b}.oo-xox button.hat{background:#2b4a17}",
+    ".oo-xox{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;width:min(92vw,380px);aspect-ratio:1}",
+    ".oo-sos-harf{display:flex;gap:10px;justify-content:center;margin:2px 0 8px}.oo-sos-harf button{min-width:84px;height:48px;border:0;border-radius:14px;background:#1b2b52;color:#fff;font:900 24px system-ui;box-shadow:inset 0 0 0 2px #2c4a8a}.oo-sos-harf button.on{background:linear-gradient(145deg,#3a7bff,#1d4fc4);box-shadow:inset 0 0 0 2px #9cc2ff}",
+    ".oo-xox button{border:0;border-radius:10px;background:#0e1f47;color:#fff;font:900 clamp(20px,7vw,34px)/1 system-ui;cursor:pointer;box-shadow:inset 0 0 0 2px #2c4a8a}.oo-xox button.S{color:#59b6ff}.oo-xox button.O{color:#ff6b6b}.oo-xox button.hat{background:#1f7a45}.oo-xox button.son{box-shadow:inset 0 0 0 3px #ffd34d}",
     ".oo-dort{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;width:min(92vw,420px);padding:8px;border-radius:16px;background:#1d43b8;box-sizing:border-box}",
     ".oo-dort button{aspect-ratio:1;border:0;border-radius:50%;background:#071233;cursor:pointer;padding:0}.oo-dort button.K{background:radial-gradient(circle at 35% 30%,#ff8c8c,#d4241c)}.oo-dort button.S{background:radial-gradient(circle at 35% 30%,#fff3a6,#e5b400)}.oo-dort button.hat{box-shadow:0 0 0 3px #fff}.oo-dort button.son{outline:2px solid #ffffffaa}",
     ".oo-dama{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,440px);aspect-ratio:1;border:6px solid #5a3514;border-radius:10px;overflow:hidden;box-sizing:border-box}",
@@ -427,7 +428,7 @@
     }).join("");
   }
   function oyuncuEtiket(oyun, k) {
-    if (oyun === "ticTacToe") return k ? "O (ikinci)" : "X (ilk)";
+    if (oyun === "ticTacToe") return k ? "ikinci" : "ilk";
     if (oyun === "connectFour") return k ? "Sarı (ikinci)" : "Kırmızı (ilk)";
     return k ? "Siyah (ikinci)" : "Kırmızı (ilk)";
   }
@@ -478,7 +479,7 @@
   // ---------------------------------------------------------------- sıra tabanlı tahta (XOX / Dörtlü / Dama)
   function oyuncuKutusu(v, k, ov) {
     var u = (v.koltuk || {})[k], ad = u ? uyeAd(v, u) : "Boş", f = u && v.uye && v.uye[u] ? v.uye[u].foto : "";
-    var isaret = v.oyun === "ticTacToe" ? (k ? "⭕" : "❌") : (v.oyun === "connectFour" ? (k ? "🟡" : "🔴") : (k ? "⚫" : "🔴"));
+    var isaret = v.oyun === "ticTacToe" ? "SOS " + ((k ? ov.s1 : ov.s0) | 0) + " puan" : (v.oyun === "connectFour" ? (k ? "🟡" : "🔴") : (k ? "⚫" : "🔴"));
     var sirada = ov.kz === -1 && ov.sira === k;
     return '<div class="oo-oyuncu' + (sirada ? " sira" : "") + '">' + avatar(ad, f) + "<span>" + esc(ad) + (u === uid ? " (sen)" : "") + "<small>" + isaret + (sirada ? " · sırada" : "") + "</small></span></div>";
   }
@@ -489,10 +490,11 @@
     else if (ov.kz === 2) durum = "🤝 Berabere";
     else durum = (ov.kz === benK ? "🏆 Kazandın!" : (benK < 0 ? "🏆 " + esc(uyeAd(v, v.koltuk[ov.kz])) + " kazandı" : "😔 Kaybettin")) + (ov.terk ? " (rakip ayrıldı)" : "");
     h += '<div class="oo-durum">' + durum + "</div>";
-    if (v.oyun === "ticTacToe") {
-      var hat = (K.ticTacToe.kazanan(ov.b) || {}).hat || [];
+    if (v.oyun === "ticTacToe") { // SOS (sahip 2026-11-28: XOX yerine)
+      var hat = []; (K.ticTacToe.hatlar ? K.ticTacToe.hatlar(ov.b) : []).forEach(function (l) { hat = hat.concat(l); });
+      if (benK >= 0 && ov.kz === -1) h += '<div class="oo-sos-harf">' + ["S", "O"].map(function (x) { return '<button data-oo="sosharf" data-h="' + x + '" class="' + (sosHarf === x ? "on" : "") + '">' + x + "</button>"; }).join("") + "</div>";
       h += '<div class="oo-xox">' + ov.b.split("").map(function (c, i) {
-        return '<button data-oo="hm" data-i="' + i + '" class="' + (c === "." ? "" : c) + (hat.indexOf(i) >= 0 ? " hat" : "") + '" aria-label="Kare ' + (i + 1) + '">' + (c === "." ? "" : c) + "</button>";
+        return '<button data-oo="hm" data-i="' + i + '" class="' + (c === "." ? "" : c) + (hat.indexOf(i) >= 0 ? " hat" : "") + (ov.son === i ? " son" : "") + '" aria-label="Kare ' + (i + 1) + '">' + (c === "." ? "" : c) + "</button>";
       }).join("") + "</div>";
     } else if (v.oyun === "connectFour") {
       var hat4 = (K.connectFour.dortluBul(ov.b) || {}).hat || [];
@@ -520,12 +522,14 @@
     h += '<div style="width:100%;max-width:440px"><div class="oo-iki"><button class="oo-bt" data-oo="davet">🔔 Davet</button><button class="oo-bt kirmizi" data-oo="cik">' + (benK >= 0 && ov.kz === -1 ? "Pes et ve çık" : "Odadan çık") + "</button></div></div></div>";
     return h;
   }
+  var sosHarf = "S";
   function hamleYap(i) {
     var v = oda && oda.v; if (!v || !v.oyunVeri) return;
     var benK = benimKoltuk(v), ov = v.oyunVeri;
     if (benK < 0 || ov.kz !== -1) return;
     if (ov.sira !== benK) { toast("Sıra rakibinde."); return; }
     var m = Number(i);
+    if (v.oyun === "ticTacToe") m = m * 2 + (sosHarf === "O" ? 1 : 0);
     if (v.oyun === "checkers") {
       var yasal = K.checkers.yasal(ov, benK);
       if (damaSec >= 0 && yasal.some(function (x) { return x.from === damaSec && x.to === m; })) { m = { from: damaSec, to: m }; damaSec = -1; }
@@ -829,6 +833,7 @@
       return;
     }
     if (a === "hm") { hamleYap(b.dataset.i); return; }
+    if (a === "sosharf") { sosHarf = b.dataset.h === "O" ? "O" : "S"; odaCiz(); return; }
     if (a === "rovans") {
       var oyun = v.oyun; damaSec = -1;
       oda.ref.transaction(function (cur) {

@@ -90,7 +90,7 @@ function micBas(){
  if(!window.ArenaSesli){state.feedback="Sesli cevap bu cihazda kullanılamıyor.";renderFeedback();return;}
  if(!sesliCevap){sesliCevap=true;window.ArenaSesli.cevapAyarla(true);window.ArenaSesli.bildir("Sesli cevap açık: cevabını söyle.");dinlemeBaslat(true);return;}
  if(micDurum==="dinliyor"){sesliCevap=false;window.ArenaSesli.cevapAyarla(false);window.ArenaSesli.cevapDinlemeKes();micYaz("hazir");window.ArenaSesli.bildir("Sesli cevap kapatıldı. Açmak için “Cevapla”ya bas.");return;}
- dinlemeBaslat(true);
+ try{window.ArenaSesli.okumayiKes();}catch(e){}dinlemeBaslat(true); // okurken basıldı: okuma susar, hemen dinler
 }
 // Uzun soru panoya sığana kadar yazıyı küçültür (en az %55), kısa soruda tam boy kalır.
 function soruSigdir(){

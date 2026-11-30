@@ -125,6 +125,24 @@ test("kısa çıtırtı konuşma sayılmaz", async () => {
   assert.strictEqual(sv.istekler.length, 0);
   S.durdur();
 });
+// Sahip 2026-11-28 "biz onu duyarken o da bizi duysun": okuma sürerken kayıt kesilmez, ~2,6 sn'lik parçalar Whisper'a
+// gider; okunan cümlenin yankısı cevap sayılmaz, oyuncunun sözü sayılır.
+test("okurken sürekli dinler: yankı cevap sayılmaz, oyuncunun sözü sayılır", async () => {
+  const m = sahteMikrofon(); let n = 0;
+  const sv = sahteSunucu(() => (++n === 1 ? { text: "Soru. Dünyanın en büyük okyanusu hangisidir?" } : { text: "Dünyanın en büyük be şıkkı" }));
+  window.ArenaTTS = { speak: () => new Promise(() => {}), stop() {} };
+  let cevap = null;
+  S.oku("Dünyanın en büyük okyanusu hangisidir?", ok, "male", true); await bekle(600); // mikrofon okumadan önce açılır
+  S.cevapDinle({ secenekler: () => ok, gecerli: () => cevap === null, durum: () => {}, cevapla: i => { cevap = i; } });
+  await bekle(5);
+  m.ver(0.03, 62); await bekle(10);                 // ~2,7 sn okuma → 1. parça (yalnız yankı)
+  assert.strictEqual(sv.istekler.length, 1);
+  assert.strictEqual(cevap, null, "okumanın kendisi cevap sayılmaz");
+  m.ver(0.03, 62); await bekle(10);                 // 2. parça: yankı + oyuncunun "be şıkkı"
+  assert.strictEqual(sv.istekler.length, 2);
+  assert.strictEqual(cevap, 1);
+  delete window.ArenaTTS; S.durdur(); await bekle(750);
+});
 test("sunucuya ulaşılamazsa telefonun tanıyıcısına geçer", async () => {
   const m = sahteMikrofon(); sahteSunucu(new Error("ağ yok"));
   let tanima = null; window.SpeechRecognition = function () { tanima = this; this.start = () => {}; this.abort = this.stop = () => {}; };
