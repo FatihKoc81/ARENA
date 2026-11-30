@@ -971,7 +971,7 @@
     var cv = document.createElement("canvas"), cx = cv.getContext("2d");
     cv.setAttribute("aria-label", "Tavla tahtası");
     kap.appendChild(cv);
-    var durum = null, ben = 0, etk = null, secili = null, oneri = null, anim = null, raf = 0, oncekiHamle = -1, oncekiDurum = null;
+    var durum = null, ben = 0, etk = null, secili = null, oneri = null, anim = null, surukle = null, animAtla = 0, raf = 0, oncekiHamle = -1, oncekiDurum = null;
     Object.keys(sprite).forEach(function (k) { if (!sprite[k].complete) sprite[k].addEventListener("load", function () { cizim(); }, { once: true }); });
 
     function goruntu(i) { return ben === 1 ? 23 - i : i; }
@@ -1024,7 +1024,7 @@
       var s = durum, g = (etk && etk.gecerli) || [];
       var kaynaklar = {}; g.forEach(function (m) { kaynaklar[m.from] = 1; });
       var hedefler = secili == null ? [] : g.filter(function (m) { return m.from === secili; });
-      var gizle = anim ? anim.gizle : null;
+      var gizle = anim ? anim.gizle : (surukle && surukle.aktif ? { yer: surukle.src === T.BAR ? "bar" + s.sira : surukle.src } : null);
       // son hamle izi
       if (s.son && s.son.to >= 0 && !anim) { cx.fillStyle = "rgba(255,210,94,.20)"; ucgen(cx, goruntu(s.son.to)); cx.fill(); }
       // hedefler
@@ -1069,6 +1069,7 @@
         }
       });
       if (anim) tas(cx, anim.x, anim.y, anim.p);
+      if (surukle && surukle.aktif && !anim) { cx.save(); cx.shadowColor = "rgba(0,0,0,.55)"; cx.shadowBlur = 22; cx.shadowOffsetY = 10; tas(cx, surukle.x, surukle.y, s.sira, "#ffd25e"); cx.restore(); }
       // pip sayıları (barın üst ve alt kutusu): görselde üstte "Siz", altta "Rakip" yazar
       [[ben, 184, 136], [1 - ben, 694, 646]].forEach(function (q) {
         var sirada = q[0] === s.sira && s.kazanan < 0;
@@ -1115,10 +1116,30 @@
         var ms = g.filter(function (m) { return m.from === secili && m.to === hedef; });
         if (ms.length) { var m = ms[0]; secili = null; oneri = null; hamleCb({ from: m.from, to: m.to, die: m.die }); return; }
       }
-      if (g.some(function (m) { return m.from === src; })) { secili = secili === src ? null : src; oneri = null; ses("tik"); cizim(); return; }
+      if (g.some(function (m) { return m.from === src; })) {
+        // pulu tutup sürükleme (sahip 2026-11-30): parmak kayınca pul parmağı izler, bırakılan geçerli hedefe oynanır
+        surukle = { src: src, cx0: ev.clientX, cy0: ev.clientY, aktif: false, onceki: secili };
+        try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+        secili = secili === src ? null : src; oneri = null; ses("tik"); cizim(); return;
+      }
       if (s0bar()) { secili = T.BAR; cizim(); return; }
       secili = null; oneri = null; cizim();
     });
+    function tahtaXY(ev) { var r = cv.getBoundingClientRect(); return { x: BX + (ev.clientX - r.left) / r.width * BW, y: BY + (ev.clientY - r.top) / r.height * BH }; }
+    cv.addEventListener("pointermove", function (ev) {
+      if (!surukle || anim) return;
+      if (!surukle.aktif) { if (Math.abs(ev.clientX - surukle.cx0) + Math.abs(ev.clientY - surukle.cy0) < 10) return; surukle.aktif = true; secili = surukle.src; }
+      var q = tahtaXY(ev); surukle.x = q.x; surukle.y = q.y; cizim();
+    });
+    cv.addEventListener("pointerup", function (ev) {
+      var d = surukle; surukle = null; if (!d || !d.aktif) return;
+      var h = nokta(ev), g = (etk && etk.gecerli) || [];
+      var hedef = h && (h.tur === "dis" ? T.DIS : (h.tur === "nokta" ? h.i : null));
+      var ms = hedef == null ? [] : g.filter(function (m) { return m.from === d.src && m.to === hedef; });
+      if (ms.length && !anim) { var m = ms[0]; secili = null; oneri = null; animAtla = 1; hamleCb({ from: m.from, to: m.to, die: m.die }); return; }
+      secili = d.src; cizim();
+    });
+    cv.addEventListener("pointercancel", function () { if (surukle) { surukle = null; cizim(); } });
     function s0bar() { return durum && durum.bar[durum.sira] > 0 && etk.gecerli.some(function (m) { return m.from === T.BAR; }); }
     cv.addEventListener("dblclick", function () {
       if (secili == null || !etk) return;
@@ -1135,7 +1156,7 @@
       if (s && s.zar && etk && etk.gecerli && s.bar[s.sira] > 0 && etk.gecerli.some(function (m) { return m.from === T.BAR; })) secili = T.BAR;
       durum = s;
       var yeniHamle = s ? s.hamle : -1;
-      if (s && eski && yeniHamle === oncekiHamle + 1 && s.son && s.son.p != null && JSON.stringify(eski.n) !== JSON.stringify(s.n)) { oncekiHamle = yeniHamle; oncekiDurum = T.kopya(s); if (animBaslat(eski, s)) return; }
+      if (s && eski && yeniHamle === oncekiHamle + 1 && s.son && s.son.p != null && JSON.stringify(eski.n) !== JSON.stringify(s.n)) { oncekiHamle = yeniHamle; oncekiDurum = T.kopya(s); if (!animAtla && animBaslat(eski, s)) return; if (animAtla) { animAtla = 0; ses(s.son.hit ? "kir" : "tas"); } }
       if (s && eski && s.zar && !eski.zar) ses("zar");
       oncekiHamle = yeniHamle; oncekiDurum = s ? T.kopya(s) : null;
       if (!cv.width) boyutla(); else cizim();
