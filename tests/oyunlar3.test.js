@@ -42,3 +42,14 @@ test("Kum: kum düşer, soldan sağa aynı renk silinir", () => {
   assert.strictEqual(K.KM.sil(h), Kk);
   assert.ok(h.every(v => !v));
 });
+test("Raf: sürükle-bırak belirli yuvaya koyar, sıkışma algılanır", () => {
+  const r = [{ on: [1, null, 2], arka: [] }, { on: [3, null, null], arka: [] }];
+  assert.strictEqual(K.RF.koy(r, 0, 0, 1, 2), 2);
+  assert.deepStrictEqual(r[1].on, [3, null, 1]);
+  assert.strictEqual(K.RF.koy(r, 1, 0, 1, 1), -1);
+  assert.strictEqual(K.RF.koy(r, 0, 2, 1, 2), 1); // dolu yuva → ilk boş yuva
+  const t = [{ on: [5, 5, 5], arka: [] }, { on: [1, 2, 3], arka: [] }];
+  assert.deepStrictEqual(K.RF.eslesen(t), [0]);
+  assert.ok(!K.RF.sikisti(t));
+  assert.ok(K.RF.sikisti([{ on: [1, 2, 3], arka: [] }, { on: [3, 2, 1], arka: [] }]));
+});

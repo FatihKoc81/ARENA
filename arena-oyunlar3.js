@@ -33,6 +33,14 @@
       raflar[kr].on[kp] = null; raflar[hr].on[bos] = u;
       RF.temizle(raflar); return true;
     },
+    // sürükle-bırak: ürünü hedef rafın belirli boş yuvasına koyar (yuva doluysa ilk boş yuva); eşleşmeyi silmez
+    koy: function (raflar, kr, kp, hr, hp) {
+      var u = raflar[kr].on[kp]; if (u == null || kr === hr) return -1;
+      var h = raflar[hr].on; if (hp == null || h[hp] != null) hp = h.indexOf(null); if (hp < 0) return -1;
+      raflar[kr].on[kp] = null; h[hp] = u; return hp;
+    },
+    eslesen: function (raflar) { var o = []; raflar.forEach(function (x, i) { if (x.on[0] != null && x.on[0] === x.on[1] && x.on[1] === x.on[2]) o.push(i); }); return o; },
+    sikisti: function (raflar) { return !RF.eslesen(raflar).length && raflar.every(function (x) { return x.on.indexOf(null) < 0; }); },
     temizle: function (raflar) {
       var sil = 0;
       raflar.forEach(function (x) {
@@ -186,11 +194,35 @@
   (function () {
     var st = document.createElement("style"); st.id = "ao3Css";
     st.textContent = [
-      "#ao2 .raflar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(96vw,430px)}",
-      "#ao2 .raf{position:relative;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:6px 5px 10px;border-radius:10px;background:linear-gradient(180deg,#8a5a2e,#5b3312);box-shadow:inset 0 -6px 0 #3a1f0a,0 4px 10px #0007}",
-      "#ao2 .raf .arka{position:absolute;inset:6px 5px 10px;display:grid;grid-template-columns:repeat(3,1fr);opacity:.28;filter:grayscale(.6);pointer-events:none;font-size:clamp(22px,7vw,32px);place-items:center}",
-      "#ao2 .raf button{position:relative;border:0;background:none;padding:0;min-width:0;aspect-ratio:.8;font-size:clamp(20px,6.4vw,30px);border-radius:8px}",
-      "#ao2 .raf button.sec{background:#ffd34d55;box-shadow:0 0 0 2px #ffd34d}",
+      "#ao2 .g:has(.rfo){padding:0;justify-content:stretch;overflow:hidden}",
+      "#ao2 .rfo{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 8px calc(env(safe-area-inset-bottom) + 10px);background:radial-gradient(ellipse at 50% 0%,#ffe0a8 0%,#f3b56a 30%,#b8682f 75%,#7a3d17 100%)}",
+      "#ao2 .rfo-ust{width:min(100%,470px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}",
+      "#ao2 .rfo-ust span{justify-self:start;padding:6px 12px;border-radius:999px;background:#5a2a0ecc;border:2px solid #ffd27a;color:#fff3cf;font-weight:900;font-size:14px;white-space:nowrap}#ao2 .rfo-ust span:last-child{justify-self:end}",
+      "#ao2 .rfo-sure{min-width:92px;text-align:center;padding:5px 14px;border-radius:14px;background:linear-gradient(180deg,#fff,#ffe9b8);border:3px solid #7a3d17;color:#5a2a0e;font-weight:950;font-size:20px;box-shadow:0 4px 0 #5a2a0e}#ao2 .rfo-sure.az{color:#d0242f;animation:rfoNab .8s infinite}",
+      "#ao2 .rfo-kombo{height:20px;color:#fff;font-weight:950;text-shadow:0 2px 0 #7a3d17,0 0 8px #ff8a00}",
+      "#ao2 .dolap{flex:none;margin:auto 0;max-height:100%;overflow:auto;width:min(100%,470px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;align-content:center;gap:10px 7px;padding:10px 9px;border-radius:18px;background:linear-gradient(180deg,#6b3816,#4a230b);box-shadow:inset 0 0 0 4px #8d4f22,inset 0 0 0 7px #3a1a06,0 14px 30px #0008}",
+      "#ao2 .raf{position:relative;min-width:0;aspect-ratio:1.15;border-radius:8px;background:linear-gradient(180deg,#3b1d08 0%,#5a2e10 55%,#6d3a16 100%);box-shadow:inset 0 3px 8px #0009;overflow:hidden}",
+      "#ao2 .raf::after{content:'';position:absolute;left:0;right:0;bottom:0;height:15%;background:linear-gradient(180deg,#e9a45c,#b86a2c 40%,#7a3d17);box-shadow:0 -2px 4px #0006;z-index:3}",
+      "#ao2 .raf.hedef{box-shadow:inset 0 3px 8px #0009,0 0 0 3px #7cff6b}",
+      "#ao2 .raf .sira{position:absolute;left:1%;right:1%;bottom:14%;top:6%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}",
+      "#ao2 .raf .sira.arka{z-index:1;transform:translateY(-9%) scale(.86);filter:brightness(.38) saturate(.6);pointer-events:none}",
+      "#ao2 .raf .sira.on{z-index:2}",
+      "#ao2 .urun{display:flex;align-items:flex-end;justify-content:center;height:100%;min-width:0;font-size:clamp(28px,10.5vw,50px);line-height:1;touch-action:none;position:relative}",
+      "#ao2 .urun b{display:block;font-weight:400;filter:drop-shadow(0 3px 2px #0008);transform-origin:50% 100%;transition:transform .12s}",
+      "#ao2 .urun.sec b{transform:translateY(-14%) scale(1.12);filter:drop-shadow(0 0 6px #ffe36b) drop-shadow(0 4px 3px #0008)}",
+      "#ao2 .urun.tasindi b{visibility:hidden}",
+      "#ao2 .urun.gel b{animation:rfoGel .32s ease-out}#ao2 .sira.on.one b{animation:rfoOne .35s ease-out}",
+      "#ao2 .urun.pat b{animation:rfoPat .38s ease-in forwards}",
+      "#ao2 .rfo-ucan{position:fixed;z-index:100200;pointer-events:none;font-size:clamp(30px,11vw,54px);line-height:1;transform:translate(-50%,-70%) scale(1.15);filter:drop-shadow(0 8px 6px #0009)}",
+      "#ao2 .rfo-yildiz{position:fixed;z-index:100200;pointer-events:none;font-size:22px;animation:rfoYil .6s ease-out forwards}",
+      "#ao2 .rfo-alt{display:flex;gap:8px;justify-content:center}#ao2 .rfo-alt button{padding:9px 16px;border-radius:14px;border:2px solid #ffd27a;background:#5a2a0e;color:#fff3cf;font-weight:900}",
+      "#ao2 .rfo-son{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#0008}#ao2 .rfo-son div{width:min(84vw,320px);padding:20px;border-radius:22px;text-align:center;background:linear-gradient(180deg,#fff6df,#ffd99a);border:4px solid #7a3d17;color:#5a2a0e;box-shadow:0 18px 40px #000a}",
+      "#ao2 .rfo-son b{display:block;font-size:24px;font-weight:950}#ao2 .rfo-son i{display:block;font-style:normal;font-size:38px;letter-spacing:4px;margin:8px 0}#ao2 .rfo-son p{margin:6px 0 14px;font-weight:700}",
+      "#ao2 .rfo-son button{padding:12px 20px;border:0;border-radius:16px;background:linear-gradient(180deg,#59d65b,#2a9a33);color:#fff;font-weight:950;font-size:17px;box-shadow:0 4px 0 #1d6b23}",
+      "@keyframes rfoGel{0%{transform:scale(1.3)}100%{transform:none}}@keyframes rfoOne{0%{transform:translateY(-12%) scale(.86);filter:brightness(.4)}100%{transform:none}}",
+      "@keyframes rfoPat{0%{transform:scale(1)}40%{transform:scale(1.35) translateY(-10%)}100%{transform:scale(0) translateY(-40%);opacity:0}}",
+      "@keyframes rfoYil{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1);opacity:0}}@keyframes rfoNab{50%{transform:scale(1.08)}}",
+      "@media (prefers-reduced-motion:reduce){#ao2 .urun b,#ao2 .rfo-yildiz,#ao2 .rfo-sure.az{animation:none!important;transition:none}}",
       "#ao2 .park{display:grid;gap:4px;width:min(92vw,400px);aspect-ratio:1;padding:8px;border-radius:16px;background:#3b4250;box-shadow:inset 0 0 0 3px #5a6274}",
       "#ao2 .park button{border:0;border-radius:9px;padding:0;color:#fff;font-weight:900;font-size:clamp(16px,5vw,24px);box-shadow:inset 0 -4px 0 #0004,inset 0 2px 0 #fff5}",
       "#ao2 .park button.salla{animation:ao3s .3s}@keyframes ao3s{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}",
@@ -204,29 +236,127 @@
   var RNK = ["#e84b45", "#2698e8", "#35bb82", "#f2b83f", "#a66be0", "#f078b4"];
 
   // ---------------------------------------------------------------- Raf Eşleştir
-  var rf = null;
-  function rfYeni(sev) { sev = sev || Number(oku("arenaRafSeviye") || 1); rf = { sev: sev, raflar: RF.uret(sev), sec: null, hamle: 0, msg: "Ürüne, sonra boş yeri olan rafa dokun. Aynı 3 ürün yan yana gelince silinir.", bitti: false }; }
+  // Görünüm market rafı türündeki oyunlar gibi (sahip 2026-11-30): ekranı dolduran ahşap dolap, raflarda büyük ürünler,
+  // arka sıra koyu görünür; ürün parmakla sürüklenip başka rafın boş yerine bırakılır (dokun-dokun da çalışır),
+  // aynı 3 ürün patlar, arka sıra öne gelir; süre, kombo ve yıldız.
+  var rf = null, rfSaat = 0, rfSur = null;
+  function rfSure(sev) { return 50 + 9 * Math.min(URUN.length, 4 + sev) + (sev > 3 ? 6 * Math.min(16, sev - 3) : 0); }
+  function rfYeni(sev) {
+    sev = sev || Number(oku("arenaRafSeviye") || 1);
+    rf = { sev: sev, raflar: RF.uret(sev), sec: null, hamle: 0, kalan: rfSure(sev), top: rfSure(sev), kombo: 0, sonEs: 0, son: "", kilit: false, gel: null, one: {} };
+    rfZaman();
+  }
+  function rfZaman() {
+    clearInterval(rfSaat);
+    rfSaat = setInterval(function () {
+      var el = document.querySelector("#ao2 .rfo-sure");
+      if (!rf || !el || !document.querySelector("#ao2 .rfo") || document.getElementById("ao2").style.display === "none") { clearInterval(rfSaat); return; }
+      if (rf.son) return;
+      rf.kalan--; el.textContent = rfSaatYaz(rf.kalan); el.classList.toggle("az", rf.kalan <= 10);
+      if (rf.kalan <= 0) { rf.son = "sure"; rfCiz(); }
+    }, 1000);
+  }
+  function rfSaatYaz(n) { n = Math.max(0, n); return "⏱ " + Math.floor(n / 60) + ":" + ("0" + (n % 60)).slice(-2); }
+  function rfYildiz() { var o = rf.kalan / rf.top; return o > 0.5 ? 3 : o > 0.25 ? 2 : 1; }
   function rfCiz() {
-    var h = '<div class="ao-bar"><span>Seviye ' + rf.sev + "</span><span>Hamle: " + rf.hamle + '</span></div><div class="raflar">';
+    var h = '<div class="rfo"><div class="rfo-ust"><span>Seviye ' + rf.sev + '</span><div class="rfo-sure' + (rf.kalan <= 10 ? " az" : "") + '">' + rfSaatYaz(rf.kalan) + "</div><span>Hamle " + rf.hamle + "</span></div>" +
+      '<div class="rfo-kombo">' + (rf.kombo > 1 ? "KOMBO x" + rf.kombo : "") + '</div><div class="dolap">';
     rf.raflar.forEach(function (x, r) {
       var arka = x.arka[0] || [];
-      h += '<div class="raf"><div class="arka">' + [0, 1, 2].map(function (p) { return "<span>" + (arka[p] != null ? URUN[arka[p]] : "") + "</span>"; }).join("") + "</div>";
-      x.on.forEach(function (u, p) { var s = rf.sec && rf.sec[0] === r && rf.sec[1] === p; h += '<button data-a="u" data-i="' + r + '" data-p="' + p + '" class="' + (s ? "sec" : "") + '">' + (u != null ? URUN[u] : "") + "</button>"; });
-      h += "</div>";
+      h += '<div class="raf" data-raf="' + r + '"><div class="sira arka">' + [0, 1, 2].map(function (p) { return '<span class="urun">' + (arka[p] != null ? "<b>" + URUN[arka[p]] + "</b>" : "") + "</span>"; }).join("") + "</div>";
+      h += '<div class="sira on' + (rf.one[r] ? " one" : "") + '">';
+      x.on.forEach(function (u, p) {
+        var c = "urun" + (rf.sec && rf.sec[0] === r && rf.sec[1] === p ? " sec" : "") + (rf.gel && rf.gel[0] === r && rf.gel[1] === p ? " gel" : "");
+        h += '<span class="' + c + '" data-r="' + r + '" data-p="' + p + '">' + (u != null ? "<b>" + URUN[u] + "</b>" : "") + "</span>";
+      });
+      h += "</div></div>";
     });
-    A.ciz(h + '</div><div class="ao-msg">' + rf.msg + '</div><div class="ao-sec"><button data-a="yeni">↻ Baştan</button>' + (rf.bitti ? '<button class="on" data-a="sonraki">Sonraki seviye</button>' : "") + "</div>");
+    h += '</div><div class="rfo-alt"><button data-a="yeni">↻ Baştan</button></div>';
+    if (rf.son === "kazandi") { var y = rfYildiz(); h += '<div class="rfo-son"><div><b>Seviye ' + rf.sev + ' tamam!</b><i>' + "⭐".repeat(y) + "☆".repeat(3 - y) + "</i><p>" + rf.hamle + " hamle · " + (rf.top - rf.kalan) + ' sn</p><button data-a="sonraki">Sonraki seviye ›</button></div></div>'; }
+    else if (rf.son) h += '<div class="rfo-son"><div><b>' + (rf.son === "sure" ? "Süre doldu!" : "Hamle kalmadı!") + "</b><p>Raflarda boş yer kalmadı ya da süre bitti. Yeniden dene.</p><button data-a=\"yeni\">Tekrar dene</button></div></div>";
+    A.ciz(h + "</div>");
+    rf.gel = null; rf.one = {};
   }
-  A.ekle("matchTriple", { ad: "Raf Eşleştir", alt: "Aynı 3 ürünü aynı rafa diz." }, function () { rfYeni(); rfCiz(); }, function (a, i, el) {
-    if (a === "yeni") { rfYeni(rf.sev); rfCiz(); return; }
-    if (a === "sonraki") { yaz("arenaRafSeviye", String(rf.sev + 1)); rfYeni(rf.sev + 1); rfCiz(); return; }
-    if (a !== "u" || rf.bitti) return;
-    var p = Number(el.dataset.p), x = rf.raflar[i];
-    if (rf.sec && rf.sec[0] !== i) {
-      if (RF.tasi(rf.raflar, rf.sec[0], rf.sec[1], i)) { rf.hamle++; rf.msg = ""; if (RF.bitti(rf.raflar)) { rf.bitti = true; rf.msg = "🏆 Raflar temiz! " + rf.hamle + " hamle."; } }
-      else rf.msg = "Bu rafta yer yok.";
-      rf.sec = null; rfCiz(); return;
+  function rfPatlat(r) {
+    var raf = document.querySelector('#ao2 .raf[data-raf="' + r + '"]'); if (!raf) return;
+    raf.querySelectorAll(".sira.on .urun").forEach(function (u) { u.classList.add("pat"); });
+    var b = raf.getBoundingClientRect(), kok = document.getElementById("ao2");
+    for (var k = 0; k < 7; k++) {
+      var y = document.createElement("span"); y.className = "rfo-yildiz"; y.textContent = k % 2 ? "✨" : "⭐";
+      var a = Math.PI * 2 * k / 7; y.style.left = (b.left + b.width / 2 - 11) + "px"; y.style.top = (b.top + b.height / 2 - 11) + "px";
+      y.style.setProperty("--x", Math.round(Math.cos(a) * 60) + "px"); y.style.setProperty("--y", Math.round(Math.sin(a) * 50) + "px");
+      kok.appendChild(y); setTimeout(y.remove.bind(y), 650);
     }
-    rf.sec = x.on[p] != null && !(rf.sec && rf.sec[0] === i && rf.sec[1] === p) ? [i, p] : null; rfCiz();
+  }
+  function rfBirak(kr, kp, hr, hp) {
+    var yer = RF.koy(rf.raflar, kr, kp, hr, hp); if (yer < 0) return false;
+    rf.hamle++; rf.sec = null; rf.gel = [hr, yer];
+    rfCiz();
+    var es = RF.eslesen(rf.raflar);
+    if (!es.length) { if (RF.sikisti(rf.raflar)) { rf.son = "sikisti"; rfCiz(); } return true; }
+    var simdi = Date.now(); rf.kombo = simdi - rf.sonEs < 6000 ? rf.kombo + 1 : 1; rf.sonEs = simdi;
+    if (rf.kombo > 1) rf.kalan += 2;
+    rf.kilit = true; es.forEach(rfPatlat);
+    try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+    setTimeout(function () {
+      if (!rf) return;
+      es.forEach(function (r) { if (rf.raflar[r].arka.length) rf.one[r] = 1; });
+      RF.temizle(rf.raflar); rf.kilit = false;
+      if (RF.bitti(rf.raflar)) { rf.son = "kazandi"; var y = rfYildiz(); yaz("arenaRafSeviye", String(rf.sev + 1)); try { var e0 = JSON.parse(oku("arenaRafYildiz") || "{}"); e0[rf.sev] = Math.max(e0[rf.sev] || 0, y); yaz("arenaRafYildiz", JSON.stringify(e0)); } catch (e) {} }
+      else if (RF.sikisti(rf.raflar)) rf.son = "sikisti";
+      rfCiz();
+    }, 380);
+    return true;
+  }
+  // sürükleme: ürünü parmak altında taşı, bırakılan rafın en yakın boş yuvasına koy; az hareket = dokunma (seç / bırak)
+  function rfYuva(raf, x) {
+    var r = Number(raf.dataset.raf), on = rf.raflar[r].on, en = null, ed = 1e9;
+    raf.querySelectorAll(".sira.on .urun").forEach(function (u, p) { if (on[p] != null) return; var b = u.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - x); if (d < ed) { ed = d; en = p; } });
+    return en;
+  }
+  document.addEventListener("pointerdown", function (e) {
+    if (!rf || rf.son || rf.kilit) return;
+    var u = e.target.closest && e.target.closest("#ao2 .rfo .sira.on .urun"); if (!u) return;
+    var r = Number(u.dataset.r), p = Number(u.dataset.p);
+    if (rf.raflar[r].on[p] == null) { rfSur = { bos: [r, p] }; return; }
+    rfSur = { r: r, p: p, x: e.clientX, y: e.clientY, el: u, ucan: null };
+    e.preventDefault();
+  }, { passive: false });
+  document.addEventListener("pointermove", function (e) {
+    if (!rfSur || rfSur.bos) return;
+    if (!rfSur.ucan) {
+      if (Math.abs(e.clientX - rfSur.x) + Math.abs(e.clientY - rfSur.y) < 10) return;
+      var f = document.createElement("div"); f.className = "rfo-ucan"; f.textContent = URUN[rf.raflar[rfSur.r].on[rfSur.p]];
+      document.getElementById("ao2").appendChild(f); rfSur.ucan = f; rfSur.el.classList.add("tasindi"); rf.sec = null;
+      document.querySelectorAll("#ao2 .urun.sec").forEach(function (x) { x.classList.remove("sec"); });
+    }
+    rfSur.ucan.style.left = e.clientX + "px"; rfSur.ucan.style.top = e.clientY + "px";
+    document.querySelectorAll("#ao2 .raf.hedef").forEach(function (x) { x.classList.remove("hedef"); });
+    var alt = document.elementFromPoint(e.clientX, e.clientY), raf = alt && alt.closest && alt.closest("#ao2 .raf");
+    if (raf && Number(raf.dataset.raf) !== rfSur.r && rf.raflar[Number(raf.dataset.raf)].on.indexOf(null) >= 0) raf.classList.add("hedef");
+  });
+  function rfBitir(e) {
+    var d = rfSur; rfSur = null; if (!d || !rf || rf.son || rf.kilit) return;
+    if (d.bos) { // boş yuvaya dokunuldu: seçili ürün oraya
+      if (rf.sec && rf.sec[0] !== d.bos[0]) rfBirak(rf.sec[0], rf.sec[1], d.bos[0], d.bos[1]);
+      return;
+    }
+    if (d.ucan) {
+      d.ucan.remove();
+      var alt = document.elementFromPoint(e.clientX, e.clientY), raf = alt && alt.closest && alt.closest("#ao2 .raf");
+      if (raf && Number(raf.dataset.raf) !== d.r && rfBirak(d.r, d.p, Number(raf.dataset.raf), rfYuva(raf, e.clientX))) return;
+      rfCiz(); return;
+    }
+    // dokunma: seç; seçiliyken başka raftaki dolu ürüne dokunmak o rafa koymayı dener
+    if (rf.sec && rf.sec[0] !== d.r) { if (rfBirak(rf.sec[0], rf.sec[1], d.r, null)) return; rf.sec = [d.r, d.p]; }
+    else rf.sec = rf.sec && rf.sec[0] === d.r && rf.sec[1] === d.p ? null : [d.r, d.p];
+    rfCiz();
+  }
+  document.addEventListener("pointerup", rfBitir);
+  document.addEventListener("pointercancel", function () { if (rfSur && rfSur.ucan) { rfSur.ucan.remove(); rfSur = null; rfCiz(); } rfSur = null; });
+  A.ekle("matchTriple", { ad: "Raf Eşleştir", alt: "Ürünleri sürükle, aynı 3 ürünü aynı rafa diz." }, function () { rfYeni(); rfCiz(); }, function (a) {
+    if (a === "yeni") { rfYeni(rf.sev); rfCiz(); return; }
+    if (a === "sonraki") { rfYeni(rf.sev + 1); rfCiz(); }
   });
 
   // ---------------------------------------------------------------- Otobüs
