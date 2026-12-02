@@ -744,35 +744,52 @@
     } catch (e) {}
   }
   // Kendi telefonlarına test bildirimi: kayıt, izin ve ses tek dokunuşla denenir
+  // Bildirim testi: her adımın sonucu en üstte kalan bir kutuda yazar (Bildirimler penceresinin arkasında kalmaz)
   function bildirimTesti() {
-    if (!cevrimici(true) || !firebase.auth().currentUser) return;
-    // Jetonu tazele: dinleyiciler kuruluysa yalnız yeniden kayıt (çift dinleyici olmasın), değilse kurulum
-    try {
-      var PN = pushHazir ? pushEklentisi(window.Capacitor) : null;
-      if (PN && PN.register) Promise.resolve(PN.requestPermissions()).then(function (r) {
-        if (r && r.receive === "granted") return PN.register();
-        toast("🔕 Bildirim izni kapalı. Ayarlar → Uygulamalar → ARENA → Bildirimler'i aç.");
-      }).catch(function () {});
-      else { pushDeneme = 0; pushKur(); }
-    } catch (e) {}
-    toast("🔔 Test bildirimi gönderiliyor… Uygulamayı arka plana al.");
-    setTimeout(function () {
-      firebase.auth().currentUser.getIdToken().then(function (token) {
+    var kutu = document.getElementById("arPTest");
+    if (kutu) kutu.remove();
+    kutu = document.createElement("div"); kutu.id = "arPTest";
+    kutu.style.cssText = "position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);z-index:2147483600;background:#101c3f;color:#f2f6ff;border:2px solid #ffd35a;border-radius:16px;padding:14px 16px;font:15px/1.45 system-ui,Roboto,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)";
+    kutu.innerHTML = '<b>🔔 Bildirim testi</b><div id="arPTestS" style="margin:8px 0"></div><button style="width:100%;padding:10px;border:0;border-radius:10px;background:#2f5fd0;color:#fff;font-weight:700">Kapat</button>';
+    kutu.querySelector("button").onclick = function () { kutu.remove(); };
+    document.body.appendChild(kutu);
+    var sat = kutu.querySelector("#arPTestS");
+    function yaz(m) { var d = document.createElement("div"); d.textContent = m; sat.appendChild(d); }
+    var u = null; try { u = firebase.auth().currentUser; } catch (e) {}
+    if (!(db && uid && u)) { yaz("❌ Giriş yapılmamış ya da bağlantı yok. Önce giriş yap."); return; }
+    var cap = window.Capacitor, native = false;
+    try { native = !!(cap && cap.isNativePlatform && cap.isNativePlatform()); } catch (e) {}
+    var PN = native ? pushEklentisi(cap) : null;
+    var adim1;
+    if (!native) { yaz("ℹ️ Tarayıcı sürümü (APK değil)."); adim1 = Promise.resolve(); }
+    else if (!PN) { yaz("❌ Bildirim eklentisi bulunamadı (APK güncel değil olabilir)."); adim1 = Promise.resolve(); }
+    else adim1 = Promise.resolve(PN.checkPermissions ? PN.checkPermissions() : { receive: "prompt" }).then(function (r) {
+      if (r && r.receive === "granted") return r;
+      return PN.requestPermissions();
+    }).then(function (r) {
+      if (!(r && r.receive === "granted")) { yaz("❌ Bildirim izni kapalı. Ayarlar → Uygulamalar → ARENA → Bildirimler'i aç."); return; }
+      yaz("✅ Bildirim izni açık.");
+      if (pushHazir && PN.register) return PN.register(); pushDeneme = 0; pushKur();
+    }).catch(function (e) { yaz("❌ İzin/kayıt hatası: " + String(e && e.message || e).slice(0, 80)); });
+    adim1.then(function () { return new Promise(function (ok) { setTimeout(ok, 4000); }); }).then(function () {
+      return kok.child("fcm/" + uid).once("value").then(function (s) {
+        var v = s.val(), n = typeof v === "string" ? 1 : (v && typeof v === "object" ? Object.keys(v).length : 0);
+        yaz(n ? "✅ Telefon kaydı sunucuda (" + n + " cihaz)." : "❌ Telefon kaydı sunucuya yazılamadı.");
+      }).catch(function (e) { yaz("❌ Kayıt okunamadı: " + String(e && e.message || e).slice(0, 80)); });
+    }).then(function () {
+      yaz("… Test bildirimi gönderiliyor. Şimdi uygulamayı arka plana al.");
+      return u.getIdToken().then(function (token) {
         return fetch("https://arena-bildirim.fatihkoc7.workers.dev/send", {
           method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
           body: JSON.stringify({ eventType: "push_test" })
         });
       }).then(function (r) { return r.json().catch(function () { return { error: "HTTP " + r.status }; }); }).then(function (d) {
-        if (!d || d.error) {
-          fetch("https://arena-bildirim.fatihkoc7.workers.dev/durum").then(function (r) { return r.json(); }).then(function (z) {
-            toast("🔕 Test gönderilemedi: " + ((d && d.error) || "sunucu") + " · sunucu sırları " + (z.secrets ? "var" : "YOK") + ", Google " + (z.service ? "tamam" : "HATA") + ", veritabanı " + (z.db ? "tamam" : "HATA"));
-          }).catch(function () { toast("🔕 Test gönderilemedi: " + ((d && d.error) || "sunucu") + " · bildirim sunucusuna ulaşılamıyor"); });
-        }
-        else if (!d.devices) toast("🔕 Bu telefon bildirim için kayıtlı değil. Ayarlar → Uygulamalar → ARENA → Bildirimler'i aç, sonra tekrar dene.");
-        else if (!d.sent) toast("🔕 Kayıt eski görünüyor; uygulamayı kapatıp açıp tekrar dene.");
-        else toast("✅ Test gönderildi (" + d.sent + " cihaz). Gelmediyse telefonun ARENA bildirim/ses ayarını aç.");
-      }).catch(function () { toast("🔕 Test gönderilemedi, internet bağlantısını kontrol et."); });
-    }, 3500);
+        if (!d || d.error) yaz("❌ Sunucu: " + ((d && d.error) || "yanıt yok"));
+        else if (!d.devices) yaz("❌ Sunucuda bu hesaba kayıtlı telefon yok.");
+        else if (!d.sent) yaz("❌ Gönderilemedi (" + d.devices + " kayıt eski). Uygulamayı kapatıp aç, tekrar dene.");
+        else yaz("✅ Gönderildi (" + d.sent + " cihaz). Bildirim gelmediyse telefonda ARENA bildirim sesini aç.");
+      }).catch(function () { yaz("❌ Bildirim sunucusuna ulaşılamadı."); });
+    });
   }
   var pushDeneme = 0;
   function pushEklentisi(cap) {

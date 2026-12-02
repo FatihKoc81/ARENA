@@ -806,7 +806,7 @@
     if (a === "sec") { secili = b.dataset.oyun; lobiCiz(); return; }
     if (a === "oyunDegis") { secili = null; lobiCiz(); return; }
     if (a === "tavla") { kapat(); if (window.ArenaCanliSalon) window.ArenaCanliSalon.ac(); return; }
-    if (a === "ptest") { if (window.Arena && window.Arena.bildirimTesti) window.Arena.bildirimTesti(); else toast("Önce giriş yap."); return; }
+    if (a === "ptest") { if (window.Arena && window.Arena.bildirimTesti) { kapat(); window.Arena.bildirimTesti(); } else toast("Önce giriş yap."); return; }
     if (a === "lobi") { secili = null; lobiCiz(); return; }
     if (a === "kur") { if (secili) odaKur(secili, b.dataset.acik === "1"); return; }
     if (a === "katil") { var inp = $("#ooKod", root); katil(inp && inp.value); return; }
