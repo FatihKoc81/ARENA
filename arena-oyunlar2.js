@@ -313,6 +313,80 @@
       "#ao2 .mini{display:grid;gap:2px}#ao2 .mini i{width:16px;height:16px;border-radius:3px;background:linear-gradient(145deg,#f0a85a,#c06a26)}#ao2 .mini i.b{background:none}",
       // ok
       "#ao2 .oktah{width:min(94vw,420px);aspect-ratio:1;background:#f7f8ff;border-radius:16px;box-shadow:0 12px 30px #000a}",
+      "#ao2.dama{--bw:min(94vw,calc(100dvh - 400px),560px);background:linear-gradient(180deg,#0a1a3c 0%,#173467 22%,#1d3a6e 34%,#0d2244 44%,#071630 70%,#040c1c 100%);overflow:hidden;align-items:center;font-family:\"Trebuchet MS\",system-ui,Roboto,sans-serif}",
+      "#ao2.dama>*:not(.dm-sahne):not(.dm-perde){position:relative;z-index:1}",
+      "#ao2 .dm-sahne{position:absolute;inset:0;pointer-events:none;overflow:hidden}",
+      "#ao2 .dm-yildiz{position:absolute;inset:0 0 60% 0;background-image:radial-gradient(1.4px 1.4px at 12% 8%,#fff,transparent),radial-gradient(1px 1px at 30% 14%,#fff,transparent),radial-gradient(1.2px 1.2px at 52% 5%,#fff,transparent),radial-gradient(1px 1px at 66% 18%,#fff,transparent),radial-gradient(1.4px 1.4px at 82% 9%,#fff,transparent),radial-gradient(1px 1px at 90% 26%,#fff,transparent),radial-gradient(1px 1px at 8% 30%,#fff,transparent),radial-gradient(1px 1px at 44% 24%,#fff,transparent);opacity:.8}",
+      "#ao2 .dm-yildiz::after{content:\"\";position:absolute;left:-10%;right:-10%;top:12%;height:22%;background:radial-gradient(ellipse at 30% 50%,#3a5a8c66,transparent 60%),radial-gradient(ellipse at 75% 40%,#2c4a7a77,transparent 55%);filter:blur(6px)}",
+      "#ao2 .dm-ay{position:absolute;left:14%;top:calc(env(safe-area-inset-top) + 62px);width:clamp(80px,19vw,140px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 35%,#c6d6ee 0 9%,transparent 10%),radial-gradient(circle at 62% 28%,#b4c7e6 0 7%,transparent 8%),radial-gradient(circle at 55% 64%,#aabfe2 0 12%,transparent 13%),radial-gradient(circle at 26% 70%,#c0d1ec 0 6%,transparent 7%),radial-gradient(circle at 40% 40%,#ffffff,#dfe9f8 55%,#a9c0e4);box-shadow:0 0 30px #9cc4ff,0 0 80px #5f8fe0aa,0 0 140px #3a6ac066}",
+      "#ao2 .dm-dag{position:absolute;left:0;width:60%;top:calc(env(safe-area-inset-top) + 190px);height:110px;opacity:.95}",
+      "#ao2 .dm-kale{position:absolute;right:0;top:calc(env(safe-area-inset-top) + 70px);width:min(52vw,300px);height:auto;filter:drop-shadow(0 0 12px #ffb54a55)}",
+      "#ao2 .dm-gol{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 290px);bottom:0;background:linear-gradient(180deg,#14305c 0%,#0b1f40 30%,#06132a 100%)}",
+      "#ao2 .dm-gol::before{content:\"\";position:absolute;left:0;right:0;top:0;height:3px;background:repeating-linear-gradient(90deg,#ffc95a 0 3px,transparent 3px 14px);filter:blur(1px);opacity:.8}",
+      "#ao2 .dm-yansima{position:absolute;left:50%;width:44px;margin-left:-22px;top:calc(env(safe-area-inset-top) + 300px);bottom:0;background:repeating-linear-gradient(180deg,#ffb84a66 0 3px,transparent 3px 11px);filter:blur(2px);opacity:.6}",
+      "#ao2 .dm-hali{position:absolute;left:18%;right:-10%;bottom:-20px;height:90px;transform:perspective(300px) rotateX(55deg);background:repeating-linear-gradient(90deg,#8a1414 0 12px,#c23a1a 12px 16px,#3a0a0a 16px 22px,#d8a040 22px 25px),#7a1010;border-top:5px solid #d8a040;opacity:.85}",
+      "#ao2 .dm-fener{position:absolute;left:3%;bottom:4px;width:26px;height:40px;border-radius:8px 8px 4px 4px;background:radial-gradient(circle at 50% 60%,#fff3b0,#ffb030 40%,#7a3a08 75%);box-shadow:0 0 30px 12px #ffa23a66;border:2px solid #4a2a08}",
+      "#ao2 .dm-ust{display:flex;align-items:center;gap:10px;width:100%;max-width:620px;padding:calc(env(safe-area-inset-top) + 10px) 14px 0}",
+      "#ao2 .dm-ust span{flex:1}",
+      "#ao2 .dm-okt{width:clamp(44px,12vw,54px);height:clamp(44px,12vw,54px);border:0;padding:3px;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:linear-gradient(145deg,#fff1a8,#d99a2b 45%,#7c4d0c);display:grid;place-items:center;filter:drop-shadow(0 4px 6px #000a)}",
+      "#ao2 .dm-okt svg{width:100%;height:100%;padding:22%;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:radial-gradient(circle at 50% 30%,#3a2a1a,#160d06);color:#f6c54a;fill:#f6c54a}",
+      "#ao2 .dm-okt:active{transform:scale(.94)}",
+      "#ao2 .dm-bas{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:-6px}",
+      "#ao2 .dm-tac{width:clamp(72px,20vw,110px);height:auto;filter:drop-shadow(0 0 10px #ffcf5a88);margin-bottom:-8px}",
+      "#ao2 .dm-ad{font:900 clamp(54px,17vw,92px)/1 Georgia,\"Times New Roman\",serif;letter-spacing:2px;background:linear-gradient(180deg,#fffbe0 0%,#ffe07a 35%,#e8a428 60%,#9a5c10 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.5px #5a3006;filter:drop-shadow(0 4px 0 #3a1e04) drop-shadow(0 0 14px #ffb84a77)}",
+      "#ao2 .dm-serit{margin-top:-4px;padding:6px clamp(16px,6vw,34px);font-weight:900;font-size:clamp(14px,4.4vw,20px);letter-spacing:1px;color:#ffe9a8;background:linear-gradient(180deg,#d02a2a,#8c0c10);border:2px solid #f0bf4a;clip-path:polygon(6% 0,94% 0,100% 50%,94% 100%,6% 100%,0 50%);box-shadow:inset 0 0 10px #0006;text-shadow:0 2px 2px #0008}",
+      "#ao2 .dm-defne{position:absolute;top:30px;left:calc(50% - clamp(150px,40vw,220px));width:clamp(44px,12vw,64px);height:auto;filter:drop-shadow(0 0 6px #ffcf5a66)}",
+      "#ao2 .dm-defne.sag{left:auto;right:calc(50% - clamp(150px,40vw,220px));transform:scaleX(-1)}",
+      "#ao2 .dm-alt{margin-top:10px;font-weight:700;font-size:clamp(14px,4vw,18px);color:#f3e2b8;text-shadow:0 2px 4px #000}",
+      "#ao2 .dm-cizgi{width:min(70vw,320px);height:2px;margin:6px 0 8px;background:linear-gradient(90deg,transparent,#e8b23e,transparent);position:relative}",
+      "#ao2 .dm-cizgi i{position:absolute;left:50%;top:-5px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);border:2px solid #e8b23e;background:#2a1a0a}",
+      "#ao2 .dm-vs{display:flex;align-items:center;justify-content:center;gap:8px;width:var(--bw);margin-bottom:10px}",
+      "#ao2 .dm-kart{flex:1;display:flex;align-items:center;justify-content:space-around;gap:6px;padding:8px 14px;min-height:clamp(58px,15vw,78px);clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%);position:relative}",
+      "#ao2 .dm-kart.sen{background:linear-gradient(180deg,#123a8a,#06163e);box-shadow:inset 0 0 0 2px #4ea0ff,inset 0 0 18px #2f7bff99}",
+      "#ao2 .dm-kart.bot{background:linear-gradient(180deg,#8a1218,#3a0508);box-shadow:inset 0 0 0 2px #ff4a4a,inset 0 0 18px #ff2a2a99}",
+      "#ao2 .dm-kart.sira.sen{box-shadow:inset 0 0 0 3px #8cc6ff,inset 0 0 26px #4ea0ff}#ao2 .dm-kart.sira.bot{box-shadow:inset 0 0 0 3px #ff8a8a,inset 0 0 26px #ff4a4a}",
+      "#ao2 .dm-kart div{text-align:center;line-height:1}#ao2 .dm-kart small{display:block;font-weight:800;font-size:clamp(13px,3.8vw,17px)}#ao2 .dm-kart b{font-size:clamp(24px,7vw,34px);font-weight:900}",
+      "#ao2 .dm-vsy{font:italic 900 clamp(24px,7vw,34px)/1 Georgia,serif;background:linear-gradient(180deg,#fff2a0,#e0a028 60%,#8a5410);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #3a1e04)}",
+      "#ao2 .dm-cerceve{position:relative;width:var(--bw);padding:calc(var(--bw) * .045);border-radius:14px;background:linear-gradient(145deg,#fff0a0,#d8962a 25%,#8a520c 50%,#e8b040 75%,#7a4808);box-shadow:0 0 24px #ffb84a66,0 14px 34px #000c}",
+      "#ao2 .dm-cerceve::before{content:\"\";position:absolute;inset:calc(var(--bw) * .012);border-radius:10px;background:repeating-linear-gradient(45deg,#8a0c10 0 6px,#5a0608 6px 9px,#b8862a 9px 10px,#5a0608 10px 13px);box-shadow:inset 0 0 0 2px #f0c04a}",
+      "#ao2 .dm-kose{position:absolute;width:calc(var(--bw) * .08);height:calc(var(--bw) * .08);border:3px solid #fff0a0;z-index:2}",
+      "#ao2 .dm-kose.k1{left:-3px;top:-3px;border-right:0;border-bottom:0;border-radius:10px 0 0 0}#ao2 .dm-kose.k2{right:-3px;top:-3px;border-left:0;border-bottom:0;border-radius:0 10px 0 0}#ao2 .dm-kose.k3{left:-3px;bottom:-3px;border-right:0;border-top:0;border-radius:0 0 0 10px}#ao2 .dm-kose.k4{right:-3px;bottom:-3px;border-left:0;border-top:0;border-radius:0 0 10px 0}",
+      "#ao2 .dm-elmas{position:absolute;width:calc(var(--bw) * .045);height:calc(var(--bw) * .045);transform:rotate(45deg);background:radial-gradient(circle at 35% 35%,#ff9a8a,#d0141c 55%,#5a0408);border:2px solid #ffe08a;z-index:2;box-shadow:0 0 8px #ff3a3a}",
+      "#ao2 .dm-elmas.e1{left:50%;top:calc(var(--bw) * -.012);margin-left:calc(var(--bw) * -.0225)}#ao2 .dm-elmas.e2{left:50%;bottom:calc(var(--bw) * -.012);margin-left:calc(var(--bw) * -.0225)}#ao2 .dm-elmas.e3{top:50%;left:calc(var(--bw) * -.012);margin-top:calc(var(--bw) * -.0225)}#ao2 .dm-elmas.e4{top:50%;right:calc(var(--bw) * -.012);margin-top:calc(var(--bw) * -.0225)}",
+      "#ao2 .dm-tah{position:relative;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:2px solid #f0c04a;box-shadow:0 0 0 2px #5a3006,inset 0 0 20px #0008}",
+      "#ao2 .dm-tah button{position:relative;border:0;padding:0;aspect-ratio:1;display:grid;place-items:center}",
+      "#ao2 .dm-tah .a{background:repeating-linear-gradient(100deg,#0000 0 7px,#c8935422 7px 9px),radial-gradient(ellipse at 40% 30%,#ffe9bf,#e9c48a 70%,#d8ab6c)}",
+      "#ao2 .dm-tah .k{background:repeating-linear-gradient(80deg,#0000 0 6px,#3a140620 6px 8px),radial-gradient(ellipse at 45% 35%,#a5562a,#7c3816 70%,#5e2810)}",
+      "#ao2 .dm-tah .sec1,#ao2 .dm-tah .hed{box-shadow:inset 0 0 0 3px #3aa0ff,inset 0 0 14px #3a8cff,0 0 14px #3a8cffcc;z-index:1}",
+      "#ao2 .dm-tah .sec1{animation:dmNabiz 1.1s ease-in-out infinite}",
+      "#ao2 .dm-tah .hed::after{content:\"\";position:absolute;inset:0;background:#2f7bff2a}",
+      "#ao2 .dm-tah .son{box-shadow:inset 0 0 0 2px #ffd25a88}",
+      "#ao2 .dm-tah .zor{box-shadow:inset 0 0 0 2px #ffd25a,inset 0 0 10px #ffb02a}",
+      "@keyframes dmNabiz{50%{box-shadow:inset 0 0 0 3px #8cc8ff,inset 0 0 20px #3a8cff,0 0 22px #3a8cff}}",
+      "#ao2 .dm-tas{position:relative;width:84%;height:84%;border-radius:50%;display:grid;place-items:center;transition:transform .15s}",
+      "#ao2 .dm-tas.w{background:radial-gradient(circle at 50% 44%,#fffdf6 0 40%,#e8dcc4 41% 44%,#fffaf0 45% 58%,#e4d6bc 59% 64%,#f8f0e0 65%,#cbb894 100%);box-shadow:0 4px 0 #a89470,0 6px 8px #0009,inset 0 -2px 3px #0002}",
+      "#ao2 .dm-tas.b{background:radial-gradient(circle at 50% 44%,#b0582c 0 40%,#6a2a10 41% 44%,#a44e24 45% 58%,#5e240c 59% 64%,#9a4620 65%,#4a1a06 100%);box-shadow:0 4px 0 #3a1404,0 6px 8px #0009,inset 0 2px 3px #ffffff30}",
+      "#ao2 .dm-tas.dama b{font-size:clamp(14px,calc(var(--bw) * .055),30px);color:#f6c54a;text-shadow:0 1px 0 #5a3006,0 0 6px #ffcf5a}",
+      "#ao2 .dm-tah .sec1 .dm-tas{transform:translateY(-3px) scale(1.04)}",
+      "#ao2 .dm-tas.kucuk{width:clamp(42px,12vw,62px);height:clamp(34px,10vw,50px);flex:none}",
+      "#ao2 .dm-msg{min-height:22px;margin:10px 12px 0;text-align:center;font-weight:800;font-size:clamp(13px,3.8vw,16px);color:#ffe9b0;text-shadow:0 2px 4px #000}",
+      "#ao2 .dm-alt-bar{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:8px;width:min(98vw,600px);padding:10px 8px calc(env(safe-area-inset-bottom) + 18px)}",
+      "#ao2 .dm-btn{border:0;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:900;color:#fff;text-shadow:0 2px 2px #000a;filter:drop-shadow(0 5px 8px #000c)}",
+      "#ao2 .dm-btn svg{width:clamp(22px,6vw,30px);height:clamp(22px,6vw,30px);fill:#f6c54a;color:#f6c54a}",
+      "#ao2 .dm-btn.yan{flex:1;max-width:170px;min-height:clamp(64px,17vw,80px);border-radius:20px;background:linear-gradient(180deg,#2a1a0c,#120904);box-shadow:inset 0 0 0 2px #e8b23e,inset 0 0 0 4px #3a2208;font-size:clamp(14px,4vw,18px)}",
+      "#ao2 .dm-btn.yan small{font-size:11px;color:#f6c54a;font-weight:800}",
+      "#ao2 .dm-btn.yan:disabled{opacity:.5}",
+      "#ao2 .dm-btn.yeni{flex:1.5;max-width:270px;min-height:clamp(70px,19vw,88px);flex-direction:row;gap:10px;font-size:clamp(20px,6vw,28px);clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%);background:linear-gradient(180deg,#e83a30,#a0141a 55%,#6a0a0e);box-shadow:inset 0 0 0 3px #f6c54a,inset 0 0 0 6px #6a0a0e,inset 0 0 24px #ff6a4a}",
+      "#ao2 .dm-btn.yeni svg{width:clamp(28px,8vw,40px);height:clamp(28px,8vw,40px);filter:drop-shadow(0 2px 0 #6a3a06)}",
+      "#ao2 .dm-btn:active{transform:scale(.96)}",
+      "#ao2 .dm-perde{position:absolute;inset:0;z-index:5;background:#000a;display:grid;place-items:center;padding:20px}",
+      "#ao2 .dm-pen{width:min(92vw,380px);padding:20px;border-radius:20px;background:linear-gradient(180deg,#2a1a0c,#120904);box-shadow:inset 0 0 0 2px #e8b23e,0 20px 40px #000;display:flex;flex-direction:column;gap:12px;color:#f3e2b8}",
+      "#ao2 .dm-pen h3{margin:0;text-align:center;font:900 24px Georgia,serif;color:#f6c54a}",
+      "#ao2 .dm-pen ul{margin:0;padding-left:20px;line-height:1.45}#ao2 .dm-pen p{margin:0;text-align:center;font-weight:800}",
+      "#ao2 .dm-ist{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}#ao2 .dm-ist b{display:block;font-size:30px;color:#fff}#ao2 .dm-ist small{font-weight:800}",
+      "#ao2 .dm-pbt{padding:12px;border-radius:14px;border:0;background:linear-gradient(180deg,#3a2410,#1e1006);box-shadow:inset 0 0 0 2px #b8862a;font-weight:900}",
+      "#ao2 .dm-pbt.kapa{background:linear-gradient(180deg,#e83a30,#8a0c10);box-shadow:inset 0 0 0 2px #f6c54a}",
+      "@media (min-aspect-ratio:1/1){#ao2.dama{--bw:min(52vw,calc(100dvh - 80px),620px);display:grid!important;grid-template-columns:minmax(0,1fr) var(--bw);grid-template-rows:auto auto auto auto auto auto 1fr;column-gap:3vw;justify-items:center;align-content:start;padding:0 3vw}#ao2.dama>*{grid-column:1}#ao2 .dm-ust{grid-column:1/3;max-width:none;padding-bottom:4px}#ao2 .dm-cerceve{grid-column:2;grid-row:2/8;align-self:start}#ao2 .dm-vs{width:100%;max-width:420px}#ao2 .dm-ad{font-size:min(9vw,15vh,80px)}#ao2 .dm-tac{width:min(10vw,15vh,90px)}#ao2 .dm-bas{margin-top:-40px}#ao2 .dm-alt-bar{width:100%;margin-top:6px;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}#ao2 .dm-defne{left:calc(50% - min(26vw,200px))}#ao2 .dm-defne.sag{right:calc(50% - min(26vw,200px))}#ao2 .dm-btn.yeni{font-size:min(2.6vw,22px)}#ao2 .dm-btn.yan,#ao2 .dm-btn.yeni{min-height:64px}}",
       "#ao2 .kalp{color:#ff4a5c;font-size:22px;letter-spacing:2px}"
     ].join("\n");
     document.head.appendChild(st);
@@ -337,39 +411,97 @@
     var f = EYLEM[id]; if (f) f(a, i, t, e);
   }
 
-  // ---------------------------------------------------------------- Dama arayüzü
-  function damaYeni() { s = { b: TD.yeni(), sira: "w", sec: -1, son: [], bitti: false, msg: "Sen beyazsın (aşağıda). Alma zorunlu, en çok alan hamle seçilir." }; }
+  // ---------------------------------------------------------------- Dama arayüzü (sahip 2026-12-02: gece göl manzaralı altın tasarım)
+  var DZ = ["", "Kolay", "Orta", "Zor"], DZD = [0, 1, 3, 5];
+  function dmOku(k, v) { try { var x = localStorage.getItem(k); return x == null ? v : JSON.parse(x); } catch (e) { return v; } }
+  function dmYaz(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function damaYeni() { s = { b: TD.yeni(), sira: "w", sec: -1, son: [], bitti: false, gec: [], zor: dmOku("arena_dama_zor", 2), ipucu: dmOku("arena_dama_ipucu", true), pen: "", msg: "Sen beyazsın. Alma zorunlu, en çok alan hamle seçilir." }; }
+  function damaBitir(kazandi) {
+    s.bitti = true; s.msg = kazandi ? "🏆 Kazandın!" : "Bot kazandı.";
+    var st = dmOku("arena_dama_stat", { o: 0, k: 0, y: 0 }); st.o++; if (kazandi) st.k++; else st.y++; dmYaz("arena_dama_stat", st);
+  }
+  var DM_IK = {
+    geri: '<svg viewBox="0 0 24 24"><path d="M20 12H6m6-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    stat: '<svg viewBox="0 0 24 24"><rect x="3" y="14" width="4" height="7" rx="1"/><rect x="10" y="9" width="4" height="12" rx="1"/><rect x="17" y="4" width="4" height="17" rx="1"/></svg>',
+    soru: '<svg viewBox="0 0 24 24"><text x="12" y="19" text-anchor="middle" font-size="19" font-weight="900" font-family="Arial">?</text></svg>',
+    ayar: '<svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm9 5v-3l-2.3-.5a7 7 0 0 0-.8-1.9l1.3-2-2.1-2.1-2 1.3a7 7 0 0 0-1.9-.8L12.7 2h-3l-.5 2.3a7 7 0 0 0-1.9.8l-2-1.3-2.1 2.1 1.3 2a7 7 0 0 0-.8 1.9L1.5 10.5v3l2.3.5c.2.7.4 1.3.8 1.9l-1.3 2 2.1 2.1 2-1.3c.6.4 1.2.6 1.9.8l.5 2.3h3l.5-2.3c.7-.2 1.3-.4 1.9-.8l2 1.3 2.1-2.1-1.3-2c.4-.6.6-1.2.8-1.9Z" fill-rule="evenodd"/></svg>',
+    don: '<svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1 1.5 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M2 4v6h6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    oyna: '<svg viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z"/></svg>'
+  };
+  function dmDefne(sag) {
+    var h = '<svg class="dm-defne' + (sag ? " sag" : "") + '" viewBox="0 0 60 120"><defs><linearGradient id="dmAl' + (sag ? 2 : 1) + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#e0a630"/><stop offset="1" stop-color="#8a5a10"/></linearGradient></defs><path d="M48 112C16 92 8 56 26 8" fill="none" stroke="url(#dmAl' + (sag ? 2 : 1) + ')" stroke-width="3"/>';
+    for (var k = 0; k < 7; k++) { var t = k / 7, x = 46 - 30 * Math.sin(t * 2.2) , y = 108 - t * 100, a = -40 - t * 60; h += '<ellipse cx="' + (x - 7).toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="9" ry="3.6" transform="rotate(' + a.toFixed(0) + " " + (x - 7).toFixed(1) + " " + y.toFixed(1) + ')" fill="url(#dmAl' + (sag ? 2 : 1) + ')"/><ellipse cx="' + (x + 6).toFixed(1) + '" cy="' + (y - 4).toFixed(1) + '" rx="8" ry="3.2" transform="rotate(' + (a + 75).toFixed(0) + " " + (x + 6).toFixed(1) + " " + (y - 4).toFixed(1) + ')" fill="url(#dmAl' + (sag ? 2 : 1) + ')"/>'; }
+    return h + "</svg>";
+  }
+  var DM_SAHNE = '<div class="dm-sahne" aria-hidden="true"><i class="dm-yildiz"></i><i class="dm-ay"></i>' +
+    '<svg class="dm-dag" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 120V70l40-30 30 18 45-48 40 40 28-14 50 44 20-8V120Z" fill="#1b2f55"/><path d="M85 10l-14 20 9-3 6 8 8-12zM40 40l-10 10 7-1z" fill="#c9d6ee" opacity=".75"/><path d="M0 120V92l60-14 50 10 60-6 60 12V120Z" fill="#0c1a36"/></svg>' +
+    '<svg class="dm-kale" viewBox="0 0 200 170" preserveAspectRatio="xMaxYMax meet"><path d="M150 8v54" stroke="#ccc" stroke-width="2"/><path d="M151 9c12-4 22 4 36 0v24c-14 4-24-4-36 0z" fill="#e30a17"/><circle cx="165" cy="21" r="6" fill="#fff"/><circle cx="167" cy="21" r="4.8" fill="#e30a17"/><path d="m173 21 4-1.4-2.5 3.4v-4l2.5 3.4z" fill="#fff"/>' +
+    '<path d="M20 170V110l20-8 10 6V86h10v-6h8v6h8v-6h8v6h8v-6h8v6h10v22l12-6 14 6V60h8v-6h7v6h7v-6h7v6h8v110z" fill="#2a1d14"/><path d="M0 170c30-40 80-50 120-40s60-10 80-20v60z" fill="#121a24"/>' +
+    '<g fill="#ffcf5a"><rect x="70" y="96" width="4" height="7"/><rect x="88" y="100" width="4" height="7"/><rect x="146" y="72" width="4" height="7"/><rect x="164" y="72" width="4" height="7"/><rect x="155" y="92" width="4" height="7"/><rect x="40" y="118" width="4" height="6"/><rect x="110" y="120" width="4" height="6"/><rect x="176" y="104" width="4" height="7"/></g></svg>' +
+    '<i class="dm-gol"></i><i class="dm-yansima"></i><i class="dm-hali"></i><i class="dm-fener"></i></div>';
+  function dmTas(p, k) { return '<span class="dm-tas ' + TD.renk(p) + (p === "W" || p === "B" ? " dama" : "") + (k ? " " + k : "") + '">' + (p === "W" || p === "B" ? "<b>♛</b>" : "") + "</span>"; }
   function damaCiz() {
     var ms = s.bitti || s.sira !== "w" ? [] : TD.hamleler(s.b, "w"), oynar = {}, hedef = {};
     ms.forEach(function (m) { oynar[m.yol[0]] = 1; if (m.yol[0] === s.sec) hedef[m.yol[m.yol.length - 1]] = 1; });
-    var h = '<div class="ao-bar"><span>⚪ Sen: ' + s.b.filter(function (p) { return TD.renk(p) === "w"; }).length + "</span><span>🟤 Bot: " + s.b.filter(function (p) { return TD.renk(p) === "b"; }).length + '</span></div><div class="tah">';
+    var nw = s.b.filter(function (p) { return TD.renk(p) === "w"; }).length, nb = s.b.filter(function (p) { return TD.renk(p) === "b"; }).length;
+    var h = DM_SAHNE + '<div class="dm-ust"><button class="dm-okt" data-a="kapat" aria-label="Geri">' + DM_IK.geri + '</button><span></span>' +
+      '<button class="dm-okt" data-a="pen" data-i="1" aria-label="İstatistik">' + DM_IK.stat + '</button><button class="dm-okt" data-a="pen" data-i="2" aria-label="Kurallar">' + DM_IK.soru + '</button><button class="dm-okt" data-a="pen" data-i="3" aria-label="Ayarlar">' + DM_IK.ayar + "</button></div>" +
+      '<div class="dm-bas">' + dmDefne(0) + dmDefne(1) + '<svg class="dm-tac" viewBox="0 0 100 52"><defs><linearGradient id="dmTc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c2"/><stop offset=".55" stop-color="#f0b43a"/><stop offset="1" stop-color="#9a6010"/></linearGradient></defs><path d="M10 44 4 14l22 16L50 4l24 26 22-16-6 30z" fill="url(#dmTc)" stroke="#6b3e06" stroke-width="1.5"/><rect x="10" y="42" width="80" height="8" rx="2" fill="url(#dmTc)" stroke="#6b3e06" stroke-width="1.5"/><circle cx="50" cy="4" r="4" fill="#fff3b0"/><circle cx="4" cy="14" r="3.5" fill="#fff3b0"/><circle cx="96" cy="14" r="3.5" fill="#fff3b0"/><path d="m50 24 6 8-6 8-6-8z" fill="#e3242b"/><circle cx="28" cy="36" r="3" fill="#2f7bff"/><circle cx="72" cy="36" r="3" fill="#2f7bff"/></svg>' +
+      '<div class="dm-ad">DAMA</div><div class="dm-serit">☪ TÜRK DAMASI ☪</div></div><div class="dm-alt">Taşlar düz ve yana gider.</div><div class="dm-cizgi"><i></i></div>' +
+      '<div class="dm-vs"><div class="dm-kart sen' + (s.sira === "w" && !s.bitti ? " sira" : "") + '">' + dmTas("w", "kucuk") + "<div><small>Sen</small><b>" + nw + '</b></div></div><b class="dm-vsy">VS</b><div class="dm-kart bot' + (s.sira === "b" && !s.bitti ? " sira" : "") + '">' + dmTas("b", "kucuk") + "<div><small>Bot</small><b>" + nb + "</b></div></div></div>" +
+      '<div class="dm-cerceve"><i class="dm-kose k1"></i><i class="dm-kose k2"></i><i class="dm-kose k3"></i><i class="dm-kose k4"></i><i class="dm-elmas e1"></i><i class="dm-elmas e2"></i><i class="dm-elmas e3"></i><i class="dm-elmas e4"></i><div class="dm-tah">';
     for (var i = 0; i < 64; i++) {
       var p = s.b[i], r = i >> 3, c = i & 7, cls = (r + c) % 2 ? "k" : "a";
-      if (i === s.sec) cls += " sec1"; if (hedef[i]) cls += " hed"; if (s.son.indexOf(i) >= 0) cls += " son";
-      h += '<button class="' + cls + '" data-a="d" data-i="' + i + '">' + (p === "." ? "" : '<span class="tas ' + TD.renk(p) + '">' + (p === "W" || p === "B" ? "♛" : "") + "</span>") + "</button>";
+      if (i === s.sec) cls += " sec1"; if (hedef[i] && s.ipucu) cls += " hed"; else if (hedef[i]) cls += " hedg"; if (s.son.indexOf(i) >= 0 && i !== s.sec) cls += " son"; if (s.ipucu && s.sec < 0 && oynar[i] && ms[0] && ms[0].al.length) cls += " zor";
+      h += '<button class="' + cls + '" data-a="d" data-i="' + i + '">' + (p === "." ? "" : dmTas(p)) + "</button>";
     }
-    ciz(h + '</div><div class="ao-msg">' + s.msg + '</div><button class="bt alt" data-a="yeni">Yeni oyun</button>');
+    h += '</div></div><div class="dm-msg">' + s.msg + '</div><div class="dm-alt-bar"><button class="dm-btn yan" data-a="geri"' + (s.gec.length && s.sira === "w" ? "" : " disabled") + ">" + DM_IK.don + '<span>Geri Al</span></button><button class="dm-btn yeni" data-a="yeni">' + DM_IK.oyna + '<span>Yeni Oyun</span></button><button class="dm-btn yan" data-a="zorluk">' + DM_IK.stat + "<span>Zorluk</span><small>" + DZ[s.zor] + "</small></button></div>";
+    if (s.pen) h += damaPencere();
+    root.innerHTML = h;
+  }
+  function damaPencere() {
+    var ic = "";
+    if (s.pen === "1") {
+      var st = dmOku("arena_dama_stat", { o: 0, k: 0, y: 0 });
+      ic = "<h3>İstatistik</h3><div class=\"dm-ist\"><div><b>" + st.o + "</b><small>Oyun</small></div><div><b>" + st.k + "</b><small>Galibiyet</small></div><div><b>" + st.y + "</b><small>Mağlubiyet</small></div></div><p>Kazanma oranı: %" + (st.o ? Math.round(st.k * 100 / st.o) : 0) + '</p><button class="dm-pbt" data-a="sifir">Sıfırla</button>';
+    } else if (s.pen === "2") {
+      ic = "<h3>Türk Daması</h3><ul><li>Taşlar ileri ve yana birer kare gider; geri ve çapraz gidilmez.</li><li>Rakip taşın üstünden atlayarak alınır; alma zorunludur, en çok taş alan hamle oynanır.</li><li>Son sıraya ulaşan taş <b>dama</b> olur; dama düz çizgide istediği kadar gider ve alır.</li><li>Rakibin taşı ya da hamlesi kalmazsa oyun biter.</li></ul>";
+    } else {
+      ic = '<h3>Ayarlar</h3><button class="dm-pbt" data-a="ipucu">Hamle ipuçları: ' + (s.ipucu ? "Açık" : "Kapalı") + '</button><button class="dm-pbt" data-a="zorluk">Zorluk: ' + DZ[s.zor] + "</button>";
+    }
+    return '<div class="dm-perde" data-a="kpen"><div class="dm-pen" data-a="ic">' + ic + '<button class="dm-pbt kapa" data-a="kpen">Kapat</button></div></div>';
   }
   function damaBot() {
     setTimeout(function () {
-      if (id !== "checkers" || !s || s.bitti) return;
-      var m = TD.bot(s.b, "b", 4);
-      if (!m) { s.bitti = true; s.msg = "🏆 Kazandın!"; damaCiz(); return; }
+      if (id !== "checkers" || !s || s.bitti || s.sira !== "b") return;
+      var m = TD.bot(s.b, "b", DZD[s.zor] || 3);
+      if (!m) { damaBitir(true); damaCiz(); return; }
       s.b = TD.oyna(s.b, m); s.son = m.yol.concat(m.al); s.sira = "w";
-      if (!TD.hamleler(s.b, "w").length) { s.bitti = true; s.msg = "Bot kazandı."; } else s.msg = m.al.length ? "Bot " + m.al.length + " taş aldı. Sıra sende." : "Sıra sende.";
+      if (!TD.hamleler(s.b, "w").length) damaBitir(false); else s.msg = m.al.length ? "Bot " + m.al.length + " taş aldı. Sıra sende." : "Sıra sende.";
       damaCiz();
-    }, 450);
+    }, 500);
   }
   var EYLEM = {};
-  EYLEM.checkers = function (a, i) {
-    if (a === "yeni") { damaYeni(); damaCiz(); return; }
+  EYLEM.checkers = function (a, i, t, e) {
+    if (a === "ic") return;
+    if (a === "kpen") { if (e && e.target.closest(".dm-pen") && !t.classList.contains("kapa")) return; s.pen = ""; damaCiz(); return; }
+    if (a === "pen") { s.pen = String(i); damaCiz(); return; }
+    if (a === "sifir") { dmYaz("arena_dama_stat", { o: 0, k: 0, y: 0 }); damaCiz(); return; }
+    if (a === "ipucu") { s.ipucu = !s.ipucu; dmYaz("arena_dama_ipucu", s.ipucu); damaCiz(); return; }
+    if (a === "zorluk") { s.zor = s.zor % 3 + 1; dmYaz("arena_dama_zor", s.zor); s.msg = "Zorluk: " + DZ[s.zor] + "."; damaCiz(); return; }
+    if (a === "yeni") { var z = s.zor; damaYeni(); s.zor = z; damaCiz(); return; }
+    if (a === "geri") {
+      if (!s.gec.length || s.sira !== "w") return;
+      var g = s.gec.pop(); s.b = g.b; s.son = g.son; s.sec = -1; s.bitti = false; s.msg = "Hamle geri alındı."; damaCiz(); return;
+    }
     if (a !== "d" || s.bitti || s.sira !== "w") return;
     var ms = TD.hamleler(s.b, "w");
     if (s.sec >= 0) {
       var m = ms.filter(function (x) { return x.yol[0] === s.sec && x.yol[x.yol.length - 1] === i; })[0];
       if (m) {
+        s.gec.push({ b: s.b, son: s.son }); if (s.gec.length > 60) s.gec.shift();
         s.b = TD.oyna(s.b, m); s.son = m.yol.concat(m.al); s.sec = -1; s.sira = "b";
-        if (!TD.hamleler(s.b, "b").length) { s.bitti = true; s.msg = "🏆 Kazandın!"; } else { s.msg = "Bot düşünüyor…"; damaBot(); }
+        if (!TD.hamleler(s.b, "b").length) damaBitir(true); else { s.msg = m.al.length ? m.al.length + " taş aldın! Bot düşünüyor…" : "Bot düşünüyor…"; damaBot(); }
         damaCiz(); return;
       }
     }
@@ -530,7 +662,7 @@
     checkers: function () { damaYeni(); damaCiz(); }, satranc: function () { s = null; szYeni(); szCiz(); }, solitaire: function () { slYeni(); slCiz(); },
     blokbulmaca: function () { blYeni(); blCiz(); }, okbulmaca: function () { okYeni(); okCiz(); }, xox: function () { s = null; xoYeni(3, false); xoCiz(); }
   };
-  function ac(k) { if (!AC[k]) return false; kur(); id = k; AC[k](); try { W.dispatchEvent(new CustomEvent("arena:game-start", { detail: { id: k } })); } catch (e) {} return true; }
+  function ac(k) { if (!AC[k]) return false; kur(); id = k; root.className = k === "checkers" ? "dama" : ""; AC[k](); try { W.dispatchEvent(new CustomEvent("arena:game-start", { detail: { id: k } })); } catch (e) {} return true; }
   W.ArenaMiniOyunlar = Object.assign({}, old || {}, {
     ac: function (k) { if (AC[k]) return ac(k); return old && old.ac ? old.ac(k) : false; },
     varMi: function (k) { return !!AC[k] || !!(old && old.varMi && old.varMi(k)); },
