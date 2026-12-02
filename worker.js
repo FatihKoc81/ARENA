@@ -556,12 +556,9 @@ async function handleFriends(type, input, me, env, origin) {
       patch["arkadasIstek/" + to + "/" + me] = null;
       await dbWrite("PATCH", root.replace(/\/$/, ""), patch, accessToken);
       // İsteği atan tarafa haber: dokununca arkadaş listesi açılır
-      const back = await dbGet(root + "fcm/" + to, accessToken).catch(() => null);
-      const backToks = [...new Set((typeof back === "string" ? [back] : Object.values(back && typeof back === "object" ? back : {}))
-        .filter(t => typeof t === "string" && t.length > 20))].slice(-10);
       const ad = plainName(myName || "Bir oyuncu");
-      await Promise.all(backToks.map(t => sendToToken(t, "✅ " + ad + " arkadaşlık isteğini kabul etti", "Dokun, arkadaşlarını gör ve davet et.", "friend_accepted", accessToken,
-        { data: { eventId: me, from: me, ad } }).catch(() => null)));
+      await pushToUser(to, "✅ " + ad + " arkadaşlık isteğini kabul etti", "Dokun, arkadaşlarını gör ve davet et.", "friend_accepted", accessToken,
+        { data: { eventId: me, from: me, ad } }).catch(() => null);
       return reply({ ok: true, friend: true }, 200, origin);
     }
     // Lig/sıralamadaki oyuncunun profil adı (users/<uid>/ad) olmayabilir: lig adı ya da istemcinin gördüğü ad kullanılır
@@ -575,13 +572,10 @@ async function handleFriends(type, input, me, env, origin) {
     const prev = await dbGet(root + "arkadasIstek/" + to + "/" + me, accessToken).catch(() => null);
     if (prev && now - (Number(prev.t) || 0) < FRIEND_INVITE_GAP_MS) return reply({ ok: true, sent: 0, pending: true }, 200, origin);
     await dbWrite("PUT", root + "arkadasIstek/" + to + "/" + me, { ad: plainName(myName || "Oyuncu"), t: now }, accessToken);
-    const saved = await dbGet(root + "fcm/" + to, accessToken).catch(() => null);
-    const toks = [...new Set((typeof saved === "string" ? [saved] : Object.values(saved && typeof saved === "object" ? saved : {}))
-      .filter(t => typeof t === "string" && t.length > 20))].slice(-10);
     const myAd = plainName(myName || "Bir oyuncu");
-    const res = await Promise.all(toks.map(t => sendToToken(t, "👥 Arkadaşlık isteği", myAd + " seni arkadaş olarak eklemek istiyor. Dokun, kabul et.", "friend_request", accessToken,
-      { data: { eventId: me, from: me, ad: myAd } }).catch(() => ({ ok: false }))));
-    return reply({ ok: true, sent: res.filter(x => x && x.ok).length, pending: true }, 200, origin);
+    const res = await pushToUser(to, "👥 Arkadaşlık isteği", myAd + " seni arkadaş olarak eklemek istiyor. Dokun, kabul et.", "friend_request", accessToken,
+      { data: { eventId: me, from: me, ad: myAd } }).catch(() => ({ sent: 0 }));
+    return reply({ ok: true, sent: res.sent, pending: true }, 200, origin);
   }
 
   if (type === "friend_room") {
@@ -703,6 +697,34 @@ async function gameMessage(type, eventId, fromUid, toUid, accessToken) {
     match: ["⚔️ Meydan Oku: " + fromName + " ile eşleştin", "Dokun, oyuna gir."]
   }[type];
   return { title: t[0], body: t[1], data: { eventType: type, eventId: String(eventId), from: String(fromUid), oyun: String(v.oyun || ""), ad: fromName } };
+}
+
+// Bir oyuncunun TÜM kayıtlı telefonlarına gönderir (en çok 50); ölü kayıtları (silinmiş uygulama, eski jeton) siler.
+// Önceden yalnız ilk 10 kayda gidiyordu: eski kayıtlar biriktiğinde güncel telefon dışarıda kalıyordu.
+const PUSH_MAX_DEVICES = 50;
+async function pushToUser(uid, title, body, eventType, accessToken, extra) {
+  const path = "apps/" + APP_NODE + "/fcm/" + uid;
+  const saved = await dbGet(path, accessToken).catch(() => null);
+  const list = typeof saved === "string" ? [["", saved]] : (saved && typeof saved === "object" ? Object.entries(saved) : []);
+  const seen = new Set(), targets = [];
+  for (const [dev, tok] of list) {
+    if (typeof tok !== "string" || tok.length <= 20 || seen.has(tok)) continue;
+    seen.add(tok); targets.push({ dev, tok });
+  }
+  const chosen = targets.slice(-PUSH_MAX_DEVICES);
+  const res = await Promise.all(chosen.map(t => sendToToken(t.tok, title, body, eventType, accessToken, extra).catch(() => ({ ok: false, status: 0 }))));
+  let sent = 0;
+  const stale = [];
+  res.forEach((x, j) => {
+    if (x && x.ok) { sent++; return; }
+    const err = x && x.data && x.data.error;
+    const st = err && err.status;
+    const kod = JSON.stringify((err && err.details) || "");
+    if (x && (x.status === 404 || st === "NOT_FOUND" || st === "UNREGISTERED" || /UNREGISTERED|INVALID_ARGUMENT/.test(kod) ||
+        (x.status === 400 && st === "INVALID_ARGUMENT"))) stale.push(chosen[j]);
+  });
+  await Promise.all(stale.map(t => dbWrite("DELETE", path + (t.dev ? "/" + t.dev : ""), null, accessToken).catch(() => {})));
+  return { devices: chosen.length, sent, removed: stale.length };
 }
 
 async function sendToToken(token, title, body, eventType, accessToken, extra) {
@@ -914,12 +936,9 @@ export default {
         if (!env.FIREBASE_SERVICE_ACCOUNT || !env.FIREBASE_API_KEY) return reply({ error: "Worker secrets missing" }, 500, origin);
         const me = await verifyFirebaseUser(idToken, env);
         const at = await serviceAccessToken(env);
-        const saved = await dbGet("apps/" + APP_NODE + "/fcm/" + me, at).catch(() => null);
-        const toks = [...new Set((typeof saved === "string" ? [saved] : Object.values(saved && typeof saved === "object" ? saved : {}))
-          .filter(t => typeof t === "string" && t.length > 20))].slice(-10);
-        const res = await Promise.all(toks.map(t => sendToToken(t, "🔔 ARENA bildirim testi", "Bu bildirimi görüyorsan ve ses geldiyse bildirimler çalışıyor.", "push_test", at,
-          { data: { eventId: "test" } }).catch(() => ({ ok: false }))));
-        return reply({ ok: true, devices: toks.length, sent: res.filter(x => x && x.ok).length }, 200, origin);
+        const r = await pushToUser(me, "🔔 ARENA bildirim testi", "Bu bildirimi görüyorsan ve ses geldiyse bildirimler çalışıyor.", "push_test", at,
+          { data: { eventId: "test" } });
+        return reply({ ok: true, devices: r.devices, sent: r.sent, removed: r.removed }, 200, origin);
       }
 
       if (FRIEND_EVENTS.has(String(input.eventType || ""))) {
@@ -962,53 +981,14 @@ export default {
         return reply({ error: "Event not authorized" }, 403, origin);
       }
 
-      const saved = await dbGet(
-        "apps/" + APP_NODE + "/fcm/" + to,
-        accessToken
-      );
-
-      const tokens = [];
-
-      if (typeof saved === "string") {
-        tokens.push(saved);
-      } else if (saved && typeof saved === "object") {
-        Object.values(saved).forEach(v => {
-          if (typeof v === "string" && v.length > 20) {
-            tokens.push(v);
-          }
-        });
-      }
-
-      const unique = [...new Set(tokens)].slice(0, 10);
-
-      if (!unique.length) {
-        return reply({
-          ok: true,
-          sent: 0,
-          message: "Alıcının kayıtlı bildirim cihazı yok"
-        }, 200, origin);
-      }
-
       const gm = GAME_EVENTS.has(eventType) ? await gameMessage(eventType, eventId, senderUid, to, accessToken) : null;
-      const results = await Promise.all(
-        unique.map(t =>
-          sendToToken(
-            t,
-            gm ? gm.title : MESSAGES[eventType][0],
-            gm ? gm.body : MESSAGES[eventType][1],
-            eventType,
-            accessToken,
-            gm ? { data: gm.data } : { data: { eventId, from: senderUid } }
-          )
-        )
-      );
-
-      return reply({
-        ok: results.some(x => x.ok),
-        sent: results.filter(x => x.ok).length,
-        failed: results.filter(x => !x.ok).length,
-        results
-      }, 200, origin);
+      const r = await pushToUser(to,
+        gm ? gm.title : MESSAGES[eventType][0],
+        gm ? gm.body : MESSAGES[eventType][1],
+        eventType, accessToken,
+        gm ? { data: gm.data } : { data: { eventId, from: senderUid } });
+      return reply({ ok: r.sent > 0, sent: r.sent, failed: r.devices - r.sent, devices: r.devices, removed: r.removed,
+        message: r.devices ? undefined : "Alıcının kayıtlı bildirim cihazı yok" }, 200, origin);
 
     } catch (e) {
       return reply({

@@ -199,3 +199,16 @@ test("ligdeki profil adı olmayan oyuncuya arkadaşlık isteği gider; push_test
   const m = k.fcm.find(x => x.token.startsWith("fatih") && x.data.eventType === "push_test");
   assert.ok(m); assert.equal(m.android.notification.channel_id, "arena_davet");
 });
+
+test("çok sayıda eski kayıt: bildirim güncel telefona da gider, ölü kayıtlar silinir", async () => {
+  const w = await workerYukle(), env = ortam(), db = veritabani(); const k = sahteSunucu(db);
+  const f = {};
+  for (let i = 0; i < 14; i++) f["a" + String(i).padStart(2, "0")] = "olu-eski-jeton-" + i + "-xxxxxxxxxxxxxxxx";
+  f.z99 = "yeni-fatih-jetonu-xxxxxxxxxxxxxxxxx";
+  db.apps.arena.fcm.fatihUid1 = f;
+  const r = await w.fetch(istek({ eventType: "push_test" }, "fatihUid1"), env);
+  const d = await r.json();
+  assert.equal(d.devices, 15); assert.equal(d.sent, 1); assert.equal(d.removed, 14);
+  assert.ok(k.fcm.some(m => m.token.startsWith("yeni-fatih")));
+  assert.deepEqual(Object.keys(db.apps.arena.fcm.fatihUid1), ["z99"]);
+});
