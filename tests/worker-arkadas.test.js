@@ -85,26 +85,21 @@ function veritabani() {
   };
 }
 
-test("aynı odadaki oyuncular karşılıklı arkadaş olur; üye olmayan ekleyemez", async () => {
-  const w = await workerYukle(), env = ortam(), db = veritabani(); sahteSunucu(db);
+test("aynı odada oynamak arkadaş yapmaz; kullanıcı adıyla ekleme istek gönderir, kabul edilince arkadaş olunur", async () => {
+  const w = await workerYukle(), env = ortam(), db = veritabani(); const k = sahteSunucu(db);
   let r = await w.fetch(istek({ eventType: "friend_room", eventId: "TAVLA" }, "fatihUid1"), env);
-  assert.equal(r.status, 200); assert.equal((await r.json()).added, 1);
-  const a = db.apps.arena.arkadas;
-  assert.equal(a.fatihUid1.aliUid4567.ad, "Ali");
-  assert.equal(a.aliUid4567.fatihUid1.ad, "Fatih");
-  assert.equal(a.aliUid4567.fatihUid1.foto, "https://lh3.example/f.jpg");
-  r = await w.fetch(istek({ eventType: "friend_room", eventId: "TAVLA" }, "yabanci999"), env);
-  assert.equal(r.status, 403);
-});
-
-test("kullanıcı adıyla ekleme ve liste: çevrimiçi arkadaş önce, ad ve durum doğru", async () => {
-  const w = await workerYukle(), env = ortam(), db = veritabani(); sahteSunucu(db);
-  await w.fetch(istek({ eventType: "friend_room", eventId: "TAVLA" }, "fatihUid1"), env);
-  let r = await w.fetch(istek({ eventType: "friend_add", eventId: "@Ayse_K" }, "fatihUid1"), env);
-  assert.equal(r.status, 200); assert.deepEqual((await r.json()).friend, { uid: "ayseUid123", ad: "Ayşe" });
-  assert.equal(db.apps.arena.arkadas.ayseUid123.fatihUid1.ad, "Fatih");
+  assert.equal(r.status, 200); assert.equal((await r.json()).added, 0);
+  assert.ok(!(db.apps.arena.arkadas && db.apps.arena.arkadas.fatihUid1));
+  r = await w.fetch(istek({ eventType: "friend_add", eventId: "@Ayse_K" }, "fatihUid1"), env);
+  assert.equal(r.status, 200); assert.equal((await r.json()).pending, true);
+  assert.ok(!(db.apps.arena.arkadas && db.apps.arena.arkadas.fatihUid1), "kabul edilmeden arkadaş olunmaz");
+  assert.equal(db.apps.arena.arkadasIstek.ayseUid123.fatihUid1.ad, "Fatih");
+  assert.ok(k.fcm.some(m => m.token.startsWith("ayse") && m.data.eventType === "friend_request" && m.data.kimden === "fatihUid1"));
   r = await w.fetch(istek({ eventType: "friend_add", eventId: "yokboyle" }, "fatihUid1"), env);
   assert.equal(r.status, 404);
+  r = await w.fetch(istek({ eventType: "friend_accept", to: "fatihUid1" }, "ayseUid123"), env);
+  assert.equal(r.status, 200);
+  db.apps.arena.arkadas.fatihUid1.aliUid4567 = { ad: "Ali", t: 1 };
   r = await w.fetch(istek({ eventType: "friend_list" }, "fatihUid1"), env);
   const d = await r.json();
   assert.deepEqual(d.friends.map(f => [f.uid, f.online]), [["aliUid4567", true], ["ayseUid123", false]]);
@@ -113,9 +108,17 @@ test("kullanıcı adıyla ekleme ve liste: çevrimiçi arkadaş önce, ad ve dur
   assert.ok(!db.apps.arena.arkadas.fatihUid1.ayseUid123 && !db.apps.arena.arkadas.ayseUid123.fatihUid1);
 });
 
+test("FCM'nin ayırdığı 'from' anahtarı bildirim verisinde kullanılmaz", async () => {
+  const w = await workerYukle(), env = ortam(), db = veritabani(); const k = sahteSunucu(db);
+  await w.fetch(istek({ eventType: "friend_request", to: "ayseUid123" }, "fatihUid1"), env);
+  await w.fetch(istek({ eventType: "push_test" }, "fatihUid1"), env);
+  assert.ok(k.fcm.length > 0);
+  for (const m of k.fcm) assert.ok(!("from" in (m.data || {})), "data.from FCM'de yasak");
+});
+
 test("arkadaşa davet: yalnız onun telefonlarına sesli bildirim; arkadaş değilse reddedilir; hız sınırı", async () => {
   const w = await workerYukle(), env = ortam(), db = veritabani(); const k = sahteSunucu(db);
-  await w.fetch(istek({ eventType: "friend_add", eventId: "ayse_k" }, "fatihUid1"), env);
+  db.apps.arena.arkadas = { fatihUid1: { ayseUid123: { ad: "Ayşe", t: 1 } }, ayseUid123: { fatihUid1: { ad: "Fatih", t: 1 } } };
   let r = await w.fetch(istek({ eventType: "room_invite", eventId: "BOSOD", to: "yabanci999" }, "fatihUid1"), env);
   assert.equal(r.status, 403);
   r = await w.fetch(istek({ eventType: "room_invite", eventId: "bosod", to: "ayseUid123" }, "fatihUid1"), env);
@@ -143,7 +146,7 @@ test("sıralamadan arkadaşlık isteği: bildirim, kabul → karşılıklı arka
   assert.equal(r.status, 200); assert.equal((await r.json()).pending, true);
   assert.equal(db.apps.arena.arkadasIstek.ayseUid123.fatihUid1.ad, "Fatih");
   const fr = k.fcm.find(m => m.token.startsWith("ayse") && m.data.eventType === "friend_request");
-  assert.ok(fr); assert.equal(fr.data.from, "fatihUid1"); assert.equal(fr.data.ad, "Fatih");
+  assert.ok(fr); assert.equal(fr.data.kimden, "fatihUid1"); assert.equal(fr.data.ad, "Fatih");
   assert.equal(fr.android.notification.channel_id, "arena_davet");
   assert.ok(fr.webpush.fcmOptions.link.includes("#b=" + encodeURIComponent("friend_request|fatihUid1|fatihUid1")));
   r = await w.fetch(istek({ eventType: "friend_list" }, "ayseUid123"), env);
@@ -155,7 +158,7 @@ test("sıralamadan arkadaşlık isteği: bildirim, kabul → karşılıklı arka
   assert.equal(db.apps.arena.arkadas.ayseUid123.fatihUid1.ad, "Fatih");
   assert.equal(db.apps.arena.arkadas.fatihUid1.ayseUid123.ad, "Ayşe");
   assert.ok(!db.apps.arena.arkadasIstek.ayseUid123.fatihUid1);
-  const fa = k.fcm.find(m => !m.token.startsWith("ayse") && m.data.eventType === "friend_accepted" && m.data.from === "ayseUid123");
+  const fa = k.fcm.find(m => !m.token.startsWith("ayse") && m.data.eventType === "friend_accepted" && m.data.kimden === "ayseUid123");
   assert.ok(fa); assert.equal(fa.android.notification.channel_id, "arena_davet"); assert.equal(fa.android.notification.default_sound, true);
   r = await w.fetch(istek({ eventType: "friend_request", to: "fatihUid1" }, "fatihUid1"), env);
   assert.equal(r.status, 400);

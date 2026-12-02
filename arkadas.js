@@ -104,7 +104,7 @@
     if (!liste || !liste.length) {
       if (!liste && yukleniyor) return '<div class="ark-bos">Arkadaşların yükleniyor…</div>';
       if (!liste && hata) return '<div class="ark-bos">' + esc(hata) + ' <b data-ark="yenile" style="color:#ffe08a;cursor:pointer">Tekrar dene</b></div>';
-      return '<div class="ark-bos">Birlikte oynadığın oyuncular burada sıralanır. Birine dokun: istek ve oda kodu tek seferde, sesli bildirimle telefonuna gider. <b>➕ Ekle</b> ile kullanıcı adından da ekleyebilirsin.</div>';
+      return '<div class="ark-bos">Henüz arkadaşın yok. <b>➕ Ekle</b> ile kullanıcı adından ya da sıralamadaki 👤+ ile istek gönder; kabul edince burada görünür. Birine dokun: oda kodu sesli bildirimle telefonuna gider.</div>';
     }
     return liste.map(function (f) { return kartHtml(f, kod); }).join("");
   }
@@ -124,7 +124,8 @@
     if (gonderilen[u] || arkadasMi(u)) return;
     gonderilen[u] = 1; guncelle();
     api({ eventType: "friend_request", to: u, ad: String(ad || "").slice(0, 24) }).then(function (d) {
-      if (d && d.friend) { toast("✓ " + (ad || "Oyuncu") + " artık arkadaşın."); yenile(true); }
+      if (d && d.accepted) { toast("✓ " + (ad || "Oyuncu") + " sana zaten istek göndermişti; kabul ettin, artık arkadaşsınız."); yenile(true); }
+      else if (d && d.friend) { toast("✓ " + (ad || "Oyuncu") + " zaten arkadaşın."); yenile(true); }
       else if (d && d.sent === 0) toast("👥 İstek kaydedildi. " + (ad || "Oyuncu") + " kişisinin telefonu şu an bildirim almıyor; ARENA'yı açınca görecek.");
       else toast("👥 " + (ad || "Oyuncu") + " kişisine arkadaşlık isteği gönderildi.");
     }).catch(function (e) { delete gonderilen[u]; guncelle(); toast(e && e.message === "oturum" ? "Önce çevrimiçi ol." : ((e && e.veri && e.veri.error) || "İstek gönderilemedi, tekrar dene.")); });
@@ -166,7 +167,7 @@
   function eklePenceresi() {
     stil();
     var p = document.createElement("div"); p.className = "ark-perde";
-    p.innerHTML = '<div class="ark-pen" role="dialog" aria-label="Arkadaş ekle"><h3>➕ Arkadaş ekle</h3><p>Arkadaşının ARENA kullanıcı adını yaz. Birlikte oynadığın oyuncular zaten kendiliğinden eklenir.</p>' +
+    p.innerHTML = '<div class="ark-pen" role="dialog" aria-label="Arkadaş ekle"><h3>➕ Arkadaş ekle</h3><p>Arkadaşının ARENA kullanıcı adını yaz. İstek gider; kabul edince arkadaş olursunuz.</p>' +
       '<input maxlength="19" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="kullanici_adi"><div class="ark-iki"><button data-k="0">Vazgeç</button><button class="altin" data-k="1">Ekle</button></div></div>';
     var inp = p.querySelector("input");
     function kapat() { p.remove(); }
@@ -174,7 +175,11 @@
       var ad = String(inp.value || "").trim().replace(/^@/, "").toLowerCase();
       if (!/^[a-z][a-z0-9_]{2,17}$/.test(ad)) { toast("Kullanıcı adı geçersiz (3-18 karakter; a-z, 0-9, _)."); return; }
       api({ eventType: "friend_add", eventId: ad }).then(function (d) {
-        kapat(); toast("✓ " + ((d.friend && d.friend.ad) || ad) + " arkadaş listene eklendi."); yenile(true);
+        kapat();
+        if (d.accepted) toast("✓ @" + ad + " sana zaten istek göndermişti; artık arkadaşsınız.");
+        else if (d.friend) toast("✓ @" + ad + " zaten arkadaşın.");
+        else toast("👥 @" + ad + " kişisine arkadaşlık isteği gönderildi. Kabul edince arkadaş olacaksınız.");
+        yenile(true);
       }).catch(function (e) { toast(e && e.message === "oturum" ? "Önce çevrimiçi ol." : ((e && e.veri && e.veri.error) || "Eklenemedi, tekrar dene.")); });
     }
     p.addEventListener("click", function (e) { if (e.target === p) { kapat(); return; } var b = e.target.closest("[data-k]"); if (!b) return; if (b.dataset.k === "1") gonder(); else kapat(); });

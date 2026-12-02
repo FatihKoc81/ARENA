@@ -565,7 +565,7 @@
     if (simdi() - d.zaman > 20000) { dokunulan = null; ac("siralama"); }
   }
   function bildirimDokunuldu(dt) {
-    var t = String(dt.eventType || ""), id = String(dt.eventId || ""), from = String(dt.from || "");
+    var t = String(dt.eventType || ""), id = String(dt.eventId || ""), from = String(dt.kimden || dt.from || "");
     // Arkadaşlık isteği: istekler kutusu açılır, Kabul/Reddet hemen sorulur
     if (t === "friend_request" || t === "friend_accepted") {
       ac("siralama");

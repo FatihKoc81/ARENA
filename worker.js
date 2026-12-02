@@ -531,6 +531,17 @@ async function handleFriends(type, input, me, env, origin) {
     return reply({ ok: true, friends, requests }, 200, origin);
   }
 
+  // Kullanıcı adıyla ekleme de bir arkadaşlık isteğidir: karşı taraf kabul edince arkadaş olunur
+  if (type === "friend_add") {
+    const name = String(input.eventId || "").trim().replace(/^@/, "").toLowerCase();
+    if (!/^[a-z][a-z0-9_]{2,17}$/.test(name)) return reply({ error: "Kullanıcı adı geçersiz" }, 400, origin);
+    const target = await dbGet("adlar/" + name, accessToken);
+    if (typeof target !== "string" || !UID_RE.test(target)) return reply({ error: "Bu kullanıcı adıyla biri yok" }, 404, origin);
+    if (target === me) return reply({ error: "Kendini ekleyemezsin" }, 400, origin);
+    type = "friend_request";
+    input = { to: target, ad: name };
+  }
+
   // Sıralamadan arkadaşlık isteği: apps/<APP>/arkadasIstek/<alıcı>/<gönderen> = { ad, t }; kabul edilince karşılıklı arkadaş.
   if (type === "friend_request" || type === "friend_accept" || type === "friend_reject") {
     const to = String(input.to || "");
@@ -558,8 +569,8 @@ async function handleFriends(type, input, me, env, origin) {
       // İsteği atan tarafa haber: dokununca arkadaş listesi açılır
       const ad = plainName(myName || "Bir oyuncu");
       await pushToUser(to, "✅ " + ad + " arkadaşlık isteğini kabul etti", "Dokun, arkadaşlarını gör ve davet et.", "friend_accepted", accessToken,
-        { data: { eventId: me, from: me, ad } }).catch(() => null);
-      return reply({ ok: true, friend: true }, 200, origin);
+        { data: { eventId: me, kimden: me, ad } }).catch(() => null);
+      return reply({ ok: true, friend: true, accepted: true }, 200, origin);
     }
     // Lig/sıralamadaki oyuncunun profil adı (users/<uid>/ad) olmayabilir: lig adı ya da istemcinin gördüğü ad kullanılır
     let hedefAd = tName;
@@ -574,44 +585,12 @@ async function handleFriends(type, input, me, env, origin) {
     await dbWrite("PUT", root + "arkadasIstek/" + to + "/" + me, { ad: plainName(myName || "Oyuncu"), t: now }, accessToken);
     const myAd = plainName(myName || "Bir oyuncu");
     const res = await pushToUser(to, "👥 Arkadaşlık isteği", myAd + " seni arkadaş olarak eklemek istiyor. Dokun, kabul et.", "friend_request", accessToken,
-      { data: { eventId: me, from: me, ad: myAd } }).catch(() => ({ sent: 0 }));
+      { data: { eventId: me, kimden: me, ad: myAd } }).catch(() => ({ sent: 0 }));
     return reply({ ok: true, sent: res.sent, pending: true }, 200, origin);
   }
 
-  if (type === "friend_room") {
-    const code = String(input.eventId || "").toUpperCase();
-    if (!/^[A-Z0-9]{5}$/.test(code)) return reply({ error: "Geçersiz oda kodu" }, 400, origin);
-    const room = await dbGet(root + "salon/oda/" + code, accessToken);
-    if (!room || !room.uye || !room.uye[me]) return reply({ error: "Bu odanın üyesi değilsin" }, 403, origin);
-    const others = Object.keys(room.uye).filter(u => u !== me && UID_RE.test(u)).slice(0, 8);
-    if (!others.length) return reply({ ok: true, added: 0 }, 200, origin);
-    const mine = room.uye[me] || {};
-    const patch = {};
-    for (const o of others) {
-      const x = room.uye[o] || {};
-      patch[me + "/" + o] = friendEntry(x.ad, x.foto, now);
-      patch[o + "/" + me] = friendEntry(mine.ad, mine.foto, now);
-    }
-    await dbWrite("PATCH", root + "arkadas", patch, accessToken);
-    return reply({ ok: true, added: others.length }, 200, origin);
-  }
-
-  if (type === "friend_add") {
-    const name = String(input.eventId || "").trim().replace(/^@/, "").toLowerCase();
-    if (!/^[a-z][a-z0-9_]{2,17}$/.test(name)) return reply({ error: "Kullanıcı adı geçersiz" }, 400, origin);
-    const target = await dbGet("adlar/" + name, accessToken);
-    if (typeof target !== "string" || !UID_RE.test(target)) return reply({ error: "Bu kullanıcı adıyla biri yok" }, 404, origin);
-    if (target === me) return reply({ error: "Kendini ekleyemezsin" }, 400, origin);
-    const [tName, myName] = await Promise.all([
-      dbGet(root + "users/" + target + "/ad", accessToken).catch(() => null),
-      dbGet(root + "users/" + me + "/ad", accessToken).catch(() => null)
-    ]);
-    const patch = {};
-    patch[me + "/" + target] = friendEntry(tName || name, "", now);
-    patch[target + "/" + me] = friendEntry(myName || "Oyuncu", "", now);
-    await dbWrite("PATCH", root + "arkadas", patch, accessToken);
-    return reply({ ok: true, friend: { uid: target, ad: plainName(tName || name) } }, 200, origin);
-  }
+  // Aynı odada oynamak artık kendiliğinden arkadaş yapmaz (sahip kararı 2026-12-03: istek → kabul → arkadaş)
+  if (type === "friend_room") return reply({ ok: true, added: 0 }, 200, origin);
 
   // friend_remove
   const to = String(input.to || "");
@@ -696,7 +675,7 @@ async function gameMessage(type, eventId, fromUid, toUid, accessToken) {
     request_start: ["▶️ " + fromName + " oyunu başlattı", "Dokun, " + (game || "oyuna") + " katıl."],
     match: ["⚔️ Meydan Oku: " + fromName + " ile eşleştin", "Dokun, oyuna gir."]
   }[type];
-  return { title: t[0], body: t[1], data: { eventType: type, eventId: String(eventId), from: String(fromUid), oyun: String(v.oyun || ""), ad: fromName } };
+  return { title: t[0], body: t[1], data: { eventType: type, eventId: String(eventId), kimden: String(fromUid), oyun: String(v.oyun || ""), ad: fromName } };
 }
 
 // Bir oyuncunun TÜM kayıtlı telefonlarına gönderir (en çok 50); ölü kayıtları (silinmiş uygulama, eski jeton) siler.
@@ -720,8 +699,8 @@ async function pushToUser(uid, title, body, eventType, accessToken, extra) {
     const err = x && x.data && x.data.error;
     const st = err && err.status;
     const kod = JSON.stringify((err && err.details) || "");
-    if (x && (x.status === 404 || st === "NOT_FOUND" || st === "UNREGISTERED" || /UNREGISTERED|INVALID_ARGUMENT/.test(kod) ||
-        (x.status === 400 && st === "INVALID_ARGUMENT"))) stale.push(chosen[j]);
+    // Yalnız FCM'nin "bu jeton artık yok" dediği kayıtlar silinir (mesaj hatası telefon kaydını silmez)
+    if (x && (x.status === 404 || st === "NOT_FOUND" || st === "UNREGISTERED" || /UNREGISTERED/.test(kod))) stale.push(chosen[j]);
   });
   await Promise.all(stale.map(t => dbWrite("DELETE", path + (t.dev ? "/" + t.dev : ""), null, accessToken).catch(() => {})));
   return { devices: chosen.length, sent, removed: stale.length };
@@ -748,7 +727,7 @@ async function sendToToken(token, title, body, eventType, accessToken, extra) {
           webpush: {
             fcmOptions: {
               link: "https://arenagame.com.tr/#b=" + encodeURIComponent(String(eventType) + "|" +
-                String((extra && extra.data && extra.data.eventId) || "") + "|" + String((extra && extra.data && extra.data.from) || ""))
+                String((extra && extra.data && extra.data.eventId) || "") + "|" + String((extra && extra.data && extra.data.kimden) || ""))
             },
             notification: {
               icon: "https://arenagame.com.tr/icon-192.png",
@@ -986,7 +965,7 @@ export default {
         gm ? gm.title : MESSAGES[eventType][0],
         gm ? gm.body : MESSAGES[eventType][1],
         eventType, accessToken,
-        gm ? { data: gm.data } : { data: { eventId, from: senderUid } });
+        gm ? { data: gm.data } : { data: { eventId, kimden: senderUid } });
       return reply({ ok: r.sent > 0, sent: r.sent, failed: r.devices - r.sent, devices: r.devices, removed: r.removed,
         message: r.devices ? undefined : "Alıcının kayıtlı bildirim cihazı yok" }, 200, origin);
 
