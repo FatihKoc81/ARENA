@@ -147,6 +147,27 @@ duvar_doldur(m, 1612, 1660, 214, 468, 100, 214)
 kart_yapistir(m, bot_kart, 14, 220)                               # altın çerçeve 38..219, ekran kenarına ve tahtaya 38 px
 kart_yapistir(m, sen_kart, 1626, 220)                             # ayna: 1650..1831
 
+# ---------------------------------------------------------------- üst simgeler eşit aralıklı (merkezler 1510 / 1607 / 1705 / 1802;
+# Geri 68 ile Ayarlar 1802 kenara eşit) ve sağ sütun hizalı (Geri Al ile Otomatik Zar 1630..1848), sahip 2 Aralık.
+def daire_tasi(img, cx, cy, dx, r=42):
+    eski = np.zeros(img.shape[:2], np.uint8); cv2.circle(eski, (cx, cy), r, 255, -1)
+    yeni = np.roll(eski, dx, axis=1)
+    kayan = np.roll(img, dx, axis=1)
+    img = cv2.inpaint(img, cv2.dilate(cv2.bitwise_and(eski, cv2.bitwise_not(yeni)), np.ones((5, 5), np.uint8)), 5, cv2.INPAINT_TELEA)
+    a = cv2.GaussianBlur(yeni, (0, 0), 2).astype(np.float32)[:, :, None] / 255
+    return (img.astype(np.float32) * (1 - a) + kayan.astype(np.float32) * a).astype(np.uint8)
+
+m = daire_tasi(m, 1608, 42, -1)
+m = daire_tasi(m, 1702, 40, 3)
+OX0, OX1, OY0, OY1 = 1600, 1860, 588, 722                         # Otomatik Zar (ışımasıyla): 1623..1843 → 1630..1848
+parca = m[OY0:OY1, OX0:OX1].copy()
+yw = int(round((OX1 - OX0) * 218 / 220))
+parca = cv2.resize(parca, (yw, OY1 - OY0), interpolation=cv2.INTER_AREA)
+hx = int(round(1630 - (1623 - OX0) * 218 / 220))
+bos = np.zeros(m.shape[:2], np.uint8); bos[OY0 + 4:OY1 - 4, OX0:hx + 14] = 255
+m = cv2.inpaint(m, bos, 9, cv2.INPAINT_TELEA)
+kart_yapistir(m, parca, hx, OY0, kenar=10)
+
 # ---------------------------------------------------------------- çerez tabağı tahtanın altında kalmasın (sahip 2 Aralık): 32 px sola
 KX, KY, KA, KB, KD = 198, 746, 80, 66, -32                        # tabak elipsi (gölgesiyle) ve kayma
 tm = np.zeros((841, 1870), np.uint8); cv2.ellipse(tm, (KX, KY), (KA, KB), 0, 0, 360, 255, -1)

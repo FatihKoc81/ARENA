@@ -199,7 +199,7 @@
     ".cs-zar-not{position:absolute;left:50%;top:128px;transform:translateX(-50%);white-space:nowrap;padding:0 12px;border-radius:12px;background:#0009;text-align:center;font:800 18px/26px system-ui,sans-serif;color:#ffe9a8;text-shadow:0 1px 2px #000}.cs-zar-not:empty{display:none}",
     ".cs-hs.nabiz{animation:csNabiz 1.3s ease-in-out infinite}",
     "@keyframes csNabiz{50%{box-shadow:0 0 30px 8px #ffd25e,inset 0 0 20px #ffd25e66}}",
-    ".cs-oto .cs-oto-kat{position:absolute;inset:0;border-radius:inherit;background:url(assets/tavla/masa.webp) -1622px -603px/1870px 841px;opacity:0;transition:opacity .2s;filter:grayscale(1) brightness(.72)}",
+    ".cs-oto .cs-oto-kat{position:absolute;inset:0;border-radius:inherit;background:url(assets/tavla/masa.webp) -1630px -603px/1870px 841px;opacity:0;transition:opacity .2s;filter:grayscale(1) brightness(.72)}",
     ".cs-oto.kapali .cs-oto-kat{opacity:1}",
     ".cs-oto-y{position:absolute;left:20px;right:20px;top:8px;text-align:center;font:900 38px/44px system-ui,-apple-system,Roboto,sans-serif;color:#f4fff4;text-shadow:0 2px 3px #000}",
     ".cs-oto.kapali .cs-oto-y{color:#d8dde6}",
@@ -536,12 +536,12 @@
   function masaHtml() {
     return sahne("masa",
       '<div class="cs-tahta" id="csMasa"></div>' +
-      hs("kapat", 30, 6, 76, 72, 38, "Geri", GERI) +
+      hs("kapat", 32, 4, 72, 72, 36, "Geri", GERI) +
       yazi("csBaslik", "cs-baslik", 132, 2, 352, "") + yazi("csAlt", "cs-altbaslik", 206, 52, 186, "") +
       yazi("csAltin", "cs-para", 790, 18, 230, "") + hs("altin", 700, 10, 392, 70, 35, "Altın") +
       yazi("csElmas", "cs-para kucuk", 1248, 20, 80, "0") + hs("elmas", 1172, 14, 226, 62, 31, "Elmas") +
-      hs("istatistik", 1476, 6, 72, 72, 36, "İstatistik") + hs("kupa", 1571, 6, 72, 72, 36, "Başarılar") +
-      hs("altin", 1666, 6, 72, 72, 36, "Market") + hs("ayarlar", 1764, 6, 72, 72, 36, "Ayarlar") +
+      hs("istatistik", 1474, 4, 72, 72, 36, "İstatistik") + hs("kupa", 1571, 6, 72, 72, 36, "Başarılar") +
+      hs("altin", 1669, 4, 72, 72, 36, "Market") + hs("ayarlar", 1766, 6, 72, 72, 36, "Ayarlar") +
       // oyuncu kartları: rakip solda, sen sağda
       '<div class="cs-kart-isik" id="csIsik1" style="left:36px;top:242px;width:188px;height:196px"></div><div class="cs-kart-isik" id="csIsik0" style="left:1646px;top:242px;width:188px;height:196px"></div>' +
       '<div class="cs-av-kat" id="csRakipAv" style="left:83px;top:261px;width:94px;height:94px"></div><div class="cs-av-kat" id="csBenAv" style="left:1693px;top:261px;width:94px;height:94px"></div>' +
@@ -550,8 +550,8 @@
       // Zarlar (oyuncunun yarısında)
       '<div class="cs-zp" id="csZp">' +
       hs("zarPanel", 15, 15, 264, 141, 26, "Zar at", '<span class="cs-zar" id="csZar1"></span><span class="cs-zar" id="csZar2"></span><span class="cs-zar-not" id="csZarNot"></span>') + "</div>" +
-      hs("geri", 1632, 508, 216, 64, 32, "Geri Al", "", "cs-yan-d") +
-      hs("oto", 1622, 603, 226, 104, 50, "Otomatik zar", '<span class="cs-oto-kat"></span><span class="cs-oto-y" id="csOto"></span>', "cs-oto"));
+      hs("geri", 1630, 508, 218, 64, 32, "Geri Al", "", "cs-yan-d") +
+      hs("oto", 1630, 603, 218, 104, 50, "Otomatik zar", '<span class="cs-oto-kat"></span><span class="cs-oto-y" id="csOto"></span>', "cs-oto"));
   }
   function masaKur(online) {
     root.classList.remove("cekmece-acik");
