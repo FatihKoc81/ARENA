@@ -62,6 +62,9 @@
   function yatayKilit() { var p = yonEklenti(); try { if (p && p.lock) { p.lock({ orientation: "landscape" }).catch(function () {}); return; } } catch (e) {} try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (e) {} }
   function yonSerbest() { /* ana sayfa dikey sabit */ var p = yonEklenti(); try { if (p && p.lock) { p.lock({ orientation: "portrait" }).catch(function () {}); return; } } catch (e) {} try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(function () {}); } catch (e) {} }
 
+  // Tam ekran (sahip 2 Aralık: "yatay olsun, tam ekran olsun")
+  function tamEkran(ac) { try { var de = document.documentElement; if (ac) { if (!document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI: "hide" }).catch(function () {}); } else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) {} }
+
   // ---------------------------------------------------------------- stil
   var CSS = [
     "#arenaSalon{position:fixed;inset:0;z-index:30500;display:none;flex-direction:column;color:#f5f8ff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:radial-gradient(120% 80% at 50% -10%,#1d3f7a 0,#0a1733 45%,#040915 100%);padding:calc(env(safe-area-inset-top) + 8px) max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8px) max(10px,env(safe-area-inset-left));overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}",
@@ -275,6 +278,7 @@
     root.classList.add("ac");
     document.documentElement.classList.add("cs-acik");
     yatayKilit();   // iki ekran da yatay tasarım
+    tamEkran(true);
     if (oda) odaCiz(); else if (bot) botCiz(); else lobiCiz();
     return true;
   }
@@ -286,6 +290,7 @@
     if (bot) { bot = null; lobiCiz(); return; }
     ilanBirak();
     yonSerbest();
+    tamEkran(false);
     root.classList.remove("ac");
     document.documentElement.classList.remove("cs-acik");
     if (tahta) { tahta.yok(); tahta = null; }
@@ -299,7 +304,7 @@
   var OLCU = { lobi: [1672, 941], masa: [1870, 841] };
   function sahne(tur, ic) {
     var o = OLCU[tur];
-    return '<div class="cs-arka" style="background-image:url(' + A + tur + '.webp)"></div><div class="cs-cerceve' + (tur === "masa" ? " tam" : "") + '"><div class="cs-sahne cs-' + tur + '" data-tur="' + tur + '" style="width:' + o[0] + "px;height:" + o[1] + 'px">' +
+    return '<div class="cs-arka" style="background-image:url(' + A + tur + '.webp)"></div><div class="cs-cerceve' + " tam" + '"><div class="cs-sahne cs-' + tur + '" data-tur="' + tur + '" style="width:' + o[0] + "px;height:" + o[1] + 'px">' +
       '<img class="cs-zemin" src="' + A + tur + '.webp" alt="" draggable="false">' + ic + "</div></div>";
   }
   function sahneOlcekle() {
@@ -309,7 +314,8 @@
     if (!r.width || !r.height) return;
     var kx = r.width / o[0], ky = r.height / o[1], k = Math.min(kx, ky);
     // Masa tam ekran (sahip 2 Aralık: "altta üstte yanda boşluk kalmasın"): kısa eksen en çok %15 esnetilerek ekranı doldurur.
-    if (s.dataset.tur === "masa") { kx = Math.min(kx, k * 1.15); ky = Math.min(ky, k * 1.15); } else { kx = ky = k; }
+    if (s.dataset.tur === "masa") { kx = Math.min(kx, k * 1.15); ky = Math.min(ky, k * 1.15); }
+    else { var X = kx, Y = ky; kx = Math.min(kx, k * 1.22); ky = Math.min(ky, k * 1.22); var e = Math.min(Math.max(X / kx, Y / ky), 1.06); kx *= e; ky *= e; } // lobi de boşluksuz: %22 esnet, kalanı az kırp
     s.style.transform = "translate(" + Math.round((r.width - o[0] * kx) / 2) + "px," + Math.round((r.height - o[1] * ky) / 2) + "px) scale(" + kx + "," + ky + ")";
   }
   window.addEventListener("resize", function () { sahneOlcekle(); });
