@@ -163,6 +163,7 @@
     "#arenaSalon{padding:0;background:#050b18}",
     ".cs-arka{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(22px) brightness(.45) saturate(1.2);pointer-events:none}",
     ".cs-cerceve{position:absolute;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);right:env(safe-area-inset-right);overflow:hidden}",
+    ".cs-cerceve.tam{inset:0}",
     ".cs-sahne{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}",
     ".cs-zemin{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}",
     ".cs-hs{position:absolute;z-index:2;background:transparent;border:0;padding:0;margin:0;outline:none;transition:background-color .12s,box-shadow .12s}",
@@ -175,7 +176,7 @@
     ".cs-kod:focus::placeholder{opacity:.35}",
     ".cs-ilan-alt{font-size:25px;font-weight:600;line-height:36px;color:#fff;text-shadow:0 1px 3px #000c}",
     // masa
-    ".cs-tahta{position:absolute;z-index:1;left:" + 290 + "px;top:" + 92 + "px;width:" + 1310 + "px;height:" + 690 + "px}",
+    ".cs-tahta{position:absolute;z-index:1;left:" + (940 - 650 * 1.05) + "px;top:" + 92 + "px;width:" + 1310 * 1.05 + "px;height:" + 690 * 1.05 + "px}",
     ".cs-tahta canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}",
     ".cs-baslik{text-align:center;font:900 39px/46px Georgia,'Times New Roman',serif;letter-spacing:.3px;background:linear-gradient(180deg,#fff7c8 0,#ffe08a 45%,#d99a26 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a3a08) drop-shadow(0 0 6px #0008)}",
     ".cs-altbaslik{text-align:center;font:800 22px/28px system-ui,-apple-system,Roboto,sans-serif;letter-spacing:2.5px;color:#f3f6ff}",
@@ -188,14 +189,14 @@
     ".cs-kart-isik.var{opacity:1;animation:csParla 1.6s ease-in-out infinite}",
     "@keyframes csParla{50%{box-shadow:0 0 34px 10px #ffe27a,inset 0 0 22px #ffd25eaa}}",
     // Atılan Zarlar paneli: sıra bendeyken sağda (görseldeki yeri), rakipteyken rakibin tarafında (sol kartın altı)
-    ".cs-zp{position:absolute;z-index:2;left:1103px;top:337px;width:294px;height:170px;pointer-events:none;transition:transform .38s cubic-bezier(.2,.8,.2,1)}",
-    ".cs-zp.sol{transform:translate(-625px,0)}",
+    ".cs-zp{position:absolute;z-index:2;left:1103px;top:337px;width:294px;height:170px;pointer-events:none;transform-origin:-163px -245px;transform:scale(1.05);transition:transform .38s cubic-bezier(.2,.8,.2,1)}",
+    ".cs-zp.sol{transform:scale(1.05) translate(-625px,0)}",
     ".cs-zp .cs-hs{pointer-events:none}.cs-zp .cs-hs.nabiz{pointer-events:auto}",
-    ".cs-zar{position:absolute;top:50px;width:68px;height:65px;background:url(" + "assets/tavla/zar.webp" + ") center/100% 100%;border-radius:12px;filter:drop-shadow(0 4px 6px #000a);transition:opacity .2s,transform .2s}",
-    "#csZar1{left:50px}#csZar2{left:143px}",
+    ".cs-zar{position:absolute;top:44px;width:80px;height:77px;background:radial-gradient(circle at 30% 25%,#fff 0,#f4efe4 55%,#d8cfbd 100%);border-radius:16px;box-shadow:inset 0 -4px 0 #0002,inset 0 2px 0 #fff,0 0 0 2px #b9ab8f,0 6px 10px #000a;transition:opacity .2s,transform .2s}",
+    "#csZar1{left:50px}#csZar2{left:164px}",
     ".cs-zar svg{display:block;width:100%;height:100%;fill:#121218}",
-    ".cs-zar.soluk{opacity:.38;transform:scale(.92)}",
-    ".cs-zar-not{position:absolute;left:50%;top:118px;transform:translateX(-50%);white-space:nowrap;padding:0 12px;border-radius:12px;background:#0009;text-align:center;font:800 18px/26px system-ui,sans-serif;color:#ffe9a8;text-shadow:0 1px 2px #000}.cs-zar-not:empty{display:none}",
+    ".cs-zar.soluk{opacity:.45;transform:scale(.92)}",
+    ".cs-zar-not{position:absolute;left:50%;top:128px;transform:translateX(-50%);white-space:nowrap;padding:0 12px;border-radius:12px;background:#0009;text-align:center;font:800 18px/26px system-ui,sans-serif;color:#ffe9a8;text-shadow:0 1px 2px #000}.cs-zar-not:empty{display:none}",
     ".cs-hs.nabiz{animation:csNabiz 1.3s ease-in-out infinite}",
     "@keyframes csNabiz{50%{box-shadow:0 0 30px 8px #ffd25e,inset 0 0 20px #ffd25e66}}",
     ".cs-oto .cs-oto-kat{position:absolute;inset:0;border-radius:inherit;background:url(assets/tavla/masa.webp) -1622px -603px/1870px 841px;opacity:0;transition:opacity .2s;filter:grayscale(1) brightness(.72)}",
@@ -297,7 +298,7 @@
   var OLCU = { lobi: [1672, 941], masa: [1870, 841] };
   function sahne(tur, ic) {
     var o = OLCU[tur];
-    return '<div class="cs-arka" style="background-image:url(' + A + tur + '.webp)"></div><div class="cs-cerceve"><div class="cs-sahne cs-' + tur + '" data-tur="' + tur + '" style="width:' + o[0] + "px;height:" + o[1] + 'px">' +
+    return '<div class="cs-arka" style="background-image:url(' + A + tur + '.webp)"></div><div class="cs-cerceve' + (tur === "masa" ? " tam" : "") + '"><div class="cs-sahne cs-' + tur + '" data-tur="' + tur + '" style="width:' + o[0] + "px;height:" + o[1] + 'px">' +
       '<img class="cs-zemin" src="' + A + tur + '.webp" alt="" draggable="false">' + ic + "</div></div>";
   }
   function sahneOlcekle() {
@@ -305,8 +306,10 @@
     var s = $(".cs-sahne", root), c = $(".cs-cerceve", root); if (!s || !c) return;
     var o = OLCU[s.dataset.tur], r = c.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    var k = Math.min(r.width / o[0], r.height / o[1]);
-    s.style.transform = "translate(" + Math.round((r.width - o[0] * k) / 2) + "px," + Math.round((r.height - o[1] * k) / 2) + "px) scale(" + k + ")";
+    var kx = r.width / o[0], ky = r.height / o[1], k = Math.min(kx, ky);
+    // Masa tam ekran (sahip 2 Aralık: "altta üstte yanda boşluk kalmasın"): kısa eksen en çok %15 esnetilerek ekranı doldurur.
+    if (s.dataset.tur === "masa") { kx = Math.min(kx, k * 1.15); ky = Math.min(ky, k * 1.15); } else { kx = ky = k; }
+    s.style.transform = "translate(" + Math.round((r.width - o[0] * kx) / 2) + "px," + Math.round((r.height - o[1] * ky) / 2) + "px) scale(" + kx + "," + ky + ")";
   }
   window.addEventListener("resize", function () { sahneOlcekle(); });
   // Görünmez dokunma alanı (görseldeki düğmenin üstünde). ✕ metni ortak.js geri tuşu yönetimi içindir.
@@ -595,7 +598,11 @@
       var kal = s.kalan.slice(), cift = s.zar[0] === s.zar[1];
       if (cift) { notM = kal.length ? "Çift! " + kal.length + " hamle kaldı" : "Çift!"; soluk = [kal.length < 2, kal.length < 1]; }
       else soluk = s.zar.map(function (d) { var i = kal.indexOf(d); if (i < 0) return true; kal.splice(i, 1); return false; });
-    } else if (m.zarAtilabilir) notM = "Zar atmak için dokun";
+    } else {
+      // zar her zaman tahtada: atılmadıysa son atış (yoksa 6-5) soluk durur
+      goster = gec.length ? gec[gec.length - 1].z : [6, 5]; soluk = [true, true];
+      if (m.zarAtilabilir) notM = "Zar atmak için dokun";
+    }
     [z1, z2].forEach(function (e, j) {
       if (!e) return;
       var h = goster ? zarPip(goster[j]) : "";

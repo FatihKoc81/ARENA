@@ -47,6 +47,12 @@ def yumusak_kopya(hedef, kaynak, hx, hy, kx, ky, w, h, kenar=6, ton=False):
     hedef[hy:hy + h, hx:hx + w] = (d * (1 - a) + s * a).astype(np.uint8)
 
 
+def keskin(img, miktar=0.7, yaricap=1.4):
+    """Bulanık kenarları netleştirir (unsharp mask)."""
+    b = cv2.GaussianBlur(img, (0, 0), yaricap)
+    return cv2.addWeighted(img, 1 + miktar, b, -miktar, 0)
+
+
 m = yukle(sys.argv[1])
 assert m.shape[:2] == (841, 1870), "görsel 1870×841 olmalı"
 ham = m.copy()
@@ -56,7 +62,9 @@ def tas_kes(cx, cy, r, ad):
     s = ham[cy - r:cy + r, cx - r:cx + r].copy()
     a = np.zeros((2 * r, 2 * r), np.uint8)
     cv2.circle(a, (r, r), r - 1, 255, -1, lineType=cv2.LINE_AA)
-    kaydet(s, ad, q=92, alfa=cv2.GaussianBlur(a, (3, 3), 0))
+    a = cv2.GaussianBlur(a, (3, 3), 0)
+    s = keskin(cv2.resize(s, None, fx=2, fy=2, interpolation=cv2.INTER_LANCZOS4))
+    kaydet(s, ad, q=94, alfa=cv2.resize(a, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC))
 
 tas_kes(422, 390, 33, "tas-beyaz.webp")
 tas_kes(1052, 388, 33, "tas-kirmizi.webp")
@@ -103,4 +111,20 @@ rozet = cv2.GaussianBlur(cv2.dilate(rozet * 255, np.ones((3, 3), np.uint8)), (3,
 yeni = yeni * (1 - rozet) + ham[cy0 - r0:cy0 + r0, cx0 - r0:cx0 + r0].astype(np.float32) * rozet
 m[cy0 - r0:cy0 + r0, cx0 - r0:cx0 + r0] = np.clip(yeni, 0, 255).astype(np.uint8)
 
-kaydet(m, "masa.webp", q=86)
+# ---------------------------------------------------------------- tahta büyütülür (sahip 2 Aralık: "aşağı ve yanlara biraz büyüt")
+# Üst kenarın ortası (940, 92) sabit, ×1.05; canli-salon.js BUYUT ile aynı olmalı.
+S, AX, AY = 1.05, 940, 92
+M = np.float32([[S, 0, AX * (1 - S)], [0, S, AY * (1 - S)]])
+buyuk = cv2.warpAffine(m, M, (1870, 841), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
+ma = np.zeros((841, 1870), np.uint8)
+cv2.rectangle(ma, (336, 90), (1544, 796), 255, -1)
+cv2.rectangle(ma, (286, 140), (1594, 746), 255, -1)
+for cx_, cy_ in ((336, 140), (1544, 140), (336, 746), (1544, 746)):
+    cv2.circle(ma, (cx_, cy_), 50, 255, -1, lineType=cv2.LINE_AA)
+ma = cv2.warpAffine(ma, M, (1870, 841), flags=cv2.INTER_LINEAR)
+ma = cv2.GaussianBlur(ma, (0, 0), 3).astype(np.float32)[:, :, None] / 255
+m = (m.astype(np.float32) * (1 - ma) + buyuk.astype(np.float32) * ma).astype(np.uint8)
+
+# ---------------------------------------------------------------- net ve keskin: 2× çözünürlük (3740×1682) + netleştirme
+m = keskin(cv2.resize(m, None, fx=2, fy=2, interpolation=cv2.INTER_LANCZOS4), 0.8, 1.6)
+kaydet(m, "masa.webp", q=88)
