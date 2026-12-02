@@ -30,7 +30,7 @@
     ad = String(ad || "Oyuncu").trim().slice(0, 18);
     return ad || "Oyuncu";
   }
-  function fotom() { try { var u = firebase.auth().currentUser; return (u && u.photoURL) || ""; } catch (e) { return ""; } }
+  function fotom() { try { var u = firebase.auth().currentUser; if (!u) return ""; if (u.photoURL) return u.photoURL; var g = (u.providerData || []).filter(function (p) { return p && p.photoURL; })[0]; return (g && g.photoURL) || ""; } catch (e) { return ""; } }
   function renkAd(ad) { var h = 0; ad = String(ad || "?"); for (var i = 0; i < ad.length; i++) h = (h * 31 + ad.charCodeAt(i)) % 360; return "hsl(" + h + " 62% 42%)"; }
   function avatar(ad, foto) {
     if (foto && /^https:\/\//.test(foto)) return '<span class="cs-av" style="background-image:url(' + esc(foto) + ')"></span>';
