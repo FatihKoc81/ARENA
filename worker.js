@@ -70,10 +70,12 @@ function b64url(input) {
 }
 
 function pemBytes(pem) {
-  const clean = pem.replace(
-    /-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,
-    ""
-  );
+  // Telefondan kopyalanan anahtarda "\n" düz metin kalabilir, satır sonu/boşluk bozulabilir: yalnız base64 harfleri kalır
+  const clean = String(pem)
+    .replace(/\\n/g, "\n")
+    .replace(/-----(BEGIN|END) [A-Z ]*PRIVATE KEY-----/g, "")
+    .replace(/[^A-Za-z0-9+/=]/g, "")
+    .replace(/=+(?=[A-Za-z0-9+/])/g, "");
 
   const binary = atob(clean);
   const out = new Uint8Array(binary.length);
