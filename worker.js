@@ -838,11 +838,23 @@ export default {
 
     // Teşhis: sırlar, Google servis yetkisi ve veritabanı okuması (değer döndürmez, yalnız durum)
     if (request.method === "GET" && url.pathname === "/durum") {
-      const d = { secrets: !!(env.FIREBASE_SERVICE_ACCOUNT && env.FIREBASE_API_KEY), service: false, db: false };
+      const d = { secrets: !!(env.FIREBASE_SERVICE_ACCOUNT && env.FIREBASE_API_KEY), service: false, db: false, fcm: false };
+      try {
+        const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT || "{}");
+        d.saProject = String(sa.project_id || ""); d.projectMatch = sa.project_id === PROJECT_ID;
+        d.saEmailDomain = String(sa.client_email || "").split("@")[1] || "";
+      } catch (e) { d.saParse = false; }
       try {
         const at = await serviceAccessToken(env); d.service = true;
         const r = await fetch(DATABASE_URL + "/apps/" + APP_NODE + "/fcm.json?shallow=true", { headers: { Authorization: "Bearer " + at } });
-        d.db = r.ok; if (!r.ok) d.dbStatus = r.status;
+        d.db = r.ok; d.dbStatus = r.status;
+        if (!r.ok) d.dbBody = (await r.text().catch(() => "")).slice(0, 160);
+        // FCM yetkisi: geçersiz jetona validate_only gönderimi; 400 = yetki tamam, 401/403 = yetki yok
+        const f = await fetch("https://fcm.googleapis.com/v1/projects/" + PROJECT_ID + "/messages:send", {
+          method: "POST", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" },
+          body: JSON.stringify({ validate_only: true, message: { token: "durum-test", notification: { title: "t" } } })
+        });
+        d.fcmStatus = f.status; d.fcm = f.status === 400 || f.ok;
       } catch (e) { d.error = String(e && e.message || e).slice(0, 120); }
       return reply(d, 200, origin);
     }

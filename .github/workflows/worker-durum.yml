@@ -1,0 +1,16 @@
+name: Worker durum
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Deploy ARENA Worker"]
+    types: [completed]
+jobs:
+  durum:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bildirim sunucusu durumu
+        run: |
+          sleep 10
+          curl -s https://arena-bildirim.fatihkoc7.workers.dev/durum | tee durum.json
+          echo
+          grep -q '"db":true' durum.json && grep -q '"fcm":true' durum.json
