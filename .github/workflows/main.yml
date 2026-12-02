@@ -24,3 +24,17 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+
+      # GitHub sırrı ARENA_FIREBASE_SERVICE_ACCOUNT varsa (Firebase → arena-mobile-1453 → Hizmet hesapları → yeni özel anahtar,
+      # JSON'un tamamı) Worker'ın FIREBASE_SERVICE_ACCOUNT sırrı onunla değiştirilir. Proje kimliği yanlışsa yüklenmez.
+      - name: Firebase servis hesabını yükle
+        env:
+          SA: ${{ secrets.ARENA_FIREBASE_SERVICE_ACCOUNT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$SA" ]; then echo "ARENA_FIREBASE_SERVICE_ACCOUNT sırrı yok, atlandı"; exit 0; fi
+          P=$(printf '%s' "$SA" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("project_id",""))') || { echo "::error::Sır geçerli JSON değil"; exit 1; }
+          if [ "$P" != "arena-mobile-1453" ]; then echo "::error::Servis hesabı arena-mobile-1453 projesine ait değil ($P)"; exit 1; fi
+          printf '%s' "$SA" | npx --yes wrangler@3 secret put FIREBASE_SERVICE_ACCOUNT --name arena-bildirim
+
