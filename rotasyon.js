@@ -1061,7 +1061,7 @@ tcss.textContent =
 "#cm .cm-let{background:radial-gradient(circle at 38% 30%,#ffffff 0,#f3f7ff 30%,#c9d8f2 70%,#9fb2d8 100%);box-shadow:0 0 10px rgba(170,210,255,.9),inset 0 -3px 6px rgba(60,90,150,.35),0 3px 6px rgba(0,0,0,.4);color:#0a0f20!important}" +
 "#cm .cm-let.cm-sel{background:radial-gradient(circle at 38% 30%,#fff8d0,#ffd25a 55%,#e08a0a)!important;color:#2a1600!important;box-shadow:0 0 16px rgba(255,190,50,1)}" +
 "#cm button.cm-shuf{border-radius:50%!important;background:radial-gradient(circle,#13286e,#061032)!important;border:2px solid #3f7cff!important;box-shadow:0 0 12px rgba(80,150,255,.8)}" +
-"#cm button.cm-shuf svg{stroke:#ffb22e;width:70%;height:70%;filter:drop-shadow(0 0 3px rgba(255,170,40,.9))}" +
+"#cm button.cm-shuf svg{position:static!important;stroke:#ffb22e;width:70%;height:70%;filter:drop-shadow(0 0 3px rgba(255,170,40,.9))}" +
 "#cm button.cm-tool,#cm button.cm-ekstra,#cm button.cmx-star{width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2a2418,#0b0a10 70%);border:3px solid #e8a92e;box-shadow:0 0 14px rgba(255,170,40,.7),inset 0 0 10px rgba(255,190,80,.3);font-size:32px}" +
 "#cm button.cm-tool.cm-act{background:radial-gradient(circle,#6b4a00,#2a1a00);border-color:#fff1b8}" +
 "#cm button.cm-ham{left:10px;top:0}#cm button.cm-bulb{right:10px;top:0}#cm button.cm-ekstra{right:10px;bottom:-6px}" +
