@@ -84,6 +84,14 @@ function pemBytes(pem) {
     out[i] = binary.charCodeAt(i);
   }
 
+  // DER SEQUENCE uzunluğu okunur; kopyalamada anahtarın sonuna eklenen fazla baytlar atılır
+  if (out[0] === 0x30 && out[1] & 0x80) {
+    const n = out[1] & 0x7f;
+    let len = 0;
+    for (let i = 0; i < n; i++) len = len * 256 + out[2 + i];
+    const total = 2 + n + len;
+    if (total < out.length) return out.slice(0, total).buffer;
+  }
   return out.buffer;
 }
 
