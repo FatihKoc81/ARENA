@@ -60,7 +60,7 @@
   function kilidiAc() { /* ana sayfa dikey sabit */ var p = yonEklenti(); try { if (p && p.lock) { p.lock({ orientation: "portrait" }).catch(function () {}); return; } } catch (_) {} try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(function () {}); } catch (_) {} }
 
   /* ---------- sahne: görsel 1870×841 koordinatında ---------- */
-  var kok = null, sahne = null, art = null, masaEl = null, ucus = null, g = null, nesil = 0, cevir = false, W = 0, H = 0, olc = 1, ox = 0, oy = 0;
+  var kok = null, sahne = null, art = null, masaEl = null, ucus = null, g = null, nesil = 0, cevir = false, W = 0, H = 0, olc = 1, olcY = 1, ox = 0, oy = 0;
   function kur() {
     if (kok) return;
     stil();
@@ -83,16 +83,18 @@
     W = cevir ? ih : iw; H = cevir ? iw : ih;
     sahne.style.width = W + "px"; sahne.style.height = H + "px";
     sahne.style.transform = cevir ? "rotate(90deg) translateY(-100%)" : "none";
-    olc = Math.min(W / AW, H / AH); ox = (W - AW * olc) / 2; oy = (H - AH * olc) / 2;
-    art.style.transform = "translate(" + ox + "px," + oy + "px) scale(" + olc + ")";
+    /* tam ekran: boşluk bırakmadan doldur (en çok %1 kırp, kalan farkı hafif esnet) */
+    var sx = W / AW, sy = H / AH, u = Math.min(Math.max(sx, sy), Math.min(sx, sy) * 1.02);
+    olc = Math.max(sx, u); olcY = Math.max(sy, u); ox = (W - AW * olc) / 2; oy = (H - AH * olcY) / 2;
+    art.style.transform = "translate(" + ox + "px," + oy + "px) scale(" + olc + "," + olcY + ")";
   }
   /* görsel koordinatı (dikey ekranda sahne 90° döner, görsel ölçeklenir) */
   function yr(el) {
     var r = el.getBoundingClientRect(), x, y, w, h;
     if (!cevir) { x = r.left; y = r.top; w = r.width; h = r.height; } else { x = r.top; y = H - r.left - r.width; w = r.height; h = r.width; }
-    return { x: (x - ox) / olc, y: (y - oy) / olc, w: w / olc, h: h / olc };
+    return { x: (x - ox) / olc, y: (y - oy) / olcY, w: w / olc, h: h / olcY };
   }
-  function nokta(e) { var x = cevir ? e.clientY : e.clientX, y = cevir ? H - e.clientX : e.clientY; return { x: (x - ox) / olc, y: (y - oy) / olc }; }
+  function nokta(e) { var x = cevir ? e.clientY : e.clientX, y = cevir ? H - e.clientX : e.clientY; return { x: (x - ox) / olc, y: (y - oy) / olcY }; }
   var durumT = null;
   function durum(m, uzun) {
     var d = kok && kok.querySelector("#agmDurum"); if (!d) return;
@@ -125,9 +127,9 @@
   function ac2(tur) {
     kur(); nesil++; sureDurdur();
     var eskiKok = document.getElementById("arena-table-modal"); if (eskiKok) { eskiKok.hidden = true; eskiKok.setAttribute("hidden", ""); }
-    kok.hidden = false; yatayKilitle();
+    kok.hidden = false; yatayKilitle(); try { var de = document.documentElement; if (!document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI: "hide" }).catch(function () {}); } catch (_) {}
     kok.className = "agm-" + tur;
-    var src = "assets/masa-gercek/" + tur + ".webp?v=1";
+    var src = "assets/masa-gercek/" + tur + ".webp?v=" + (tur === "poker" ? "2" : "1");
     kok.querySelector(".agm-bg").src = src; kok.querySelector(".agm-bulanik").style.backgroundImage = "url(" + src + ")";
     olcu();
     try { history.pushState({ agm: tur }, "", location.pathname + location.search + "#masa-" + tur); } catch (_) {}
@@ -135,7 +137,7 @@
   }
   function kapat() {
     if (!kok) return;
-    nesil++; sureDurdur(); var tur = g && g.tur; g = null; kok.hidden = true; kilidiAc(); pencere(null);
+    nesil++; sureDurdur(); var tur = g && g.tur; g = null; kok.hidden = true; kilidiAc(); pencere(null); try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (_) {}
     try { window.dispatchEvent(new CustomEvent("arena:game-close", { detail: { id: tur } })); } catch (_) {}
   }
   function lobiyeDon() { nesil++; sureDurdur(); g = null; if (kok) kok.hidden = true; pencere(null); try { ESKI.lobby(); } catch (_) { kapat(); } }
@@ -965,7 +967,7 @@
     /* masa kartları */
     for (var i = 0; i < 5; i++) h += '<div class="agm-board" data-board="' + i + '" ' + bx([708 + i * 93, 318, 86, 122], "--cw:86px;--ch:122px") + ">" + (g.masa[i] ? kartHtml(g.masa[i]) : "") + "</div>";
     var pot = g.p.reduce(function (s, o) { return s + o.katki; }, 0);
-    if (pot) h += '<div class="agm-pot" ' + bx([815, 450, 240, 36]) + '><i class="agm-fis"></i>POT ' + sayiYaz(pot) + "$</div>";
+    if (pot) h += '<div class="agm-pot" ' + bx([805, 473, 260, 40]) + '><i class="agm-fis"></i>POT ' + sayiYaz(pot) + "$</div>";
     /* eylem düğmeleri */
     var benimSira = g.sira === 0 && !g.bitti && !ben.cekildi && !ben.allin && g.durum === "bahis";
     var gerek = Math.max(0, g.enYuksekBahis - ben.bahis), artir = Math.min(ben.fis, gerek + g.artis);
