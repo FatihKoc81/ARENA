@@ -90,7 +90,7 @@ h1{display:grid!important;grid-template-columns:1fr auto 1fr;justify-content:nor
 <button type="button" id="oyunAltinBtn" class="oyun-pill gold ya-pil ya-altin" aria-label="Altın satın al"></button>
 <div class="oyun-pill player ya-pil ya-oyuncu" id="oyunOyuncu"></div>
 <button type="button" id="oyunSesToggle" class="oyun-pill voice ya-pil" aria-label="Soruları sesli oku"></button>
-<button type="button" id="oyunMikrofon" class="oyun-pill voice ya-pil" aria-label="Cevabı konuşarak ver"></button>
+<button type="button" hidden style="display:none" id="oyunMikrofon" class="oyun-pill voice ya-pil" aria-label="Cevabı konuşarak ver"></button>
 </div>
 <div class="ya-susleme"></div>
 </div>
@@ -153,7 +153,7 @@ function soruSesDurdur(){soruSesToken++;try{if(window.ArenaSesli)window.ArenaSes
 async function soruSesOku(){
  if(!soruSesAcik||!lv||!lv[soru]||$("oyun").classList.contains("hidden"))return;
  const token=++soruSesToken,q=lv[soru],letters=["A","B","C","D"];
- if(window.ArenaSesli){const acik=q[1].map((t,i)=>butonlar&&butonlar[i]&&(butonlar[i].disabled||butonlar[i].classList.contains("gizli"))?null:t);try{await Promise.race([window.ArenaSesli.oku(q[0],acik,undefined,true),new Promise(r=>setTimeout(r,30000))]);}catch(e){}return;}
+ if(window.ArenaSesli){const acik=q[1].map((t,i)=>butonlar&&butonlar[i]&&(butonlar[i].disabled||butonlar[i].classList.contains("gizli"))?null:t);try{await Promise.race([window.ArenaSesli.oku(q[0],acik,undefined,false),new Promise(r=>setTimeout(r,30000))]);}catch(e){}return;}
  if(window.ArenaTTS&&typeof window.ArenaTTS.speakParts==="function"){try{await window.ArenaTTS.speakParts(q[0],[]);if(token!==soruSesToken)window.ArenaTTS.stop();return;}catch(e){}}
  if(!("speechSynthesis"in window)||!("SpeechSynthesisUtterance"in window))return;
  try{
@@ -302,7 +302,7 @@ function sesliAkis(sureyle){
   },200);
 }
 // SESLİ CEVAP: açılışta açık (ayar Dini İmtihan ile ortak). Soru okunduktan sonra mikrofon kendiliğinden açılır.
-let sesliCevap = !window.ArenaSesli || window.ArenaSesli.cevapAcik(), micDurum = "hazir";
+let sesliCevap = false, micDurum = "hazir";
 function sesYaz(){const b=$("oyunSesToggle");if(!b)return;b.textContent=soruSesAcik?"🔊 Sesli":"🔇 Sessiz";b.classList.toggle("ya-acik",soruSesAcik);b.classList.toggle("ya-kapali",!soruSesAcik);}
 function micYaz(d){micDurum=d;const b=$("oyunMikrofon");if(!b)return;b.textContent=!sesliCevap?"🎙️ Kapalı":d==="dinliyor"?"🎙️ Dinliyor…":"🎙️ Cevapla";b.classList.toggle("dinliyor",sesliCevap&&d==="dinliyor");b.classList.toggle("ya-acik",sesliCevap);b.classList.toggle("ya-kapali",!sesliCevap);}
 function cevapDinlemeBaslat(elle){

@@ -36,7 +36,7 @@ async function findTurkishVoice(profile){
 }
 // Ton doğal; hız biraz yavaş (0.9) ki diksiyon anlaşılır olsun. Yapay ton değişimi sesi robotik yapıyordu.
 async function say(text,voice,profile){
- const options={text,lang:"tr-TR",rate:0.9,pitch:1.0,volume:1,queueStrategy:0};
+ const options={text,lang:"tr-TR",rate:0.85,pitch:1.0,volume:1,queueStrategy:0};
  if(voice!==null&&voice!==undefined)options.voice=voice;
  await TextToSpeech.speak(options);
 }

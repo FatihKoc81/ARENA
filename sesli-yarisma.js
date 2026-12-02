@@ -35,7 +35,7 @@
         if (profil === "male") secilen = tr.filter(function (v) { return erkekAd.test(v.name); })[0] || tr.filter(function (v) { return !kadinAd.test(v.name); })[1] || tr[1] || tr[0];
         else secilen = tr.filter(function (v) { return !erkekAd.test(v.name); })[0] || tr[0];
         var u = new SpeechSynthesisUtterance(metin);
-        u.lang = "tr-TR"; u.rate = 0.9; u.pitch = 1; u.volume = 1;
+        u.lang = "tr-TR"; u.rate = 0.85; u.pitch = 1; u.volume = 1;
         if (secilen) u.voice = secilen;
         u.onend = u.onerror = function () { bitti(); };
         if (j !== jeton) { bitti(); return; }
@@ -85,7 +85,7 @@
     var m = "Soru. " + String(soru || "").replace(/\s+/g, " ").trim();
     if (!/[.?!]$/.test(m)) m += ".";
     var p = [m];
-    (secenekler || []).forEach(function (s, i) { if (s != null && s !== "") p.push(HARF[i] + " şıkkı: " + s + "."); });
+    (secenekler || []).forEach(function (s, i) { if (s != null && s !== "") p.push(String(s).replace(/\s+/g, " ").trim().replace(/[.?!]*$/, ".")); });
     return p;
   }
   function okumaMetni(soru, secenekler) { return okumaParcalari(soru, secenekler).join(" "); }

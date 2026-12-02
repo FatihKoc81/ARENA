@@ -33,8 +33,9 @@ test("anlaşılmazsa -1, ilk anlamlı alternatif kullanılır", () => {
 });
 test("okuma metni şıkları içerir", () => {
   const m = S.okumaMetni("Dünyanın en büyük okyanusu hangisidir?", ok);
-  assert.match(m, /^Soru\. Dünyanın en büyük okyanusu hangisidir\? A şıkkı: Atlas Okyanusu\. B şıkkı/);
-  assert.match(m, /D şıkkı: Pasifik Okyanusu\.$/);
+  assert.match(m, /^Soru\. Dünyanın en büyük okyanusu hangisidir\? Atlas Okyanusu\. Hint Okyanusu\./);
+  assert.match(m, /Arktik Okyanusu\. Pasifik Okyanusu\.$/);
+  assert.doesNotMatch(m, /şıkkı/);
 });
 
 // Otomatik sesli cevap: anlaşılmazsa yeniden dinler, elenmiş şıkkı kabul etmez, kesilince eski sonuç yok sayılır
@@ -106,14 +107,14 @@ test("yankı ayırt etme", () => {
 // ---- Okuma sürerken anında cevap (2026-11-26): yankı okunan metinle hizalanıp ayıklanır
 const soruM = "Dünyanın en büyük okyanusu hangisidir?";
 test("okuma parça parça: soru ve her şık ayrı", () => {
-  assert.deepStrictEqual(S.okumaParcalari(soruM, ok), ["Soru. " + soruM, "A şıkkı: Atlas Okyanusu.", "B şıkkı: Hint Okyanusu.", "C şıkkı: Arktik Okyanusu.", "D şıkkı: Pasifik Okyanusu."]);
+  assert.deepStrictEqual(S.okumaParcalari(soruM, ok), ["Soru. " + soruM, "Atlas Okyanusu.", "Hint Okyanusu.", "Arktik Okyanusu.", "Pasifik Okyanusu."]);
 });
 test("yankı ayıklama: okunan kısım düşer, oyuncunun sözü kalır", () => {
   const p = S.okumaParcalari(soruM, ok), R = S.kelimeler(p.join(" "));
   const sonC = S.kelimeler(p.slice(0, 4).join(" ")).length, sonB = S.kelimeler(p.slice(0, 3).join(" ")).length;
-  assert.strictEqual(S.yankiAyikla("soru dünyanın en büyük okyanusu hangisidir a şıkkı atlas okyanusu b şıkkı hint okyanusu c şıkkı arktik be", R, 0, sonC), "be");
-  assert.strictEqual(S.yankiAyikla("c şıkkı arktik okyanusu pasifik", R, sonB, sonC), "pasifik");
-  assert.strictEqual(S.yankiAyikla("bee şıkkı hint okyanusu", R, 0, sonB), "");
+  assert.strictEqual(S.yankiAyikla("soru dünyanın en büyük okyanusu hangisidir atlas okyanusu hint okyanusu arktik be", R, 0, sonC), "be");
+  assert.strictEqual(S.yankiAyikla("arktik okyanusu pasifik", R, sonB, sonC), "pasifik");
+  assert.strictEqual(S.yankiAyikla("hint okyanusu", R, 0, sonB), "");
   assert.strictEqual(S.yankiAyikla("hint", R, sonB, sonC), "hint"); // okuma C'deyken söylenen B
 });
 function sahteOkuyucu() {
@@ -129,9 +130,9 @@ test("okuma bitmeden ara sonuçla cevap verilir", async () => {
   await t.ilerle(); await t.ilerle(); // soru ve A okundu, B okunuyor
   assert.strictEqual(t.okunan.length, 3);
   const ara = x => k.son.onresult({ results: [Object.assign([{ transcript: x }], { isFinal: false })] });
-  ara("a şıkkı atlas okyanusu b şıkkı hint"); await bekle(700);
+  ara("atlas okyanusu hint"); await bekle(700);
   assert.strictEqual(cevap, null, "okuma yankısı cevap sayılmaz");
-  ara("a şıkkı atlas okyanusu b şıkkı hint okyanusu de"); await bekle(50);
+  ara("atlas okyanusu hint okyanusu de"); await bekle(50);
   assert.strictEqual(cevap, null, "ara sonuç hemen kabul edilmez");
   await bekle(600);
   assert.strictEqual(cevap, 3, "oyuncunun 'de'si kısa bekleyişten sonra kabul edilir");

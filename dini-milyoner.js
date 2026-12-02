@@ -64,7 +64,7 @@ function stopVoice(){voiceToken++;try{if(window.ArenaSesli)window.ArenaSesli.dur
 async function speak(){
  if(!tts||!state||!state.deck[state.i])return;
  const token=++voiceToken,q=state.deck[state.i],letters=["A","B","C","D"];
- if(window.ArenaSesli){try{await window.ArenaSesli.oku(q[0],q[1].map((x,i)=>state.eliminated.includes(i)?null:x),"male",true);}catch(e){}return;}
+ if(window.ArenaSesli){try{await window.ArenaSesli.oku(q[0],q[1].map((x,i)=>state.eliminated.includes(i)?null:x),"male",false);}catch(e){}return;}
  try{if(window.ArenaTTS&&typeof window.ArenaTTS.speakParts==="function"){await window.ArenaTTS.speakParts(q[0],[],"male");if(token!==voiceToken)stopVoice();return;}}
  catch(nativeError){console.warn("ARENA native TTS unavailable:",nativeError);}
  if(!("speechSynthesis"in window)||!("SpeechSynthesisUtterance"in window))return;
@@ -76,8 +76,8 @@ async function speak(){
   
  }catch(e){console.warn("ARENA TTS:",e);}
 }
-// SESLİ CEVAP: açılışta açık (ayar Milyoner ile ortak). Soru okunduktan sonra mikrofon kendiliğinden açılır; "Cevapla" ile kapatılır.
-let sesliCevap=!window.ArenaSesli||window.ArenaSesli.cevapAcik(),micDurum="hazir",akisNo=0,okuyor=false,okumaSon=0;
+// SESLİ CEVAP: kapalı (sahip 2026-12-02: cevaplar sesle verilmez, yalnız soru ve şıklar okunur). Eskiden: açılışta açık (ayar Milyoner ile ortak). Soru okunduktan sonra mikrofon kendiliğinden açılır; "Cevapla" ile kapatılır.
+let sesliCevap=false,micDurum="hazir",akisNo=0,okuyor=false,okumaSon=0;
 function micYaz(d){micDurum=d;const b=root&&root.querySelector(".dm-mic");if(!b)return;b.textContent=!sesliCevap?"🎙️ Kapalı":d==="dinliyor"?"🎙️ Dinliyor…":"🎙️ Cevapla";b.classList.toggle("dinliyor",sesliCevap&&d==="dinliyor");b.classList.toggle("ya-acik",sesliCevap);b.classList.toggle("ya-kapali",!sesliCevap);}
 function dinlemeBaslat(elle){
  if(!window.ArenaSesli||!sesliCevap||!state||state.lock||!root||!root.classList.contains("open"))return;
@@ -124,7 +124,7 @@ function render(msg){
  '<div class="ya-pano"><div class="ya-pano-resim"></div><div class="ya-pano-kutu"><div class="dm-question ya-soru"><span class="ya-soru-ic">'+(msg||q[0])+'</span></div><i class="ya-ayrac"></i></div></div>'+
  '<div class="dm-answers ya-siklar">'+q[1].map((x,i)=>'<button class="dm-answer ya-sik'+(state.eliminated.includes(i)?' ya-elendi':'')+'" data-dm="answer" data-i="'+i+'" '+(state.lock||state.eliminated.includes(i)?"disabled":"")+'><b class="ya-harf">'+"ABCD"[i]+')</b> <span class="ya-metin">'+x+'</span></button>').join("")+'</div>'+
  '<div class="dm-tools ya-jokerler"><button class="dm-btn ya-jok" data-dm="half" '+(state.used.half?"disabled":"")+'><i class="ya-ikon ya-i-yarim"></i>50:50</button><button class="dm-btn ya-jok ya-bronz" data-dm="audience" '+(state.used.audience?"disabled":"")+'><i class="ya-ikon ya-i-seyirci"></i>Seyirci</button><button class="dm-btn ya-jok" data-dm="double" '+(state.used.double?"disabled":"")+'><i class="ya-ikon ya-i-cift"></i>Çift Cevap</button></div>'+
- '<div class="dm-footer ya-alt"><button type="button" class="dm-pill gold ya-pil ya-altin" data-dm="gold">🪙 '+(altin==null?"Altın":Number(altin).toLocaleString("tr-TR"))+' +</button><div class="dm-pill ya-pil ya-oyuncu">👤 '+ad+'</div><button type="button" class="dm-pill dm-voice ya-pil '+(tts?"ya-acik":"ya-kapali")+'" data-dm="voice">'+(tts?"🔊 Sesli":"🔇 Sessiz")+'</button><button type="button" class="dm-pill dm-mic ya-pil" data-dm="mic">🎙️ Cevapla</button></div><div class="ya-susleme"></div></div>'+
+ '<div class="dm-footer ya-alt"><button type="button" class="dm-pill gold ya-pil ya-altin" data-dm="gold">🪙 '+(altin==null?"Altın":Number(altin).toLocaleString("tr-TR"))+' +</button><div class="dm-pill ya-pil ya-oyuncu">👤 '+ad+'</div><button type="button" class="dm-pill dm-voice ya-pil '+(tts?"ya-acik":"ya-kapali")+'" data-dm="voice">'+(tts?"🔊 Sesli":"🔇 Sessiz")+'</button><button type="button" style="display:none" class="dm-pill dm-mic ya-pil" data-dm="mic">🎙️ Cevapla</button></div><div class="ya-susleme"></div></div>'+
  (state.feedback?'<div class="dm-feedback">'+state.feedback+'</div>':"");
  micYaz("hazir");if(window.ArenaYarismaRozet)window.ArenaYarismaRozet(root);
  root.classList.add("open");soruSigdirZamanla();if(!state.lock)sesliAkis();
