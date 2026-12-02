@@ -155,7 +155,8 @@ test("sıralamadan arkadaşlık isteği: bildirim, kabul → karşılıklı arka
   assert.equal(db.apps.arena.arkadas.ayseUid123.fatihUid1.ad, "Fatih");
   assert.equal(db.apps.arena.arkadas.fatihUid1.ayseUid123.ad, "Ayşe");
   assert.ok(!db.apps.arena.arkadasIstek.ayseUid123.fatihUid1);
-  assert.ok(k.fcm.some(m => !m.token.startsWith("ayse") && m.data.eventType === "friend_accepted" && m.data.from === "ayseUid123"));
+  const fa = k.fcm.find(m => !m.token.startsWith("ayse") && m.data.eventType === "friend_accepted" && m.data.from === "ayseUid123");
+  assert.ok(fa); assert.equal(fa.android.notification.channel_id, "arena_davet"); assert.equal(fa.android.notification.default_sound, true);
   r = await w.fetch(istek({ eventType: "friend_request", to: "fatihUid1" }, "fatihUid1"), env);
   assert.equal(r.status, 400);
   r = await w.fetch(istek({ eventType: "friend_request", to: "yokUid000" }, "fatihUid1"), env);

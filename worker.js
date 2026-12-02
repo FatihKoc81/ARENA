@@ -714,18 +714,16 @@ async function sendToToken(token, title, body, eventType, accessToken, extra) {
           },
           android: {
             priority: "HIGH",
-            ttl: extra && !extra.sade ? "600s" : undefined,
-            notification: extra && !extra.sade ? {
+            ttl: "900s",
+            // Her bildirim sesli ve titreşimli (arena_davet kanalı), sahip kararı 2026-12-02
+            notification: {
               channel_id: "arena_davet",
               sound: "default",
               default_sound: true,
               default_vibrate_timings: true,
               notification_priority: "PRIORITY_MAX",
               visibility: "PUBLIC",
-              tag: String(eventType) + "-" + String((extra.data && extra.data.eventId) || "")
-            } : {
-              channel_id: "default",
-              sound: "default"
+              tag: String(eventType) + "-" + String((extra && extra.data && extra.data.eventId) || "")
             }
           }
         }
@@ -944,7 +942,7 @@ export default {
             gm ? gm.body : MESSAGES[eventType][1],
             eventType,
             accessToken,
-            gm ? { data: gm.data } : { sade: true, data: { eventId, from: senderUid } }
+            gm ? { data: gm.data } : { data: { eventId, from: senderUid } }
           )
         )
       );

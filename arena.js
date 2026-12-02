@@ -184,6 +184,21 @@
       if (LN && LN.requestPermissions) LN.requestPermissions();
     } catch (e) {}
   }
+  // Uygulama açıkken gelen bildirim: kısa zil + titreşim (sistem bildirimi bu durumda ses çalmaz)
+  var zilCtx = null;
+  function zil() {
+    try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+    try {
+      zilCtx = zilCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (zilCtx.state === "suspended") zilCtx.resume();
+      [[880, 0], [1175, 0.13], [1568, 0.26]].forEach(function (n) {
+        var o = zilCtx.createOscillator(), g = zilCtx.createGain(), t = zilCtx.currentTime + n[1];
+        o.type = "sine"; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+        o.connect(g); g.connect(zilCtx.destination); o.start(t); o.stop(t + 0.32);
+      });
+    } catch (e) {}
+  }
   function bildirim(baslik, govde) {
     try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
     try {
@@ -698,6 +713,8 @@
       if (firebase.messaging.isSupported && !firebase.messaging.isSupported()) return;
       navigator.serviceWorker.ready.then(function (reg) {
         var msg = firebase.messaging();
+        // Sekme açıkken gelen web bildirimi: sesli uyarı + afiş
+        try { msg.onMessage(function (p) { var n = (p && p.notification) || {}; zil(); toast("🔔 " + (n.title || "ARENA") + (n.body ? " · " + n.body : "")); }); } catch (e) {}
         return msg.getToken({
           vapidKey: "BPTSvFy3rEDTFKOyfjfh4g290cgOZwmIz6ezaJAaKm4EfTt1fkCbe0KX_jkUi_S12Yk4u46LUZvjaoPBi0zSk_g",
           serviceWorkerRegistration: reg
@@ -775,6 +792,7 @@
             var d = (n && n.data) || {};
             // Oda daveti uygulama açıkken gelirse: sesli afiş + kod + tek dokunuşla katıl (oyun-odasi.js)
             if (d.eventType === "room_invite" && window.ArenaOda) { window.ArenaOda.davetGeldi(d); return; }
+            zil();
             toast("🔔 " + ((n && n.title) || "ARENA") + (n && n.body ? " · " + n.body : ""));
           })),
           Promise.resolve(PN.addListener("pushNotificationActionPerformed", function (a) {
@@ -792,8 +810,8 @@
             })).then(function () {
               // Oda davetleri: yüksek öncelik, sesli ve titreşimli (sistem bildirim sesi)
               return PN.createChannel({
-                id: "arena_davet", name: "ARENA oda davetleri",
-                description: "Arkadaşların oda kurunca gelen sesli davetler (oda kodu bildirimde yazar)",
+                id: "arena_davet", name: "ARENA sesli bildirimler",
+                description: "Davet, istek, arkadaşlık ve maç bildirimleri (sesli ve titreşimli)",
                 importance: 5, visibility: 1, vibration: true, lights: true, lightColor: "#FFD45E"
               });
             });
