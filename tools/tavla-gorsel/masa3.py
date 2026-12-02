@@ -66,8 +66,7 @@ def tas_kes(cx, cy, r, ad):
     s = keskin(cv2.resize(s, None, fx=2, fy=2, interpolation=cv2.INTER_LANCZOS4))
     kaydet(s, ad, q=94, alfa=cv2.resize(a, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC))
 
-tas_kes(422, 390, 33, "tas-beyaz.webp")
-tas_kes(1052, 388, 33, "tas-kirmizi.webp")
+# Pul sprite'ları artık çizimle üretilir (tools/tavla-gorsel/pul.py, keskin); görselden kesme yapılmaz.
 
 # ---------------------------------------------------------------- pulları kaldır
 X = {13: 418, 14: 500, 15: 585, 16: 667, 17: 750, 18: 833, 19: 1045, 20: 1126, 21: 1208, 22: 1292, 23: 1375, 24: 1458,
