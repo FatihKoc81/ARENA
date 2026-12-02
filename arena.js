@@ -733,8 +733,42 @@
           method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
           body: JSON.stringify({ to: to, eventType: eventType, eventId: eventId, matchKey: matchKey || "" })
         });
-      }).then(function (r) { if (r && !r.ok) console.warn("ARENA push gönderilemedi:", r.status); }).catch(function (e) { console.warn("ARENA push:", e && e.message); });
+      }).then(function (r) {
+        if (!r) return;
+        if (!r.ok) { console.warn("ARENA push gönderilemedi:", r.status); return; }
+        return r.json().then(function (d) {
+          if (d && d.sent === 0 && (eventType === "request" || eventType === "invite"))
+            toast("🔕 Oyuncunun telefonu şu an bildirim almıyor; isteği ARENA'yı açınca görecek.");
+        }).catch(function () {});
+      }).catch(function (e) { console.warn("ARENA push:", e && e.message); });
     } catch (e) {}
+  }
+  // Kendi telefonlarına test bildirimi: kayıt, izin ve ses tek dokunuşla denenir
+  function bildirimTesti() {
+    if (!cevrimici(true) || !firebase.auth().currentUser) return;
+    // Jetonu tazele: dinleyiciler kuruluysa yalnız yeniden kayıt (çift dinleyici olmasın), değilse kurulum
+    try {
+      var PN = pushHazir ? pushEklentisi(window.Capacitor) : null;
+      if (PN && PN.register) Promise.resolve(PN.requestPermissions()).then(function (r) {
+        if (r && r.receive === "granted") return PN.register();
+        toast("🔕 Bildirim izni kapalı. Ayarlar → Uygulamalar → ARENA → Bildirimler'i aç.");
+      }).catch(function () {});
+      else { pushDeneme = 0; pushKur(); }
+    } catch (e) {}
+    toast("🔔 Test bildirimi gönderiliyor… Uygulamayı arka plana al.");
+    setTimeout(function () {
+      firebase.auth().currentUser.getIdToken().then(function (token) {
+        return fetch("https://arena-bildirim.fatihkoc7.workers.dev/send", {
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+          body: JSON.stringify({ eventType: "push_test" })
+        });
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || d.error) toast("🔕 Test gönderilemedi: " + ((d && d.error) || "sunucu"));
+        else if (!d.devices) toast("🔕 Bu telefon bildirim için kayıtlı değil. Ayarlar → Uygulamalar → ARENA → Bildirimler'i aç, sonra tekrar dene.");
+        else if (!d.sent) toast("🔕 Kayıt eski görünüyor; uygulamayı kapatıp açıp tekrar dene.");
+        else toast("✅ Test gönderildi (" + d.sent + " cihaz). Gelmediyse telefonun ARENA bildirim/ses ayarını aç.");
+      }).catch(function () { toast("🔕 Test gönderilemedi, internet bağlantısını kontrol et."); });
+    }, 3500);
   }
   var pushDeneme = 0;
   function pushEklentisi(cap) {
@@ -1290,6 +1324,7 @@
         else if (act === "fKabul") ArenaArkadas.istekKabul(id);
         else if (act === "fRed") ArenaArkadas.istekRed(id);
         else if (act === "meydan") { panel.classList.remove("show"); meydanOku(); }
+        else if (act === "pTest") bildirimTesti();
       }
     });
     return panel;
@@ -1363,7 +1398,7 @@
         (on ? '<i class="ar-on"></i>' : "") + '<span class="ar-pu">' + fmt(deger) + "</span>" +
         (me ? "" : arkBtn(x) + '<button class="ar-dv" title="Oyun isteği" data-u="' + esc(x.uid) + '" data-a="' + esc(x.ad) + '"' + (on ? "" : ' data-off="1"') + ">🎮</button>") + "</div>";
     });
-    return h + '<div class="ar-bos" style="font-size:12px">● yeşil nokta = çevrimiçi · 👤+ arkadaşlık isteği · 🎮 oyun seç, istek gönder</div>';
+    return h + '<div class="ar-bos" style="font-size:12px">● yeşil nokta = çevrimiçi · 👤+ arkadaşlık isteği · 🎮 oyun seç, istek gönder<br><button class="ar-dv" style="width:auto;padding:6px 12px;margin-top:8px;background:#3a4466" data-act="pTest">🔔 Bildirim testi</button></div>';
   }
   function htmlLig() {
     if (!db) return '<div class="ar-bos">Lig için firebase-config.js doldurulmalı.</div>';

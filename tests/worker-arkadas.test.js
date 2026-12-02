@@ -184,3 +184,18 @@ test("oyun isteği bildirimi: sesli kanal, gönderenin adı ve oyun, dokununca o
   assert.equal(m.data.eventType, "request"); assert.equal(m.data.eventId, "fatihUid1_ayseUid123"); assert.equal(m.data.oyun, "milyoner");
   assert.match(m.notification.title, /Fatih.*Milyoner/);
 });
+
+test("ligdeki profil adı olmayan oyuncuya arkadaşlık isteği gider; push_test kendi telefonlarına sesli bildirim atar", async () => {
+  const w = await workerYukle(), env = ortam(), db = veritabani(); const k = sahteSunucu(db);
+  db.apps.arena.fcm.ligUid99999 = { c1: "lig-cihaz-jetonu-xxxxxxxxxxxxxxxxx" };
+  let r = await w.fetch(istek({ eventType: "friend_request", to: "ligUid99999", ad: "Ligci" }, "fatihUid1"), env);
+  assert.equal(r.status, 200);
+  assert.ok(k.fcm.some(m => m.token.startsWith("lig-") && m.data.eventType === "friend_request"));
+  r = await w.fetch(istek({ eventType: "friend_request", to: "hicyokUid1" }, "fatihUid1"), env);
+  assert.equal(r.status, 404);
+  r = await w.fetch(istek({ eventType: "push_test" }, "fatihUid1"), env);
+  const d = await r.json();
+  assert.equal(d.devices, 1); assert.equal(d.sent, 1);
+  const m = k.fcm.find(x => x.token.startsWith("fatih") && x.data.eventType === "push_test");
+  assert.ok(m); assert.equal(m.android.notification.channel_id, "arena_davet");
+});

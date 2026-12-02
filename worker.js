@@ -271,7 +271,7 @@ async function allowedEvent(type, eventId, matchKey, fromUid, toUid, accessToken
       accessToken
     );
 
-    return !!v && v.from === toUid && v.durum === "kabul" && !!v.duel;
+    return !!v && v.from === toUid && v.durum === "kabul" && !!(v.duel || v.oda);
   }
 
   if (type === "request" || type === "request_accepted" || type === "request_start") {
@@ -288,7 +288,7 @@ async function allowedEvent(type, eventId, matchKey, fromUid, toUid, accessToken
     }
 
     return v.from === fromUid && v.to === toUid &&
-      v.durum === "basla" && !!v.duel;
+      v.durum === "basla" && !!(v.duel || v.oda);
   }
 
   if (type === "match" || type === "duel_result") {
@@ -550,7 +550,14 @@ async function handleFriends(type, input, me, env, origin) {
         { data: { eventId: me, from: me, ad } }).catch(() => null)));
       return reply({ ok: true, friend: true }, 200, origin);
     }
-    if (tName == null) return reply({ error: "Oyuncu bulunamadı" }, 404, origin);
+    // Lig/sıralamadaki oyuncunun profil adı (users/<uid>/ad) olmayabilir: lig adı ya da istemcinin gördüğü ad kullanılır
+    let hedefAd = tName;
+    if (hedefAd == null) {
+      const fcmVar = await dbGet(root + "fcm/" + to, accessToken).catch(() => null);
+      const verilen = typeof input.ad === "string" ? plainName(input.ad) : "";
+      if (!fcmVar && !verilen) return reply({ error: "Oyuncu bulunamadı" }, 404, origin);
+      hedefAd = verilen || "Oyuncu";
+    }
     const prev = await dbGet(root + "arkadasIstek/" + to + "/" + me, accessToken).catch(() => null);
     if (prev && now - (Number(prev.t) || 0) < FRIEND_INVITE_GAP_MS) return reply({ ok: true, sent: 0, pending: true }, 200, origin);
     await dbWrite("PUT", root + "arkadasIstek/" + to + "/" + me, { ad: plainName(myName || "Oyuncu"), t: now }, accessToken);
@@ -864,6 +871,18 @@ export default {
         // to = arkadaşın uid'i: yalnız ona; to yok ya da "*": herkese davet
         if (input.to && input.to !== "*") return await handleFriendInvite(input, inviter, env, origin);
         return await handleRoomInvite(input, inviter, env, origin);
+      }
+
+      if (String(input.eventType || "") === "push_test") {
+        if (!env.FIREBASE_SERVICE_ACCOUNT || !env.FIREBASE_API_KEY) return reply({ error: "Worker secrets missing" }, 500, origin);
+        const me = await verifyFirebaseUser(idToken, env);
+        const at = await serviceAccessToken(env);
+        const saved = await dbGet("apps/" + APP_NODE + "/fcm/" + me, at).catch(() => null);
+        const toks = [...new Set((typeof saved === "string" ? [saved] : Object.values(saved && typeof saved === "object" ? saved : {}))
+          .filter(t => typeof t === "string" && t.length > 20))].slice(-10);
+        const res = await Promise.all(toks.map(t => sendToToken(t, "🔔 ARENA bildirim testi", "Bu bildirimi görüyorsan ve ses geldiyse bildirimler çalışıyor.", "push_test", at,
+          { data: { eventId: "test" } }).catch(() => ({ ok: false }))));
+        return reply({ ok: true, devices: toks.length, sent: res.filter(x => x && x.ok).length }, 200, origin);
       }
 
       if (FRIEND_EVENTS.has(String(input.eventType || ""))) {

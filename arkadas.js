@@ -123,8 +123,9 @@
   function istekAt(u, ad) {
     if (gonderilen[u] || arkadasMi(u)) return;
     gonderilen[u] = 1; guncelle();
-    api({ eventType: "friend_request", to: u }).then(function (d) {
+    api({ eventType: "friend_request", to: u, ad: String(ad || "").slice(0, 24) }).then(function (d) {
       if (d && d.friend) { toast("✓ " + (ad || "Oyuncu") + " artık arkadaşın."); yenile(true); }
+      else if (d && d.sent === 0) toast("👥 İstek kaydedildi. " + (ad || "Oyuncu") + " kişisinin telefonu şu an bildirim almıyor; ARENA'yı açınca görecek.");
       else toast("👥 " + (ad || "Oyuncu") + " kişisine arkadaşlık isteği gönderildi.");
     }).catch(function (e) { delete gonderilen[u]; guncelle(); toast(e && e.message === "oturum" ? "Önce çevrimiçi ol." : ((e && e.veri && e.veri.error) || "İstek gönderilemedi, tekrar dene.")); });
   }
