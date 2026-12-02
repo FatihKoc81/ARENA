@@ -983,9 +983,16 @@
 
     function goruntu(i) { return ben === 1 ? 23 - i : i; }
     function altta(gi) { return gi < 12; }
+    // Pullar arasında 1 px boşluk (sahip 2 Aralık: "üst üste binmesin"); karşı noktadaki pullarla çakışacaksa sıkışır.
+    var ARA = TAS + 1, BOY = ALT_Y - UST_Y + TAS;
+    function pulAdim(i, adet) {
+      var karsi = durum ? Math.abs(durum.n[23 - i]) : 0;
+      if (adet < 2 || (adet + karsi) * ARA - 1 <= BOY) return ARA;
+      // sığmıyorsa iki yığın aynı aralıkla sıkışır (iki yığın arasında 1 px kalır)
+      return Math.min(ARA, karsi ? (BOY - 2 * TAS - 1) / (adet + karsi - 2) : (BOY - TAS) / (adet - 1));
+    }
     function tasKonum(i, k, adet) {
-      var gi = goruntu(i), x = NX[gi];
-      var dy = adet > 5 ? Math.min(ADIM, (ADIM * 4) / (adet - 1)) : ADIM;
+      var gi = goruntu(i), x = NX[gi], dy = pulAdim(i, adet);
       return { x: x, y: altta(gi) ? ALT_Y - k * dy : UST_Y + k * dy };
     }
     function barKonum(p, k) { var ustte = p === ben; return { x: BAR_X, y: ustte ? 276 + k * 50 : 600 - k * 50 }; }
