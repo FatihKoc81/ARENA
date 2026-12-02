@@ -585,6 +585,8 @@
   function oyunuAc() {
     var Y = yaris; if (!Y) return;
     Y.basladi = true; Y.yoksay = Date.now() + 2500;
+    // Sıralama/istek paneli (arena.js .ar-pn) açık kalırsa oyunun önünde durur
+    try { document.querySelectorAll(".ar-pn.show").forEach(function (e) { e.classList.remove("show"); }); } catch (e) {}
     var k = window.ArenaOyunlari && window.ArenaOyunlari[Y.oyun];
     try { if (hub().goHome) hub().goHome(); } catch (e) {}
     try { if (window.Puan && window.Puan.tablo && window.Puan.tablo[Y.oyun]) Y.puan0 = window.Puan.oyunPuani(Y.oyun); } catch (e) {}

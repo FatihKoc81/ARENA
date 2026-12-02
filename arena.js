@@ -92,13 +92,17 @@
   function odaOyunlari() { try { return (window.ArenaOda && ArenaOda.oyunlar) ? ArenaOda.oyunlar() : []; } catch (e) { return []; } }
   function odaOyunu(id) { return !OYUN[id] && odaOyunlari().some(function (o) { return o.id === id; }); }
   function oyunVar(id) { return !!id && (!!OYUN[id] || odaOyunu(id)); }
+  // Sıralama/istek paneli açık kalırsa başlayan oyunun önünde durur: oyuna/odaya girerken kapatılır
+  function panelKapat() { try { if (panel) panel.classList.remove("show"); } catch (e) {} }
   function oyunaGir(v) {
+    panelKapat();
     if (v.duel) { duelAc(v.duel); return; }
     if (v.oda && window.ArenaOda) ArenaOda.katil(v.oda);
   }
   function odaKurIcin(oyun) {
     return new Promise(function (ok, red) {
       if (!window.ArenaOda || !ArenaOda.kurKod) { red(new Error("oda")); return; }
+      panelKapat();
       ArenaOda.kurKod(oyun, ok, red);
     });
   }
@@ -964,6 +968,7 @@
 
   function duelAc(id) {
     if (!cevrimici(true)) return;
+    panelKapat();
     if (duelAktif && duelAktif.id === id) return;
     duelKapat();
     var ref = kok.child("duels/" + id);
