@@ -541,6 +541,13 @@ async function handleFriends(type, input, me, env, origin) {
       patch["arkadasIstek/" + me + "/" + to] = null;
       patch["arkadasIstek/" + to + "/" + me] = null;
       await dbWrite("PATCH", root.replace(/\/$/, ""), patch, accessToken);
+      // İsteği atan tarafa haber: dokununca arkadaş listesi açılır
+      const back = await dbGet(root + "fcm/" + to, accessToken).catch(() => null);
+      const backToks = [...new Set((typeof back === "string" ? [back] : Object.values(back && typeof back === "object" ? back : {}))
+        .filter(t => typeof t === "string" && t.length > 20))].slice(-10);
+      const ad = plainName(myName || "Bir oyuncu");
+      await Promise.all(backToks.map(t => sendToToken(t, "✅ " + ad + " arkadaşlık isteğini kabul etti", "Dokun, arkadaşlarını gör ve davet et.", "friend_accepted", accessToken,
+        { data: { eventId: me, from: me, ad } }).catch(() => null)));
       return reply({ ok: true, friend: true }, 200, origin);
     }
     if (tName == null) return reply({ error: "Oyuncu bulunamadı" }, 404, origin);
@@ -550,7 +557,9 @@ async function handleFriends(type, input, me, env, origin) {
     const saved = await dbGet(root + "fcm/" + to, accessToken).catch(() => null);
     const toks = [...new Set((typeof saved === "string" ? [saved] : Object.values(saved && typeof saved === "object" ? saved : {}))
       .filter(t => typeof t === "string" && t.length > 20))].slice(-10);
-    const res = await Promise.all(toks.map(t => sendToToken(t, "👥 Arkadaşlık isteği", plainName(myName || "Bir oyuncu") + " seni arkadaş olarak eklemek istiyor.", "friend_request", accessToken).catch(() => ({ ok: false }))));
+    const myAd = plainName(myName || "Bir oyuncu");
+    const res = await Promise.all(toks.map(t => sendToToken(t, "👥 Arkadaşlık isteği", myAd + " seni arkadaş olarak eklemek istiyor. Dokun, kabul et.", "friend_request", accessToken,
+      { data: { eventId: me, from: me, ad: myAd } }).catch(() => ({ ok: false }))));
     return reply({ ok: true, sent: res.filter(x => x && x.ok).length, pending: true }, 200, origin);
   }
 
@@ -672,7 +681,7 @@ async function gameMessage(type, eventId, fromUid, toUid, accessToken) {
     request_start: ["▶️ " + fromName + " oyunu başlattı", "Dokun, " + (game || "oyuna") + " katıl."],
     match: ["⚔️ Meydan Oku: " + fromName + " ile eşleştin", "Dokun, oyuna gir."]
   }[type];
-  return { title: t[0], body: t[1], data: { eventType: type, eventId: String(eventId), oyun: String(v.oyun || ""), ad: fromName } };
+  return { title: t[0], body: t[1], data: { eventType: type, eventId: String(eventId), from: String(fromUid), oyun: String(v.oyun || ""), ad: fromName } };
 }
 
 async function sendToToken(token, title, body, eventType, accessToken, extra) {
@@ -695,7 +704,8 @@ async function sendToToken(token, title, body, eventType, accessToken, extra) {
           }, extra && extra.data ? extra.data : {}),
           webpush: {
             fcmOptions: {
-              link: "https://arenagame.com.tr/"
+              link: "https://arenagame.com.tr/#b=" + encodeURIComponent(String(eventType) + "|" +
+                String((extra && extra.data && extra.data.eventId) || "") + "|" + String((extra && extra.data && extra.data.from) || ""))
             },
             notification: {
               icon: "https://arenagame.com.tr/icon-192.png",
@@ -704,8 +714,8 @@ async function sendToToken(token, title, body, eventType, accessToken, extra) {
           },
           android: {
             priority: "HIGH",
-            ttl: extra ? "600s" : undefined,
-            notification: extra ? {
+            ttl: extra && !extra.sade ? "600s" : undefined,
+            notification: extra && !extra.sade ? {
               channel_id: "arena_davet",
               sound: "default",
               default_sound: true,
@@ -934,7 +944,7 @@ export default {
             gm ? gm.body : MESSAGES[eventType][1],
             eventType,
             accessToken,
-            gm ? { data: gm.data } : undefined
+            gm ? { data: gm.data } : { sade: true, data: { eventId, from: senderUid } }
           )
         )
       );

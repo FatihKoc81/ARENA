@@ -78,7 +78,8 @@ function veritabani() {
       fcm: {
         ayseUid123: { c1: "ayse-cihaz-jetonu-xxxxxxxxxxxxxxxx", c2: "olu-ayse-jetonu-xxxxxxxxxxxxxxxxxx" },
         aliUid4567: { c1: "ali-cihaz-jetonu-xxxxxxxxxxxxxxxxx" },
-        yabanci999: { c1: "yabanci-jetonu-xxxxxxxxxxxxxxxxxxx" }
+        yabanci999: { c1: "yabanci-jetonu-xxxxxxxxxxxxxxxxxxx" },
+        fatihUid1: { c1: "fatih-cihaz-jetonu-xxxxxxxxxxxxxxx" }
       }
     } }
   };
@@ -141,7 +142,10 @@ test("sıralamadan arkadaşlık isteği: bildirim, kabul → karşılıklı arka
   let r = await w.fetch(istek({ eventType: "friend_request", to: "ayseUid123" }, "fatihUid1"), env);
   assert.equal(r.status, 200); assert.equal((await r.json()).pending, true);
   assert.equal(db.apps.arena.arkadasIstek.ayseUid123.fatihUid1.ad, "Fatih");
-  assert.ok(k.fcm.some(m => m.token.startsWith("ayse") && m.data.eventType === "friend_request"));
+  const fr = k.fcm.find(m => m.token.startsWith("ayse") && m.data.eventType === "friend_request");
+  assert.ok(fr); assert.equal(fr.data.from, "fatihUid1"); assert.equal(fr.data.ad, "Fatih");
+  assert.equal(fr.android.notification.channel_id, "arena_davet");
+  assert.ok(fr.webpush.fcmOptions.link.includes("#b=" + encodeURIComponent("friend_request|fatihUid1|fatihUid1")));
   r = await w.fetch(istek({ eventType: "friend_list" }, "ayseUid123"), env);
   assert.deepEqual((await r.json()).requests.map(x => [x.uid, x.ad]), [["fatihUid1", "Fatih"]]);
   r = await w.fetch(istek({ eventType: "friend_accept", to: "aliUid4567" }, "ayseUid123"), env);
@@ -151,6 +155,7 @@ test("sıralamadan arkadaşlık isteği: bildirim, kabul → karşılıklı arka
   assert.equal(db.apps.arena.arkadas.ayseUid123.fatihUid1.ad, "Fatih");
   assert.equal(db.apps.arena.arkadas.fatihUid1.ayseUid123.ad, "Ayşe");
   assert.ok(!db.apps.arena.arkadasIstek.ayseUid123.fatihUid1);
+  assert.ok(k.fcm.some(m => !m.token.startsWith("ayse") && m.data.eventType === "friend_accepted" && m.data.from === "ayseUid123"));
   r = await w.fetch(istek({ eventType: "friend_request", to: "fatihUid1" }, "fatihUid1"), env);
   assert.equal(r.status, 400);
   r = await w.fetch(istek({ eventType: "friend_request", to: "yokUid000" }, "fatihUid1"), env);

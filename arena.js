@@ -314,6 +314,8 @@
     kok.child("invites/" + uid).on("child_added", davetGeldi);
     istekDinle();
     pushKur();
+    // Web bildiriminden açılış: ...#b=<olay>|<id>|<gönderen>
+    if (bekleyenHash) { var bh = bekleyenHash; bekleyenHash = null; setTimeout(function () { bildirimDokunuldu(bh); }, 600); }
     // Meydan Oku eşleşmesi
     kok.child("meydan/eslesme/" + uid).on("value", function (s) {
       var id = s.val(); if (!id) return;
@@ -520,7 +522,15 @@
     ], DAVET_SN);
   }
   // Bildirime dokunuldu: ilgili oyuna doğrudan gir (veri henüz yüklenmediyse yüklenince)
-  var gelenDavet = {}, dokunulan = null;
+  var gelenDavet = {}, dokunulan = null, bekleyenHash = null;
+  (function () {
+    var m = /[#&]b=([^&]+)/.exec(location.hash || "");
+    if (!m) return;
+    var p = ""; try { p = decodeURIComponent(m[1]); } catch (e) { return; }
+    var a = p.split("|");
+    if (/^[a-z_]{3,30}$/.test(a[0] || "")) bekleyenHash = { eventType: a[0], eventId: (a[1] || "").slice(0, 128), from: (a[2] || "").slice(0, 128) };
+    try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+  })();
   function dokunmaIsle() {
     var d = dokunulan; if (!d) return;
     if (d.t === "invite" && gelenDavet[d.id]) { dokunulan = null; gelenDavet[d.id](); return; }
@@ -540,7 +550,30 @@
     if (simdi() - d.zaman > 20000) { dokunulan = null; ac("siralama"); }
   }
   function bildirimDokunuldu(dt) {
-    var t = String(dt.eventType || ""), id = String(dt.eventId || "");
+    var t = String(dt.eventType || ""), id = String(dt.eventId || ""), from = String(dt.from || "");
+    // Arkadaşlık isteği: istekler kutusu açılır, Kabul/Reddet hemen sorulur
+    if (t === "friend_request" || t === "friend_accepted") {
+      ac("siralama");
+      var A = window.ArenaArkadas;
+      if (A && A.yenile) Promise.resolve(A.yenile(true)).then(function () { yenile(); });
+      if (t === "friend_request" && /^[A-Za-z0-9_-]{6,128}$/.test(from) && A && A.istekKabul) {
+        afis("👥 <b>" + esc(dt.ad || "Bir oyuncu") + "</b> seni arkadaş olarak eklemek istiyor.", [
+          { t: "✅ Kabul", f: function () { A.istekKabul(from); } },
+          { t: "Reddet", c: "gri", f: function () { A.istekRed(from); } }
+        ], 25);
+      }
+      return;
+    }
+    if (t.indexOf("tournament_") === 0) { ac("turnuva"); return; }
+    // Düello davetin kabul edildi: kurulan düelloya / odaya doğrudan gir
+    if (t === "invite_accepted" && id && from && kok) {
+      kok.child("invites/" + from + "/" + id).once("value").then(function (s) {
+        var v = s.val();
+        if (v && (v.duel || v.oda)) { s.ref.remove().catch(function () {}); oyunaGir(v); }
+        else if (!duelAktif) ac("siralama");
+      }).catch(function () { ac("siralama"); });
+      return;
+    }
     if (!id || ["invite", "match", "request", "request_start", "request_accepted"].indexOf(t) < 0) { ac("siralama"); return; }
     dokunulan = { t: t, id: id, zaman: simdi() };
     dokunmaIsle();
