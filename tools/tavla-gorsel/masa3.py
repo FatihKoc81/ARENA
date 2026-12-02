@@ -147,6 +147,16 @@ duvar_doldur(m, 1612, 1660, 214, 468, 100, 214)
 kart_yapistir(m, bot_kart, 14, 220)                               # altın çerçeve 38..219, ekran kenarına ve tahtaya 38 px
 kart_yapistir(m, sen_kart, 1626, 220)                             # ayna: 1650..1831
 
+# ---------------------------------------------------------------- çerez tabağı tahtanın altında kalmasın (sahip 2 Aralık): 32 px sola
+KX, KY, KA, KB, KD = 198, 746, 80, 66, -32                        # tabak elipsi (gölgesiyle) ve kayma
+tm = np.zeros((841, 1870), np.uint8); cv2.ellipse(tm, (KX, KY), (KA, KB), 0, 0, 360, 255, -1)
+yeni_tm = np.roll(tm, KD, axis=1)
+kayan = np.roll(m, KD, axis=1)
+bos = cv2.dilate(cv2.bitwise_and(tm, cv2.bitwise_not(yeni_tm)), np.ones((7, 7), np.uint8))
+m = cv2.inpaint(m, bos, 9, cv2.INPAINT_TELEA)                     # tabağın boşalan sağ kenarı: masa ahşabı
+ta = cv2.GaussianBlur(yeni_tm, (0, 0), 3).astype(np.float32)[:, :, None] / 255
+m = (m.astype(np.float32) * (1 - ta) + kayan.astype(np.float32) * ta).astype(np.uint8)
+
 # ---------------------------------------------------------------- tahta büyütülür (sahip 2 Aralık: "aşağı ve yanlara biraz büyüt")
 # Üst kenarın ortası (940, 92) sabit, ×1.05; canli-salon.js BUYUT ile aynı olmalı.
 S, AX, AY, MX = 1.05, 940, 92, 931.5                             # tahtanın altın kenarı 258.5..1611.5, ortası 935 (ekran ortası)
