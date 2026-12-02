@@ -278,6 +278,7 @@
     ekran = "davetler"; goster(); rozet(0);
     var a = davetListesi();
     yaz("🔔 Bildirimler<small>Oda davetleri ve açık masalar</small>",
+      '<button class="oo-bt" data-oo="ptest" style="margin-bottom:10px">🔔 Bildirim testi (bu telefona sesli bildirim)</button>' +
       '<div class="oo-kart"><h3>Sana gelen oda davetleri</h3>' + (a.length ? davetHtml(a) : '<div class="oo-bos">Son 6 saatte gelen davet yok.</div>') + "</div>" +
       '<div class="oo-kart"><h3>🌐 Şu an açık masalar</h3><div id="ooIlanlar">' + ilanHtml() + "</div></div>" +
       '<button class="oo-bt" data-oo="lobi">👥 Oda kur / kodla katıl</button>');
@@ -805,6 +806,7 @@
     if (a === "sec") { secili = b.dataset.oyun; lobiCiz(); return; }
     if (a === "oyunDegis") { secili = null; lobiCiz(); return; }
     if (a === "tavla") { kapat(); if (window.ArenaCanliSalon) window.ArenaCanliSalon.ac(); return; }
+    if (a === "ptest") { if (window.Arena && window.Arena.bildirimTesti) window.Arena.bildirimTesti(); else toast("Önce giriş yap."); return; }
     if (a === "lobi") { secili = null; lobiCiz(); return; }
     if (a === "kur") { if (secili) odaKur(secili, b.dataset.acik === "1"); return; }
     if (a === "katil") { var inp = $("#ooKod", root); katil(inp && inp.value); return; }

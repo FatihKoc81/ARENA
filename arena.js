@@ -1492,7 +1492,7 @@
   });
 
   window.Arena = {
-    ac: ac, meydanOku: meydanOku, bildirim: bildirim,
+    ac: ac, meydanOku: meydanOku, bildirim: bildirim, bildirimTesti: function () { bildirimTesti(); },
     kaydet: function (id, o) { OYUN[id] = o; },
     siraYazi: function () { return benYazi ? "Puan · " + benYazi : "Puan"; }
   };
