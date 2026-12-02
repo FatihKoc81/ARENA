@@ -42,7 +42,7 @@ function sahteSunucu(db) {
       if (m.token.startsWith("olu-")) return json({ error: { status: "UNREGISTERED" } }, 404);
       return json({ name: "ok" });
     }
-    const dbYol = decodeURIComponent(u.split(".app/")[1].replace(/\.json$/, ""));
+    const dbYol = decodeURIComponent(u.split(".app/")[1].split("?")[0].replace(/\.json$/, ""));
     const al = (p) => p.split("/").reduce((o, k) => (o == null ? undefined : o[k]), db);
     if (!opt.method || opt.method === "GET") return json(al(dbYol) ?? null);
     if (opt.method === "PUT") { yaz(dbYol, JSON.parse(opt.body)); kayit.yazilan.push(dbYol); return json(null); }

@@ -762,8 +762,12 @@
           method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
           body: JSON.stringify({ eventType: "push_test" })
         });
-      }).then(function (r) { return r.json(); }).then(function (d) {
-        if (!d || d.error) toast("🔕 Test gönderilemedi: " + ((d && d.error) || "sunucu"));
+      }).then(function (r) { return r.json().catch(function () { return { error: "HTTP " + r.status }; }); }).then(function (d) {
+        if (!d || d.error) {
+          fetch("https://arena-bildirim.fatihkoc7.workers.dev/durum").then(function (r) { return r.json(); }).then(function (z) {
+            toast("🔕 Test gönderilemedi: " + ((d && d.error) || "sunucu") + " · sunucu sırları " + (z.secrets ? "var" : "YOK") + ", Google " + (z.service ? "tamam" : "HATA") + ", veritabanı " + (z.db ? "tamam" : "HATA"));
+          }).catch(function () { toast("🔕 Test gönderilemedi: " + ((d && d.error) || "sunucu") + " · bildirim sunucusuna ulaşılamıyor"); });
+        }
         else if (!d.devices) toast("🔕 Bu telefon bildirim için kayıtlı değil. Ayarlar → Uygulamalar → ARENA → Bildirimler'i aç, sonra tekrar dene.");
         else if (!d.sent) toast("🔕 Kayıt eski görünüyor; uygulamayı kapatıp açıp tekrar dene.");
         else toast("✅ Test gönderildi (" + d.sent + " cihaz). Gelmediyse telefonun ARENA bildirim/ses ayarını aç.");

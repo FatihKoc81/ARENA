@@ -499,13 +499,17 @@ async function handleFriends(type, input, me, env, origin) {
   const now = Date.now();
 
   if (type === "friend_list") {
-    const [list, online] = await Promise.all([
-      dbGet(root + "arkadas/" + me, accessToken),
-      dbGet(root + "online", accessToken).catch(() => null)
-    ]);
-    const on = online && typeof online === "object" ? online : {};
-    const friends = Object.entries(list && typeof list === "object" ? list : {})
+    // Tüm online düğümü okunmaz (büyüdükçe Worker CPU sınırını aşıyordu): yalnız arkadaşların kendi kaydı
+    const list = await dbGet(root + "arkadas/" + me, accessToken);
+    const ent = Object.entries(list && typeof list === "object" ? list : {})
       .filter(([uid, v]) => UID_RE.test(uid) && v && typeof v === "object")
+      .sort((a, b) => (Number(b[1].t) || 0) - (Number(a[1].t) || 0)).slice(0, FRIEND_MAX);
+    const onl = await Promise.all(ent.map(([uid]) =>
+      fetch(DATABASE_URL + "/" + (root + "online/" + uid).split("/").map(encodeURIComponent).join("/") + ".json?shallow=true",
+        { headers: { Authorization: "Bearer " + accessToken } }).then(r => r.ok ? r.json() : null).catch(() => null)));
+    const on = {};
+    ent.forEach(([uid], i) => { if (onl[i] != null) on[uid] = true; });
+    const friends = ent
       .map(([uid, v]) => ({ uid, ad: plainName(v.ad), foto: plainPhoto(v.foto), t: Number(v.t) || 0, online: !!on[uid] }))
       .sort((a, b) => (b.online - a.online) || (b.t - a.t))
       .slice(0, FRIEND_MAX);
@@ -831,6 +835,17 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    // Teşhis: sırlar, Google servis yetkisi ve veritabanı okuması (değer döndürmez, yalnız durum)
+    if (request.method === "GET" && url.pathname === "/durum") {
+      const d = { secrets: !!(env.FIREBASE_SERVICE_ACCOUNT && env.FIREBASE_API_KEY), service: false, db: false };
+      try {
+        const at = await serviceAccessToken(env); d.service = true;
+        const r = await fetch(DATABASE_URL + "/apps/" + APP_NODE + "/fcm.json?shallow=true", { headers: { Authorization: "Bearer " + at } });
+        d.db = r.ok; if (!r.ok) d.dbStatus = r.status;
+      } catch (e) { d.error = String(e && e.message || e).slice(0, 120); }
+      return reply(d, 200, origin);
+    }
 
     if (request.method === "GET" && url.pathname === "/") {
       return reply({ ok: true, service: "ARENA push gateway" }, 200, origin);

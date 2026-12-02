@@ -83,7 +83,7 @@
       gelenIstek = (d.requests || []).map(function (x) { return { uid: x.uid, ad: x.ad }; });
       hata = "";
       try { localStorage.setItem(ONBELLEK, JSON.stringify(liste)); } catch (e) {}
-    }).catch(function () { hata = "Arkadaş listesi alınamadı."; }).then(function () { yukleniyor = false; guncelle(); return liste; });
+    }).catch(function (e) { hata = "Arkadaş listesi alınamadı (" + String((e && e.veri && e.veri.error) || (e && e.message) || "bağlantı").slice(0, 60) + ")."; }).then(function () { yukleniyor = false; guncelle(); return liste; });
     return bekleyen;
   }
   function odadanEkle(kod, kisi) {
