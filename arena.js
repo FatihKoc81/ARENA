@@ -494,6 +494,16 @@
     bildirimIzni();
     oyunSec("⚔️ " + hedefAd, function (oyun) { davetGonder(hedef, hedefAd, oyun); });
   }
+  // Kabul edilen oda daveti: odayı daveti gönderen kurar, kodu davete yazar (kabul eden oradan katılır)
+  var kurulanDavet = {};
+  function davetOdaKur(ref, v) {
+    if (kurulanDavet[ref.key]) return;
+    kurulanDavet[ref.key] = 1;
+    panelKapat();
+    odaKurIcin(v.oyun).then(function (kod) {
+      return ref.update({ oda: kod }).then(function () { setTimeout(function () { ref.remove().catch(function () {}); }, 60000); });
+    }).catch(function () { ref.update({ durum: "red" }).catch(function () {}); toast("Oda kurulamadı, tekrar dene."); });
+  }
   function davetGonder(hedef, hedefAd, oyun) {
     var ref = kok.child("invites/" + hedef).push(), bitti = false;
     ref.set({ from: uid, fromAd: adim(), oyun: oyun, oyunAd: oyunAd(oyun), durum: "bekliyor", t: ts() }).then(function () {
@@ -504,7 +514,12 @@
     var zt = setTimeout(function () { if (!bitti) { son(); toast(esc(hedefAd) + " yanıt vermedi."); } }, DAVET_SN * 1000);
     ref.on("value", function (s) {
       var v = s.val(); if (!v || bitti) return;
-      if (v.durum === "kabul" && (v.duel || v.oda)) {
+      if (v.durum === "kabul" && !v.duel && !v.oda && !OYUN[v.oyun]) {
+        // Oda oyunu: kurucu isteği gönderen olur; kabul eden kurulan odaya katılır
+        bitti = true; clearTimeout(zt); ref.off();
+        afis("✅ <b>" + esc(hedefAd) + "</b> isteğini kabul etti! Oda kuruluyor…", null, 3);
+        davetOdaKur(ref, v);
+      } else if (v.durum === "kabul" && (v.duel || v.oda)) {
         son();
         bildirim("✅ İstek kabul edildi", hedefAd + " düelloyu kabul etti. Oyun başlıyor!");
         afis("✅ <b>" + esc(hedefAd) + "</b> isteğini kabul etti!", null, 3);
@@ -522,9 +537,21 @@
     function kabul() {
       if (kabulEdildi) return; kabulEdildi = true;
       if (!OYUN[v.oyun]) {
-        odaKurIcin(v.oyun).then(function (kod) {
-          s.ref.update({ durum: "kabul", oda: kod }).then(function () { pushGonder(v.from, "invite_accepted", s.key); });
-        }).catch(function () { kabulEdildi = false; toast("Oda kurulamadı, tekrar dene."); });
+        // Kurucu daveti gönderen: kabulü yaz, odayı o kursun, kod gelince katıl
+        var girildi = false, bt = setTimeout(function () {
+          if (!girildi) { girildi = true; s.ref.off("value", bek); toast(esc(v.fromAd) + " odayı açmadı."); }
+        }, 90000);
+        var bek = function (x) {
+          var w = x.val();
+          if (girildi) return;
+          if (!w || w.durum === "red") { girildi = true; clearTimeout(bt); s.ref.off("value", bek); if (w) toast("Oda kurulamadı."); return; }
+          if (w.oda) { girildi = true; clearTimeout(bt); s.ref.off("value", bek); oyunaGir(w); }
+        };
+        s.ref.update({ durum: "kabul" }).then(function () {
+          pushGonder(v.from, "invite_accepted", s.key);
+          toast("⏳ " + esc(v.fromAd) + " odayı kuruyor…");
+          s.ref.on("value", bek);
+        }).catch(function () { kabulEdildi = false; clearTimeout(bt); toast("Kabul edilemedi, tekrar dene."); });
         return;
       }
       duelOlustur(v.oyun, { uid: v.from, ad: v.fromAd }, { uid: uid, ad: adim() }).then(function (id) {
@@ -588,7 +615,9 @@
     if (t === "invite_accepted" && id && from && kok) {
       kok.child("invites/" + from + "/" + id).once("value").then(function (s) {
         var v = s.val();
-        if (v && (v.duel || v.oda)) { s.ref.remove().catch(function () {}); oyunaGir(v); }
+        if (kurulanDavet[id]) return;
+        if (v && v.durum === "kabul" && !v.duel && !v.oda && !OYUN[v.oyun]) davetOdaKur(s.ref, v);
+        else if (v && (v.duel || v.oda)) { s.ref.remove().catch(function () {}); oyunaGir(v); }
         else if (!duelAktif) ac("siralama");
       }).catch(function () { ac("siralama"); });
       return;
