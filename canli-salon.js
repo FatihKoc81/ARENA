@@ -175,7 +175,7 @@
     ".cs-kod:focus::placeholder{opacity:.35}",
     ".cs-ilan-alt{font-size:25px;font-weight:600;line-height:36px;color:#fff;text-shadow:0 1px 3px #000c}",
     // masa
-    ".cs-tahta{position:absolute;z-index:1;left:" + 360 + "px;top:" + 92 + "px;width:" + 1150 + "px;height:" + 690 + "px}",
+    ".cs-tahta{position:absolute;z-index:1;left:" + 290 + "px;top:" + 92 + "px;width:" + 1310 + "px;height:" + 690 + "px}",
     ".cs-tahta canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}",
     ".cs-baslik{text-align:center;font:900 39px/46px Georgia,'Times New Roman',serif;letter-spacing:.3px;background:linear-gradient(180deg,#fff7c8 0,#ffe08a 45%,#d99a26 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a3a08) drop-shadow(0 0 6px #0008)}",
     ".cs-altbaslik{text-align:center;font:800 22px/28px system-ui,-apple-system,Roboto,sans-serif;letter-spacing:2.5px;color:#f3f6ff}",
@@ -188,18 +188,19 @@
     ".cs-kart-isik.var{opacity:1;animation:csParla 1.6s ease-in-out infinite}",
     "@keyframes csParla{50%{box-shadow:0 0 34px 10px #ffe27a,inset 0 0 22px #ffd25eaa}}",
     // Atılan Zarlar paneli: sıra bendeyken sağda (görseldeki yeri), rakipteyken rakibin tarafında (sol kartın altı)
-    ".cs-zp{position:absolute;z-index:2;left:1512px;top:372px;width:294px;height:170px;background:url(" + "assets/tavla/zar-panel.webp" + ") 0 0/100% 100%;transform-origin:0 0;transition:transform .38s cubic-bezier(.2,.8,.2,1)}",
-    ".cs-zp.sol{transform:translate(-1379px,-44px) scale(.78)}",
+    ".cs-zp{position:absolute;z-index:2;left:1103px;top:337px;width:294px;height:170px;pointer-events:none;transition:transform .38s cubic-bezier(.2,.8,.2,1)}",
+    ".cs-zp.sol{transform:translate(-625px,0)}",
+    ".cs-zp .cs-hs{pointer-events:none}.cs-zp .cs-hs.nabiz{pointer-events:auto}",
     ".cs-zar{position:absolute;top:50px;width:68px;height:65px;background:url(" + "assets/tavla/zar.webp" + ") center/100% 100%;border-radius:12px;filter:drop-shadow(0 4px 6px #000a);transition:opacity .2s,transform .2s}",
     "#csZar1{left:50px}#csZar2{left:143px}",
     ".cs-zar svg{display:block;width:100%;height:100%;fill:#121218}",
     ".cs-zar.soluk{opacity:.38;transform:scale(.92)}",
-    ".cs-zar-not{position:absolute;left:0;right:0;top:117px;text-align:center;font:800 14px/18px system-ui,sans-serif;color:#ffe9a8;text-shadow:0 1px 2px #000}",
+    ".cs-zar-not{position:absolute;left:50%;top:118px;transform:translateX(-50%);white-space:nowrap;padding:0 12px;border-radius:12px;background:#0009;text-align:center;font:800 18px/26px system-ui,sans-serif;color:#ffe9a8;text-shadow:0 1px 2px #000}.cs-zar-not:empty{display:none}",
     ".cs-hs.nabiz{animation:csNabiz 1.3s ease-in-out infinite}",
     "@keyframes csNabiz{50%{box-shadow:0 0 30px 8px #ffd25e,inset 0 0 20px #ffd25e66}}",
-    ".cs-oto .cs-oto-kat{position:absolute;inset:0;border-radius:inherit;background:url(assets/tavla/masa.webp) -1524px -634px/1870px 841px;opacity:0;transition:opacity .2s;filter:grayscale(1) brightness(.72)}",
+    ".cs-oto .cs-oto-kat{position:absolute;inset:0;border-radius:inherit;background:url(assets/tavla/masa.webp) -1622px -603px/1870px 841px;opacity:0;transition:opacity .2s;filter:grayscale(1) brightness(.72)}",
     ".cs-oto.kapali .cs-oto-kat{opacity:1}",
-    ".cs-oto-y{position:absolute;left:130px;right:22px;top:38px;text-align:center;font:800 31px/36px system-ui,-apple-system,Roboto,sans-serif;color:#f4fff4;text-shadow:0 2px 3px #000}",
+    ".cs-oto-y{position:absolute;left:20px;right:20px;top:8px;text-align:center;font:900 38px/44px system-ui,-apple-system,Roboto,sans-serif;color:#f4fff4;text-shadow:0 2px 3px #000}",
     ".cs-oto.kapali .cs-oto-y{color:#d8dde6}",
     ".cs-hs.pasif{background:rgba(3,8,20,.45)}",
     ".cs-hs .cs-nokta{position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:50%;background:#ff3b55;box-shadow:0 0 10px #ff3b55;display:none}.cs-hs .cs-nokta.var{display:block}",
@@ -527,28 +528,27 @@
   function sayiYaz(n) { return String(Math.max(0, Math.floor(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
 
   // ---------------------------------------------------------------- masa ekranı (bot ve çevrimiçi ortak)
-  // Koordinatlar: assets/tavla/masa.webp (1870×841, tools/tavla-gorsel/masa2.py). Rakip solda üstte, sen sağda üstte;
-  // Atılan Zarlar paneli sıra kimdeyse onun tarafında durur (.cs-zp / .cs-zp.sol).
+  // Koordinatlar: assets/tavla/masa.webp (1870×841, tools/tavla-gorsel/masa3.py). Rakip solda üstte, sen sağda üstte;
+  // Zarlar sıra kimdeyse onun yarısında, tahtanın ortasında durur (.cs-zp / .cs-zp.sol). Görsel: tools/tavla-gorsel/masa3.py.
   function masaHtml() {
     return sahne("masa",
       '<div class="cs-tahta" id="csMasa"></div>' +
-      hs("kapat", 84, 6, 76, 70, 38, "Geri", GERI) +
-      yazi("csBaslik", "cs-baslik", 186, 6, 382, "") + yazi("csAlt", "cs-altbaslik", 272, 50, 200, "") +
-      yazi("csAltin", "cs-para", 826, 12, 230, "") + hs("altin", 745, 8, 376, 68, 34, "Altın") +
-      yazi("csElmas", "cs-para kucuk", 1232, 16, 80, "0") + hs("elmas", 1165, 12, 200, 62, 31, "Elmas") +
-      hs("istatistik", 1442, 6, 72, 70, 36, "İstatistik") + hs("kupa", 1536, 6, 72, 70, 36, "Başarılar") +
-      hs("altin", 1629, 6, 72, 70, 36, "Market") + hs("ayarlar", 1720, 6, 72, 70, 36, "Ayarlar") +
+      hs("kapat", 30, 6, 76, 72, 38, "Geri", GERI) +
+      yazi("csBaslik", "cs-baslik", 132, 2, 352, "") + yazi("csAlt", "cs-altbaslik", 206, 52, 186, "") +
+      yazi("csAltin", "cs-para", 790, 18, 230, "") + hs("altin", 700, 10, 392, 70, 35, "Altın") +
+      yazi("csElmas", "cs-para kucuk", 1248, 20, 80, "0") + hs("elmas", 1172, 14, 226, 62, 31, "Elmas") +
+      hs("istatistik", 1476, 6, 72, 72, 36, "İstatistik") + hs("kupa", 1571, 6, 72, 72, 36, "Başarılar") +
+      hs("altin", 1666, 6, 72, 72, 36, "Market") + hs("ayarlar", 1764, 6, 72, 72, 36, "Ayarlar") +
       // oyuncu kartları: rakip solda, sen sağda
-      '<div class="cs-kart-isik" id="csIsik1" style="left:151px;top:144px;width:176px;height:176px"></div><div class="cs-kart-isik" id="csIsik0" style="left:1533px;top:144px;width:184px;height:183px"></div>' +
-      '<div class="cs-av-kat" id="csRakipAv" style="left:193px;top:163px;width:94px;height:94px"></div><div class="cs-av-kat" id="csBenAv" style="left:1575px;top:162px"></div>' +
-      yazi("csRakipAd", "cs-ad", 152, 250, 174, "") + yazi("csRakipAlt", "cs-ad-alt", 152, 284, 174, "") + yazi("csBenAd", "cs-ad", 1535, 268, 180, "") +
-      hs("rakipKart", 151, 144, 176, 176, 26, "Rakip", '<i class="cs-nokta" id="csNokta"></i>') + hs("benKart", 1533, 144, 184, 183, 26, "Sen") +
-      // Atılan Zarlar (taşınır panel)
+      '<div class="cs-kart-isik" id="csIsik1" style="left:64px;top:242px;width:188px;height:196px"></div><div class="cs-kart-isik" id="csIsik0" style="left:1630px;top:244px;width:192px;height:196px"></div>' +
+      '<div class="cs-av-kat" id="csRakipAv" style="left:111px;top:261px;width:94px;height:94px"></div><div class="cs-av-kat" id="csBenAv" style="left:1676px;top:266px"></div>' +
+      yazi("csRakipAd", "cs-ad", 64, 360, 188, "") + yazi("csRakipAlt", "cs-ad-alt", 64, 392, 188, "") + yazi("csBenAd", "cs-ad", 1630, 378, 192, "") +
+      hs("rakipKart", 64, 242, 188, 196, 26, "Rakip", '<i class="cs-nokta" id="csNokta"></i>') + hs("benKart", 1630, 244, 192, 196, 26, "Sen") +
+      // Zarlar (oyuncunun yarısında)
       '<div class="cs-zp" id="csZp">' +
-      hs("zarPanel", 15, 15, 264, 141, 26, "Zar at", '<span class="cs-zar" id="csZar1"></span><span class="cs-zar" id="csZar2"></span><span class="cs-zar-not" id="csZarNot"></span>') +
-      hs("zarOnce", 22, 70, 36, 64, 10, "Önceki zar") + hs("zarSonra", 236, 70, 36, 64, 10, "Sonraki zar") + "</div>" +
-      hs("geri", 1522, 545, 276, 68, 34, "Geri Al", "", "cs-yan-d") +
-      hs("oto", 1524, 634, 276, 92, 46, "Otomatik oyun", '<span class="cs-oto-kat"></span><span class="cs-oto-y" id="csOto"></span>', "cs-oto"));
+      hs("zarPanel", 15, 15, 264, 141, 26, "Zar at", '<span class="cs-zar" id="csZar1"></span><span class="cs-zar" id="csZar2"></span><span class="cs-zar-not" id="csZarNot"></span>') + "</div>" +
+      hs("geri", 1632, 508, 216, 64, 32, "Geri Al", "", "cs-yan-d") +
+      hs("oto", 1622, 603, 226, 104, 50, "Otomatik zar", '<span class="cs-oto-kat"></span><span class="cs-oto-y" id="csOto"></span>', "cs-oto"));
   }
   function masaKur(online) {
     root.classList.remove("cekmece-acik");
@@ -960,10 +960,10 @@
   // ================================================================ TAHTA ÇİZİCİ
   // Tahta, masa görselinin (assets/tavla/masa.webp) üstüne şeffaf canvas olarak çizilir. Koordinatlar masa
   // görselinin tasarım pikselleridir (1870×841); canvas yalnızca tahta bölgesini (BX,BY,BW,BH) kaplar.
-  var BX = 360, BY = 92, BW = 1150, BH = 690;
+  var BX = 290, BY = 92, BW = 1310, BH = 690;
   // Görüntü indeksi gi = oyuncunun bakışından nokta numarası - 1 (benim evim sağ altta: 1–6). Görseldeki gerçek merkezler.
-  var NX = [1399, 1325, 1251, 1176, 1102, 1031, 850, 775, 699, 623, 550, 474, 474, 547, 621, 696, 775, 848, 1030, 1100, 1173, 1248, 1323, 1396];
-  var R = 30, TAS = 62, UST_Y = 162, ALT_Y = 682, ADIM = 54.5, BAR_X = 938, DIS_X = 1469, ORTA_Y = 420;
+  var NX = [1463, 1383, 1300, 1217, 1133, 1052, 840, 757, 677, 593, 508, 425, 418, 500, 585, 667, 750, 833, 1045, 1126, 1208, 1292, 1375, 1458];
+  var R = 32, TAS = 66, UST_Y = 180, ALT_Y = 676, ADIM = 52, BAR_X = 940, DIS_X = 1556, ORTA_Y = 422;
   var sprite = {};
   ["tas-beyaz", "tas-kirmizi"].forEach(function (k) { var im = new Image(); im.decoding = "async"; im.src = A + k + ".webp"; sprite[k] = im; });
 
@@ -981,8 +981,8 @@
       var dy = adet > 5 ? Math.min(ADIM, (ADIM * 4) / (adet - 1)) : ADIM;
       return { x: x, y: altta(gi) ? ALT_Y - k * dy : UST_Y + k * dy };
     }
-    function barKonum(p, k) { var ustte = p === ben; return { x: BAR_X, y: ustte ? 254 + k * 50 : 604 - k * 50 }; }
-    function disKonum(p, k) { return { x: DIS_X, y: p === ben ? 684 - k * 10 : 156 + k * 10 }; }
+    function barKonum(p, k) { var ustte = p === ben; return { x: BAR_X, y: ustte ? 276 + k * 50 : 600 - k * 50 }; }
+    function disKonum(p, k) { return { x: DIS_X, y: p === ben ? 704 - k * 10 : 158 + k * 10 }; }
     function boyutla() {
       var r = kap.getBoundingClientRect(); if (!r.width || !r.height) return;
       var dpr = Math.min(3, window.devicePixelRatio || 1), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
@@ -994,8 +994,8 @@
 
     function yuvarlak(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
     function ucgen(c, gi) {
-      var x = NX[gi], alt = altta(gi), taban = alt ? 715 : 138, uc = alt ? 448 : 392;
-      c.beginPath(); c.moveTo(x - 37, taban); c.lineTo(x + 37, taban); c.lineTo(x, uc); c.closePath();
+      var x = NX[gi], alt = altta(gi), taban = alt ? 720 : 142, uc = alt ? 450 : 388;
+      c.beginPath(); c.moveTo(x - 41, taban); c.lineTo(x + 41, taban); c.lineTo(x, uc); c.closePath();
     }
     function tas(c, x, y, p, vurgu) {
       var im = sprite[p === 0 ? "tas-beyaz" : "tas-kirmizi"];
@@ -1031,7 +1031,7 @@
       hedefler.forEach(function (m) {
         var on = oneri && m.to === oneri.to;
         if (m.to === T.DIS) {
-          cx.save(); cx.strokeStyle = "#5dffa8"; cx.lineWidth = 5; cx.shadowColor = "#5dffa8"; cx.shadowBlur = 18; yuvarlak(cx, DIS_X - 19, 430, 38, 268, 14); cx.stroke(); cx.restore();
+          cx.save(); cx.strokeStyle = "#5dffa8"; cx.lineWidth = 5; cx.shadowColor = "#5dffa8"; cx.shadowBlur = 18; yuvarlak(cx, DIS_X - 21, 440, 42, 276, 14); cx.stroke(); cx.restore();
           return;
         }
         cx.save(); cx.fillStyle = on ? "rgba(93,220,255,.34)" : "rgba(93,255,168,.30)"; cx.strokeStyle = on ? "#5ddcff" : "#5dffa8"; cx.lineWidth = 4; cx.shadowColor = cx.strokeStyle; cx.shadowBlur = 16;
@@ -1071,10 +1071,10 @@
       if (anim) tas(cx, anim.x, anim.y, anim.p);
       if (surukle && surukle.aktif && !anim) { cx.save(); cx.shadowColor = "rgba(0,0,0,.55)"; cx.shadowBlur = 22; cx.shadowOffsetY = 10; tas(cx, surukle.x, surukle.y, s.sira, "#ffd25e"); cx.restore(); }
       // pip sayıları (barın üst ve alt kutusu): görselde üstte "Siz", altta "Rakip" yazar
-      [[ben, 184, 136], [1 - ben, 694, 646]].forEach(function (q) {
+      [[ben, 204, 152], [1 - ben, 696, 642]].forEach(function (q) {
         var sirada = q[0] === s.sira && s.kazanan < 0;
-        if (sirada) { cx.save(); cx.strokeStyle = "#ffd25e"; cx.lineWidth = 3; cx.shadowColor = "#ffd25e"; cx.shadowBlur = 14; yuvarlak(cx, 902, q[2], 76, 74, 16); cx.stroke(); cx.restore(); }
-        cx.save(); cx.font = "800 34px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle";
+        if (sirada) { cx.save(); cx.strokeStyle = "#ffd25e"; cx.lineWidth = 3; cx.shadowColor = "#ffd25e"; cx.shadowBlur = 14; yuvarlak(cx, 900, q[2], 80, 88, 18); cx.stroke(); cx.restore(); }
+        cx.save(); cx.font = "800 38px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle";
         cx.fillStyle = "#fff"; cx.shadowColor = "#000"; cx.shadowBlur = 4; cx.fillText(String(T.pip(s, q[0])), BAR_X, q[1]); cx.restore();
       });
     }
@@ -1099,11 +1099,11 @@
     }
     function nokta(ev) {
       var r = cv.getBoundingClientRect(), x = BX + (ev.clientX - r.left) / r.width * BW, y = BY + (ev.clientY - r.top) / r.height * BH;
-      if (x >= 1446 && x <= 1504) return { tur: "dis" };
-      if (x >= 896 && x <= 980) return { tur: "bar" };
+      if (x >= 1526 && x <= 1590) return { tur: "dis" };
+      if (x >= 898 && x <= 982) return { tur: "bar" };
       var enYakin = -1, fark = 1e9, ust = y < ORTA_Y;
       for (var gi = 0; gi < 24; gi++) { if (altta(gi) === ust) continue; var f = Math.abs(NX[gi] - x); if (f < fark) { fark = f; enYakin = gi; } }
-      if (enYakin < 0 || fark > 44) return null;
+      if (enYakin < 0 || fark > 46) return null;
       return { tur: "nokta", i: ben === 1 ? 23 - enYakin : enYakin };
     }
     cv.addEventListener("pointerdown", function (ev) {
