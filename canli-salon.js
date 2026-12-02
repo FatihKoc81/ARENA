@@ -176,7 +176,7 @@
     ".cs-kod:focus::placeholder{opacity:.35}",
     ".cs-ilan-alt{font-size:25px;font-weight:600;line-height:36px;color:#fff;text-shadow:0 1px 3px #000c}",
     // masa
-    ".cs-tahta{position:absolute;z-index:1;left:" + (931.5 - 650 * 1.05) + "px;top:" + 92 + "px;width:" + 1310 * 1.05 + "px;height:" + 690 * 1.05 + "px}",
+    ".cs-tahta{position:absolute;z-index:1;left:" + (937.5 - 650 * 1.05) + "px;top:" + 92 + "px;width:" + 1310 * 1.05 + "px;height:" + 690 * 1.05 + "px}",
     ".cs-tahta canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}",
     ".cs-baslik{text-align:center;font:900 39px/46px Georgia,'Times New Roman',serif;letter-spacing:.3px;background:linear-gradient(180deg,#fff7c8 0,#ffe08a 45%,#d99a26 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a3a08) drop-shadow(0 0 6px #0008)}",
     ".cs-altbaslik{text-align:center;font:800 22px/28px system-ui,-apple-system,Roboto,sans-serif;letter-spacing:2.5px;color:#f3f6ff}",
@@ -184,12 +184,13 @@
     ".cs-para.kucuk{font-size:40px}",
     ".cs-ad{text-align:center;font:800 31px/36px system-ui,-apple-system,Roboto,sans-serif;color:#f4f6fb;text-shadow:0 2px 4px #000}",
     ".cs-ad-alt{text-align:center;font:700 25px/30px system-ui,-apple-system,Roboto,sans-serif;color:#e9edf6;text-shadow:0 2px 4px #000}",
-    ".cs-av-kat{position:absolute;z-index:1;width:100px;height:100px;border-radius:50%;background-size:cover;background-position:center;display:none;pointer-events:none;box-shadow:0 0 0 3px #d6a83d}",
-    ".cs-kart-isik{position:absolute;z-index:1;border-radius:28px;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:0 0 26px 6px #ffd25e,inset 0 0 18px #ffd25e88}",
+    ".cs-oyuncu-kart{position:absolute;z-index:1;width:196px;height:232px;box-sizing:border-box;border-radius:26px;border:5px solid transparent;pointer-events:none;background:linear-gradient(170deg,#0d1730,#03060f 62%) padding-box,linear-gradient(160deg,#fff3b0 0,#f5c542 22%,#b7781a 50%,#f9d667 74%,#a8680f 100%) border-box;box-shadow:0 0 0 1.5px #4a2c05,0 6px 14px #000c,inset 0 0 0 1.5px #ffe9a055}",
+    ".cs-av-kat{position:absolute;z-index:1;width:104px;height:104px;box-sizing:border-box;border-radius:50%;background:#0a1226 center/cover no-repeat;display:none;pointer-events:none;border:3px solid #f2c552;box-shadow:0 0 0 1.5px #4a2c05,0 3px 8px #000a}",
+    ".cs-kart-isik{position:absolute;z-index:1;width:196px;height:232px;box-sizing:border-box;border-radius:26px;border:3px solid #fff1a8;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:0 0 0 2px #ffcf3f,0 0 8px 1px #ffd25e99}",
     ".cs-kart-isik.var{opacity:1;animation:csParla 1.6s ease-in-out infinite}",
-    "@keyframes csParla{50%{box-shadow:0 0 34px 10px #ffe27a,inset 0 0 22px #ffd25eaa}}",
+    "@keyframes csParla{50%{opacity:.6}}",
     // Atılan Zarlar paneli: sıra bendeyken sağda (görseldeki yeri), rakipteyken rakibin tarafında (sol kartın altı)
-    ".cs-zp{position:absolute;z-index:2;left:1094.5px;top:337px;width:294px;height:170px;pointer-events:none;transform-origin:-163px -245px;transform:scale(1.05);transition:transform .38s cubic-bezier(.2,.8,.2,1)}",
+    ".cs-zp{position:absolute;z-index:2;left:1100.5px;top:337px;width:294px;height:170px;pointer-events:none;transform-origin:-163px -245px;transform:scale(1.05);transition:transform .38s cubic-bezier(.2,.8,.2,1)}",
     ".cs-zp.sol{transform:scale(1.05) translate(-625px,0)}",
     ".cs-zp .cs-hs{pointer-events:none}.cs-zp .cs-hs.nabiz{pointer-events:auto}",
     ".cs-zar{position:absolute;top:44px;width:80px;height:77px;background:radial-gradient(circle at 30% 25%,#fff 0,#f4efe4 55%,#d8cfbd 100%);border-radius:16px;box-shadow:inset 0 -4px 0 #0002,inset 0 2px 0 #fff,0 0 0 2px #b9ab8f,0 6px 10px #000a;transition:opacity .2s,transform .2s}",
@@ -199,7 +200,7 @@
     ".cs-zar-not{position:absolute;left:50%;top:128px;transform:translateX(-50%);white-space:nowrap;padding:0 12px;border-radius:12px;background:#0009;text-align:center;font:800 18px/26px system-ui,sans-serif;color:#ffe9a8;text-shadow:0 1px 2px #000}.cs-zar-not:empty{display:none}",
     ".cs-hs.nabiz{animation:csNabiz 1.3s ease-in-out infinite}",
     "@keyframes csNabiz{50%{box-shadow:0 0 30px 8px #ffd25e,inset 0 0 20px #ffd25e66}}",
-    ".cs-oto .cs-oto-kat{position:absolute;inset:0;border-radius:inherit;background:url(assets/tavla/masa.webp) -1630px -603px/1870px 841px;opacity:0;transition:opacity .2s;filter:grayscale(1) brightness(.72)}",
+    ".cs-oto .cs-oto-kat{position:absolute;inset:0;border-radius:inherit;background:url(assets/tavla/masa.webp) -1636px -603px/1870px 841px;opacity:0;transition:opacity .2s;filter:grayscale(1) brightness(.72)}",
     ".cs-oto.kapali .cs-oto-kat{opacity:1}",
     ".cs-oto-y{position:absolute;left:20px;right:20px;top:8px;text-align:center;font:900 38px/44px system-ui,-apple-system,Roboto,sans-serif;color:#f4fff4;text-shadow:0 2px 3px #000}",
     ".cs-oto.kapali .cs-oto-y{color:#d8dde6}",
@@ -217,7 +218,7 @@
     ".cs-katman .cs-sonuc{border-radius:24px}",
     ".cs-katman .cs-sonuc>div{width:520px;padding:30px;border-radius:30px}",
     ".cs-katman .cs-sonuc h3{font-size:40px}.cs-katman .cs-sonuc .kupa{font-size:80px}.cs-katman .cs-sonuc p{font-size:22px}",
-    ".cs-eylem-yuz{position:absolute;left:640px;top:310px;width:440px;display:flex;justify-content:center}",
+    ".cs-eylem-yuz{position:absolute;left:646px;top:310px;width:440px;display:flex;justify-content:center}",
     ".cs-eylem-yuz .cs-buton{min-width:300px;min-height:84px;font-size:30px;box-shadow:0 10px 30px #000c,0 0 24px #ffd25e88}",
     ".cs-tahta .cs-sohbet-toast{font-size:22px;padding:10px 22px;top:12px}",
     // pencere
@@ -543,15 +544,17 @@
       hs("istatistik", 1474, 4, 72, 72, 36, "İstatistik") + hs("kupa", 1571, 6, 72, 72, 36, "Başarılar") +
       hs("altin", 1669, 4, 72, 72, 36, "Market") + hs("ayarlar", 1766, 6, 72, 72, 36, "Ayarlar") +
       // oyuncu kartları: rakip solda, sen sağda
-      '<div class="cs-kart-isik" id="csIsik1" style="left:36px;top:242px;width:188px;height:196px"></div><div class="cs-kart-isik" id="csIsik0" style="left:1646px;top:242px;width:188px;height:196px"></div>' +
-      '<div class="cs-av-kat" id="csRakipAv" style="left:83px;top:261px;width:94px;height:94px"></div><div class="cs-av-kat" id="csBenAv" style="left:1693px;top:261px;width:94px;height:94px"></div>' +
-      yazi("csRakipAd", "cs-ad", 36, 360, 188, "") + yazi("csRakipAlt", "cs-ad-alt", 36, 392, 188, "") + yazi("csBenAd", "cs-ad", 1646, 376, 188, "") +
-      hs("rakipKart", 36, 242, 188, 196, 26, "Rakip", '<i class="cs-nokta" id="csNokta"></i>') + hs("benKart", 1646, 242, 188, 196, 26, "Sen") +
+      // Kartlar ayna simetrik: kenara 28 px, tahtanın altın kenarına 28 px (tahta 252 … 1618.5, tools/tavla-gorsel/masa4.py)
+      '<div class="cs-oyuncu-kart" style="left:28px;top:226px"></div><div class="cs-oyuncu-kart" style="left:1646px;top:226px"></div>' +
+      '<div class="cs-kart-isik" id="csIsik1" style="left:28px;top:226px"></div><div class="cs-kart-isik" id="csIsik0" style="left:1646px;top:226px"></div>' +
+      '<div class="cs-av-kat" id="csRakipAv" style="left:74px;top:248px"></div><div class="cs-av-kat" id="csBenAv" style="left:1692px;top:248px"></div>' +
+      yazi("csRakipAd", "cs-ad", 34, 364, 184, "") + yazi("csRakipAlt", "cs-ad-alt", 34, 398, 184, "") + yazi("csBenAd", "cs-ad", 1652, 364, 184, "") + yazi("csBenAlt", "cs-ad-alt", 1652, 398, 184, "") +
+      hs("rakipKart", 28, 226, 196, 232, 26, "Rakip", '<i class="cs-nokta" id="csNokta"></i>') + hs("benKart", 1646, 226, 196, 232, 26, "Sen") +
       // Zarlar (oyuncunun yarısında)
       '<div class="cs-zp" id="csZp">' +
       hs("zarPanel", 15, 15, 264, 141, 26, "Zar at", '<span class="cs-zar" id="csZar1"></span><span class="cs-zar" id="csZar2"></span><span class="cs-zar-not" id="csZarNot"></span>') + "</div>" +
-      hs("geri", 1630, 508, 218, 64, 32, "Geri Al", "", "cs-yan-d") +
-      hs("oto", 1630, 603, 218, 104, 50, "Otomatik zar", '<span class="cs-oto-kat"></span><span class="cs-oto-y" id="csOto"></span>', "cs-oto"));
+      hs("geri", 1636, 508, 218, 64, 32, "Geri Al", "", "cs-yan-d") +
+      hs("oto", 1636, 603, 218, 104, 50, "Otomatik zar", '<span class="cs-oto-kat"></span><span class="cs-oto-y" id="csOto"></span>', "cs-oto"));
   }
   function masaKur(online) {
     root.classList.remove("cekmece-acik");
@@ -577,10 +580,10 @@
     metin("csBaslik", m.baslik); metin("csAlt", m.alt);
     var altin = 0; try { altin = window.Ekonomi && Ekonomi.altin ? Ekonomi.altin() : 0; } catch (e) {}
     metin("csAltin", sayiYaz(altin));
-    metin("csRakipAd", m.adlar[rakip] || ""); metin("csRakipAlt", m.altlar[rakip] || ""); metin("csBenAd", m.adlar[ben] || "");
-    [["csRakipAv", m.fotolar[rakip], m.botMu ? null : "sen"], ["csBenAv", m.fotolar[ben], null]].forEach(function (q) {
+    metin("csRakipAd", m.adlar[rakip] || ""); metin("csRakipAlt", m.altlar[rakip] || ""); metin("csBenAd", m.adlar[ben] || ""); metin("csBenAlt", m.altlar[ben] || "");
+    [["csRakipAv", m.fotolar[rakip], m.botMu ? "bot" : "sen"], ["csBenAv", m.fotolar[ben], "sen"]].forEach(function (q) {
       var e = $("#" + q[0], root); if (!e) return;
-      var css = q[1] ? "url(" + JSON.stringify(q[1]) + ")" : (q[2] ? "url(" + A + "av-sen.webp)" : "");
+      var css = q[1] ? "url(" + JSON.stringify(q[1]) + ")" : (q[2] ? "url(" + A + "av-" + q[2] + ".webp)" : "");
       if (e.dataset.bg !== css) { e.dataset.bg = css; e.style.backgroundImage = css; e.style.display = css ? "block" : "none"; }
     });
     var oyunda = s && s.kazanan < 0;
@@ -828,7 +831,7 @@
     if (!bot || !tahta) return;
     var s = bot.s, oynar = s.kazanan < 0 && s.sira === 0 && !bot.dusun && !!s.zar && T.gecerli(s).length > 0;
     zarKaydet(s, s.sira === 0 ? "Sen" : "Bot");
-    panelYaz({ s: s, ben: 0, adlar: { 0: "Sen", 1: "Bot" }, altlar: { 1: botSeviye() === "kolay" ? "(Kolay)" : "(Orta)" }, fotolar: { 0: fotom() }, botMu: true,
+    panelYaz({ s: s, ben: 0, adlar: { 0: "Sen", 1: "Bot" }, altlar: { 0: "(" + adim() + ")", 1: botSeviye() === "kolay" ? "(Kolay)" : "(Orta)" }, fotolar: { 0: fotom() }, botMu: true,
       baslik: "Tavla · Bota Karşı", alt: "ANTRENMAN", oynayabilir: oynar, geri: s.kazanan < 0 && s.sira === 0 && !bot.dusun && bot.yigin.length > 0,
       zarAtilabilir: s.kazanan < 0 && s.sira === 0 && !bot.dusun && !s.zar });
     tahta.ciz(s, 0, bot.dusun ? { gecerli: [] } : oyunEtkilesimi(s, 0));
@@ -983,13 +986,13 @@
 
     function goruntu(i) { return ben === 1 ? 23 - i : i; }
     function altta(gi) { return gi < 12; }
-    // Pullar arasında 1 px boşluk (sahip 2 Aralık: "üst üste binmesin"); karşı noktadaki pullarla çakışacaksa sıkışır.
-    var ARA = TAS + 1, BOY = ALT_Y - UST_Y + TAS;
+    // Pullar arasında 3 tasarım px (~1,5 ekran px) boşluk (sahip 2 Aralık: "yapışmasın, 1–2 px boşluk"); sığmazsa eşit aralıkla düzgün üst üste biner.
+    var BOSLUK = 3, ARA = TAS + BOSLUK, BOY = ALT_Y - UST_Y + TAS;
     function pulAdim(i, adet) {
       var karsi = durum ? Math.abs(durum.n[23 - i]) : 0;
-      if (adet < 2 || (adet + karsi) * ARA - 1 <= BOY) return ARA;
+      if (adet < 2 || (adet + karsi) * ARA - BOSLUK <= BOY) return ARA;
       // sığmıyorsa iki yığın aynı aralıkla sıkışır (iki yığın arasında 1 px kalır)
-      return Math.min(ARA, karsi ? (BOY - 2 * TAS - 1) / (adet + karsi - 2) : (BOY - TAS) / (adet - 1));
+      return Math.min(ARA, karsi ? (BOY - 2 * TAS - BOSLUK) / (adet + karsi - 2) : (BOY - TAS) / (adet - 1));
     }
     function tasKonum(i, k, adet) {
       var gi = goruntu(i), x = NX[gi], dy = pulAdim(i, adet);
