@@ -127,15 +127,29 @@ def duvar_doldur(hedef, x0, x1, y0, y1, ky0, ky1):
     yumusak_kopya(hedef, ust, x0 - 4, y0, x0 - 4, y0, x1 - x0 + 8, y1 - y0, kenar=6)
 
 bot_kart = m[220:460, 42:274].copy()                              # çerçeve 64..252 × 242..438, ışıması dahil
-sen_kart = cv2.resize(m[222:462, 1608:1844], (232, 240), interpolation=cv2.INTER_AREA)   # 192 → 188 genişlik
+# Sen kartı = Bot kartının çerçevesinin birebir kopyası (aynı ölçü); robotun yerine Sen avatarı (halka + bayrak) aynı boyda.
+sen_kart = bot_kart.copy()
+icrenk = tuple(int(v) for v in np.median(bot_kart[150:200, 40:60].reshape(-1, 3), axis=0))
+cv2.circle(sen_kart, (118, 88), 54, icrenk, -1, lineType=cv2.LINE_AA)
+SR = 64                                                           # Sen avatarı: merkez (1726,316), halka r≈53, bayrak sağ altta
+kaynak = m[316 - SR:316 + SR, 1726 - SR:1726 + SR].copy()
+km = np.zeros((2 * SR, 2 * SR), np.uint8)
+cv2.circle(km, (SR, SR), 56, 255, -1, lineType=cv2.LINE_AA); cv2.circle(km, (SR + 46, SR + 36), 21, 255, -1, lineType=cv2.LINE_AA)
+olc = 49 / 56                                                     # halkayı robotun halkası (r≈49) kadar yap
+n = int(round(2 * SR * olc))
+kaynak = cv2.resize(kaynak, (n, n), interpolation=cv2.INTER_AREA)
+km = cv2.GaussianBlur(cv2.resize(km, (n, n), interpolation=cv2.INTER_AREA), (3, 3), 0).astype(np.float32)[:, :, None] / 255
+x0, y0 = 118 - n // 2, 88 - n // 2
+bolge = sen_kart[y0:y0 + n, x0:x0 + n].astype(np.float32)
+sen_kart[y0:y0 + n, x0:x0 + n] = (bolge * (1 - km) + kaynak.astype(np.float32) * km).astype(np.uint8)
 duvar_doldur(m, 214, 262, 214, 468, 100, 214)
 duvar_doldur(m, 1612, 1660, 214, 468, 100, 214)
-kart_yapistir(m, bot_kart, 8, 220)                                # çerçeve 30..218
-kart_yapistir(m, sen_kart, 1630, 220)                             # çerçeve 1652..1840
+kart_yapistir(m, bot_kart, 14, 220)                               # altın çerçeve 38..219, ekran kenarına ve tahtaya 38 px
+kart_yapistir(m, sen_kart, 1626, 220)                             # ayna: 1650..1831
 
 # ---------------------------------------------------------------- tahta büyütülür (sahip 2 Aralık: "aşağı ve yanlara biraz büyüt")
 # Üst kenarın ortası (940, 92) sabit, ×1.05; canli-salon.js BUYUT ile aynı olmalı.
-S, AX, AY, MX = 1.05, 940, 92, 935                               # merkez 940 → 935 (ekranın ortası)
+S, AX, AY, MX = 1.05, 940, 92, 931.5                             # tahtanın altın kenarı 258.5..1611.5, ortası 935 (ekran ortası)
 M = np.float32([[S, 0, MX - S * AX], [0, S, AY * (1 - S)]])
 buyuk = cv2.warpAffine(m, M, (1870, 841), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
 ma = np.zeros((841, 1870), np.uint8)
