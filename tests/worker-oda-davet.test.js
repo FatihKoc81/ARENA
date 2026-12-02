@@ -87,7 +87,7 @@ test("oda daveti: odada olmayanlara sesli bildirim, kod metinde, dokununca odaya
   const jetonlar = k.fcm.map((m) => m.token).sort();
   assert.deepStrictEqual(jetonlar, ["diger-cihaz-jetonu-xxxxxxxxxxxxxxx", "eski-tek-jeton-xxxxxxxxxxxxxxxxxxxx", "olu-cihaz-jetonu-xxxxxxxxxxxxxxxx"]);
   const m = k.fcm[0];
-  assert.match(m.notification.title, /Fatih seni SOS odasına çağırıyor/);
+  assert.match(m.notification.title, /SOS/); assert.match(m.notification.body, /Fatih seni SOS odasına çağırıyor/);
   assert.match(m.notification.body, /ABCDE/);
   assert.deepStrictEqual(m.data, { eventType: "room_invite", kod: "ABCDE", oyun: "ticTacToe", ad: "Fatih" });
   assert.strictEqual(m.android.notification.channel_id, "arena_davet");

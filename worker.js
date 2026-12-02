@@ -394,8 +394,8 @@ async function sendRoomInvite(token, room, code, senderName, accessToken) {
         message: {
           token,
           notification: {
-            title: "🎮 " + senderName + " seni " + game + " odasına çağırıyor",
-            body: "Oda kodu: " + code + " · Dokun, doğrudan oyuna katıl"
+            title: "🎮 Oda daveti: " + game,
+            body: senderName + " seni " + game + " odasına çağırıyor. Oda kodu: " + code + " · Dokun, katıl."
           },
           data: { eventType: "room_invite", kod: code, oyun: String(room.oyun || ""), ad: senderName },
           android: {
@@ -584,7 +584,7 @@ async function handleFriends(type, input, me, env, origin) {
     if (prev && now - (Number(prev.t) || 0) < FRIEND_INVITE_GAP_MS) return reply({ ok: true, sent: 0, pending: true }, 200, origin);
     await dbWrite("PUT", root + "arkadasIstek/" + to + "/" + me, { ad: plainName(myName || "Oyuncu"), t: now }, accessToken);
     const myAd = plainName(myName || "Bir oyuncu");
-    const res = await pushToUser(to, "👥 Arkadaşlık isteği", myAd + " seni arkadaş olarak eklemek istiyor. Dokun, kabul et.", "friend_request", accessToken,
+    const res = await pushToUser(to, "👥 Arkadaşlık isteği", myAd + " seni arkadaş olarak eklemek istiyor. Dokun, kabul et ya da reddet.", "friend_request", accessToken,
       { data: { eventId: me, kimden: me, ad: myAd } }).catch(() => ({ sent: 0 }));
     return reply({ ok: true, sent: res.sent, pending: true }, 200, origin);
   }
@@ -668,12 +668,13 @@ async function gameMessage(type, eventId, fromUid, toUid, accessToken) {
   const game = v.oyunAd ? plainName(v.oyunAd) : "";
   const g = game ? game + " " : "";
   const t = {
-    invite: ["⚔️ " + fromName + " seni " + g + "düellosuna çağırıyor", "Dokun, kabul et ve hemen oyna."],
-    invite_accepted: ["✅ " + fromName + " düelloyu kabul etti", "Dokun, oyuna gir."],
-    request: ["🎮 " + fromName + " seni " + (game ? game + " oynamaya" : "oyuna") + " çağırıyor", "Dokun, kabul et (48 saat geçerli)."],
-    request_accepted: ["✅ " + fromName + " oyun isteğini kabul etti", "Dokun, " + (game || "oyunu") + " başlat."],
-    request_start: ["▶️ " + fromName + " oyunu başlattı", "Dokun, " + (game || "oyuna") + " katıl."],
-    match: ["⚔️ Meydan Oku: " + fromName + " ile eşleştin", "Dokun, oyuna gir."]
+    // Başlık kısa (Samsung'un tek satırlık açılır bildiriminde kesilmesin), ayrıntı gövdede
+    invite: ["⚔️ Düello daveti" + (game ? ": " + game : ""), fromName + " seni " + g + "düellosuna çağırıyor. Dokun, kabul et."],
+    invite_accepted: ["✅ Davet kabul edildi", fromName + " " + g + "davetini kabul etti. Dokun, oyuna gir."],
+    request: ["🎮 Oyun isteği" + (game ? ": " + game : ""), fromName + " seni " + (game ? game + " oynamaya" : "oyuna") + " çağırıyor. Dokun, kabul et."],
+    request_accepted: ["✅ İstek kabul edildi", fromName + " " + (game ? game + " " : "") + "isteğini kabul etti. Dokun, oyunu başlat."],
+    request_start: ["▶️ Oyun başladı" + (game ? ": " + game : ""), fromName + " oyunu başlattı. Dokun, katıl."],
+    match: ["⚔️ Meydan Oku", fromName + " ile eşleştin. Dokun, oyuna gir."]
   }[type];
   return { title: t[0], body: t[1], data: { eventType: type, eventId: String(eventId), kimden: String(fromUid), oyun: String(v.oyun || ""), ad: fromName } };
 }

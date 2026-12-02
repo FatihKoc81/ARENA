@@ -129,7 +129,7 @@ test("arkadaşa davet: yalnız onun telefonlarına sesli bildirim; arkadaş değ
   const m = k.fcm.find(x => x.token.startsWith("ayse"));
   assert.equal(m.data.eventType, "room_invite"); assert.equal(m.data.kod, "BOSOD"); assert.equal(m.data.oyun, "tavla");
   assert.equal(m.android.notification.channel_id, "arena_davet"); assert.equal(m.android.priority, "HIGH");
-  assert.match(m.notification.title, /Fatih/); assert.match(m.notification.body, /BOSOD/);
+  assert.match(m.notification.body, /Fatih/); assert.match(m.notification.body, /BOSOD/);
   assert.ok(k.silinen.includes("apps/arena/fcm/ayseUid123/c2"), "ölü jeton silinir");
   assert.ok(!k.fcm.some(x => x.token.startsWith("yabanci") || x.token.startsWith("ali")), "başkasına gitmez");
   r = await w.fetch(istek({ eventType: "room_invite", eventId: "BOSOD", to: "ayseUid123" }, "fatihUid1"), env);
@@ -185,7 +185,7 @@ test("oyun isteği bildirimi: sesli kanal, gönderenin adı ve oyun, dokununca o
   assert.equal(m.android.notification.channel_id, "arena_davet");
   assert.equal(m.android.notification.default_sound, true);
   assert.equal(m.data.eventType, "request"); assert.equal(m.data.eventId, "fatihUid1_ayseUid123"); assert.equal(m.data.oyun, "milyoner");
-  assert.match(m.notification.title, /Fatih.*Milyoner/);
+  assert.match(m.notification.title, /Milyoner/); assert.match(m.notification.body, /Fatih.*Milyoner/);
 });
 
 test("ligdeki profil adı olmayan oyuncuya arkadaşlık isteği gider; push_test kendi telefonlarına sesli bildirim atar", async () => {
