@@ -772,11 +772,7 @@
       if (pushHazir && PN.register) return PN.register(); pushDeneme = 0; pushKur();
     }).catch(function (e) { yaz("❌ İzin/kayıt hatası: " + String(e && e.message || e).slice(0, 80)); });
     adim1.then(function () { return new Promise(function (ok) { setTimeout(ok, 4000); }); }).then(function () {
-      return kok.child("fcm/" + uid).once("value").then(function (s) {
-        var v = s.val(), n = typeof v === "string" ? 1 : (v && typeof v === "object" ? Object.keys(v).length : 0);
-        yaz(n ? "✅ Telefon kaydı sunucuda (" + n + " cihaz)." : "❌ Telefon kaydı sunucuya yazılamadı.");
-      }).catch(function (e) { yaz("❌ Kayıt okunamadı: " + String(e && e.message || e).slice(0, 80)); });
-    }).then(function () {
+      // fcm düğümü kurallar gereği yalnız yazılabilir; kayıt durumunu sunucu yanıtı söyler
       yaz("… Test bildirimi gönderiliyor. Şimdi uygulamayı arka plana al.");
       return u.getIdToken().then(function (token) {
         return fetch("https://arena-bildirim.fatihkoc7.workers.dev/send", {
