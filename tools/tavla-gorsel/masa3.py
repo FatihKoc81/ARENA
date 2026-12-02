@@ -110,10 +110,33 @@ rozet = cv2.GaussianBlur(cv2.dilate(rozet * 255, np.ones((3, 3), np.uint8)), (3,
 yeni = yeni * (1 - rozet) + ham[cy0 - r0:cy0 + r0, cx0 - r0:cx0 + r0].astype(np.float32) * rozet
 m[cy0 - r0:cy0 + r0, cx0 - r0:cx0 + r0] = np.clip(yeni, 0, 255).astype(np.uint8)
 
+# ---------------------------------------------------------------- simetri (sahip 2 Aralık): Bot ve Sen kartları aynı boyda,
+# tahtaya ve yakın oldukları ekran kenarına eşit uzaklıkta; tahtanın merkezi ekranın merkezi (x = 935).
+def kart_yapistir(hedef, parca, x, y, kenar=12):
+    h, w = parca.shape[:2]
+    a = np.zeros((h, w), np.float32); a[kenar:-kenar, kenar:-kenar] = 1
+    a = cv2.GaussianBlur(a, (0, 0), kenar / 2)[:, :, None]
+    d = hedef[y:y + h, x:x + w].astype(np.float32)
+    hedef[y:y + h, x:x + w] = (d * (1 - a) + parca.astype(np.float32) * a).astype(np.uint8)
+
+def duvar_doldur(hedef, x0, x1, y0, y1, ky0, ky1):
+    """x0..x1 şeridini aynı sütunların duvar dokusuyla (ky0..ky1 satırları, tekrarlı) doldurur."""
+    doku = hedef[ky0:ky1, x0:x1].copy()
+    tekrar = np.concatenate([doku, doku[::-1]] * ((y1 - y0) // (2 * (ky1 - ky0)) + 1), axis=0)[:y1 - y0]
+    ust = hedef.copy(); ust[y0:y1, x0:x1] = tekrar
+    yumusak_kopya(hedef, ust, x0 - 4, y0, x0 - 4, y0, x1 - x0 + 8, y1 - y0, kenar=6)
+
+bot_kart = m[220:460, 42:274].copy()                              # çerçeve 64..252 × 242..438, ışıması dahil
+sen_kart = cv2.resize(m[222:462, 1608:1844], (232, 240), interpolation=cv2.INTER_AREA)   # 192 → 188 genişlik
+duvar_doldur(m, 214, 262, 214, 468, 100, 214)
+duvar_doldur(m, 1612, 1660, 214, 468, 100, 214)
+kart_yapistir(m, bot_kart, 8, 220)                                # çerçeve 30..218
+kart_yapistir(m, sen_kart, 1630, 220)                             # çerçeve 1652..1840
+
 # ---------------------------------------------------------------- tahta büyütülür (sahip 2 Aralık: "aşağı ve yanlara biraz büyüt")
 # Üst kenarın ortası (940, 92) sabit, ×1.05; canli-salon.js BUYUT ile aynı olmalı.
-S, AX, AY = 1.05, 940, 92
-M = np.float32([[S, 0, AX * (1 - S)], [0, S, AY * (1 - S)]])
+S, AX, AY, MX = 1.05, 940, 92, 935                               # merkez 940 → 935 (ekranın ortası)
+M = np.float32([[S, 0, MX - S * AX], [0, S, AY * (1 - S)]])
 buyuk = cv2.warpAffine(m, M, (1870, 841), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
 ma = np.zeros((841, 1870), np.uint8)
 cv2.rectangle(ma, (336, 90), (1544, 796), 255, -1)

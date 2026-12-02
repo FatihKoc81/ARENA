@@ -176,7 +176,7 @@
     ".cs-kod:focus::placeholder{opacity:.35}",
     ".cs-ilan-alt{font-size:25px;font-weight:600;line-height:36px;color:#fff;text-shadow:0 1px 3px #000c}",
     // masa
-    ".cs-tahta{position:absolute;z-index:1;left:" + (940 - 650 * 1.05) + "px;top:" + 92 + "px;width:" + 1310 * 1.05 + "px;height:" + 690 * 1.05 + "px}",
+    ".cs-tahta{position:absolute;z-index:1;left:" + (935 - 650 * 1.05) + "px;top:" + 92 + "px;width:" + 1310 * 1.05 + "px;height:" + 690 * 1.05 + "px}",
     ".cs-tahta canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}",
     ".cs-baslik{text-align:center;font:900 39px/46px Georgia,'Times New Roman',serif;letter-spacing:.3px;background:linear-gradient(180deg,#fff7c8 0,#ffe08a 45%,#d99a26 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a3a08) drop-shadow(0 0 6px #0008)}",
     ".cs-altbaslik{text-align:center;font:800 22px/28px system-ui,-apple-system,Roboto,sans-serif;letter-spacing:2.5px;color:#f3f6ff}",
@@ -189,7 +189,7 @@
     ".cs-kart-isik.var{opacity:1;animation:csParla 1.6s ease-in-out infinite}",
     "@keyframes csParla{50%{box-shadow:0 0 34px 10px #ffe27a,inset 0 0 22px #ffd25eaa}}",
     // Atılan Zarlar paneli: sıra bendeyken sağda (görseldeki yeri), rakipteyken rakibin tarafında (sol kartın altı)
-    ".cs-zp{position:absolute;z-index:2;left:1103px;top:337px;width:294px;height:170px;pointer-events:none;transform-origin:-163px -245px;transform:scale(1.05);transition:transform .38s cubic-bezier(.2,.8,.2,1)}",
+    ".cs-zp{position:absolute;z-index:2;left:1098px;top:337px;width:294px;height:170px;pointer-events:none;transform-origin:-163px -245px;transform:scale(1.05);transition:transform .38s cubic-bezier(.2,.8,.2,1)}",
     ".cs-zp.sol{transform:scale(1.05) translate(-625px,0)}",
     ".cs-zp .cs-hs{pointer-events:none}.cs-zp .cs-hs.nabiz{pointer-events:auto}",
     ".cs-zar{position:absolute;top:44px;width:80px;height:77px;background:radial-gradient(circle at 30% 25%,#fff 0,#f4efe4 55%,#d8cfbd 100%);border-radius:16px;box-shadow:inset 0 -4px 0 #0002,inset 0 2px 0 #fff,0 0 0 2px #b9ab8f,0 6px 10px #000a;transition:opacity .2s,transform .2s}",
@@ -543,10 +543,10 @@
       hs("istatistik", 1476, 6, 72, 72, 36, "İstatistik") + hs("kupa", 1571, 6, 72, 72, 36, "Başarılar") +
       hs("altin", 1666, 6, 72, 72, 36, "Market") + hs("ayarlar", 1764, 6, 72, 72, 36, "Ayarlar") +
       // oyuncu kartları: rakip solda, sen sağda
-      '<div class="cs-kart-isik" id="csIsik1" style="left:64px;top:242px;width:188px;height:196px"></div><div class="cs-kart-isik" id="csIsik0" style="left:1630px;top:244px;width:192px;height:196px"></div>' +
-      '<div class="cs-av-kat" id="csRakipAv" style="left:111px;top:261px;width:94px;height:94px"></div><div class="cs-av-kat" id="csBenAv" style="left:1676px;top:266px"></div>' +
-      yazi("csRakipAd", "cs-ad", 64, 360, 188, "") + yazi("csRakipAlt", "cs-ad-alt", 64, 392, 188, "") + yazi("csBenAd", "cs-ad", 1630, 378, 192, "") +
-      hs("rakipKart", 64, 242, 188, 196, 26, "Rakip", '<i class="cs-nokta" id="csNokta"></i>') + hs("benKart", 1630, 244, 192, 196, 26, "Sen") +
+      '<div class="cs-kart-isik" id="csIsik1" style="left:30px;top:242px;width:188px;height:196px"></div><div class="cs-kart-isik" id="csIsik0" style="left:1652px;top:242px;width:188px;height:196px"></div>' +
+      '<div class="cs-av-kat" id="csRakipAv" style="left:77px;top:261px;width:94px;height:94px"></div><div class="cs-av-kat" id="csBenAv" style="left:1696px;top:264px"></div>' +
+      yazi("csRakipAd", "cs-ad", 30, 360, 188, "") + yazi("csRakipAlt", "cs-ad-alt", 30, 392, 188, "") + yazi("csBenAd", "cs-ad", 1652, 376, 188, "") +
+      hs("rakipKart", 30, 242, 188, 196, 26, "Rakip", '<i class="cs-nokta" id="csNokta"></i>') + hs("benKart", 1652, 242, 188, 196, 26, "Sen") +
       // Zarlar (oyuncunun yarısında)
       '<div class="cs-zp" id="csZp">' +
       hs("zarPanel", 15, 15, 264, 141, 26, "Zar at", '<span class="cs-zar" id="csZar1"></span><span class="cs-zar" id="csZar2"></span><span class="cs-zar-not" id="csZarNot"></span>') + "</div>" +
