@@ -1,4 +1,4 @@
-/* ARENA çok oyunculu odalar için DOM'suz sıra tabanlı kural motoru (XOX, Dörtlü, Dama).
+/* ARENA çok oyunculu odalar için DOM'suz sıra tabanlı kural motoru (SOS, XOX, Dörtlü, Dama, Satranç).
    Durum düz nesnedir ve Firebase'e olduğu gibi yazılır: { b: tahta dizgesi, sira: 0|1, kz: -1 sürüyor | 0 | 1 | 2 berabere, n: hamle sayısı, f: zorunlu taş (dama), son: son hamle }.
    Koltuk 0 her oyunda ilk başlar (XOX'ta X, Dörtlü'de kırmızı, Dama'da kırmızı/aşağıdan yukarı).
    hamle(...) geçersiz hamlede null döndürür; Firebase işleminde (transaction) bu yüzden iki cihaz aynı anda yazsa da tahta bozulmaz.
@@ -235,9 +235,51 @@
     }
   };
 
+  // ---------------------------------------------------------------- Satranç (sahip 2026-12-03: "bütün oyunlar Tavla gibi online")
+  // Kurallar ve hamle üretimi arena-oyunlar2.js (SZ) ile aynı. b: 64 karakter (büyük harf beyaz), koltuk 0 = beyaz (ilk),
+  // koltuk 1 = siyah. rok "-" = hakkı yok, ep: geçerken alma karesi (-1 yok), y50: 50 hamle sayacı (yarım hamle).
+  // Mat → hamleyi yapan kazanır; pat, 50 hamle kuralı, yetersiz taş ya da 400 yarım hamle → berabere.
+  var SZ0 = null;
+  function sz() {
+    if (SZ0) return SZ0;
+    if (typeof module !== "undefined" && module.exports) { try { SZ0 = require("./arena-oyunlar2.js").SZ; } catch (e) {} }
+    else if (global.ArenaOyunlar2) SZ0 = global.ArenaOyunlar2.SZ;
+    return SZ0;
+  }
+  function szDurum(st) { return { b: st.b.split(""), s: st.sira === 0 ? "w" : "b", rok: !st.rok || st.rok === "-" ? "" : st.rok, ep: st.ep == null ? -1 : Number(st.ep) }; }
+  function yetersiz(b) {
+    var x = b.replace(/[.Kk]/g, "");
+    return x === "" || x === "N" || x === "n" || x === "B" || x === "b";
+  }
+  var satranc = {
+    ad: "Satranç", isaret: ["Beyaz", "Siyah"], sinir: 400,
+    yeni: function () { return { b: "rnbqkbnrpppppppp" + new Array(33).join(".") + "PPPPPPPPRNBQKBNR", sira: 0, kz: -1, n: 0, f: -1, son: null, rok: "KQkq", ep: -1, y50: 0 }; },
+    taraf: function (p) { return p === "." || !p ? -1 : (p >= "A" && p <= "Z" ? 0 : 1); },
+    yasal: function (st, koltuk) {
+      var Z = sz();
+      if (!Z || !gecerliDurum(st, 64) || st.kz !== -1 || st.sira !== koltuk) return [];
+      return Z.hamleler(szDurum(st)).map(function (m) { return { from: m.f, to: m.t, terfi: m.terfi || "" }; });
+    },
+    sahta: function (st) { var Z = sz(); if (!Z || !gecerliDurum(st, 64)) return -1; var d = szDurum(st); return Z.sah(d, d.s) ? d.b.indexOf(d.s === "w" ? "K" : "k") : -1; },
+    hamle: function (st, koltuk, m) {
+      var Z = sz();
+      if (!Z || !m || !gecerliDurum(st, 64) || st.kz !== -1 || st.sira !== koltuk) return null;
+      var from = Number(m.from), to = Number(m.to), d = szDurum(st);
+      var mv = Z.hamleler(d).filter(function (x) { return x.f === from && x.t === to; })[0];
+      if (!mv) return null;
+      var tas = d.b[from], yeme = d.b[to] !== "." || (tas.toLowerCase() === "p" && to === d.ep);
+      var ns = Z.oyna(d, mv);
+      var y = { b: ns.b.join(""), sira: 1 - koltuk, kz: -1, n: (st.n | 0) + 1, f: -1, son: { from: from, to: to }, rok: ns.rok || "-", ep: ns.ep, y50: yeme || tas.toLowerCase() === "p" ? 0 : (st.y50 | 0) + 1 };
+      var dr = Z.durum(ns);
+      if (dr === "mat") y.kz = koltuk;
+      else if (dr === "pat" || y.y50 >= 100 || yetersiz(y.b) || y.n >= satranc.sinir) y.kz = 2;
+      return y;
+    }
+  };
+
   var K = {
-    ticTacToe: sos, xox: xox, connectFour: dort, checkers: dama, // ticTacToe kimliği artık SOS (eski kayıtlar/odalar bozulmasın diye kimlik aynı)
-    varMi: function (oyun) { return oyun === "ticTacToe" || oyun === "connectFour" || oyun === "checkers"; },
+    ticTacToe: sos, xox: xox, connectFour: dort, checkers: dama, satranc: satranc, // ticTacToe kimliği artık SOS (eski kayıtlar/odalar bozulmasın diye kimlik aynı)
+    varMi: function (oyun) { return oyun === "ticTacToe" || oyun === "xox" || oyun === "connectFour" || oyun === "checkers" || oyun === "satranc"; },
     // Paylaşılan tohumdan aynı rastgele diziyi üretir (yarış odalarında aynı bulmaca / aynı dağıtım için).
     rastgele: function (tohum) {
       var a = (Number(tohum) >>> 0) || 1;

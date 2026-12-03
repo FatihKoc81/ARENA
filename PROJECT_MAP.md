@@ -102,3 +102,10 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
   Arkadaşa davet hız sınırı oda+alıcı başına 20 sn (`davetKime`). Testleri: `tests/worker-arkadas.test.js`.
 - Paylaş: APK'da `@capacitor/share` (Android paylaşım menüsü: WhatsApp, SMS…); eski APK'da WhatsApp bağlantısı + pano.
   Metinde `https://arenagame.com.tr/#oda=KOD` (web sürümünde doğrudan odaya girer).
+
+## Satranç ve XOX online (Tavla gibi gerçek maç) — 3 Aralık 2026
+- `oda-kural.js`: `satranc` (kurallar `arena-oyunlar2.js` SZ; koltuk 0 beyaz; rok/geçerken alma/terfi, mat, pat, 50 hamle,
+  yetersiz taş, 400 yarım hamle → berabere) ve 3×3 `xox` artık sıra tabanlı oda oyunu (`varMi`).
+- `oyun-odasi.js`: satranç tahtası (`.oo-sz`, siyah oyuncuda ters, iki dokunuşla hamle, şah vurgusu) ve 3×3 XOX tahtası.
+- `satranc.js`: "Çevrimiçi" düğmesi Oyun Odası'nı satranç için açar (oda kur / kodla katıl / davet).
+- Okey, 101, Batak, Poker ve tek kişilik oyunlar Oyun Odası'nda hâlâ yarış modunda (aynı tohum, skor karşılaştırma).

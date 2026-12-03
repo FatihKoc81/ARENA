@@ -215,7 +215,7 @@
     if (a === "ay") { var k = t.dataset.k, v = t.dataset.v; AYAR[k] = k === "zor" ? Number(v) : v === "true"; yaz("arenaSzAyar", AYAR); ciz(); return; }
     if (a === "m-bot") { yeni("bot"); ciz(); return; }
     if (a === "m-iki") { s.als = false; yeni("iki"); ciz(); return; }
-    if (a === "m-cev") { tost("Çevrimiçi satranç henüz hazır değil. Şimdilik Bota Karşı ya da Arkadaşla oyna."); return; }
+    if (a === "m-cev") { if (W.ArenaOda && W.ArenaOda.ac) { kapat(); W.ArenaOda.ac("satranc"); } else tost("Çevrimiçi oda yüklenemedi."); return; }
     if (a === "yeni") { yeni(s.mod, s.bul != null ? s.bul : null); ciz(); return; }
     if (a === "bulsec") { yeni("bot", i); ciz(); return; }
     if (a === "als") { s.als = !s.als; if (s.als && s.mod !== "bot") yeni("bot"); if (s.als) { alsIpucu(); tost("Alıştırma açık: her hamlende en iyi hamle yeşil gösterilir."); } else s.ipu = []; ciz(); return; }
