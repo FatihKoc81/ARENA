@@ -1537,10 +1537,17 @@
     return null;
   }
   /* ---------- poker ---------- */
-  var ON_FIS = 1000000;
+  /* Online poker fişi hesaptaki altına bağlı (sahip 2026-12-03): 1 🪙 = 1.000$ masa fişi. İnsan koltuğu altınıyla oturur,
+     el bitince kazandığı/kaybettiği fiş altın olarak hesabına işlenir; en az 20 🪙 (2 büyük kör) yoksa o eli izler. Botlar masa fişiyle oynar. */
+  var ON_FIS = 1000000, ALTIN_FIS = 1000;
   function pokerDagit(kolt, ad, dagitan, elNo, fisler) {
-    var d = kartDeste(), P = [0, 1, 2, 3, 4].map(function (i) { var f = fisler ? fisler[i] : ON_FIS; return { fis: f >= BUYUK * 2 ? f : ON_FIS, el: [], bahis: 0, katki: 0, cekildi: false, allin: false, oynadi: false }; });
-    for (var tur = 0; tur < 2; tur++) for (var k = 1; k <= 5; k++) P[(dagitan + k) % 5].el.push(d.pop().id);
+    var d = kartDeste(), P = [0, 1, 2, 3, 4].map(function (i) {
+      var x = fisler ? fisler[i] : ON_FIS, insan = !!x && typeof x === "object", f = insan ? x.f : x;
+      var o = { fis: f, el: [], bahis: 0, katki: 0, cekildi: false, allin: false, oynadi: false };
+      if (insan) { if (f < BUYUK * 2) { o.cekildi = true; o.disari = true; } } else if (!(f >= BUYUK * 2)) o.fis = ON_FIS;
+      return o;
+    });
+    for (var tur = 0; tur < 2; tur++) for (var k = 1; k <= 5; k++) { var di = (dagitan + k) % 5; if (!P[di].disari) P[di].el.push(d.pop().id); }
     var kb = pokerSiradaki(dagitan, P), bb = pokerSiradaki(kb, P);
     ode(kb, KUCUK, P); ode(bb, BUYUK, P);
     return { oy: "poker", elNo: elNo, dagitan: dagitan, d: kartIdler(d), masa: [], p: P, tur2: 0, enY: BUYUK, artis: BUYUK, sira: pokerSiradaki(bb, P),
@@ -1583,7 +1590,7 @@
   }
   function pokerUygula(S0, h) {
     var S = JSON.parse(JSON.stringify(S0)), k = h.k;
-    if (h.tip === "koltuk") { if (S.kolt[k] && S.kolt[k] !== h.eski) return null; S.kolt[k] = h.uid; S.ad[k] = h.ad; return S; }
+    if (h.tip === "koltuk") { if (!S.bitti || (S.kolt[k] && S.kolt[k] !== h.eski)) return null; S.kolt[k] = h.uid; S.ad[k] = h.ad; return S; } // el ortasında bot koltuğu (ve fişi) devralınmaz
     if (S.bitti || S.sira !== k) return null;
     if (h.t != null && S.t !== h.t) return null;
     var o = S.p[k], gerek = Math.max(0, S.enY - o.bahis), a = h.a;
@@ -1602,9 +1609,19 @@
     return pokerIlerle(S, (k + 1) % 5);
   }
   function onUygula(oy, S, h) { return oy === "batak" ? batakUygula(S, h) : oy === "poker" ? pokerUygula(S, h) : uygula(S, h); }
-  function onDagit(oy, kolt, ad, bas, elNo, eski) {
+  function pokerFisleri(kolt, eski, v) {
+    return kolt.map(function (u, i) {
+      var e = eski && eski.p[i];
+      if (!u) return e && !e.disari && e.fis >= BUYUK * 2 ? e.fis : ON_FIS;
+      var a = v && v.altin ? v.altin[u] : null, hesap = a != null ? Math.max(0, Math.floor(Number(a) || 0)) * ALTIN_FIS : 0;
+      var f = e && eski.kolt[i] === u && !e.disari ? (a != null ? Math.min(e.fis, hesap) : e.fis) : hesap;
+      if (f < BUYUK * 2 && hesap > f) f = hesap;
+      return { f: f };
+    });
+  }
+  function onDagit(oy, kolt, ad, bas, elNo, eski, v) {
     if (oy === "batak") return batakDagit(kolt, ad, bas, elNo, eski && eski.top);
-    if (oy === "poker") return pokerDagit(kolt, ad, bas, elNo, eski && eski.p.map(function (o) { return o.fis; }));
+    if (oy === "poker") return pokerDagit(kolt, ad, bas, elNo, pokerFisleri(kolt, eski, v));
     var Y = dagit(kolt, ad, bas, elNo, eski && eski.top); if (eski) Y.fis = eski.fis; return Y;
   }
 
@@ -1685,6 +1702,11 @@
   }
   function onCik(sessiz) {
     var o = ON; if (!o) return; ON = null;
+    if (o.oy === "poker" && o.S && !o.S.bitti && !o.izle && o.S.kolt[o.seat] === o.uid) {
+      var kayip = Math.round((o.S.p[o.seat].katki || 0) / ALTIN_FIS);
+      try { sessionStorage.setItem(pkHesapAnahtar(o.kod, o.S.elNo), "1"); } catch (_) {}
+      if (kayip) try { if (window.Ekonomi && window.Ekonomi.ekle) window.Ekonomi.ekle(-kayip); } catch (_) {}
+    }
     clearTimeout(o.botT); o.dinle.forEach(function (f) { try { f(); } catch (_) {} });
     var v = o.v || {}, kalan = Object.keys(v.uye || {}).filter(function (u) { return u !== o.uid; });
     if (!kalan.length) o.ref.remove().then(function () { return salon().child("ilan/" + o.kod).remove(); }).catch(function () {});
@@ -1706,6 +1728,7 @@
     var v = ON.v, host = hostMu(v);
     if (host && v.kur !== onUid && !uyeVar(v, v.kur)) ON.ref.child("kur").set(onUid).catch(function () {});
     if (host) ilanYaz(v);
+    if (ON.oy === "poker") altinYaz();
     var V = v[ON.oy];
     if (!V || !V.s) { onBekle(v, host); return; }
     var S; try { S = JSON.parse(V.s); } catch (_) { return; }
@@ -1793,9 +1816,30 @@
     if (g.tur === "batak") { batakCiz(); if (g.sira === 0 && !ON.izle) { if (g.asama === "ihale") ihalePanel(); else if (g.asama === "koz") kozPanel(); } }
     else pokerCiz();
     var r = g.tur === "batak" ? [20, 132, 240, 36] : [22, 600, 200, 36];
-    masaEl.insertAdjacentHTML("beforeend", '<div class="agm-onkod" ' + bx(r) + ">🌍 " + esc(ON.kod) + (ON.izle ? " · izliyorsun" : "") + "</div>");
+    if (g.tur === "poker") r = [22, 600, 330, 36];
+    masaEl.insertAdjacentHTML("beforeend", '<div class="agm-onkod" ' + bx(r) + ">🌍 " + esc(ON.kod) + (ON.izle ? " · izliyorsun" : "") + (g.tur === "poker" ? " · 1 🪙 = 1.000$" : "") + "</div>");
+  }
+  function altinYaz() {
+    if (!ON || ON.oy !== "poker" || !ON.v) return;
+    var a = altin(), cur = ON.v.altin ? ON.v.altin[onUid] : null;
+    if (cur === a || ON.altinYazilan === a) return; ON.altinYazilan = a;
+    ON.ref.child("altin/" + onUid).set(a).catch(function () { if (ON) ON.altinYazilan = null; });
+  }
+  function pkHesapAnahtar(kod, el) { return "arenaPkHesap:" + kod + ":" + el; }
+  function pkHesap(S) {
+    if (ON.hesapEl === S.elNo) return; ON.hesapEl = S.elNo;
+    try { var key = pkHesapAnahtar(ON.kod, S.elNo); if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch (_) {}
+    var d = Math.round((S.son.fark[ON.seat] || 0) / ALTIN_FIS);
+    if (d) { try { if (window.Ekonomi && window.Ekonomi.ekle) window.Ekonomi.ekle(d); } catch (_) {} durum((d > 0 ? "+" : "") + d + " 🪙 hesabına işlendi.", true); }
+    ON.altinYazilan = null; altinYaz();
   }
   function kartGuncelle(v, host, S, eskiS, yeniSurum) {
+    if (ON.oy === "poker") {
+      var benim = !ON.izle && S.kolt[ON.seat] === onUid;
+      if (benim && S.bitti && S.son) pkHesap(S);
+      else if (benim && S.p[ON.seat].disari && ON.disariEl !== S.elNo) { ON.disariEl = S.elNo; durum("Altının yetersiz: oynamak için en az " + (BUYUK * 2 / ALTIN_FIS) + " 🪙 gerekli. Bu eli izliyorsun; Ücretsiz'e dokunup altın alabilirsin.", true); }
+      altinYaz();
+    }
     if (ON.oy === "batak") gYapBatak(S, v); else gYapPoker(S, v);
     var bek = kok.querySelector("[data-onbekle]"); if (bek) pencere(null);
     kartCiz();
@@ -1845,7 +1889,7 @@
       var adlar = kz.map(function (gp) { return lok(gp) === 0 && !ON.izle ? "Sen" : g.adL[lok(gp)]; }).join(", ");
       baslik = (benKaz ? "Eli kazandın!" : adlar + " kazandı") + " · " + (S.son.el >= 0 ? EL_AD[S.son.el] : "rakipler çekildi"); kupa = benKaz ? "🏆" : "🃏";
       if (benKaz) { ses("kazan"); try { if (window.Puan) window.Puan.ekle("poker"); } catch (_) {} }
-      satir = '<table class="agm-tablo"><tr><th>Oyuncu</th><th>Bu el</th><th>Fiş</th></tr>' + [0, 1, 2, 3, 4].map(function (lp) { var gp = glo(lp), d = S.son.fark[gp]; return "<tr" + (lp === 0 && !ON.izle ? ' class="ben"' : "") + "><td>" + esc(g.adL[lp]) + "</td><td>" + (d > 0 ? "+" : "") + sayiYaz(d) + "</td><td><b>" + sayiYaz(S.p[gp].fis) + "</b></td></tr>"; }).join("") + "</table>";
+      satir = '<table class="agm-tablo"><tr><th>Oyuncu</th><th>Bu el</th><th>Fiş</th></tr>' + [0, 1, 2, 3, 4].map(function (lp) { var gp = glo(lp), d = S.son.fark[gp]; return "<tr" + (lp === 0 && !ON.izle ? ' class="ben"' : "") + "><td>" + esc(g.adL[lp]) + "</td><td>" + (d > 0 ? "+" : "") + sayiYaz(d) + "</td><td><b>" + sayiYaz(S.p[gp].fis) + "</b></td></tr>"; }).join("") + '</table><p class="agm-not">Fişler hesaptaki altına bağlı: 1 🪙 = 1.000$. Kazanç/kayıp el bitince altınına işlenir.</p>';
     }
     durum(baslik, true);
     var el = S.elNo;
@@ -1866,7 +1910,8 @@
     }
   }
   function onPokerTik(a) {
-    if (a === "pk-bedava" || a === "pk-bahsis") { durum("Online masada fişler masaya özeldir (herkes 1.000.000$ ile başlar, biten yeniden alır)."); return; }
+    if (a === "pk-bedava") { try { if (window.Ekonomi && window.Ekonomi.dukkan) { window.Ekonomi.dukkan(); return; } } catch (_) {} durum("Altın almak için ana sayfadaki 🪙 düğmesini kullan."); return; }
+    if (a === "pk-bahsis") { durum("Online masada fişin altınındır: 1 🪙 = 1.000$."); return; }
     if (ON.izle) { durum("İzliyorsun: boş koltuk açılınca oturursun."); return; }
     if (g.sira !== 0) return;
     var m = a === "pk-cekil" ? "cekil" : a === "pk-gor" ? "gor" : a === "pk-artir" ? "artir" : null; if (!m) return;
@@ -1914,7 +1959,7 @@
       if (!cur || !cur.s) return; var S = JSON.parse(cur.s); if (!S.bitti) return;
       var kolt = S.kolt.map(function (u) { return uyeVar(v, u) ? u : ""; }), ad = S.ad.map(function (a, i) { return kolt[i] ? a : oy === "okey" ? botAdi(i) : botAdiK(oy, i); });
       var bas = oy === "okey" ? (S.bas + 1) % 4 : (S.dagitan + 1) % kolt.length;
-      var Y = onDagit(oy, kolt, ad, bas, S.elNo + 1, S); return { s: JSON.stringify(Y), v: (cur.v || 0) + 1 };
+      var Y = onDagit(oy, kolt, ad, bas, S.elNo + 1, S, v); return { s: JSON.stringify(Y), v: (cur.v || 0) + 1 };
     }, function () {}, false);
     pencere(null);
   }
@@ -1936,7 +1981,7 @@
     var oy = ON.oy, kolt = [], ad;
     for (var i = 0; i < ON.n; i++) kolt.push(uyeVar(v, ko[i]) ? ko[i] : "");
     ad = kolt.map(function (u, i) { return u ? v.uye[u].ad : oy === "okey" ? botAdi(i) : botAdiK(oy, i); });
-    ON.ref.child(oy).transaction(function (cur) { if (cur && cur.s) return; return { s: JSON.stringify(onDagit(oy, kolt, ad, oy === "batak" ? 3 : 0, 1, null)), v: 1 }; }, function (err) { if (err) onHata(err); else ON && ON.ref.update({ durum: "oyunda" }).catch(function () {}); }, false);
+    ON.ref.child(oy).transaction(function (cur) { if (cur && cur.s) return; return { s: JSON.stringify(onDagit(oy, kolt, ad, oy === "batak" ? 3 : 0, 1, null, v)), v: 1 }; }, function (err) { if (err) onHata(err); else ON && ON.ref.update({ durum: "oyunda" }).catch(function () {}); }, false);
   }
   /* sohbet */
   var HIZLI = ["Selam 👋", "Bol şans!", "Güzel hamle 👏", "Hadi sıra sende ⏳", "Okey nerede? 😄", "Teşekkürler 🙏"];

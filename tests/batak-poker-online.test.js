@@ -69,3 +69,16 @@ console.log("online batak/poker tamam:", tamam, "el, yeniden dağıtım:", yenid
   for (let i = 0; i < 4; i++) S = B.uygula(S, { tip: "ihale", k: S.sira, n: 0 });
   assert.ok(S.yeniden && S.elNo === 7 && S.dagitan === 0 && S.top[3] === 4 && S.asama === "ihale");
 }
+
+// poker fişi altına bağlı: insan koltuğu verilen fişle oturur, yetersizse eli izler; el ortasında koltuk devralınmaz
+{
+  let S = P.dagit(["a", "b", "", "", ""], ["A", "B", "C", "D", "E"], 0, 1, [{ f: 150000 }, { f: 5000 }, 1000000, 1000000, 1000000]);
+  assert.strictEqual(S.p[0].fis + S.p[0].katki, 150000, "altınla oturur");
+  assert.ok(S.p[1].disari && S.p[1].cekildi && !S.p[1].el.length, "yetersiz altın: izler");
+  assert.strictEqual(S.p[1].katki, 0, "izleyen kör ödemez");
+  assert.strictEqual(S.d.length + S.p.reduce((s, o) => s + o.el.length, 0), 52);
+  assert.strictEqual(P.uygula(S, { tip: "koltuk", k: 2, uid: "c", ad: "C", eski: "" }), null, "el ortasında koltuk alınamaz");
+  for (let n = 0; !S.bitti && n < 200; n++) S = P.uygula(S, { tip: "oto", k: S.sira, akil: true });
+  assert.ok(S.bitti && S.son.fark[1] === 0);
+  assert.ok(P.uygula(S, { tip: "koltuk", k: 2, uid: "c", ad: "C", eski: "" }), "el bitince oturulur");
+}
