@@ -15,6 +15,7 @@
   var KOD_HARF = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   var MAKS = { sira: 6, yaris: 8 };
   var DISI = { canliSalon: 1, bilgiDuellosu: 1 };
+  var MASA_ON = { okey: 1, batak: 1, poker: 1 }; // 4/5 kişilik online masalar masa-gercek.js içinde
   var SURELER = [3, 5, 10];
   var DAVET_KEY = "arenaOdaDavetler";
 
@@ -294,7 +295,7 @@
 
   // ---------------------------------------------------------------- oda kur / katıl / çık
   function odaKur(oyun, acik, cb, hata) {
-    if (oyun === "okey" && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKur && !cb) { gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKur(acik); return; }
+    if (MASA_ON[oyun] && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKur && !cb) { gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKur(acik, oyun); return; }
     baglan().then(function () {
       var deneme = 0;
       (function dene() {
@@ -336,7 +337,7 @@
           else toast("Tavla salonu açılamadı.");
           return;
         }
-        if (v.oyun === "okey" && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKatil) { if (oda) odadanCik(true); gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKatil(kod); return; }
+        if (MASA_ON[v.oyun] && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKatil) { if (oda) odadanCik(true); gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKatil(kod); return; }
         var uyeler = v.uye || {};
         if (!uyeler[uid] && Object.keys(uyeler).length >= (MAKS[v.tip] || 8)) { toast("Oda dolu."); return; }
         var cik = oda ? new Promise(function (ok) { odadanCik(true, ok); }) : Promise.resolve();

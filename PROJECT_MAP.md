@@ -119,7 +119,7 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
   yetersiz taş, 400 yarım hamle → berabere) ve 3×3 `xox` artık sıra tabanlı oda oyunu (`varMi`).
 - `oyun-odasi.js`: satranç tahtası (`.oo-sz`, siyah oyuncuda ters, iki dokunuşla hamle, şah vurgusu) ve 3×3 XOX tahtası.
 - `satranc.js`: "Çevrimiçi" düğmesi Oyun Odası'nı satranç için açar (oda kur / kodla katıl / davet).
-- 101, Batak, Poker ve tek kişilik oyunlar Oyun Odası'nda hâlâ yarış modunda (aynı tohum, skor karşılaştırma); Okey için ayrı 4 kişilik online masa var.
+- Tek kişilik oyunlar Oyun Odası'nda yarış modunda (aynı tohum, skor karşılaştırma).
 
 ## 101 Okey — sahibinin masa tasarımı + çevrimiçi oda — 3 Aralık 2026
 - ARENA'daki 101 artık yalnız bu masadır: `okey101.js` (`window.ArenaOkey101`, arayüz) + `okey101-motor.js` (`window.Okey101Motor`, DOM'suz kurallar; testi `tests/okey101-motor.test.js`).
@@ -131,3 +131,12 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
   Kurucu (`kur`) motoru çalıştırır, botları oynatır, süreyi tutar; diğerleri hamlesini `act`'e yazar (anında kendi ekranında görünür).
   Kurucu düşerse en eski üye devralır; oyundan çıkanın yerine bot oynar; bekleyenler sonraki elde boş/bot koltuklara oturur. Kurallar değişmedi.
   `ArenaOda.katil` 101 odalarını `ArenaOkey101.katil`'e verir (davet bildirimi ve `#oda=KOD` bağlantısı da çalışır). Android geri tuşu: `ortak.js` → `ArenaOkey101.geri()`.
+
+## Online Batak + Poker (okey ile aynı düzen) — 3 Aralık 2026
+- `masa-gercek.js`: online altyapı oyun başına (`ON.oy` okey/batak/poker, `ON.n` 4/5 koltuk). Durum `oda/<KOD>/batak` ya da
+  `oda/<KOD>/poker` = `{s: JSON, v}`; saf kurallar `batakUygula`/`batakDagit` (ihale ≥5, pas, koz, renge uyma/geçme zorunluluğu,
+  herkes pas → yeniden dağıtım) ve `pokerUygula`/`pokerDagit` (kör bahisler, gör/artır/çekil, flop/turn/river, yan potlar).
+  Masa görünümü yerel çizimle aynı (`batakCiz`/`pokerCiz`, koltuklar oyuncuya göre döner); boş koltuk ve süresi dolan sırayı kurucu
+  bot oynar; el bitince 9 sn sonra sonraki el başlar. Poker fişleri masaya özel: herkes 1.000.000$ ile başlar, biten yeniden alır.
+- Girişler: masa lobisinde Batak "🌍 Online", "Poker Online" küçük kartı, masa menüsünde "Online masa kur / Kodla katıl",
+  Oyun Odası'nda Batak/Poker seçimi ve davet/kod (`MASA_ON`). Testi: `tests/batak-poker-online.test.js`. Gerçek cihazda denenmedi.
