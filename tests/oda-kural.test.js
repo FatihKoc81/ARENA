@@ -118,3 +118,43 @@ test("SOS botu: yapabildiği SOS'u kaçırmaz", () => {
   const m = S.botHamle(b, () => 0);
   assert.strictEqual(m, 2 * 2, "S'yi (0,2)'ye koymalı");
 });
+
+test("Satranç: çoban matı, sıra ve geçersiz hamle", () => {
+  const S = K.satranc, kare = (a) => "abcdefgh".indexOf(a[0]) + (8 - Number(a[1])) * 8;
+  assert.ok(K.varMi("satranc") && K.varMi("xox"));
+  let s = S.yeni();
+  assert.strictEqual(S.yasal(s, 0).length, 20);
+  assert.strictEqual(S.hamle(s, 1, { from: kare("e7"), to: kare("e5") }), null, "sırası olmayan oynayamaz");
+  assert.strictEqual(S.hamle(s, 0, { from: kare("e2"), to: kare("e5") }), null, "kural dışı");
+  const dizi = [["e2", "e4"], ["e7", "e5"], ["f1", "c4"], ["b8", "c6"], ["d1", "h5"], ["g8", "f6"], ["h5", "f7"]];
+  dizi.forEach(([f, t], i) => { s = S.hamle(JSON.parse(JSON.stringify(s)), i % 2, { from: kare(f), to: kare(t) }); assert.ok(s, f + t); });
+  assert.strictEqual(s.kz, 0, "beyaz mat etti");
+  assert.strictEqual(S.sahta(s), kare("e8"));
+  assert.strictEqual(S.hamle(s, 1, { from: kare("e8"), to: kare("f7") }), null, "oyun bitti");
+});
+
+const kareS = (a) => "abcdefgh".indexOf(a[0]) + (8 - Number(a[1])) * 8;
+function tahtaS(t, ek) {
+  const b = new Array(64).fill(".");
+  Object.keys(t).forEach((k) => { b[kareS(k)] = t[k]; });
+  return Object.assign({ b: b.join(""), sira: 0, kz: -1, n: 0, f: -1, son: null, rok: "-", ep: -1, y50: 0 }, ek || {});
+}
+
+test("Satranç: rok, geçerken alma ve terfi", () => {
+  const S = K.satranc;
+  let y = S.hamle(tahtaS({ e1: "K", h1: "R", e8: "k" }, { rok: "K" }), 0, { from: kareS("e1"), to: kareS("g1") });
+  assert.ok(y && y.b[kareS("g1")] === "K" && y.b[kareS("f1")] === "R" && y.rok === "-", "kısa rok");
+  y = S.hamle(tahtaS({ e1: "K", e5: "P", d5: "p", e8: "k" }, { ep: kareS("d6") }), 0, { from: kareS("e5"), to: kareS("d6") });
+  assert.ok(y && y.b[kareS("d6")] === "P" && y.b[kareS("d5")] === ".", "geçerken alma");
+  y = S.hamle(tahtaS({ e1: "K", b7: "P", h8: "k" }), 0, { from: kareS("b7"), to: kareS("b8") });
+  assert.ok(y && y.b[kareS("b8")] === "Q", "terfi vezir");
+  assert.strictEqual(S.hamle(tahtaS({ e1: "K", e2: "R", e8: "r", h8: "k" }), 0, { from: kareS("e2"), to: kareS("d2") }), null, "açmaz: şahı açık bırakan hamle yok");
+});
+
+test("Satranç: pat ve yetersiz taş berabere", () => {
+  const S = K.satranc;
+  let y = S.hamle(tahtaS({ e1: "K", c4: "B", d5: "n", e8: "k" }), 0, { from: kareS("c4"), to: kareS("d5") });
+  assert.ok(y); assert.strictEqual(y.kz, 2, "şah+fil × şah");
+  y = S.hamle(tahtaS({ g6: "K", c7: "Q", h8: "k" }), 0, { from: kareS("c7"), to: kareS("f7") });
+  assert.ok(y); assert.strictEqual(y.kz, 2, "pat");
+});

@@ -1,6 +1,6 @@
 /* ARENA Oyun Odası — tüm oyunlar için Canlı Salon (tavla) mantığında gerçek çok oyunculu odalar.
    - 5 karakterli oda kodu, özel oda / açık masa, kodla katılma, oyuncu listesi, kurucu başlatır.
-   - XOX, Dörtlü, Dama: sıra tabanlı canlı maç; hamleler Firebase işlemiyle (transaction) yazılır, kural motoru oda-kural.js.
+   - SOS, XOX, Dörtlü, Dama, Satranç: sıra tabanlı canlı maç; hamleler Firebase işlemiyle (transaction) yazılır, kural motoru oda-kural.js.
    - Diğer bütün oyunlar: aynı anda geri sayımla başlama, aynı tohum (rastgele üretilen bulmaca/soru/dağıtım aynı),
      canlı skor çubuğu ve sonuç sıralaması.
    - "Herkese davet": bildirim sunucusu (worker.js, room_invite) diğer ARENA telefonlarına sesli push gönderir;
@@ -110,9 +110,16 @@
     ".oo-oyuncular{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}",
     ".oo-oyuncu{flex:1;display:flex;align-items:center;gap:8px;padding:8px;border-radius:14px;background:#0a1531;border:2px solid #23407a;min-width:0}.oo-oyuncu.sira{border-color:#ffd45e;box-shadow:0 0 14px #ffd45e55}",
     ".oo-oyuncu span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:800 14px system-ui}.oo-oyuncu small{display:block;color:#9fb3e0;font-weight:600;font-size:11px}",
-    ".oo-xox{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;width:min(92vw,380px);aspect-ratio:1}",
+    ".oo-xox{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);gap:5px;width:min(92vw,380px);aspect-ratio:1}",
     ".oo-sos-harf{display:flex;gap:10px;justify-content:center;margin:2px 0 8px}.oo-sos-harf button{min-width:84px;height:48px;border:0;border-radius:14px;background:#1b2b52;color:#fff;font:900 24px system-ui;box-shadow:inset 0 0 0 2px #2c4a8a}.oo-sos-harf button.on{background:linear-gradient(145deg,#3a7bff,#1d4fc4);box-shadow:inset 0 0 0 2px #9cc2ff}",
     ".oo-xox button{border:0;border-radius:10px;background:#0e1f47;color:#fff;font:900 clamp(20px,7vw,34px)/1 system-ui;cursor:pointer;box-shadow:inset 0 0 0 2px #2c4a8a}.oo-xox button.S{color:#59b6ff}.oo-xox button.O{color:#ff6b6b}.oo-xox button.hat{background:#1f7a45}.oo-xox button.son{box-shadow:inset 0 0 0 3px #ffd34d}",
+    ".oo-xox.k3{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:min(80vw,320px);gap:8px}.oo-xox.k3 button{font-size:clamp(40px,14vw,72px)}",
+    ".oo-sz{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(92vw,440px);aspect-ratio:1;border:8px solid #6b3f17;border-radius:10px;overflow:hidden;box-sizing:border-box;box-shadow:0 0 0 2px #d6a83d,0 10px 28px rgba(0,0,0,.5)}",
+    ".oo-sz button{border:0;padding:0;background:#f0d9b5;position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center}.oo-sz button.k{background:#b58863}",
+    ".oo-sz button.sec{background:#e3c055}.oo-sz button.son{box-shadow:inset 0 0 0 100px #f5f68266}.oo-sz button.sah{background:radial-gradient(circle,#ff4a3a 0,#ff4a3a66 45%,transparent 75%)}",
+    ".oo-sz button.hedef:after{content:'';position:absolute;inset:36%;border-radius:50%;background:#1f6b2acc}.oo-sz button.yeme:after{content:'';position:absolute;inset:4%;border-radius:50%;border:4px solid #1f6b2acc}",
+    ".oo-sz i{font-style:normal;font-size:clamp(26px,9.4vw,46px);line-height:1;font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',serif;font-variant-emoji:text;pointer-events:none}",
+    ".oo-sz i.w{color:#fffaf0;text-shadow:0 0 1px #000,0 0 2px #000,0 2px 2px #0008}.oo-sz i.b{color:#1b1410;text-shadow:0 0 1px #fff8,0 2px 2px #0006}",
     ".oo-dort{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;width:min(92vw,420px);padding:8px;border-radius:16px;background:#1d43b8;box-sizing:border-box}",
     ".oo-dort button{aspect-ratio:1;border:0;border-radius:50%;background:#071233;cursor:pointer;padding:0}.oo-dort button.K{background:radial-gradient(circle at 35% 30%,#ff8c8c,#d4241c)}.oo-dort button.S{background:radial-gradient(circle at 35% 30%,#fff3a6,#e5b400)}.oo-dort button.hat{box-shadow:0 0 0 3px #fff}.oo-dort button.son{outline:2px solid #ffffffaa}",
     ".oo-dama{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,440px);aspect-ratio:1;border:6px solid #5a3514;border-radius:10px;overflow:hidden;box-sizing:border-box}",
@@ -316,6 +323,12 @@
       return ref.once("value").then(function (s) {
         var v = s.val();
         if (!v) { toast("Bu kodla bir oda bulunamadı (kapanmış olabilir)."); return; }
+        if (v.oyun === "okey101") {               // 101 odaları kendi masasında açılır (okey101.js)
+          if (oda) odadanCik(true);
+          gizle(); ilanBirak();
+          if (window.ArenaOkey101) window.ArenaOkey101.katil(kod); else toast("101 masası açılamadı.");
+          return;
+        }
         if (!v.oyun || v.oyun === "tavla") {      // tavla odaları Canlı Salon'da açılır
           if (oda) odadanCik(true);
           gizle(); ilanBirak();
@@ -433,6 +446,8 @@
   function oyuncuEtiket(oyun, k) {
     if (oyun === "ticTacToe") return k ? "ikinci" : "ilk";
     if (oyun === "connectFour") return k ? "Sarı (ikinci)" : "Kırmızı (ilk)";
+    if (oyun === "satranc") return k ? "Siyah (ikinci)" : "Beyaz (ilk)";
+    if (oyun === "xox") return k ? "O (ikinci)" : "X (ilk)";
     return k ? "Siyah (ikinci)" : "Kırmızı (ilk)";
   }
   function kodKarti(v) {
@@ -482,7 +497,7 @@
   // ---------------------------------------------------------------- sıra tabanlı tahta (XOX / Dörtlü / Dama)
   function oyuncuKutusu(v, k, ov) {
     var u = (v.koltuk || {})[k], ad = u ? uyeAd(v, u) : "Boş", f = u && v.uye && v.uye[u] ? v.uye[u].foto : "";
-    var isaret = v.oyun === "ticTacToe" ? "SOS " + ((k ? ov.s1 : ov.s0) | 0) + " puan" : (v.oyun === "connectFour" ? (k ? "🟡" : "🔴") : (k ? "⚫" : "🔴"));
+    var isaret = v.oyun === "ticTacToe" ? "SOS " + ((k ? ov.s1 : ov.s0) | 0) + " puan" : v.oyun === "satranc" ? (k ? "♚ Siyah" : "♔ Beyaz") : v.oyun === "xox" ? (k ? "O" : "X") : (v.oyun === "connectFour" ? (k ? "🟡" : "🔴") : (k ? "⚫" : "🔴"));
     var sirada = ov.kz === -1 && ov.sira === k;
     return '<div class="oo-oyuncu' + (sirada ? " sira" : "") + '">' + avatar(ad, f) + "<span>" + esc(ad) + (u === uid ? " (sen)" : "") + "<small>" + isaret + (sirada ? " · sırada" : "") + "</small></span></div>";
   }
@@ -499,6 +514,26 @@
       h += '<div class="oo-xox">' + ov.b.split("").map(function (c, i) {
         return '<button data-oo="hm" data-i="' + i + '" class="' + (c === "." ? "" : c) + (hat.indexOf(i) >= 0 ? " hat" : "") + (ov.son === i ? " son" : "") + '" aria-label="Kare ' + (i + 1) + '">' + (c === "." ? "" : c) + "</button>";
       }).join("") + "</div>";
+    } else if (v.oyun === "xox") {
+      var hx = ((K.xox.kazanan(ov.b) || {}).hat) || [];
+      h += '<div class="oo-xox k3">' + ov.b.split("").map(function (c, i) {
+        return '<button data-oo="hm" data-i="' + i + '" class="' + (c === "X" ? "S" : c === "O" ? "O" : "") + (hx.indexOf(i) >= 0 ? " hat" : "") + (ov.son === i ? " son" : "") + '" aria-label="Kare ' + (i + 1) + '">' + (c === "." ? "" : c) + "</button>";
+      }).join("") + "</div>";
+    } else if (v.oyun === "satranc") {
+      var tersS = benK === 1, yasalS = benK >= 0 ? K.satranc.yasal(ov, benK) : [];
+      var hedS = damaSec >= 0 ? yasalS.filter(function (m) { return m.from === damaSec; }).map(function (m) { return m.to; }) : [];
+      var sonS = ov.son || {}, sahK = K.satranc.sahta(ov), SIM = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }, hs = [];
+      for (var gs = 0; gs < 64; gs++) {
+        var is = tersS ? 63 - gs : gs, rs = is >> 3, cs = is & 7, ps = ov.b[is], cl = (rs + cs) % 2 === 1 ? "k" : "";
+        if (is === damaSec) cl += " sec";
+        if (hedS.indexOf(is) >= 0) cl += ps === "." ? " hedef" : " yeme";
+        if (is === sonS.from || is === sonS.to) cl += " son";
+        if (is === sahK) cl += " sah";
+        var tz = ps === "." ? "" : '<i class="' + (K.satranc.taraf(ps) === 0 ? "w" : "b") + '">' + SIM[ps.toLowerCase()] + "\uFE0E</i>";
+        hs.push('<button data-oo="hm" data-i="' + is + '" class="' + cl + '" aria-label="' + "abcdefgh"[cs] + (8 - rs) + '">' + tz + "</button>");
+      }
+      h += '<div class="oo-sz">' + hs.join("") + "</div>";
+      if (ov.kz === -1 && sahK >= 0) h += '<div class="oo-durum" style="color:#ff8a7a">♚ Şah!</div>';
     } else if (v.oyun === "connectFour") {
       var hat4 = (K.connectFour.dortluBul(ov.b) || {}).hat || [];
       h += '<div class="oo-dort">' + ov.b.split("").map(function (c, i) {
@@ -533,6 +568,15 @@
     if (ov.sira !== benK) { toast("Sıra rakibinde."); return; }
     var m = Number(i);
     if (v.oyun === "ticTacToe") m = m * 2 + (sosHarf === "O" ? 1 : 0);
+    if (v.oyun === "satranc") {
+      var ys = K.satranc.yasal(ov, benK);
+      if (damaSec >= 0 && ys.some(function (x) { return x.from === damaSec && x.to === m; })) { m = { from: damaSec, to: m }; damaSec = -1; }
+      else {
+        damaSec = ys.some(function (x) { return x.from === m; }) ? m : -1;
+        if (damaSec < 0 && K.satranc.taraf(ov.b[m]) === benK) toast("Bu taşın gidebileceği kare yok.");
+        odaCiz(); return;
+      }
+    }
     if (v.oyun === "checkers") {
       var yasal = K.checkers.yasal(ov, benK);
       if (damaSec >= 0 && yasal.some(function (x) { return x.from === damaSec && x.to === m; })) { m = { from: damaSec, to: m }; damaSec = -1; }
@@ -807,6 +851,7 @@
       if (ekran === "lobi" && secili) { secili = null; lobiCiz(); return; }
       kapat(); return;
     }
+    if (a === "sec" && b.dataset.oyun === "yuzbir" && window.ArenaOkey101) { kapat(); window.ArenaOkey101.online(); return; }  // 101'in kendi çevrimiçi masası
     if (a === "sec") { secili = b.dataset.oyun; lobiCiz(); return; }
     if (a === "oyunDegis") { secili = null; lobiCiz(); return; }
     if (a === "tavla") { kapat(); if (window.ArenaCanliSalon) window.ArenaCanliSalon.ac(); return; }
@@ -854,6 +899,7 @@
   }
 
   function ac(oyun) {
+    if (oyun === "yuzbir" && window.ArenaOkey101) { window.ArenaOkey101.online(); return true; }
     kur();
     if (oda) { odaGoster(); return true; }
     secili = oyun && !DISI[oyun] ? oyun : null;

@@ -114,3 +114,20 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
   Oyun durumu `oda/<KOD>/okey = {s: JSON, v}`; her hamle transaction ile saf `uygula()` kurallarından geçer.
   Boş/ayrılan koltukları ve 45 sn'yi aşan sırayı kurucu bot olarak oynar; kurucu çıkarsa kurucu devredilir.
   Sohbet (hızlı mesaj + yazı) `oda/<KOD>/msg`. Testi: `tests/okey-online.test.js` (kural motoru). Gerçek iki cihazda denenmedi.
+## Satranç ve XOX online (Tavla gibi gerçek maç) — 3 Aralık 2026
+- `oda-kural.js`: `satranc` (kurallar `arena-oyunlar2.js` SZ; koltuk 0 beyaz; rok/geçerken alma/terfi, mat, pat, 50 hamle,
+  yetersiz taş, 400 yarım hamle → berabere) ve 3×3 `xox` artık sıra tabanlı oda oyunu (`varMi`).
+- `oyun-odasi.js`: satranç tahtası (`.oo-sz`, siyah oyuncuda ters, iki dokunuşla hamle, şah vurgusu) ve 3×3 XOX tahtası.
+- `satranc.js`: "Çevrimiçi" düğmesi Oyun Odası'nı satranç için açar (oda kur / kodla katıl / davet).
+- 101, Batak, Poker ve tek kişilik oyunlar Oyun Odası'nda hâlâ yarış modunda (aynı tohum, skor karşılaştırma); Okey için ayrı 4 kişilik online masa var.
+
+## 101 Okey — sahibinin masa tasarımı + çevrimiçi oda — 3 Aralık 2026
+- ARENA'daki 101 artık yalnız bu masadır: `okey101.js` (`window.ArenaOkey101`, arayüz) + `okey101-motor.js` (`window.Okey101Motor`, DOM'suz kurallar; testi `tests/okey101-motor.test.js`).
+  `ArenaMasaOyunlari.ac('yuzbir')`, masa lobisindeki 101 kartı ve Oyun Odası'nda 101 seçimi buraya yönlenir (masa-gercek.js'teki eski 101 açılmaz).
+- Masa 1320×600 sabit sahne, ekrana ölçeklenir, yatay kilitlenir. Taş atma: çift dokunma, sağ alt kareye sürükle-bırak ya da seç + Taş At;
+  masadaki pere sürükleyerek işleme; Seri/Çift Diz; Yardımlı mod (geçerli per yeşil, çift mavi, okey ★); sıra süresi 30 sn (dolunca otomatik).
+- Oyuncu kartına dokununca kart büyür: altın/çip, seviye, el durumu; gerçek oyuncuya `ArenaArkadas.istekAt` ile arkadaşlık isteği, botlar "BOT" etiketli.
+- Çevrimiçi: `apps/<APP>/salon/oda/<KOD>` (`oyun: "okey101"`, `koltuk/0..3`, `bilgi/<uid>`, `g` = oyun durumu JSON metni, `act` = hamle kuyruğu) ve `salon/ilan/<KOD>`.
+  Kurucu (`kur`) motoru çalıştırır, botları oynatır, süreyi tutar; diğerleri hamlesini `act`'e yazar (anında kendi ekranında görünür).
+  Kurucu düşerse en eski üye devralır; oyundan çıkanın yerine bot oynar; bekleyenler sonraki elde boş/bot koltuklara oturur. Kurallar değişmedi.
+  `ArenaOda.katil` 101 odalarını `ArenaOkey101.katil`'e verir (davet bildirimi ve `#oda=KOD` bağlantısı da çalışır). Android geri tuşu: `ortak.js` → `ArenaOkey101.geri()`.
