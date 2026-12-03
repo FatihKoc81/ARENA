@@ -727,7 +727,7 @@
       // Kabul edildi: ikinci onay sorulmaz, oyun hemen başlar (geç kabul edilse de)
       bildirim("✅ " + v.toAd, "isteğini kabul etti. Oyun başlıyor!");
       afis("✅ <b>" + esc(v.toAd) + "</b> isteğini kabul etti!<br><b>" + esc(v.oyunAd || oyunAd(v.oyun)) + "</b> başlıyor…", null, 3);
-      istekBaslat(k, v);
+      ekrandayken(function () { if (istekGiden[k] && istekGiden[k].durum === "kabul") istekBaslat(k, istekGiden[k]); });
     }
   }
   function istekDinle() {
@@ -1002,6 +1002,14 @@
     barEl().querySelector(".t").textContent = "⏱ " + Math.floor(sn / 60) + ":" + ("0" + (sn % 60)).slice(-2);
   }
 
+  function ekrandayken(f) {
+    if (typeof document === "undefined" || document.visibilityState !== "hidden") { f(); return; }
+    var g = function () {
+      if (document.visibilityState === "hidden") return;
+      document.removeEventListener("visibilitychange", g); f();
+    };
+    document.addEventListener("visibilitychange", g);
+  }
   function duelAc(id) {
     if (!cevrimici(true)) return;
     panelKapat();
@@ -1009,7 +1017,8 @@
     duelKapat();
     var ref = kok.child("duels/" + id);
     var D = duelAktif = { id: id, ref: ref, v: null };
-    ref.child("hazir/" + uid).set(true);
+    // Uygulama arka plandaysa (oyuncu ekrana bakmıyorken) hazır sayılmaz; ekrana dönünce hazır olur
+    ekrandayken(function () { if (duelAktif === D) ref.child("hazir/" + uid).set(true); });
     ref.on("value", duelGuncelle);
   }
   function duelKapat() {
