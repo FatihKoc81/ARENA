@@ -117,6 +117,13 @@
     "#o1k .o1-fan{display:flex;font-size:22px}#o1k .o1-fan .o1-t{box-shadow:0 .05em .1em rgba(0,0,0,.5)}",
     "#o1k .o1-fan .o1-t:nth-child(1){transform:rotate(-14deg) translateY(4px)}#o1k .o1-fan .o1-t:nth-child(3){transform:rotate(14deg) translateY(4px)}",
     "#o1k .o1-lan,#o1k .o1-leaf{position:absolute;pointer-events:none}",
+    /* Sahip 2026-12-03: masa görseli birebir arka plan (assets/okey101/masa.webp, 1870×841, taşlar silinmiş) */
+    "#o1k .o1-st{background:#0a2242 url(assets/okey101/masa.webp?v=1) center/100% 100% no-repeat}#o1k .o1-st:before{display:none}",
+    "#o1k .o1-lan,#o1k .o1-leaf,#o1k .o1-logo,#o1k .o1-wood,#o1k .o1-lip,#o1k .o1-post{display:none}",
+    "#o1k #o1tb{background:none;border-color:transparent;box-shadow:none}#o1k .o1-half+.o1-half{border-left-color:transparent}",
+    "#o1k .o1-act{background:none!important;border-color:transparent!important;box-shadow:none!important}#o1k .o1-act>*{visibility:hidden}",
+    "#o1k .o1-act.dis{filter:none;background:rgba(3,10,24,.5)!important}",
+    "#o1k .o1-chip{background:none;border-color:transparent;color:transparent}#o1k .o1-chip.on{background:none;border-color:#f3cf72;box-shadow:0 0 8px #f3cf72}",
     "#o1k .o1-ov{position:absolute;inset:0;z-index:50;background:rgba(2,8,18,.62);display:flex;align-items:center;justify-content:center;padding:10px}",
     "#o1k .o1-md{position:relative;width:min(580px,94vw);max-height:92vh;overflow:auto;border-radius:20px;padding:18px;color:#fff}",
     "#o1k .o1-md h2{margin:0 0 10px;font-size:22px;text-align:center;color:#ffe48a}",
@@ -235,8 +242,8 @@
       '<div class="o1-half" id="o1hR"><div class="o1-logo"></div><div class="o1-zone t" id="o1z2"></div><div class="o1-zone b" id="o1z1"></div></div></div>' +
       '<div class="o1-chip" data-o="tek" style="top:63px">Tek</div><div class="o1-chip" id="o1yar" data-o="yar" style="top:97px">Yardımlı</div>' +
       '<div class="o1-chip" data-o="kat" style="top:131px">Katlamasız</div><div class="o1-chip" id="o1mod" data-o="mod" style="top:165px">1/2 El</div>' +
-      '<div class="o1-a" id="o1ind" style="left:846px;top:200px;font-size:42px"></div>' +
-      '<div class="o1-a o1-t back o1-pile" id="o1pile" style="left:846px;top:268px;font-size:42px"><span class="n">0</span></div>' +
+      '<div class="o1-a" id="o1ind" style="left:840px;top:214px;font-size:56px"></div>' +
+      '<div class="o1-a o1-t back o1-pile" id="o1pile" style="left:840px;top:270px;font-size:56px"><span class="n">0</span></div>' +
       '<div class="o1-a o1-tm" id="o1tm">–</div>' +
       '<div class="o1-a o1-pn o1-sc"><table><thead><tr id="o1sh"></tr></thead></table><div class="o1-sb" id="o1sb"><table><tbody id="o1sr"></tbody></table></div><table><tbody><tr class="o1-tot" id="o1st2"></tr></tbody></table></div>' +
       '<div class="o1-b o1-gb o1-pc" id="o1p0" data-p="0" style="left:508px;top:328px;width:296px;height:44px;border-radius:24px;font-size:21px;justify-content:flex-start;padding:0 14px 0 52px"></div>' +
