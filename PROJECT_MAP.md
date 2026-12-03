@@ -103,9 +103,20 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
 - Paylaş: APK'da `@capacitor/share` (Android paylaşım menüsü: WhatsApp, SMS…); eski APK'da WhatsApp bağlantısı + pano.
   Metinde `https://arenagame.com.tr/#oda=KOD` (web sürümünde doğrudan odaya girer).
 
+## Okey masası etkileşimleri + online okey — 3 Aralık 2026
+- `masa-gercek.js`: ıstakadaki taşa çift dokununca atılır (sürükle-bırak da geçerli). Koltuğa / isim plakasına dokununca
+  oyuncu kartı koltuktan büyüyerek açılır (görselden kesilmiş avatar, seviye, çip ve çip kuleleri, bu masadaki galibiyet).
+  Üstteki Arkadaşlar düğmesi `ArenaArkadas` listesini, gelen istekleri (Kabul/Reddet) ve ➕ Arkadaş ekle'yi açar;
+  online masadaki gerçek oyuncunun kartında "Arkadaşlık isteği gönder" (`ArenaArkadas.istekAt`). Botlarda kullanıcı adıyla ekleme.
+- Online okey (tavla gibi): Masalar lobisinde Okey kartı "🌍 Online", masa menüsünde "Online masa kur / Kodla katıl",
+  Oyun Odası'nda Okey seçilince ve `katil` / davet / açık masa okey odasına yönlenir (`oyun-odasi.js`).
+  Oda yolu ortak: `salon/oda/<KOD>` (`oyun:"okey"`, `koltuk` 0-3), ilan `salon/ilan/<KOD>`; kurallar değişmedi.
+  Oyun durumu `oda/<KOD>/okey = {s: JSON, v}`; her hamle transaction ile saf `uygula()` kurallarından geçer.
+  Boş/ayrılan koltukları ve 45 sn'yi aşan sırayı kurucu bot olarak oynar; kurucu çıkarsa kurucu devredilir.
+  Sohbet (hızlı mesaj + yazı) `oda/<KOD>/msg`. Testi: `tests/okey-online.test.js` (kural motoru). Gerçek iki cihazda denenmedi.
 ## Satranç ve XOX online (Tavla gibi gerçek maç) — 3 Aralık 2026
 - `oda-kural.js`: `satranc` (kurallar `arena-oyunlar2.js` SZ; koltuk 0 beyaz; rok/geçerken alma/terfi, mat, pat, 50 hamle,
   yetersiz taş, 400 yarım hamle → berabere) ve 3×3 `xox` artık sıra tabanlı oda oyunu (`varMi`).
 - `oyun-odasi.js`: satranç tahtası (`.oo-sz`, siyah oyuncuda ters, iki dokunuşla hamle, şah vurgusu) ve 3×3 XOX tahtası.
 - `satranc.js`: "Çevrimiçi" düğmesi Oyun Odası'nı satranç için açar (oda kur / kodla katıl / davet).
-- Okey, 101, Batak, Poker ve tek kişilik oyunlar Oyun Odası'nda hâlâ yarış modunda (aynı tohum, skor karşılaştırma).
+- 101, Batak, Poker ve tek kişilik oyunlar Oyun Odası'nda hâlâ yarış modunda (aynı tohum, skor karşılaştırma); Okey için ayrı 4 kişilik online masa var.

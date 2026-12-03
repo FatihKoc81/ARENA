@@ -294,6 +294,7 @@
 
   // ---------------------------------------------------------------- oda kur / katıl / çık
   function odaKur(oyun, acik, cb, hata) {
+    if (oyun === "okey" && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKur && !cb) { gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKur(acik); return; }
     baglan().then(function () {
       var deneme = 0;
       (function dene() {
@@ -329,6 +330,7 @@
           else toast("Tavla salonu açılamadı.");
           return;
         }
+        if (v.oyun === "okey" && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKatil) { if (oda) odadanCik(true); gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKatil(kod); return; }
         var uyeler = v.uye || {};
         if (!uyeler[uid] && Object.keys(uyeler).length >= (MAKS[v.tip] || 8)) { toast("Oda dolu."); return; }
         var cik = oda ? new Promise(function (ok) { odadanCik(true, ok); }) : Promise.resolve();
