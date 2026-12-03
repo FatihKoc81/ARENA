@@ -338,6 +338,8 @@ function fold(){if(!g||g.kind!=='poker'||g.shown)return;g.p[1].chips+=g.pot;poke
 
 document.addEventListener('click',function(e){try{const c=e.target.closest&&e.target.closest('[data-category="masa"]');if(!c)return;e.preventDefault();e.stopImmediatePropagation();lobby();}catch(_){}},true);
 window.ArenaMasaOyunlari={ac:id=>start(id),lobby,close:closeModal};
+/* Sahip 2026-12-03: hangi masa oyununda geri basılırsa Oyun Dünyası açılır */
+window.ArenaDunyayaDon=function(){try{lobby();return true;}catch(_){return false;}};
 /* Android geri tuşu, ESC ve tarayıcı geri hareketi oyun katmanını kapatır. */
 (function(){if(window.__arenaMasaBackBound)return;window.__arenaMasaBackBound=true;const visible=()=>!!(root&&!root.hidden);window.addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='Backspace')&&visible()){e.preventDefault();closeModal();}},true);window.addEventListener('popstate',()=>{if(visible())closeModal();});try{const C=window.Capacitor;let A=C&&C.Plugins&&C.Plugins.App;if(!A&&C&&typeof C.registerPlugin==='function')A=C.registerPlugin('App');if(A&&typeof A.addListener==='function')A.addListener('backButton',()=>{if(visible())closeModal();});}catch(_){}})();
 })();

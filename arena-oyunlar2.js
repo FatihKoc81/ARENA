@@ -397,8 +397,10 @@
     root.style.display = "flex";
   }
   function kapat() {
+    var masa = id === "checkers" || id === "satranc";
     if (root) root.style.display = "none"; id = ""; s = null;
     try { if (old && old.kapat) old.kapat(); } catch (e) {}
+    try { if (masa && W.ArenaDunyayaDon) W.ArenaDunyayaDon(); } catch (e) {}
   }
   function ciz(govde) {
     var b = BILGI[id];

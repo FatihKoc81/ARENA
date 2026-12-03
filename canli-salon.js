@@ -294,8 +294,8 @@
     if (panoKapat()) return;
     if (cekmeceAcik()) { cekmece(false); return; }
     otoIptal();
-    if (oda) { odadanCik(); return; }
-    if (bot) { bot = null; lobiCiz(); return; }
+    if (oda) { try { odadanCik(); } catch (e) {} }
+    bot = null;
     ilanBirak();
     yonSerbest();
     tamEkran(false);
@@ -303,6 +303,7 @@
     document.documentElement.classList.remove("cs-acik");
     if (tahta) { tahta.yok(); tahta = null; }
     try { window.dispatchEvent(new Event("arena:home")); } catch (e) {}
+    try { if (window.ArenaDunyayaDon) window.ArenaDunyayaDon(); } catch (e) {}
   }
 
   // ---------------------------------------------------------------- sahne (onaylı görsellerin birebir uygulaması)

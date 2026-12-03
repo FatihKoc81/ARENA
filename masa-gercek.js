@@ -100,6 +100,7 @@
     var d = kok && kok.querySelector("#agmDurum"); if (!d) return;
     if (!m) { d.classList.remove("on"); return; }
     d.textContent = m; d.classList.add("on"); clearTimeout(durumT);
+    if (g && g.tur === "okey" && !g.online) return; /* okey: mesaj görseldeki şeritte kalır */
     durumT = setTimeout(function () { d.classList.remove("on"); }, uzun ? 7000 : 3800);
   }
   function uc(html, from, to, sure, sinif) {
@@ -129,7 +130,7 @@
     var eskiKok = document.getElementById("arena-table-modal"); if (eskiKok) { eskiKok.hidden = true; eskiKok.setAttribute("hidden", ""); }
     kok.hidden = false; yatayKilitle(); try { var de = document.documentElement; if (!document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI: "hide" }).catch(function () {}); } catch (_) {}
     kok.className = "agm-" + tur;
-    var src = "assets/masa-gercek/" + tur + ".webp?v=" + (tur === "poker" ? "2" : "1");
+    var src = "assets/masa-gercek/" + tur + ".webp?v=" + (tur === "poker" ? "2" : tur === "okey" ? "3" : "1");
     kok.querySelector(".agm-bg").src = src; kok.querySelector(".agm-bulanik").style.backgroundImage = "url(" + src + ")";
     olcu();
     try { history.pushState({ agm: tur }, "", location.pathname + location.search + "#masa-" + tur); } catch (_) {}
@@ -148,7 +149,7 @@
     var b = e.target.closest("[data-g]"); if (!b || !kok.contains(b)) return;
     var a = b.dataset.g;
     if (onTik(a, b)) return;
-    if (a === "kapat") { kapat(); try { ESKI.close(); } catch (_) {} return; }
+    if (a === "kapat") { lobiyeDon(); return; }
     if (a === "geri") { lobiyeDon(); return; }
     if (a === "menu") { menu(); return; }
     if (a === "tablo") { tablo(); return; }
@@ -222,11 +223,11 @@
      ===================================================================== */
   var L = {
     okey: {
-      tw: 86, th: 114, x0: 331, adim: 94.6, satir: [551, 679], kol: 13, durum: [935, 152],
-      yigin: [[1394, 382, 98, 124], [1380, 150, 98, 118], [384, 143, 100, 126], [384, 382, 100, 124]],
-      gosterge: [823, 207, 108, 138], deste: [945, 207, 107, 138], bitir: [920, 352, 160, 44],
-      koltuk: [[774, 397, 112, 116, 1], [1603, 160, 152, 152, 1], [765, 12, 128, 128, 1], [108, 160, 152, 152, 1]],
-      cift: [115, 550, 150, 220], seri: [1605, 550, 150, 220]
+      tw: 86, th: 110, x0: 345, adim: 91, satir: [551, 671], kol: 13, durum: [935, 181],
+      yigin: [[1382, 393, 95, 121], [1382, 168, 95, 121], [392, 168, 95, 121], [392, 393, 95, 121]],
+      gosterge: [826, 223, 101, 133], deste: [941, 223, 103, 133], bitir: [847, 370, 176, 46],
+      koltuk: [[776, 418, 104, 104, 1], [1625, 213, 110, 110, 1], [798, 30, 104, 104, 1], [140, 213, 110, 110, 1]],
+      cift: [113, 598, 158, 152], seri: [1604, 598, 158, 152]
     },
     yuzbir: {
       tw: 76, th: 100, x0: 312, adim: 79, satir: [609, 716], kol: 16, durum: [748, 470],
@@ -340,12 +341,12 @@
       if (benimSira && g.cekti) h += '<button class="agm-btn altin agm-mutlak" data-g="ac" ' + bx([1312, 528, 140, 60]) + ">" + (g.acti[0] ? "PER AÇ" : "EL AÇ") + "</button>";
       if (benimSira && g.yerdenAlinan) h += '<button class="agm-btn agm-mutlak" data-g="gerikoy" ' + bx([1460, 528, 140, 60]) + ">GERİ KOY</button>";
     } else {
-      h += yazi([228, 20, 104, 52], sayiYaz(puanim()), "sayi") + yazi([494, 20, 106, 52], sayiYaz(altin()), "sayi");
-      h += yazi([893, 404, 152, 46], esc(benimAdim()), "isim") + yazi([893, 452, 152, 42], '<i class="agm-coin"></i>' + sayiYaz(altin()), "altin");
-      h += hs([30, 5, 85, 85], "geri") + hs([1420, 5, 128, 82], "arkadas", "Arkadaşlar") + hs([1575, 5, 122, 82], "sohbet", "Sohbet") + hs([1725, 5, 118, 82], "menu", "Ayarlar");
-      h += yazi([1003, 316, 46, 26], String(g.d.length), "agm-sayac kucuk");
-      if (benimSira && g.cekti && el0().length === 15) h += '<button class="agm-btn altin agm-mutlak" data-g="bitir" data-hedef="bitir" ' + bx(lay.bitir) + ">BİTİR</button>";
-      h += yazi([1606, 316, 150, 30], g.toplam[1] ? "🏆 " + g.toplam[1] : "", "mini") + yazi([110, 316, 150, 30], g.toplam[3] ? "🏆 " + g.toplam[3] : "", "mini");
+      h += yazi([240, 48, 98, 46], sayiYaz(puanim()), "sayi") + yazi([484, 48, 126, 46], sayiYaz(altin()), "sayi");
+      h += yazi([888, 446, 196, 52], esc(benimAdim()), "isim");
+      h += hs([33, 33, 86, 72], "geri") + hs([1432, 35, 130, 75], "arkadas", "Arkadaşlar") + hs([1575, 35, 130, 75], "sohbet", "Sohbet") + hs([1715, 35, 122, 75], "menu", "Ayarlar");
+      h += yazi([992, 320, 50, 32], String(g.d.length), "agm-sayac kucuk");
+      h += '<button class="agm-hs agm-bitirhs' + (benimSira && g.cekti && el0().length === 15 ? " on" : "") + '" data-g="bitir" data-hedef="bitir" ' + bx(lay.bitir) + ' aria-label="Bitir"></button>';
+      h += yazi([1590, 362, 170, 28], g.toplam[1] ? "🏆 " + g.toplam[1] : "", "mini") + yazi([115, 362, 170, 28], g.toplam[3] ? "🏆 " + g.toplam[3] : "", "mini");
     }
     h += hs(lay.cift, "cift", "Çift diz") + hs(lay.seri, "seri", "Seri diz");
     (KOLTUK_HS[g.tur] || lay.koltuk).forEach(function (r, p) { h += hs(r, "profil", (p ? ISIM(p) : benimAdim()) + " profili", ' data-p="' + p + '"'); });
@@ -439,7 +440,7 @@
     uc(tasHtml(t), from, yr(q(".agm-deste")), 360).then(function () { elBitti(0, okeyAtti, sonuc); });
   }
   /* ---------- oyuncu kartı (büyüyen profil) ve arkadaşlar ---------- */
-  var KOLTUK_HS = { okey: [[774, 397, 272, 116], [1588, 158, 182, 192], [765, 10, 335, 132], [104, 158, 186, 192]] };
+  var KOLTUK_HS = { okey: [[776, 418, 320, 104], [1585, 210, 175, 150], [798, 28, 300, 104], [118, 210, 175, 150]] };
   function adHash(ad) { var h = 7; ad = String(ad || ""); for (var i = 0; i < ad.length; i++) h = (h * 31 + ad.charCodeAt(i)) % 1000003; return h; }
   var GORSEL_OY = { Deniz06: [27900000, 35], Kadir61: [36700000, 38], Beltre61: [18450000, 24] }; /* masa görselindeki değerler */
   function oyuncuFis(p) { if (p === 0) return altin(); if (g && g.fis && g.fis[p] != null) return g.fis[p]; if (GORSEL_OY[ISIM(p)]) return GORSEL_OY[ISIM(p)][0]; var h = adHash(ISIM(p)); return 25000 + (h % 190) * 1000 + (h % 7) * 250; }
@@ -1277,7 +1278,7 @@
       ".agm-coin{display:inline-block;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a0,#f2b51c 50%,#a86a00);box-shadow:inset 0 -2px 0 #7a4a00,0 1px 2px #000}",
       ".agm-durum{position:absolute;left:var(--dx,935px);top:var(--dy,150px);transform:translate(-50%,-50%) scale(.9);white-space:nowrap;padding:10px 26px;border-radius:999px;background:#070b14e8;border:2px solid #e9c46a;font:800 26px/1.2 system-ui;color:#fff;text-align:center;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:150;box-shadow:0 8px 20px #000a}",
       ".agm-durum.on{opacity:1;transform:translate(-50%,-50%) scale(1)}",
-      "#agm.agm-okey .agm-durum{--dx:935px;--dy:172px}#agm.agm-yuzbir .agm-durum{--dx:748px;--dy:478px}#agm.agm-batak .agm-durum{--dx:935px;--dy:606px}#agm.agm-poker .agm-durum{--dx:935px;--dy:582px}",
+      "#agm.agm-okey .agm-durum{--dx:935px;--dy:181px;background:none;border:0;box-shadow:none;padding:0 10px;font-size:24px;max-width:740px;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 3px #000;transform:translate(-50%,-50%)}#agm.agm-okey .agm-durum.on{transform:translate(-50%,-50%)}.agm-bitirhs{border-radius:24px}.agm-bitirhs.on{box-shadow:0 0 0 3px #fff6,0 0 22px 6px #ffd34f;animation:agmNabiz 1.1s infinite}@keyframes agmNabiz{50%{box-shadow:0 0 0 3px #fff3,0 0 10px 2px #ffd34f}}#agm.agm-yuzbir .agm-durum{--dx:748px;--dy:478px}#agm.agm-batak .agm-durum{--dx:935px;--dy:606px}#agm.agm-poker .agm-durum{--dx:935px;--dy:582px}",
       /* vurgu + süre */
       ".agm-vurgu{position:absolute;pointer-events:none;border-radius:22px;--k:100%}.agm-vurgu.yuv{border-radius:50%}",
       ".agm-vurgu.on{box-shadow:0 0 0 4px #7dff9a,0 0 26px 6px #7dff9acc;animation:agmNabiz 1.2s ease-in-out infinite}.agm-vurgu.on.az{box-shadow:0 0 0 4px #ff6b5b,0 0 26px 6px #ff6b5bcc}",
@@ -1318,7 +1319,7 @@
       /* taşlar */
       ".agm-tas{position:relative;box-sizing:border-box;width:var(--tw);height:var(--th);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:calc(var(--tw)*.1);border-radius:calc(var(--tw)*.13);background:linear-gradient(180deg,#fffef6 0%,#f6eed8 62%,#e2d3ac 100%);box-shadow:inset 0 calc(var(--th)*-.045) 0 #cdbb8a,inset 0 2px 0 #fff,0 calc(var(--th)*.03) calc(var(--th)*.05) #000a;transition:transform .12s}",
       ".agm-tas b{font:900 calc(var(--tw)*.66)/1 'Arial Black',Arial,system-ui;letter-spacing:-1px;text-shadow:0 1px 0 #fff}",
-      ".agm-tas i{margin-top:calc(var(--tw)*.07);width:calc(var(--tw)*.2);height:calc(var(--tw)*.2);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,currentColor 45%);box-shadow:inset 0 -1px 2px #0006}",
+      ".agm-tas i{margin-top:calc(var(--tw)*.02);font:400 calc(var(--tw)*.44)/1 Arial,system-ui;font-style:normal}.agm-tas i:before{content:'\\2665'}",
       ".agm-tas.r-red{color:#d4142a}.agm-tas.r-blue{color:#1557d6}.agm-tas.r-black{color:#121214}.agm-tas.r-yellow{color:#e88a00}.agm-tas.r-joker{color:#11804a}.agm-tas.r-joker i{display:none}",
       ".agm-tas.okey:after{content:'';position:absolute;right:6%;top:5%;width:12%;height:9%;border-radius:50%;background:#f4b400;box-shadow:0 0 6px #f4b400}",
       ".agm-tas.secili{transform:translateY(-16px);box-shadow:inset 0 -4px 0 #cdbb8a,0 0 0 4px #ffd34f,0 12px 18px #000a}",
@@ -1642,7 +1643,7 @@
       kok.hidden = false; yatayKilitle();
     }
     kok.className = "agm-" + oy;
-    var src = "assets/masa-gercek/" + oy + ".webp?v=" + (oy === "poker" ? "2" : "1"); kok.querySelector(".agm-bg").src = src; kok.querySelector(".agm-bulanik").style.backgroundImage = "url(" + src + ")";
+    var src = "assets/masa-gercek/" + oy + ".webp?v=" + (oy === "poker" ? "2" : oy === "okey" ? "3" : "1"); kok.querySelector(".agm-bg").src = src; kok.querySelector(".agm-bulanik").style.backgroundImage = "url(" + src + ")";
     olcu(); masaEl.innerHTML = "";
     if (!yalnizZemin) try { history.pushState({ agm: oy }, "", location.pathname + location.search + "#masa-" + oy); } catch (_) {}
   }

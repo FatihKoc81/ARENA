@@ -260,7 +260,7 @@
     return true;
   }
   function acik() { return !!(root && root.style.display !== "none"); }
-  function kapat() { if (root) { root.style.display = "none"; root.innerHTML = ""; } s = null; try { if (prev && prev.kapat) prev.kapat(); } catch (e) {} }
+  function kapat() { if (root) { root.style.display = "none"; root.innerHTML = ""; } s = null; try { if (prev && prev.kapat) prev.kapat(); } catch (e) {} try { if (W.ArenaDunyayaDon) W.ArenaDunyayaDon(); } catch (e) {} }
   W.ArenaMiniOyunlar = Object.assign({}, prev || {}, {
     ac: function (k) { if (k === "satranc") return ac(); return prev && prev.ac ? prev.ac(k) : false; },
     varMi: function (k) { return k === "satranc" || !!(prev && prev.varMi && prev.varMi(k)); },

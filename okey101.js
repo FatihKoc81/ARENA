@@ -943,8 +943,9 @@
     odadanCik(); ilanBirak(); modalKapat(true); clearTimeout(C.botT);
     C.mod = null; C.G = null; C.goruntu = null;
     if (kok) kok.classList.remove("ac");
-    document.documentElement.classList.remove("o1-acik"); yon("portrait");
+    document.documentElement.classList.remove("o1-acik");
     try { if (window.ArenaHub && window.ArenaHub.goHome) window.ArenaHub.goHome(); } catch (e) {}
+    try { if (!(window.ArenaDunyayaDon && window.ArenaDunyayaDon())) yon("portrait"); } catch (e) { yon("portrait"); }
   }
   function acikMi() { return !!(kok && kok.classList.contains("ac")); }
   // Android geri tuşu (ortak.js katmanKapat): önce pencere, sonra oyun
