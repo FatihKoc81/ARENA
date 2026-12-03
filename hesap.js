@@ -286,6 +286,7 @@
     ".hs-l{background:none;border:0;color:#8fc6ff;font:600 15px system-ui,sans-serif;padding:8px 0;cursor:pointer;text-decoration:underline}.hs-loginrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 2px}.hs-remember{display:flex;align-items:center;gap:7px;font-size:14px;color:#d5e0f6}.hs-remember input{width:18px;height:18px;accent-color:#176bff}" +
     ".hs-safe{margin-top:15px;padding:12px;border:1px solid #526da9;border-radius:16px;background:#142541;text-align:center;color:#dce7ff;font-size:14px}.hs-recaptcha{height:1px;overflow:hidden}" +
     ".hs-pf{text-align:center;margin:4px 0 10px}.hs-av{width:72px;height:72px;border-radius:50%;margin:0 auto 8px;overflow:hidden;background:linear-gradient(#f2b92e,#a86f0c);color:#101a38;font:900 34px/72px system-ui,sans-serif}.hs-av img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}.hs-pn{font-size:22px;font-weight:800}" +
+    "/* Profil kartı tek ekrana sığar (sahip 2026-12-03: kart sabit, aşağı kaymasın) */.hs-prof .hs-pf{display:grid;grid-template-columns:58px 1fr;column-gap:12px;text-align:left;align-items:center;margin:0 0 6px}.hs-prof .hs-av{width:58px;height:58px;margin:0;grid-row:1/span 3;font-size:26px;line-height:58px;text-align:center}.hs-prof .hs-pn{font-size:19px}.hs-prof .hs-k{margin:1px 0;font-size:12.5px;line-height:1.3}.hs-prof .hs-top{padding:7px;margin:6px 0 4px;font-size:15px}.hs-prof .hs-top b{font-size:21px}.hs-prof .hs-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}.hs-prof .hs-r{padding:5px 2px;font-size:13.5px}.hs-prof .hs-iki{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.hs-prof .hs-bt{margin:0;padding:11px 6px;font-size:15px;border-radius:14px}" +
     ".hs-top{background:#0b1230;border:2px solid #f2b92e;border-radius:14px;padding:11px;text-align:center;font-size:16px;margin:8px 0}.hs-top b{font-size:24px;color:#ffd35a;margin-left:6px}" +
     ".hs-r{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid #1d2540;font-size:15px}.hs-r b{color:#ffd35a}" +
     ".hs-kt.hs-krem{background:#f6eedb;border-color:#d9c49a;color:#2b2113;box-shadow:0 10px 30px rgba(0,0,0,.35)}" +
@@ -333,12 +334,12 @@
     if (P) Object.keys(P.tablo).map(function (o) { return { ad: P.tablo[o].ad, p: P.oyunPuani(o) }; })
       .sort(function (a, b) { return b.p - a.p; })
       .forEach(function (x) { satir += '<div class="hs-r"><span>' + esc(x.ad) + "</span><b>" + x.p + "</b></div>"; });
-    return '<div class="hs-pf"><div class="hs-av">' + avatar + '</div><div class="hs-pn">' + esc(ad) + "</div>" +
+    return '<div class="hs-prof"><div class="hs-pf"><div class="hs-av">' + avatar + '</div><div class="hs-pn">' + esc(ad) + "</div>" +
       '<div class="hs-k">' + (u.email ? '📧 ' + esc(u.email) + (u.emailVerified ? ' ✓ doğrulandı' : ' (doğrulanmadı)') : '📱 ' + esc(u.phoneNumber || '')) + "</div>" +
       (kayit && kayit.ad ? '<div class="hs-k">ARENA kullanıcı adı: <b>' + esc(kayit.ad) + '</b></div>' : '<div class="hs-k">' + (googleHesabi ? 'Google hesabınla giriş yaptın.' : 'Hesabınla giriş yaptın.') + '</div>') + "</div>" +
-      '<div class="hs-top">⭐ Toplam puan <b>' + (P ? P.toplam() : 0) + "</b></div>" + satir +
-      '<button class="hs-bt gri" data-hs="ayar">⚙️ Hesap ayarları</button>' +
-      '<button class="hs-bt gri" data-hs="guncelle">⬇ ARENA Güncelle</button>';
+      '<div class="hs-top">⭐ Toplam puan <b>' + (P ? P.toplam() : 0) + "</b></div>" + '<div class="hs-grid">' + satir + "</div>" +
+      '<div class="hs-iki"><button class="hs-bt gri" data-hs="ayar">⚙️ Hesap ayarları</button>' +
+      '<button class="hs-bt gri" data-hs="guncelle">⬇ ARENA Güncelle</button></div></div>';
   }
   function ayarHtml(u) {
     var h = (u.email ? '<div class="hs-s">📧 <b>' + esc(u.email) + '</b> ' + (u.emailVerified ? '✓ doğrulandı' : '(doğrulanmadı)') + '</div>' : '<div class="hs-s">📱 <b>' + esc(u.phoneNumber || '') + '</b> ✓ doğrulandı</div>') +
