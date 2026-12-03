@@ -137,9 +137,9 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
   `oda/<KOD>/poker` = `{s: JSON, v}`; saf kurallar `batakUygula`/`batakDagit` (ihale ≥5, pas, koz, renge uyma/geçme zorunluluğu,
   herkes pas → yeniden dağıtım) ve `pokerUygula`/`pokerDagit` (kör bahisler, gör/artır/çekil, flop/turn/river, yan potlar).
   Masa görünümü yerel çizimle aynı (`batakCiz`/`pokerCiz`, koltuklar oyuncuya göre döner); boş koltuk ve süresi dolan sırayı kurucu
-  bot oynar; el bitince 9 sn sonra sonraki el başlar. Poker fişi hesaptaki altına bağlı (sahip 2026-12-03): 1 🪙 = 1.000$;
+  bot oynar; el bitince 9 sn sonra sonraki el başlar. Poker fişi hesaptaki altına bağlı (sahip 2026-12-03): 1 🪙 = 100$;
   oyuncu altınını `oda/<KOD>/altin/<uid>`'e yazar, dağıtımda koltuğu bununla (devam edende masa yığını ile, en fazla altını kadar)
-  oturur; el sonunda fark altına işlenir (`pkHesap`, el başına bir kez); el ortasında çıkan yatırdığını kaybeder; 20 🪙'dan azı
+  oturur; el sonunda fark altına işlenir (`pkHesap`, el başına bir kez); el ortasında çıkan yatırdığını kaybeder; 200 🪙'dan azı
   o eli izler; el ortasında bot koltuğu devralınmaz. Botlar 1.000.000$ masa fişiyle oynar.
 - Girişler: masa lobisinde Batak "🌍 Online", "Poker Online" küçük kartı, masa menüsünde "Online masa kur / Kodla katıl",
   Oyun Odası'nda Batak/Poker seçimi ve davet/kod (`MASA_ON`). Testi: `tests/batak-poker-online.test.js`. Gerçek cihazda denenmedi.
