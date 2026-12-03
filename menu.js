@@ -5,12 +5,12 @@ const ana=document.getElementById('ana'),title=document.querySelector('body>h1')
 if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
 {id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','diniMilyoner','hizliKarar','genelKultur','bilgiDuellosu'],planned:[]},
-{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['tankBattleCity','kumblok','snake','reflexTap','carJam','colorSort','liquidSort','ballSort','matchTriple','colorHunt','colorMemory'],planned:[]},
-{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['satranc','xox','ticTacToe','passaparola','kelime','rotasyon','wordScramble','miniSudoku','game2048','blokbulmaca','okbulmaca','halkalar','solitaire','memory','islem','mathSprint'],planned:[]},
+{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['kumblok','snake','reflexTap','carJam','colorSort','liquidSort','ballSort','matchTriple','colorHunt','colorMemory'],planned:[]},
+{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','satranc','xox','ticTacToe','passaparola','kelime','rotasyon','wordScramble','miniSudoku','game2048','blokbulmaca','okbulmaca','halkalar','solitaire','memory','islem','mathSprint'],planned:[]},
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla, Batak ve Poker masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','poker','checkers'],planned:[]},
 ];
 const defs={
-tankBattleCity:{name:'Tank · Battle City',icon:'🛡️',desc:'Klasik Atari tank savaşı · 20 düşman',re:/__arena_tank_battle_city__/i},
+tankBattleCity:{name:'Tank · Battle City',icon:'🛡️',desc:'Klasik tank savaşı · online 2 kişi · gamepad',re:/__arena_tank_battle_city__/i},
 okey:{name:'Okey',icon:'🀄',desc:'Dört kişilik masada taşlarını diz, botlara karşı oyna',re:/__arena_okey_never__/i},
 yuzbir:{name:'101',icon:'🎴',desc:'Gerçek 101 masasında per aç, rakiplerle yarış',re:/__arena_101_never__/i},
 batak:{name:'Batak',icon:'♠️',desc:'İhaleni al, elleri topla',re:/__arena_batak_never__/i},
