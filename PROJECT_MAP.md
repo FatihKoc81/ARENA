@@ -102,3 +102,15 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
   Arkadaşa davet hız sınırı oda+alıcı başına 20 sn (`davetKime`). Testleri: `tests/worker-arkadas.test.js`.
 - Paylaş: APK'da `@capacitor/share` (Android paylaşım menüsü: WhatsApp, SMS…); eski APK'da WhatsApp bağlantısı + pano.
   Metinde `https://arenagame.com.tr/#oda=KOD` (web sürümünde doğrudan odaya girer).
+
+## Okey masası etkileşimleri + online okey — 3 Aralık 2026
+- `masa-gercek.js`: ıstakadaki taşa çift dokununca atılır (sürükle-bırak da geçerli). Koltuğa / isim plakasına dokununca
+  oyuncu kartı koltuktan büyüyerek açılır (görselden kesilmiş avatar, seviye, çip ve çip kuleleri, bu masadaki galibiyet).
+  Üstteki Arkadaşlar düğmesi `ArenaArkadas` listesini, gelen istekleri (Kabul/Reddet) ve ➕ Arkadaş ekle'yi açar;
+  online masadaki gerçek oyuncunun kartında "Arkadaşlık isteği gönder" (`ArenaArkadas.istekAt`). Botlarda kullanıcı adıyla ekleme.
+- Online okey (tavla gibi): Masalar lobisinde Okey kartı "🌍 Online", masa menüsünde "Online masa kur / Kodla katıl",
+  Oyun Odası'nda Okey seçilince ve `katil` / davet / açık masa okey odasına yönlenir (`oyun-odasi.js`).
+  Oda yolu ortak: `salon/oda/<KOD>` (`oyun:"okey"`, `koltuk` 0-3), ilan `salon/ilan/<KOD>`; kurallar değişmedi.
+  Oyun durumu `oda/<KOD>/okey = {s: JSON, v}`; her hamle transaction ile saf `uygula()` kurallarından geçer.
+  Boş/ayrılan koltukları ve 45 sn'yi aşan sırayı kurucu bot olarak oynar; kurucu çıkarsa kurucu devredilir.
+  Sohbet (hızlı mesaj + yazı) `oda/<KOD>/msg`. Testi: `tests/okey-online.test.js` (kural motoru). Gerçek iki cihazda denenmedi.
