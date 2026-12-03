@@ -648,14 +648,16 @@
       toast("📨 " + esc(hedefAd) + " kişisine istek gönderildi (48 saat geçerli)");
     }).catch(function () { toast("İstek gönderilemedi, tekrar dene."); });
   }
+  var istekKabulEttim = {};
   function istekKabul(k, v) {
     if (!v) return;
     if (istekSure(v)) { toast("İsteğin süresi dolmuş."); return; }
     var ref = kok.child("istekler/" + k);
     function bitir(oyun) {
       ref.update({ durum: "kabul", oyun: oyun, oyunAd: oyunAd(oyun) }).then(function () {
+        istekKabulEttim[k] = simdi();
         pushGonder(v.from, "request_accepted", k);
-        toast("✅ Kabul ettin. " + esc(v.fromAd) + " onaylayınca oyun başlayacak.");
+        toast("✅ Kabul ettin. " + esc(v.fromAd) + " uygulamayı açınca oyun kendiliğinden başlayacak.");
       }).catch(function () { toast("Kabul edilemedi, tekrar dene."); });
     }
     if (oyunVar(v.oyun)) bitir(v.oyun); else oyunSec("🎲 " + v.fromAd, bitir);
@@ -695,6 +697,12 @@
     if (v.durum === "bekliyor") {
       bildirim("📨 " + v.fromAd, "seni oyuna çağırıyor");
       istekSor(k, v);
+    } else if (v.durum === "basla" && (v.duel || v.oda) && istekKabulEttim[k] && simdi() - istekKabulEttim[k] < 30 * 60000) {
+      // Bu cihazda kabul edildi: başlatılınca sormadan oyuna gir
+      delete istekKabulEttim[k];
+      bildirim("▶ " + v.fromAd, "Oyun başlıyor!");
+      afis("▶ <b>" + esc(v.fromAd) + "</b> oyunu başlattı!", null, 3);
+      s.ref.remove().catch(function () {}); oyunaGir(v);
     } else if (v.durum === "basla" && (v.duel || v.oda)) {
       bildirim("▶ " + v.fromAd, "Oyun başlıyor, katıl!");
       afis("▶ <b>" + esc(v.fromAd) + "</b> oyunu başlattı!", [
@@ -716,11 +724,10 @@
     var an = k + ":" + v.durum;
     if (v.durum === "kabul" && !istekGosterildi[an]) {
       istekGosterildi[an] = 1;
-      bildirim("✅ " + v.toAd, "isteğini kabul etti. Hazırsan oyunu başlat!");
-      afis("✅ <b>" + esc(v.toAd) + "</b> isteğini kabul etti!<br><b>" + esc(v.oyunAd || oyunAd(v.oyun)) + "</b> — başlayalım mı?", [
-        { t: "▶ Başla", f: function () { istekBaslat(k, v); } },
-        { t: "Sonra", c: "gri", f: function () {} }
-      ], 60);
+      // Kabul edildi: ikinci onay sorulmaz, oyun hemen başlar (geç kabul edilse de)
+      bildirim("✅ " + v.toAd, "isteğini kabul etti. Oyun başlıyor!");
+      afis("✅ <b>" + esc(v.toAd) + "</b> isteğini kabul etti!<br><b>" + esc(v.oyunAd || oyunAd(v.oyun)) + "</b> başlıyor…", null, 3);
+      istekBaslat(k, v);
     }
   }
   function istekDinle() {

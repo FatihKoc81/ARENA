@@ -281,7 +281,8 @@ async function allowedEvent(type, eventId, matchKey, fromUid, toUid, accessToken
       accessToken
     );
 
-    return !!v && v.from === toUid && v.durum === "kabul" && !!(v.duel || v.oda);
+    // Oda oyunlarında kabul eden odayı kurmaz (kurucu daveti gönderen), bu yüzden oda kodu henüz olmayabilir
+    return !!v && v.from === toUid && v.durum === "kabul";
   }
 
   if (type === "request" || type === "request_accepted" || type === "request_start") {
