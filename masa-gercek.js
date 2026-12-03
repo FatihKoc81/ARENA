@@ -1918,6 +1918,7 @@
     onHamle({ tip: "karar", k: ON.seat, a: m }).then(function (ok) { if (!ok) durum("Hamle gönderilemedi, tekrar dene."); });
   }
   function onAdlar() {
+    if (masaEl) masaEl.querySelectorAll(".agm-bekkart").forEach(function (e) { e.remove(); });
     /* görseldeki sabit isim/çip yazılarının üstüne gerçek oyuncu adları */
     var K = [null, [[1588, 296, 172, 40], [1588, 338, 172, 32]], [[905, 18, 212, 56], [905, 78, 172, 36]], [[110, 296, 172, 40], [110, 338, 172, 32]]], h = "";
     for (var p = 1; p < 4; p++) {
@@ -1965,7 +1966,7 @@
   }
   function onBekle(v, host) {
     var ko = v.koltuk || {}, uyeler = v.uye || {}, satir = "";
-    for (var i = 0; i < ON.n; i++) { var u = ko[i], var1 = uyeVar(v, u); satir += '<div class="agm-arks"><b>' + (i + 1) + ". koltuk · " + (var1 ? esc(uyeler[u].ad) + (u === onUid ? " (sen)" : "") + (u === v.kur ? " 👑" : "") : '<span style="color:#9ab">🤖 Boş — başlarsa bot oynar</span>') + "</b></div>"; }
+    for (var i = 0; i < ON.n; i++) { var u = ko[i], var1 = uyeVar(v, u); satir += '<div class="agm-arks"><b>' + (i + 1) + ". koltuk · " + (var1 ? esc(uyeler[u].ad) + (u === onUid ? " (sen)" : "") + (u === v.kur ? " 👑" : "") : '<span style="color:#9ab">🤖 Boş — başlarsa bot oynar</span>') + "</b>" + (var1 ? "" : '<button class="agm-btn altin" data-g="ondavet" style="margin-left:auto;padding:4px 10px">➕ Davet et</button>') + "</div>"; }
     var izleyen = Object.keys(uyeler).filter(function (u) { for (var j = 0; j < ON.n; j++) if (ko[j] === u) return false; return true; }).length;
     var html = '<div data-onbekle></div><h3>🌍 Online ' + ON_OYUN[ON.oy] + ' · Oda kodu</h3><div class="agm-onkodbuyuk">' + esc(ON.kod) + '</div><div class="agm-ark">' + satir + (izleyen ? '<p class="agm-not">' + izleyen + " kişi bekliyor (koltuk açılınca oturur).</p>" : "") + "</div>" +
       '<p class="agm-not">Kodu paylaş ya da arkadaşına dokun: davet sesli bildirimle gider. Boş koltukları bot doldurur.</p>' +
@@ -1973,7 +1974,22 @@
       '<div class="agm-dugmeler"><button class="agm-btn" data-g="onpaylas">📤 Kodu paylaş</button>' + (host ? '<button class="agm-btn altin" data-g="onbasla">▶ Başlat</button>' : '<span class="agm-not">Kurucunun başlatması bekleniyor…</span>') + '<button class="agm-btn" data-g="geri">Çık</button></div>';
     if (ON.bekleHtml === html && kok.querySelector("[data-onbekle]")) return;
     ON.bekleHtml = html; pencere(html);
+    onBosKoltuklar(v);
     if (window.ArenaArkadas && Object.keys(uyeler).length >= 2) try { ArenaArkadas.odadanEkle(ON.kod, Object.keys(uyeler).length); } catch (_) {}
+  }
+  /* Bekleme sırasında masadaki koltuk kartları: oturan gerçek oyuncu adı ya da "Boş · ➕ Davet" (görseldeki hazır isimlerin üstüne) */
+  function onBosKoltuklar(v) {
+    if (!masaEl || ON.oy !== "okey") return;
+    masaEl.querySelectorAll(".agm-bekkart").forEach(function (e) { e.remove(); });
+    var ko = v.koltuk || {}, K = [null, [[1588, 296, 172, 40], [1588, 338, 172, 32]], [[905, 18, 212, 56], [905, 78, 172, 36]], [[110, 296, 172, 40], [110, 338, 172, 32]]], h = "";
+    var ben = 0; for (var z = 0; z < 4; z++) if (ko[z] === onUid) ben = z;
+    for (var lp = 1; lp < 4; lp++) {
+      var gp = (ben + lp) % 4, u = ko[gp], var1 = uyeVar(v, u);
+      h += '<div class="agm-adkapak agm-bekkart" ' + bx(K[lp][0]) + ">" + (var1 ? esc(v.uye[u].ad) : "Boş koltuk") + "</div>";
+      h += var1 ? '<div class="agm-adkapak alt agm-bekkart" ' + bx(K[lp][1]) + ">🌐 Online</div>"
+        : '<button class="agm-adkapak alt agm-bekkart" data-g="ondavet" style="pointer-events:auto;cursor:pointer;color:#ffe27a" ' + bx(K[lp][1]) + ">➕ Davet</button>";
+    }
+    masaEl.insertAdjacentHTML("beforeend", h);
   }
   function onBasla() {
     if (!ON || !ON.v) return;
@@ -1998,6 +2014,13 @@
     if (a === "onkatil") { var i = kok.querySelector("#agmKod"); onlineKatil(i && i.value); return true; }
     if (a === "onbasla") { onBasla(); return true; }
     if (a === "onsonraki") { onSonraki(); return true; }
+    if (a === "ondavet") {
+      var ak = kok.querySelector(".agm-kutu .ark-kutu");
+      if (ak && ak.querySelector(".ark-liste [data-ark]")) { try { ak.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_) {} ak.classList.add("ark-vurgu"); setTimeout(function () { ak.classList.remove("ark-vurgu"); }, 1500); durum("Davet etmek için arkadaşına dokun (sesli bildirim gider) ya da kodu paylaş.", true); }
+      else if (ON && window.ArenaArkadas) ArenaArkadas.paylas(ON.kod, ON_OYUN[ON.oy]);
+      else if (ON) durum("Oda kodu: " + ON.kod, true);
+      return true;
+    }
     if (a === "onpaylas") { if (ON && window.ArenaArkadas) ArenaArkadas.paylas(ON.kod, ON_OYUN[ON.oy]); else if (ON) durum("Oda kodu: " + ON.kod, true); return true; }
     if (a === "sohbet") { sohbet(); return true; }
     if (a === "onmsg") { mesajGonder(HIZLI[+b.dataset.i]); return true; }

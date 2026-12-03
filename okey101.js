@@ -757,7 +757,7 @@
     modalKapat(true);
     var h = '<button class="o1-x" data-o="kapat" aria-label="Kapat">✕</button><h2>101 Okey</h2><div class="o1-col">' +
       '<button class="o1-pb y" data-o="botla">🤖 Botlara karşı oyna</button>' +
-      '<button class="o1-pb g" data-o="odakur">🌍 Online oda kur (tavla gibi)</button>' +
+      '<button class="o1-pb g" data-o="odakur">🌍 Online oda kur</button>' +
       '<div class="o1-rw"><input class="o1-in" id="o1kodin" maxlength="5" placeholder="KOD" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="o1-pb" data-o="katil" style="flex:0 0 auto">Kodla katıl</button></div>' +
       '<div class="o1-mute">Açık 101 masaları</div><div class="o1-col" id="o1ilan"><div class="o1-mute">Yükleniyor…</div></div></div>';
     var m = modalAc(h, null, "lobi", true);
@@ -950,7 +950,7 @@
   // Android geri tuşu (ortak.js katmanKapat): önce pencere, sonra oyun
   function geri() { if (!acikMi()) return false; if (C.modal && !(C.modal.tur === "lobi")) { modalKapat(); return true; } if (C.modal && C.modal.tur === "lobi") { kapat(); return true; } cikisSor(); return true; }
 
-  window.ArenaOkey101 = { ac: ac, kapat: kapat, online: function () { goster(); ciz(); if (C.oda) odaPaneli(); else lobi(); }, katil: function (kod) { goster(); katil(kod); }, geri: geri, acikMi: acikMi, durum: function () { return C.G; } };
+  window.ArenaOkey101 = { bot: function () { goster(); ciz(); modalKapat(true); botOyunu(); return true; }, ac: ac, kapat: kapat, online: function () { goster(); ciz(); if (C.oda) odaPaneli(); else lobi(); }, katil: function (kod) { goster(); katil(kod); }, geri: geri, acikMi: acikMi, durum: function () { return C.G; } };
 
   // ARENA'daki 101 bu oyundur: masa lobisi, menü ve kategori kartı buraya gelir
   (function bagla() {
