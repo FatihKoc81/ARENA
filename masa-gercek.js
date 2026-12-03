@@ -1537,9 +1537,9 @@
     return null;
   }
   /* ---------- poker ---------- */
-  /* Online poker fişi hesaptaki altına bağlı (sahip 2026-12-03): 1 🪙 = 1.000$ masa fişi. İnsan koltuğu altınıyla oturur,
+  /* Online poker fişi hesaptaki altına bağlı (sahip 2026-12-03): 1 🪙 = 100$ masa fişi (sahip 2026-12-03 oranı 1.000$→100$). İnsan koltuğu altınıyla oturur,
      el bitince kazandığı/kaybettiği fiş altın olarak hesabına işlenir; en az 20 🪙 (2 büyük kör) yoksa o eli izler. Botlar masa fişiyle oynar. */
-  var ON_FIS = 1000000, ALTIN_FIS = 1000;
+  var ON_FIS = 1000000, ALTIN_FIS = 100;
   function pokerDagit(kolt, ad, dagitan, elNo, fisler) {
     var d = kartDeste(), P = [0, 1, 2, 3, 4].map(function (i) {
       var x = fisler ? fisler[i] : ON_FIS, insan = !!x && typeof x === "object", f = insan ? x.f : x;
@@ -1817,7 +1817,7 @@
     else pokerCiz();
     var r = g.tur === "batak" ? [20, 132, 240, 36] : [22, 600, 200, 36];
     if (g.tur === "poker") r = [22, 600, 330, 36];
-    masaEl.insertAdjacentHTML("beforeend", '<div class="agm-onkod" ' + bx(r) + ">🌍 " + esc(ON.kod) + (ON.izle ? " · izliyorsun" : "") + (g.tur === "poker" ? " · 1 🪙 = 1.000$" : "") + "</div>");
+    masaEl.insertAdjacentHTML("beforeend", '<div class="agm-onkod" ' + bx(r) + ">🌍 " + esc(ON.kod) + (ON.izle ? " · izliyorsun" : "") + (g.tur === "poker" ? " · 1 🪙 = " + ALTIN_FIS + "$" : "") + "</div>");
   }
   function altinYaz() {
     if (!ON || ON.oy !== "poker" || !ON.v) return;
@@ -1889,7 +1889,7 @@
       var adlar = kz.map(function (gp) { return lok(gp) === 0 && !ON.izle ? "Sen" : g.adL[lok(gp)]; }).join(", ");
       baslik = (benKaz ? "Eli kazandın!" : adlar + " kazandı") + " · " + (S.son.el >= 0 ? EL_AD[S.son.el] : "rakipler çekildi"); kupa = benKaz ? "🏆" : "🃏";
       if (benKaz) { ses("kazan"); try { if (window.Puan) window.Puan.ekle("poker"); } catch (_) {} }
-      satir = '<table class="agm-tablo"><tr><th>Oyuncu</th><th>Bu el</th><th>Fiş</th></tr>' + [0, 1, 2, 3, 4].map(function (lp) { var gp = glo(lp), d = S.son.fark[gp]; return "<tr" + (lp === 0 && !ON.izle ? ' class="ben"' : "") + "><td>" + esc(g.adL[lp]) + "</td><td>" + (d > 0 ? "+" : "") + sayiYaz(d) + "</td><td><b>" + sayiYaz(S.p[gp].fis) + "</b></td></tr>"; }).join("") + '</table><p class="agm-not">Fişler hesaptaki altına bağlı: 1 🪙 = 1.000$. Kazanç/kayıp el bitince altınına işlenir.</p>';
+      satir = '<table class="agm-tablo"><tr><th>Oyuncu</th><th>Bu el</th><th>Fiş</th></tr>' + [0, 1, 2, 3, 4].map(function (lp) { var gp = glo(lp), d = S.son.fark[gp]; return "<tr" + (lp === 0 && !ON.izle ? ' class="ben"' : "") + "><td>" + esc(g.adL[lp]) + "</td><td>" + (d > 0 ? "+" : "") + sayiYaz(d) + "</td><td><b>" + sayiYaz(S.p[gp].fis) + "</b></td></tr>"; }).join("") + '</table><p class="agm-not">Fişler hesaptaki altına bağlı: 1 🪙 = ' + ALTIN_FIS + '$. Kazanç/kayıp el bitince altınına işlenir.</p>';
     }
     durum(baslik, true);
     var el = S.elNo;
@@ -1911,7 +1911,7 @@
   }
   function onPokerTik(a) {
     if (a === "pk-bedava") { try { if (window.Ekonomi && window.Ekonomi.dukkan) { window.Ekonomi.dukkan(); return; } } catch (_) {} durum("Altın almak için ana sayfadaki 🪙 düğmesini kullan."); return; }
-    if (a === "pk-bahsis") { durum("Online masada fişin altınındır: 1 🪙 = 1.000$."); return; }
+    if (a === "pk-bahsis") { durum("Online masada fişin altınındır: 1 🪙 = " + ALTIN_FIS + "$."); return; }
     if (ON.izle) { durum("İzliyorsun: boş koltuk açılınca oturursun."); return; }
     if (g.sira !== 0) return;
     var m = a === "pk-cekil" ? "cekil" : a === "pk-gor" ? "gor" : a === "pk-artir" ? "artir" : null; if (!m) return;
