@@ -27,7 +27,7 @@ function toplam(){return KAT.reduce(function(t,k){return t+sayi(k.id);},0);}
 
 function slaytlar(){
  return [
-  {b1:toplam()+' OYUN',b2:'TEK PLATFORMDA!',a1:'Bilgi • Taktik • Strateji • Masa',a2:'ve Daha Fazlası...',cta:'Tüm Oyunları Keşfet',git:'tum'},
+  {b1:toplam()+' OYUN',b2:'TEK PLATFORMDA!',a1:'Bilgi • Taktik • Strateji',a2:'Masa Oyunları ve Daha Fazlası...',cta:'Tüm Oyunları Keşfet',git:'tum'},
   {b1:'CANLI SALON',b2:'ÇEVRİMİÇİ TAVLA',a1:'Oda kur, kodu paylaş, arkadaşınla',a2:'aynı masada oyna.',cta:'Masaya Otur',git:'canliSalon'},
   {b1:'MİLYONER',b2:'15 SORU · BÜYÜK ÖDÜL',a1:'Jokerlerini akıllıca kullan,',a2:'zirveye sen çık.',cta:'Hemen Başla',git:'milyoner'}];
 }
