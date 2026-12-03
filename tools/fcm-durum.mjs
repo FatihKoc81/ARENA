@@ -5,7 +5,7 @@ const DB = "https://arena-mobile-1453-default-rtdb.europe-west1.firebasedatabase
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
 const now = Math.floor(Date.now() / 1000);
 const un = b64({ alg: "RS256", typ: "JWT" }) + "." + b64({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 600 });
-const jwt = un + "." + crypto.sign("RSA-SHA256", Buffer.from(un), sa.private_key).toString("base64url");
+const jwt = un + "." + crypto.sign("RSA-SHA256", Buffer.from(un), String(sa.private_key || "").replace(/\\n/g, "\n")).toString("base64url");
 const tok = (await (await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=" + jwt })).json()).access_token;
 const get = async (p) => (await fetch(DB + p + ".json", { headers: { Authorization: "Bearer " + tok } })).json();
 const fcm = (await get("fcm")) || {};
