@@ -1302,6 +1302,13 @@
       ".agm-adkapak{position:absolute;z-index:7;display:flex;align-items:center;justify-content:center;border-radius:12px;background:linear-gradient(#2b2416,#100c06);color:#fff;font:800 27px system-ui;white-space:nowrap;overflow:hidden;pointer-events:none;text-shadow:0 2px 2px #000}.agm-adkapak.alt{font-size:20px;color:#ffe08a;gap:6px}",
       ".agm-onav{position:absolute;z-index:7;border-radius:50%;display:grid;place-items:center;color:#fff;font:900 56px system-ui;box-shadow:inset 0 0 0 4px #ffffff40;pointer-events:none}",
       ".agm-onkod{position:absolute;z-index:7;display:flex;align-items:center;justify-content:center;border-radius:999px;background:#0b1430d9;border:2px solid #7fd3ff;color:#bfe8ff;font:800 19px system-ui;pointer-events:none}",
+      ".agm-kutu:has(.agm-onb){max-width:min(980px,96%);max-height:96%;overflow:hidden;padding:10px 14px}",
+      ".agm-onb{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;align-items:start;text-align:left}",
+      ".agm-onb-sol h3{text-align:center;margin:0 0 2px}.agm-onb .agm-onkodbuyuk{text-align:center;font-size:30px;margin:0 0 6px}",
+      ".agm-onb .agm-arks{padding:3px 8px;margin-bottom:3px;font-size:13px}.agm-onb .agm-arks .agm-btn{padding:3px 10px!important;font-size:12px}",
+      ".agm-onb-sag{display:flex;flex-direction:column;gap:6px;min-width:0}.agm-onb-sag .ark-kutu{margin:0;max-width:none}",
+      ".agm-onb-sag .agm-not{text-align:center;margin:2px 0}.agm-onb-sag .agm-dugmeler{justify-content:center;flex-wrap:wrap;margin-top:2px}",
+      "@media (orientation:portrait){.agm-onb{grid-template-columns:1fr}.agm-kutu:has(.agm-onb){overflow:auto}}",
       ".agm-onkodbuyuk{font:900 34px/1.1 system-ui;letter-spacing:6px;color:#ffe08a;margin:2px 0 6px}.agm-inp{flex:1;min-width:120px;height:38px;border-radius:10px;border:2px solid #e9c46a;background:#0b0d18;color:#fff;font:700 16px system-ui;padding:0 10px;-webkit-user-select:text;user-select:text;touch-action:auto}",
       ".agm-kutu h3{margin:2px 0 6px;font:900 18px Georgia,serif;color:#ffe08a}.agm-kupa{font-size:38px;line-height:1}.agm-not{margin:6px 0;font-size:11px;color:#cde}",
       ".agm-kutu .agm-btn{min-height:34px;padding:0 14px;font-size:13px}",
@@ -1968,10 +1975,10 @@
     var ko = v.koltuk || {}, uyeler = v.uye || {}, satir = "";
     for (var i = 0; i < ON.n; i++) { var u = ko[i], var1 = uyeVar(v, u); satir += '<div class="agm-arks"><b>' + (i + 1) + ". koltuk · " + (var1 ? esc(uyeler[u].ad) + (u === onUid ? " (sen)" : "") + (u === v.kur ? " 👑" : "") : '<span style="color:#9ab">🤖 Boş — başlarsa bot oynar</span>') + "</b>" + (var1 ? "" : '<button class="agm-btn altin" data-g="ondavet" style="margin-left:auto;padding:4px 10px">➕ Davet et</button>') + "</div>"; }
     var izleyen = Object.keys(uyeler).filter(function (u) { for (var j = 0; j < ON.n; j++) if (ko[j] === u) return false; return true; }).length;
-    var html = '<div data-onbekle></div><h3>🌍 Online ' + ON_OYUN[ON.oy] + ' · Oda kodu</h3><div class="agm-onkodbuyuk">' + esc(ON.kod) + '</div><div class="agm-ark">' + satir + (izleyen ? '<p class="agm-not">' + izleyen + " kişi bekliyor (koltuk açılınca oturur).</p>" : "") + "</div>" +
+    var html = '<div data-onbekle></div><div class="agm-onb"><div class="agm-onb-sol"><h3>🌍 Online ' + ON_OYUN[ON.oy] + ' · Oda kodu</h3><div class="agm-onkodbuyuk">' + esc(ON.kod) + '</div><div class="agm-ark">' + satir + (izleyen ? '<p class="agm-not">' + izleyen + " kişi bekliyor (koltuk açılınca oturur).</p>" : "") + "</div></div>" +
+      '<div class="agm-onb-sag">' + (window.ArenaArkadas ? ArenaArkadas.kutu(ON.kod, false) : "") +
       '<p class="agm-not">Kodu paylaş ya da arkadaşına dokun: davet sesli bildirimle gider. Boş koltukları bot doldurur.</p>' +
-      (window.ArenaArkadas ? ArenaArkadas.kutu(ON.kod, false) : "") +
-      '<div class="agm-dugmeler"><button class="agm-btn" data-g="onpaylas">📤 Kodu paylaş</button>' + (host ? '<button class="agm-btn altin" data-g="onbasla">▶ Başlat</button>' : '<span class="agm-not">Kurucunun başlatması bekleniyor…</span>') + '<button class="agm-btn" data-g="geri">Çık</button></div>';
+      '<div class="agm-dugmeler"><button class="agm-btn" data-g="onpaylas">📤 Kodu paylaş</button>' + (host ? '<button class="agm-btn altin" data-g="onbasla">▶ Başlat</button>' : '<span class="agm-not">Kurucunun başlatması bekleniyor…</span>') + '<button class="agm-btn" data-g="geri">Çık</button></div></div></div>';
     if (ON.bekleHtml === html && kok.querySelector("[data-onbekle]")) return;
     ON.bekleHtml = html; pencere(html);
     onBosKoltuklar(v);
