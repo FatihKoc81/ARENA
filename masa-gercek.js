@@ -155,7 +155,12 @@
     if (a === "pkapat") { pencere(null); return; }
     if (a === "yeniel") { pencere(null); yeni(false); return; }
     if (a === "yenioyun") { pencere(null); yeni(true); return; }
+    if (a === "arkadas") { arkPanel(); return; }
+    if (a === "aistek") { try { window.ArenaArkadas.istekAt(b.dataset.uid, b.dataset.ad); } catch (_) {} b.textContent = "⏳ İstek gönderildi"; b.disabled = true; return; }
+    if (a === "aekle") { pencere(null); try { window.ArenaArkadas.ekle(); } catch (_) {} return; }
+    if (a === "akabul" || a === "ared") { try { if (a === "akabul") window.ArenaArkadas.istekKabul(b.dataset.uid); else window.ArenaArkadas.istekRed(b.dataset.uid); } catch (_) {} setTimeout(arkPanel, 50); return; }
     if (!g) return;
+    if (a === "profil") { profil(+b.dataset.p, b); return; }
     if (g.tur === "batak") batakTik(a, b); else if (g.tur === "poker") pokerTik(a, b); else tasTik(a, b);
   }
   function yeni(tam) { if (!g) return; nesil++; sureDurdur(); if (g.tur === "batak") batakBasla(tam); else if (g.tur === "poker") pokerBasla(tam); else tasBasla(g.tur, tam); }
@@ -335,12 +340,13 @@
     } else {
       h += yazi([228, 20, 104, 52], sayiYaz(puanim()), "sayi") + yazi([494, 20, 106, 52], sayiYaz(altin()), "sayi");
       h += yazi([893, 404, 152, 46], esc(benimAdim()), "isim") + yazi([893, 452, 152, 42], '<i class="agm-coin"></i>' + sayiYaz(altin()), "altin");
-      h += hs([30, 5, 85, 85], "geri") + hs([1420, 5, 128, 82], "yakinda", "Arkadaşlar") + hs([1575, 5, 122, 82], "yakinda", "Sohbet") + hs([1725, 5, 118, 82], "menu", "Ayarlar");
+      h += hs([30, 5, 85, 85], "geri") + hs([1420, 5, 128, 82], "arkadas", "Arkadaşlar") + hs([1575, 5, 122, 82], "yakinda", "Sohbet") + hs([1725, 5, 118, 82], "menu", "Ayarlar");
       h += yazi([1003, 316, 46, 26], String(g.d.length), "agm-sayac kucuk");
       if (benimSira && g.cekti && el0().length === 15) h += '<button class="agm-btn altin agm-mutlak" data-g="bitir" data-hedef="bitir" ' + bx(lay.bitir) + ">BİTİR</button>";
       h += yazi([1606, 316, 150, 30], g.toplam[1] ? "🏆 " + g.toplam[1] : "", "mini") + yazi([110, 316, 150, 30], g.toplam[3] ? "🏆 " + g.toplam[3] : "", "mini");
     }
     h += hs(lay.cift, "cift", "Çift diz") + hs(lay.seri, "seri", "Seri diz");
+    (KOLTUK_HS[g.tur] || lay.koltuk).forEach(function (r, p) { h += hs(r, "profil", (p ? ISIM(p) : benimAdim()) + " profili", ' data-p="' + p + '"'); });
     /* atılan yığınları */
     lay.yigin.forEach(function (r, p) {
       var ust = yigUst(p), alinabilir = benimSira && !g.cekti && p === 3 && ust;
@@ -427,6 +433,43 @@
     var okeyAtti = t.c === g.okey.c && t.n === g.okey.n;
     uc(tasHtml(t), from, yr(q(".agm-deste")), 360).then(function () { elBitti(0, okeyAtti, sonuc); });
   }
+  /* ---------- oyuncu kartı (büyüyen profil) ve arkadaşlar ---------- */
+  var KOLTUK_HS = { okey: [[774, 397, 272, 116], [1588, 158, 182, 192], [765, 10, 335, 132], [104, 158, 186, 192]] };
+  function adHash(ad) { var h = 7; ad = String(ad || ""); for (var i = 0; i < ad.length; i++) h = (h * 31 + ad.charCodeAt(i)) % 1000003; return h; }
+  var GORSEL_OY = { Deniz06: [27900000, 35], Kadir61: [36700000, 38], Beltre61: [18450000, 24] }; /* masa görselindeki değerler */
+  function oyuncuFis(p) { if (p === 0) return altin(); if (g && g.fis && g.fis[p] != null) return g.fis[p]; if (GORSEL_OY[ISIM(p)]) return GORSEL_OY[ISIM(p)][0]; var h = adHash(ISIM(p)); return 25000 + (h % 190) * 1000 + (h % 7) * 250; }
+  function oyuncuSeviye(p) { return p === 0 ? seviye() : GORSEL_OY[ISIM(p)] ? GORSEL_OY[ISIM(p)][1] : 10 + adHash(ISIM(p)) % 35; }
+  function fisKuleleri(n) {
+    var den = [[100000, "#7b2fd0"], [10000, "#1d4fd8"], [1000, "#d01f2a"], [100, "#18a04a"]], h = "";
+    den.forEach(function (d) { var k = Math.min(10, Math.floor(n / d[0])); n %= d[0]; var c = ""; for (var j = 0; j < k; j++) c += '<i style="bottom:' + j * 5 + "px;background:" + d[1] + '"></i>'; h += '<span class="agm-kule" style="height:' + (14 + k * 5) + 'px">' + c + "</span>"; });
+    return '<div class="agm-kuleler">' + h + "</div>";
+  }
+  function profil(p, b) {
+    var lay = L[g.tur], r = lay.koltuk[p], img = kok.querySelector(".agm-bg"), src = img ? img.src : "";
+    var B = 132, k = B / Math.max(r[2], r[3]), ad = p ? ISIM(p) : benimAdim(), fis = oyuncuFis(p), cevrim = g.online && g.online.koltuk && g.online.koltuk[p];
+    var foto = '<div class="agm-pfoto' + (r[4] ? " yuv" : "") + '" style="width:' + Math.round(r[2] * k) + "px;height:" + Math.round(r[3] * k) + "px;background-image:url(" + JSON.stringify(src).replace(/"/g, "&quot;") + ");background-size:" + Math.round(AW * k) + "px " + Math.round(AH * k) + "px;background-position:" + Math.round(-r[0] * k) + "px " + Math.round(-r[1] * k) + 'px"></div>';
+    var alt = p === 0 ? '<button class="agm-btn altin" data-g="arkadas">👥 Arkadaşlarım</button>'
+      : cevrim && cevrim.uid ? (window.ArenaArkadas && ArenaArkadas.arkadasMi(cevrim.uid) ? '<button class="agm-btn" disabled>✓ Arkadaşsınız</button>' : '<button class="agm-btn altin" data-g="aistek" data-uid="' + esc(cevrim.uid) + '" data-ad="' + esc(ad) + '">' + (window.ArenaArkadas && ArenaArkadas.gonderildi(cevrim.uid) ? "⏳ İstek gönderildi" : "👥 Arkadaşlık isteği gönder") + "</button>")
+      : '<p class="agm-not">🤖 Bu koltukta bilgisayar oyuncusu var. Gerçek oyunculara istek göndermek için:</p><button class="agm-btn altin" data-g="aekle">👥 Arkadaş ekle</button>';
+    pencere('<div class="agm-profil">' + foto + '<span class="agm-plvl">⭐ ' + oyuncuSeviye(p) + "</span><h3>" + esc(ad) + "</h3>" +
+      '<div class="agm-fiskutu">' + fisKuleleri(fis) + '<div><b><i class="agm-coin"></i>' + sayiYaz(fis) + "</b><small>çip</small></div></div>" +
+      '<div class="agm-pstat"><span><b>' + (g.toplam ? g.toplam[p] : 0) + "</b>bu masada galibiyet</span><span><b>" + (g.elNo || 1) + "</b>el</span></div>" +
+      '<div class="agm-dugmeler">' + alt + '<button class="agm-btn" data-g="pkapat">Kapat</button></div></div>');
+    var kutu = kok.querySelector(".agm-kutu");
+    if (kutu && kutu.animate && b) { var rr = yr(b), sx = ox + (rr.x + rr.w / 2) * olc, sy = oy + (rr.y + rr.h / 2) * olcY; kutu.animate([{ transform: "translate(" + (sx - W / 2) + "px," + (sy - H / 2) + "px) scale(.15)", opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 360, easing: "cubic-bezier(.2,1.25,.4,1)" }); }
+    ses("fis");
+  }
+  function arkPanel() {
+    var A = window.ArenaArkadas;
+    if (!A) { pencere('<h3>👥 Arkadaşlar</h3><p class="agm-not">Arkadaş listesi şu an yüklenemedi.</p><div class="agm-dugmeler"><button class="agm-btn" data-g="pkapat">Kapat</button></div>'); return; }
+    var gel = A.gelenIstekler(), lst = A.liste(), h = '<h3>👥 Arkadaşlar</h3><div class="agm-ark" data-arkpanel>';
+    if (gel.length) h += "<em>Gelen istekler</em>" + gel.map(function (x) { return '<div class="agm-arks"><b>' + esc(x.ad || "Oyuncu") + '</b><button class="agm-btn altin" data-g="akabul" data-uid="' + esc(x.uid) + '">Kabul</button><button class="agm-btn" data-g="ared" data-uid="' + esc(x.uid) + '">Reddet</button></div>'; }).join("");
+    h += "<em>Arkadaşlarım (" + lst.length + ")</em>" + (lst.length ? lst.map(function (f) { return '<div class="agm-arks"><b>' + esc(f.ad) + "</b><small" + (f.on ? ' class="on">● Çevrimiçi' : ">○ Çevrimdışı") + "</small></div>"; }).join("") : '<p class="agm-not">Henüz arkadaşın yok. Kullanıcı adıyla istek gönderebilirsin.</p>');
+    h += '</div><div class="agm-dugmeler"><button class="agm-btn altin" data-g="aekle">➕ Arkadaş ekle</button><button class="agm-btn" data-g="pkapat">Kapat</button></div>';
+    pencere(h);
+    if (!arkPanel.yeni || Date.now() - arkPanel.yeni > 8000) { arkPanel.yeni = Date.now(); try { A.yenile(true); } catch (_) {} }
+  }
+  document.addEventListener("arena-arkadas", function () { if (kok && kok.querySelector("[data-arkpanel]")) arkPanel(); });
   function sallama(id) { var el = q('[data-id="' + id + '"]'); if (el && el.animate) el.animate([{ transform: "translateX(0)" }, { transform: "translateX(-7px)" }, { transform: "translateX(7px)" }, { transform: "translateX(0)" }], { duration: 260 }); }
   function rafGruplari() {
     var gr = [], k = g.kol;
@@ -640,7 +683,7 @@
   }
 
   /* --- sürükle bırak (taşlar) --- */
-  var surukle = null;
+  var surukle = null, sonDokun = { id: null, t: 0 };
   function basla(e) {
     if (!g || g.tur === "batak" || g.tur === "poker" || g.bitti) return;
     var rt = e.target.closest(".agm-rt"), dst = e.target.closest(".agm-deste.aktif"), yig = e.target.closest(".agm-yigin.aktif");
@@ -690,6 +733,7 @@
     var hedef = s.hareket ? hedefBul(e) : null;
     temizle(); surukle = null;
     if (!s.hareket) {
+      if (s.kaynak === "raf") { var simdi = Date.now(); if (sonDokun.id === s.id && simdi - sonDokun.t < 420) { sonDokun = { id: null, t: 0 }; if (g.sira === 0 && g.cekti) at(s.id); else durum(g.sira !== 0 ? "Sıra sende değil." : "Önce ortadan ya da soldan taş çekmelisin."); return; } sonDokun = { id: s.id, t: simdi }; }
       if (s.kaynak === "raf") { g.secili = g.secili === s.id ? null : s.id; masaEl.querySelectorAll(".agm-rt .agm-tas").forEach(function (x) { x.classList.remove("secili"); }); if (g.secili && s.el) s.el.querySelector(".agm-tas").classList.add("secili"); ses("tas"); }
       if (s.kaynak !== "raf" && g.sira === 0 && !g.cekti) cek(s.kaynak === "deste" ? "deste" : "yigin");
       return;
@@ -1239,6 +1283,11 @@
       ".agm-pencere{position:absolute;inset:0;z-index:300;display:grid;place-items:center;background:#000a;animation:agmFade .2s}.agm-pencere[hidden]{display:none}",
       "@keyframes agmFade{from{opacity:0}}",
       ".agm-kutu{max-width:min(560px,92%);max-height:92%;overflow:auto;padding:14px 18px;border-radius:18px;border:2px solid #e9c46a;background:linear-gradient(160deg,#1c2347,#0a0d22);box-shadow:0 18px 40px #000c;text-align:center}",
+      ".agm-profil{display:flex;flex-direction:column;align-items:center;min-width:270px}.agm-pfoto{border-radius:22px;border:3px solid #f6c443;box-shadow:0 0 0 2px #5a3600,0 8px 18px #000a;background-repeat:no-repeat}.agm-pfoto.yuv{border-radius:50%}.agm-plvl{margin-top:-14px;z-index:1;padding:2px 10px;border-radius:999px;background:linear-gradient(#ffe07a,#d39a1e);color:#3a2500;font:900 13px system-ui}",
+      ".agm-fiskutu{display:flex;align-items:flex-end;gap:14px;margin:6px 0;padding:8px 14px;border-radius:14px;background:#ffffff10;border:1px solid #e9c46a80}.agm-fiskutu b{display:flex;align-items:center;gap:6px;font:900 24px system-ui;color:#ffe08a}.agm-fiskutu small{display:block;color:#cde;font-size:11px}",
+      ".agm-kuleler{display:flex;gap:5px;align-items:flex-end}.agm-kule{position:relative;width:30px}.agm-kule i{position:absolute;left:0;width:30px;height:11px;border-radius:50%;border:2px dashed #fff;box-shadow:0 2px 0 #0008}",
+      ".agm-pstat{display:flex;gap:8px;margin-bottom:4px}.agm-pstat span{padding:4px 10px;border-radius:10px;background:#ffffff10;font-size:11px;color:#cde}.agm-pstat b{display:block;font-size:17px;color:#fff}",
+      ".agm-ark{text-align:left;min-width:260px}.agm-ark em{display:block;margin:6px 0 3px;font-size:11px;color:#ffe08a;font-style:normal}.agm-arks{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:10px;background:#ffffff0d;margin-bottom:4px}.agm-arks b{flex:1;font-size:14px}.agm-arks small{font-size:11px;color:#999}.agm-arks small.on{color:#7dff8a}",
       ".agm-kutu h3{margin:2px 0 6px;font:900 18px Georgia,serif;color:#ffe08a}.agm-kupa{font-size:38px;line-height:1}.agm-not{margin:6px 0;font-size:11px;color:#cde}",
       ".agm-kutu .agm-btn{min-height:34px;padding:0 14px;font-size:13px}",
       ".agm-tablo{width:100%;border-collapse:collapse;margin:6px 0;font-size:13px}.agm-tablo th{color:#9fd;font-size:11px;font-weight:700}.agm-tablo td,.agm-tablo th{padding:4px 6px;border-bottom:1px solid #ffffff1c}.agm-tablo tr.ben td{color:#ffe08a}",
