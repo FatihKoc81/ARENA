@@ -1,0 +1,382 @@
+/* bulmaca-ek.js — Strateji Oyunları: Ok Labirenti (okbulmaca) ve Blok Kaydır (blokKaydir), sahip 2026-12-03 görselleri.
+   İkisi de tam ekran, kaydırmasız; gamepad/klavye: yön tuşları seçer, Enter/A uygular, Escape/B geri. */
+(function (W) {
+  "use strict";
+  var D = W.document, prev = W.ArenaMiniOyunlar, root = null, aktif = null, tusDinle = null;
+  function oku(k, v) { try { var x = localStorage.getItem(k); return x == null ? v : x; } catch (e) { return v; } }
+  function yaz(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+  function rng(seed) { var a = seed >>> 0 || 1; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  var CSS = [
+    "#bek{position:fixed;inset:0;z-index:100150;display:flex;flex-direction:column;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}",
+    "#bek *{box-sizing:border-box}#bek button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}",
+    "#bek.ok{background:#fff;color:#10143a}",
+    "#bek .okust{display:flex;align-items:center;gap:12px;padding:14px 16px 10px;flex:none}",
+    "#bek .yb{width:48px;height:48px;border-radius:50%;border:0;background:#cfd3f3;color:#3a3f74;display:grid;place-items:center;flex:none}#bek .yb svg{width:24px;height:24px}#bek .yb:focus-visible,#bek .bkb:focus-visible{outline:3px solid #f0a020;outline-offset:2px}",
+    "#bek .kalpler{flex:1;text-align:center;font-size:30px;letter-spacing:2px;color:#f0405a;margin-right:60px;line-height:1}#bek .kalpler i{font-style:normal;color:#e3e5f0}",
+    "#bek .ilerle{height:6px;margin:4px 18px 0;border-radius:6px;background:#eef0f8;flex:none;overflow:hidden}#bek .ilerle b{display:block;height:100%;width:0;background:#8b93e0;border-radius:6px;transition:width .3s}",
+    "#bek .okalan{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px 14px 84px;position:relative}",
+    "#bek .okalan svg{max-width:100%;max-height:100%;overflow:visible}#bek .okg{cursor:pointer;transition:transform .42s cubic-bezier(.5,0,.9,.4),opacity .42s}#bek .okg.git{opacity:0}#bek .okg.hata .cz{stroke:#f0405a}#bek .okg.hata polygon{fill:#f0405a}#bek .okg.odak .cz{stroke:#5866e8}#bek .okg.odak polygon{fill:#5866e8}#bek .okg:focus{outline:none}",
+    "#bek .izgara{position:absolute;right:18px;bottom:calc(14px + env(safe-area-inset-bottom));width:62px;height:62px;font-size:30px;font-weight:800}#bek .izgara.on{background:#8b93e0;color:#fff}",
+    "#bek .son{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#0008}",
+    "#bek .son>div{width:min(86vw,340px);border-radius:22px;padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px #0006}",
+    "#bek.ok .son>div{background:#fff;color:#10143a}#bek .son h3{margin:0;font-size:24px}#bek .son p{margin:0;font-size:15px;opacity:.8}",
+    "#bek .son button{height:50px;border-radius:14px;border:0;font-size:17px;font-weight:800}#bek.ok .son button{background:#5866e8;color:#fff}#bek.ok .son button.ik{background:#e6e8f6;color:#3a3f74}",
+    "#bek.bk{background:#c9a15a repeating-linear-gradient(90deg,#d2ab63 0 3px,#c49950 3px 5px,#cfa65f 5px 9px,#bf9449 9px 10px,#d6b06a 10px 15px);color:#fff}",
+    "#bek .bkic{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:10px 14px}",
+    "#bek .bkbas{width:var(--bw);display:grid;grid-template-columns:52px 1fr 52px;align-items:center;padding:10px 12px;border-radius:12px;background:linear-gradient(#7a4f22,#63401b);box-shadow:inset 0 2px 0 #ffffff22,0 3px 0 #4d3112,inset 0 -2px 0 #0003;text-align:center}",
+    "#bek .bkbas small{display:block;font-size:calc(var(--bw) * .045);font-weight:700}#bek .bkbas b{display:block;font-size:calc(var(--bw) * .1);line-height:1.05}#bek .bkbas em{display:block;font-style:normal;font-size:calc(var(--bw) * .042);font-weight:700}",
+    "#bek .ok2{width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:none;color:#fff;font-size:24px;font-weight:900;line-height:1;display:grid;place-items:center;justify-self:center}#bek .ok2:disabled{opacity:.3}",
+    "#bek .tah{position:relative;width:var(--bw);height:var(--bw);border-radius:10px;background:#6a4721;box-shadow:inset 0 3px 8px #0009,0 2px 0 #ffffff55;padding:6px}",
+    "#bek .tah .ic{position:relative;width:100%;height:100%}",
+    "#bek .cikis{position:absolute;right:-12px;width:12px;background:#6a4721;border-radius:0 6px 6px 0}",
+    "#bek .blk{position:absolute;border-radius:7px;touch-action:none;box-shadow:inset 0 2px 0 #ffffff55,inset 0 -3px 0 #0003,0 4px 3px #0006;transition:left .12s,top .12s}",
+    "#bek .blk.y{background:#ee8c1f repeating-linear-gradient(0deg,#f39a2a 0 2px,#e98418 2px 4px,#f5a33a 4px 7px,#e4801a 7px 8px,#f09224 8px 12px)}",
+    "#bek .blk.d{background:#ee8c1f repeating-linear-gradient(90deg,#f39a2a 0 2px,#e98418 2px 4px,#f5a33a 4px 7px,#e4801a 7px 8px,#f09224 8px 12px)}",
+    "#bek .blk.k{background:#d8160f repeating-linear-gradient(0deg,#e2231a 0 2px,#c90f0a 2px 4px,#ea2f24 4px 7px,#c40c08 7px 8px,#dc1a12 8px 12px)}",
+    "#bek .blk.tut{transition:none;filter:brightness(1.08)}#bek .blk.ipu{box-shadow:0 0 0 4px #fff,0 0 16px 4px #fff8}#bek .blk.odak{box-shadow:0 0 0 4px #ffe14d,0 0 14px 4px #ffe14d99}",
+    "#bek .bkalt{width:var(--bw);display:grid;grid-template-columns:repeat(4,1fr);gap:4%}",
+    "#bek .bkb{height:calc(var(--bw) * .15);max-height:64px;border-radius:10px;border:3px solid #6b4a24;background:#c59b52;color:#fff;font-size:calc(var(--bw) * .07);font-weight:900;display:grid;place-items:center;position:relative;box-shadow:inset 0 2px 0 #ffffff44}#bek .bkb:disabled{opacity:.45}#bek .bkb sup{position:absolute;top:4px;right:8px;font-size:13px;background:#6b4a24;border-radius:9px;padding:1px 6px}",
+    "#bek.bk .son>div{background:linear-gradient(#7a4f22,#5c3a18);color:#fff;border:3px solid #c59b52}#bek.bk .son button{background:#ee8c1f;color:#fff}#bek.bk .son button.ik{background:#c59b52}",
+    "#bek .bkgeri{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:2px solid #fff9;background:#0003;color:#fff;font-size:24px;z-index:2}"
+  ].join("\n");
+  function css() { if (D.getElementById("bek-css")) return; var st = D.createElement("style"); st.id = "bek-css"; st.textContent = CSS; D.head.appendChild(st); }
+  var SVG_GERI = '<svg viewBox="0 0 24 24"><path d="M17 4 6 12l11 8z" fill="currentColor"/></svg>';
+  var SVG_YENI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M5 4v4h4"/></svg>';
+  function kok(cls) {
+    css();
+    if (!root) { root = D.createElement("div"); root.id = "bek"; D.body.appendChild(root); }
+    root.className = cls; root.style.display = "flex"; root.innerHTML = "";
+    return root;
+  }
+  function kapat() {
+    if (root) { root.style.display = "none"; root.innerHTML = ""; }
+    aktif = null;
+    try { if (W.ArenaDunyayaDon) W.ArenaDunyayaDon(); } catch (e) {}
+    try { W.dispatchEvent(new Event("arena:game-close")); } catch (e) {}
+  }
+  function acik() { return !!(root && root.style.display !== "none" && aktif); }
+  D.addEventListener("keydown", function (e) { if (acik() && aktif.tus) aktif.tus(e); }, true);
+
+  // =============================================================== OK LABİRENTİ
+  var YON = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+  // Her yeni ok, kendinden ÖNCE konanları ışınıyla kesmez: tersten çıkarma sırası her zaman çözüm verir.
+  function okUret(C, R, seed) {
+    var r = rng(seed), dolu = new Int16Array(C * R).fill(-1), oklar = [], hucre = [];
+    for (var i = 0; i < C * R; i++) hucre.push(i);
+    for (var tur = 0; tur < 4; tur++) {
+      for (i = hucre.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = hucre[i]; hucre[i] = hucre[j]; hucre[j] = t; }
+      for (var h = 0; h < hucre.length; h++) {
+        var bas = hucre[h]; if (dolu[bas] >= 0) continue;
+        for (var dene = 0; dene < 14; dene++) {
+          var yol = [bas], yer = {}, boy = 2 + Math.floor(r() * (tur > 1 ? 3 : tur ? 6 : 10)), d = Math.floor(r() * 4); yer[bas] = 1;
+          for (var k = 1; k < boy; k++) {
+            if (k > 1 && r() < 0.42) d = (d + (r() < 0.5 ? 1 : 3)) % 4;
+            var s = yol[yol.length - 1], y = Math.floor(s / C) + YON[d][0], x = (s % C) + YON[d][1], n = y * C + x;
+            if (y < 0 || y >= R || x < 0 || x >= C || dolu[n] >= 0 || yer[n]) break;
+            yol.push(n); yer[n] = 1;
+          }
+          if (yol.length < 2) continue;
+          var a = yol[yol.length - 2], b = yol[yol.length - 1], dy = Math.floor(b / C) - Math.floor(a / C), dx = (b % C) - (a % C);
+          var yy = Math.floor(b / C) + dy, xx = (b % C) + dx, temiz = true;
+          while (yy >= 0 && yy < R && xx >= 0 && xx < C) { var m = yy * C + xx; if (dolu[m] >= 0 || yer[m]) { temiz = false; break; } yy += dy; xx += dx; }
+          if (!temiz) continue;
+          yol.forEach(function (q) { dolu[q] = oklar.length; });
+          oklar.push(yol); break;
+        }
+      }
+    }
+    return oklar;
+  }
+  function okYolBos(o, i) {
+    var ok = o.oklar[i], C = o.C, R = o.R, a = ok[ok.length - 2], b = ok[ok.length - 1], dy = Math.floor(b / C) - Math.floor(a / C), dx = (b % C) - (a % C);
+    var y = Math.floor(b / C) + dy, x = (b % C) + dx;
+    while (y >= 0 && y < R && x >= 0 && x < C) { var q = o.dolu[y * C + x]; if (q >= 0 && q !== i) return false; y += dy; x += dx; }
+    return true;
+  }
+  function okBoyut(sev) {
+    var al = root.querySelector(".okalan"), w = Math.max(200, al.clientWidth - 28), h = Math.max(200, al.clientHeight - 98);
+    var C = Math.min(19, 9 + Math.floor((sev - 1) / 3)), R = Math.max(C, Math.min(34, Math.floor(C * h / w)));
+    return [C, R];
+  }
+  function okAc(sev) {
+    var o = { tip: "ok", sev: sev || Number(oku("arenaOkLabSeviye", 1)) || 1, can: 3, bitti: false, odak: -1, izgara: oku("arenaOkIzgara", "0") === "1" };
+    aktif = o;
+    var el = kok("ok");
+    el.innerHTML = '<div class="okust"><button class="yb" data-a="geri" aria-label="Geri">' + SVG_GERI + '</button><button class="yb" data-a="yeni" aria-label="Yeniden">' + SVG_YENI + '</button><div class="kalpler"></div></div><div class="ilerle"><b></b></div><div class="okalan"></div><button class="yb izgara" data-a="izgara" aria-label="Izgara">#</button>';
+    el.onclick = function (e) { var b = e.target.closest("[data-a]"); if (!b) return; okEylem(b.getAttribute("data-a"), b.getAttribute("data-i")); };
+    o.tus = okTus;
+    okYeni();
+  }
+  function okYeni() {
+    var o = aktif; o.can = 3; o.bitti = false; o.odak = -1;
+    var b = okBoyut(o.sev); o.C = b[0]; o.R = b[1];
+    o.oklar = okUret(o.C, o.R, o.sev * 7919 + 13);
+    o.dolu = new Int16Array(o.C * o.R).fill(-1); o.oklar.forEach(function (ok, i) { ok.forEach(function (q) { o.dolu[q] = i; }); });
+    o.toplam = o.oklar.length; o.kalan = o.toplam;
+    okCiz();
+  }
+  function okCiz() {
+    var o = aktif, C = o.C, R = o.R, svg = '<svg viewBox="-0.6 -0.6 ' + (C + 0.2) + " " + (R + 0.2) + '" preserveAspectRatio="xMidYMid meet">';
+    if (o.izgara) { for (var y = 0; y < R; y++) for (var x = 0; x < C; x++) svg += '<circle cx="' + x + '" cy="' + y + '" r=".06" fill="#c9cde8"/>'; }
+    o.oklar.forEach(function (ok, i) {
+      if (!ok) return;
+      var pts = ok.map(function (q) { return (q % C) + "," + Math.floor(q / C); }).join(" ");
+      var a = ok[ok.length - 2], b = ok[ok.length - 1], dy = Math.floor(b / C) - Math.floor(a / C), dx = (b % C) - (a % C), hx = b % C, hy = Math.floor(b / C);
+      var ux = hx + dx * .3, uy = hy + dy * .3, px = -dy, py = dx;
+      var uc = (ux + dx * .12) + "," + (uy + dy * .12) + " " + (hx - dx * .14 + px * .26) + "," + (hy - dy * .14 + py * .26) + " " + (hx - dx * .14 - px * .26) + "," + (hy - dy * .14 - py * .26);
+      svg += '<g class="okg' + (i === o.odak ? " odak" : "") + '" data-a="ok" data-i="' + i + '" tabindex="0"><polyline points="' + pts + '" fill="none" stroke="transparent" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/><polyline class="cz" points="' + pts + " " + (hx + dx * .1) + "," + (hy + dy * .1) + '" fill="none" stroke="#10143a" stroke-width=".14" stroke-linecap="round" stroke-linejoin="round"/><polygon points="' + uc + '" fill="#10143a" stroke="#10143a" stroke-width=".05" stroke-linejoin="round"/></g>';
+    });
+    svg += "</svg>";
+    root.querySelector(".okalan").innerHTML = svg;
+    okUst();
+  }
+  function okUst() {
+    var o = aktif;
+    root.querySelector(".kalpler").innerHTML = "♥".repeat(o.can) + "<i>" + "♥".repeat(3 - o.can) + "</i>";
+    root.querySelector(".ilerle b").style.width = (100 * (o.toplam - o.kalan) / Math.max(1, o.toplam)) + "%";
+    var iz = root.querySelector(".izgara"); if (iz) iz.classList.toggle("on", o.izgara);
+  }
+  function okSon(kazandi) {
+    var o = aktif, d = D.createElement("div"); d.className = "son";
+    d.innerHTML = kazandi ? '<div><h3>🏆 Tebrikler!</h3><p>Seviye ' + o.sev + ' tamamlandı.</p><button data-a="sonraki">Sonraki seviye ▶</button><button class="ik" data-a="geri">Çık</button></div>'
+      : '<div><h3>💔 Canın bitti</h3><p>Önü kapalı oklara dokundun.</p><button data-a="yeni">↻ Yeniden dene</button><button class="ik" data-a="geri">Çık</button></div>';
+    root.appendChild(d); setTimeout(function () { var b = d.querySelector("button"); if (b) b.focus(); }, 50);
+  }
+  function okEylem(a, i) {
+    var o = aktif; if (!o) return;
+    if (a === "geri") { kapat(); return; }
+    if (a === "yeni") { var s = root.querySelector(".son"); if (s) s.remove(); okYeni(); return; }
+    if (a === "sonraki") { o.sev++; yaz("arenaOkLabSeviye", o.sev); var s2 = root.querySelector(".son"); if (s2) s2.remove(); okYeni(); return; }
+    if (a === "izgara") { o.izgara = !o.izgara; yaz("arenaOkIzgara", o.izgara ? "1" : "0"); okCiz(); return; }
+    if (a !== "ok" || o.bitti) return;
+    i = Number(i); var ok = o.oklar[i]; if (!ok) return;
+    var g = root.querySelector('.okg[data-i="' + i + '"]');
+    if (okYolBos(o, i)) {
+      var C = o.C, a2 = ok[ok.length - 2], b = ok[ok.length - 1], dy = Math.floor(b / C) - Math.floor(a2 / C), dx = (b % C) - (a2 % C), L = o.C + o.R;
+      ok.forEach(function (q) { o.dolu[q] = -1; }); o.oklar[i] = null; o.kalan--;
+      if (g) { g.style.transform = "translate(" + dx * L + "px," + dy * L + "px)"; g.classList.add("git"); g.style.pointerEvents = "none"; setTimeout(function () { if (g.parentNode) g.remove(); }, 450); }
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+      okUst();
+      if (!o.kalan) { o.bitti = true; setTimeout(function () { okSon(true); }, 480); }
+    } else {
+      o.can--; okUst();
+      try { if (navigator.vibrate) navigator.vibrate([40, 40, 40]); } catch (e) {}
+      if (g) { g.classList.add("hata"); setTimeout(function () { g.classList.remove("hata"); }, 600); }
+      if (o.can <= 0) { o.bitti = true; setTimeout(function () { okSon(false); }, 500); }
+    }
+  }
+  function okMerkez(ok, C) { var q = ok[ok.length - 1]; return [q % C, Math.floor(q / C)]; }
+  function okTus(e) {
+    var o = aktif, k = e.key;
+    if (k === "Escape" || k === "GoBack" || k === "BrowserBack" || k === "Backspace") { e.preventDefault(); e.stopPropagation(); kapat(); return; }
+    if (root.querySelector(".son")) { if (k === "Enter" || k === " ") { e.preventDefault(); var f = D.activeElement && D.activeElement.closest && D.activeElement.closest(".son button") || root.querySelector(".son button"); if (f) f.click(); } return; }
+    var yon = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[k];
+    if (yon) {
+      e.preventDefault(); e.stopPropagation();
+      var ref = o.odak >= 0 && o.oklar[o.odak] ? okMerkez(o.oklar[o.odak], o.C) : [Math.floor(o.C / 2) - yon[0] * o.C, Math.floor(o.R / 2) - yon[1] * o.R], en = -1, eb = 1e9;
+      o.oklar.forEach(function (ok, i) { if (!ok || i === o.odak) return; var m = okMerkez(ok, o.C), vx = m[0] - ref[0], vy = m[1] - ref[1], ileri = vx * yon[0] + vy * yon[1]; if (ileri <= 0) return; var yan = Math.abs(vx * yon[1]) + Math.abs(vy * yon[0]), p = ileri + yan * 2.2; if (p < eb) { eb = p; en = i; } });
+      if (en < 0 && o.odak < 0) en = o.oklar.findIndex(Boolean);
+      if (en >= 0) { o.odak = en; root.querySelectorAll(".okg.odak").forEach(function (x) { x.classList.remove("odak"); }); var g = root.querySelector('.okg[data-i="' + en + '"]'); if (g) g.classList.add("odak"); }
+      return;
+    }
+    if (k === "Enter" || k === " ") { e.preventDefault(); e.stopPropagation(); if (o.odak >= 0) { var j = o.odak; okEylem("ok", j); if (!o.oklar[j]) o.odak = -1; } }
+    if (k === "r" || k === "R") okEylem("yeni");
+  }
+
+  // =============================================================== BLOK KAYDIR
+  var N = 6, CIKIS = 2;
+  function bkDuzen(seed) {
+    var r = rng(seed), g = new Array(36).fill(-1), b = [{ y: 0, sabit: CIKIS, boy: 2, poz: 4 }];
+    g[CIKIS * 6 + 4] = g[CIKIS * 6 + 5] = 0;
+    var hedef = 11 + Math.floor(r() * 4), dene = 0;
+    while (b.length < hedef && dene++ < 400) {
+      var yatay = r() < 0.5, boy = r() < 0.72 ? 2 : 3, sabit = Math.floor(r() * 6), poz = Math.floor(r() * (7 - boy));
+      if (yatay && sabit === CIKIS) continue;
+      var hc = []; for (var k = 0; k < boy; k++) hc.push(yatay ? sabit * 6 + poz + k : (poz + k) * 6 + sabit);
+      if (hc.some(function (q) { return g[q] >= 0; })) continue;
+      hc.forEach(function (q) { g[q] = b.length; }); b.push({ y: yatay ? 0 : 1, sabit: sabit, boy: boy, poz: poz });
+    }
+    return b;
+  }
+  function bkIzgara(b, p) { var g = new Int8Array(36).fill(-1); for (var i = 0; i < b.length; i++) for (var k = 0; k < b[i].boy; k++) g[b[i].y ? (p[i] + k) * 6 + b[i].sabit : b[i].sabit * 6 + p[i] + k] = i; return g; }
+  function bkKomsu(b, p, f) {
+    var g = bkIzgara(b, p);
+    for (var i = 0; i < b.length; i++) {
+      var bl = b[i];
+      for (var yon = -1; yon <= 1; yon += 2) {
+        var q = p[i];
+        while (true) {
+          var yeni = q + yon, uc = yon < 0 ? yeni : yeni + bl.boy - 1;
+          if (uc < 0 || uc > 5) break;
+          if (g[bl.y ? uc * 6 + bl.sabit : bl.sabit * 6 + uc] >= 0) break;
+          q = yeni; var p2 = p.slice(); p2[i] = q; f(p2, i, q);
+        }
+      }
+    }
+  }
+  var anah = function (p) { return String.fromCharCode.apply(null, p.map(function (x) { return 48 + x; })); };
+  function bkBilesen(b, p0) { // p0'dan ulaşılan bütün durumlar + çözüme uzaklık
+    var dur = {}, liste = [p0], k0 = anah(p0); dur[k0] = 0;
+    for (var i = 0; i < liste.length && liste.length < 60000; i++) bkKomsu(b, liste[i], function (p2) { var k = anah(p2); if (!(k in dur)) { dur[k] = liste.length; liste.push(p2); } });
+    var uz = new Int32Array(liste.length).fill(-1), kuyruk = [];
+    liste.forEach(function (p, j) { if (p[0] === 4) { uz[j] = 0; kuyruk.push(j); } });
+    for (var h = 0; h < kuyruk.length; h++) { var j = kuyruk[h]; bkKomsu(b, liste[j], function (p2) { var m = dur[anah(p2)]; if (m != null && uz[m] < 0) { uz[m] = uz[j] + 1; kuyruk.push(m); } }); }
+    return { liste: liste, uz: uz };
+  }
+  var BANKA = [["k", "Kolay"], ["o", "Orta"], ["z", "Zor"], ["u", "Uzman"]];
+  function bkBanka(no) { // bk-bulmaca.js: önceden hesaplanmış, en kısa çözümü bilinen bulmacalar
+    var B = W.ARENA_BLOK_BANK; if (!B) return null; var n = no - 1;
+    for (var i = 0; i < BANKA.length; i++) { var l = B[BANKA[i][0]] || []; if (n < l.length) return { ad: BANKA[i][1], kod: l[n] }; n -= l.length; }
+    return null;
+  }
+  function bkZorluk(no) { var b = bkBanka(no); if (b) return [b.ad, 0]; return no <= 25 ? ["Kolay", 6] : no <= 250 ? ["Orta", 13] : no <= 600 ? ["Zor", 19] : ["Uzman", 99]; }
+  function bkCoz2(kod) { var s = kod.split(":"), b = [], p = []; for (var i = 0; i + 2 < s[0].length; i += 3) { var c = +s[0][i]; b.push({ y: c >> 1, boy: 2 + (c & 1), sabit: +s[0][i + 1], poz: 0 }); p.push(+s[0][i + 2]); } return { b: b, p: p, min: +s[1] }; }
+  function bkUret(no) {
+    var bb = bkBanka(no); if (bb) return bkCoz2(bb.kod);
+    var z = bkZorluk(no), hedef = z[1], en = null;
+    for (var t = 0; t < 8; t++) {
+      var b = bkDuzen(no * 104729 + t * 7 + 1), p0 = b.map(function (x) { return x.poz; }), bc = bkBilesen(b, p0), r = rng(no + t * 31);
+      var max = 0; for (var i = 0; i < bc.uz.length; i++) if (bc.uz[i] > max) max = bc.uz[i];
+      var istek = Math.min(hedef, max), aday = []; for (i = 0; i < bc.uz.length; i++) if (bc.uz[i] === istek) aday.push(i);
+      var p = bc.liste[aday[Math.floor(r() * aday.length)]], skor = Math.abs(istek - hedef);
+      if (!en || skor < en.skor) en = { b: b, p: p.slice(), min: istek, skor: skor };
+      if (skor === 0) break;
+    }
+    return en;
+  }
+  function bkCoz(b, p) { // bir sonraki en iyi hamle
+    var dur = {}, liste = [p], ata = [-1], ham = [null]; dur[anah(p)] = 0;
+    for (var i = 0; i < liste.length && liste.length < 80000; i++) {
+      if (liste[i][0] === 4) { var j = i; while (ata[j] > 0) j = ata[j]; return ham[j]; }
+      bkKomsu(b, liste[i], function (p2, bi, q) { var k = anah(p2); if (!(k in dur)) { dur[k] = liste.length; liste.push(p2); ata.push(i); ham.push([bi, q]); } });
+    }
+    return null;
+  }
+  function bkAc(no) {
+    var acilan = Number(oku("arenaBlokAcik", 1)) || 1;
+    var o = { tip: "bk", no: no || Number(oku("arenaBlokNo", acilan)) || 1, acilan: acilan, ipucu: Number(oku("arenaBlokIpucu", 3)), gecmis: [], durak: false, odak: 0 };
+    aktif = o; o.tus = bkTus;
+    var el = kok("bk");
+    el.innerHTML = '<button class="bkgeri" data-a="geri" aria-label="Geri">‹</button><div class="bkic"><div class="bkbas"><button class="ok2" data-a="onceki" aria-label="Önceki">‹</button><div><small>Bulmaca</small><b class="no"></b><em class="zr"></em></div><button class="ok2" data-a="sonraki" aria-label="Sonraki">›</button></div><div class="tah"><div class="ic"></div></div><div class="bkalt"><button class="bkb" data-a="durak" aria-label="Duraklat">❚❚</button><button class="bkb" data-a="ipucu" aria-label="İpucu">💡<sup class="ips"></sup></button><button class="bkb" data-a="geral" aria-label="Geri al">↶</button><button class="bkb" data-a="bastan" aria-label="Baştan">⟲</button></div></div>';
+    el.onclick = function (e) { var b = e.target.closest("[data-a]"); if (b) bkEylem(b.getAttribute("data-a")); };
+    bkBoyut(); W.addEventListener("resize", bkBoyut);
+    bkYukle();
+  }
+  function bkBoyut() {
+    if (!aktif || aktif.tip !== "bk") { W.removeEventListener("resize", bkBoyut); return; }
+    var w = Math.min(W.innerWidth - 28, 520), h = W.innerHeight - 40;
+    var bw = Math.max(220, Math.min(w, h / 1.62));
+    root.style.setProperty("--bw", Math.floor(bw) + "px");
+    if (aktif.b) bkCiz();
+  }
+  function bkYukle() {
+    var o = aktif, u = bkUret(o.no); o.b = u.b; o.p = u.p.slice(); o.p0 = u.p.slice(); o.min = u.min; o.gecmis = []; o.bitti = false; o.hamle = 0;
+    yaz("arenaBlokNo", o.no);
+    root.querySelector(".no").textContent = o.no; root.querySelector(".zr").textContent = bkZorluk(o.no)[0];
+    bkCiz();
+  }
+  function bkCiz() {
+    var o = aktif, ic = root.querySelector(".tah .ic"), w = ic.clientWidth || 300, u = w / 6, ara = Math.max(2, u * .05);
+    var h = '<div class="cikis" style="top:' + (CIKIS * u + 4) + "px;height:" + (u - 8) + 'px;right:-18px"></div>';
+    o.b.forEach(function (bl, i) {
+      var x = bl.y ? bl.sabit : o.p[i], y = bl.y ? o.p[i] : bl.sabit, gw = bl.y ? 1 : bl.boy, gh = bl.y ? bl.boy : 1;
+      h += '<div class="blk ' + (i === 0 ? "k" : bl.y ? "d" : "y") + (o.odakGoster && i === o.odak ? " odak" : "") + '" data-b="' + i + '" style="left:' + (x * u + ara) + "px;top:" + (y * u + ara) + "px;width:" + (gw * u - 2 * ara) + "px;height:" + (gh * u - 2 * ara) + 'px"></div>';
+    });
+    ic.innerHTML = h; o.u = u;
+    ic.querySelectorAll(".blk").forEach(function (el) { el.addEventListener("pointerdown", bkTut); });
+    root.querySelector(".ips").textContent = o.ipucu;
+    root.querySelector('[data-a="onceki"]').disabled = o.no <= 1;
+    root.querySelector('[data-a="sonraki"]').disabled = o.no >= o.acilan;
+    root.querySelector('[data-a="geral"]').disabled = !o.gecmis.length;
+    root.querySelector('[data-a="ipucu"]').disabled = o.ipucu <= 0;
+  }
+  function bkSinir(i) {
+    var o = aktif, bl = o.b[i], g = bkIzgara(o.b, o.p), mn = o.p[i], mx = o.p[i];
+    while (mn - 1 >= 0 && g[bl.y ? (mn - 1) * 6 + bl.sabit : bl.sabit * 6 + mn - 1] < 0) mn--;
+    while (mx + bl.boy <= 5 && g[bl.y ? (mx + bl.boy) * 6 + bl.sabit : bl.sabit * 6 + mx + bl.boy] < 0) mx++;
+    return [mn, mx];
+  }
+  function bkTasi(i, q) {
+    var o = aktif; if (q === o.p[i]) return;
+    o.gecmis.push(o.p.slice()); o.p[i] = q; o.hamle++;
+    bkCiz();
+    if (o.p[0] === 4) bkKazan();
+  }
+  function bkTut(e) {
+    var o = aktif; if (!o || o.bitti || o.durak) return;
+    e.preventDefault();
+    var el = e.currentTarget, i = Number(el.getAttribute("data-b")), bl = o.b[i], s = bkSinir(i), bas = bl.y ? e.clientY : e.clientX, p0 = o.p[i], ara = Math.max(2, o.u * .05);
+    el.classList.add("tut"); try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    function hareket(ev) { var d = ((bl.y ? ev.clientY : ev.clientX) - bas) / o.u, q = Math.max(s[0], Math.min(s[1], p0 + d)); el.style[bl.y ? "top" : "left"] = (q * o.u + ara) + "px"; el._q = q; }
+    function birak() {
+      el.removeEventListener("pointermove", hareket); el.removeEventListener("pointerup", birak); el.removeEventListener("pointercancel", birak);
+      el.classList.remove("tut");
+      var q = el._q == null ? p0 : Math.round(el._q);
+      if (q !== p0) bkTasi(i, q); else bkCiz();
+    }
+    el.addEventListener("pointermove", hareket); el.addEventListener("pointerup", birak); el.addEventListener("pointercancel", birak);
+  }
+  function bkKazan() {
+    var o = aktif; o.bitti = true;
+    var el = root.querySelector('.blk[data-b="0"]'); if (el) { el.style.transition = "left .35s ease-in"; el.style.left = (8 * o.u) + "px"; }
+    if (o.no >= o.acilan) { o.acilan = o.no + 1; yaz("arenaBlokAcik", o.acilan); }
+    o.ipucu = Math.min(9, o.ipucu + (o.hamle <= o.min ? 1 : 0)); yaz("arenaBlokIpucu", o.ipucu);
+    setTimeout(function () {
+      var d = D.createElement("div"); d.className = "son";
+      d.innerHTML = '<div><h3>🏆 Çözdün!</h3><p>Bulmaca ' + o.no + " · " + o.hamle + " hamle (en az " + o.min + ")" + (o.hamle <= o.min ? " · +1 💡" : "") + '</p><button data-a="ileri">Sonraki bulmaca ›</button><button class="ik" data-a="bastan">Tekrar oyna</button></div>';
+      root.appendChild(d); setTimeout(function () { var b = d.querySelector("button"); if (b) b.focus(); }, 50);
+    }, 420);
+  }
+  function bkEylem(a) {
+    var o = aktif; if (!o) return;
+    var son = root.querySelector(".son");
+    if (a === "geri") { kapat(); return; }
+    if (a === "devam") { o.durak = false; if (son) son.remove(); return; }
+    if (son && a !== "ileri" && a !== "bastan") return;
+    if (son) son.remove();
+    if (a === "ileri" || a === "sonraki") { if (o.no < o.acilan) { o.no++; bkYukle(); } return; }
+    if (a === "onceki") { if (o.no > 1) { o.no--; bkYukle(); } return; }
+    if (a === "bastan") { o.p = o.p0.slice(); o.gecmis = []; o.hamle = 0; o.bitti = false; bkCiz(); return; }
+    if (o.bitti) return;
+    if (a === "geral") { if (o.gecmis.length) { o.p = o.gecmis.pop(); o.hamle = Math.max(0, o.hamle - 1); bkCiz(); } return; }
+    if (a === "durak") { o.durak = true; var d = D.createElement("div"); d.className = "son"; d.innerHTML = '<div><h3>❚❚ Duraklatıldı</h3><p>Bulmaca ' + o.no + " · " + o.hamle + ' hamle</p><button data-a="devam">▶ Devam</button><button class="ik" data-a="geri">Çık</button></div>'; root.appendChild(d); setTimeout(function () { d.querySelector("button").focus(); }, 50); return; }
+    if (a === "ipucu") {
+      if (o.ipucu <= 0) return;
+      var m = bkCoz(o.b, o.p); if (!m) return;
+      o.ipucu--; yaz("arenaBlokIpucu", o.ipucu);
+      bkTasi(m[0], m[1]);
+      var el = root.querySelector('.blk[data-b="' + m[0] + '"]'); if (el) { el.classList.add("ipu"); setTimeout(function () { el.classList.remove("ipu"); }, 900); }
+    }
+  }
+  function bkTus(e) {
+    var o = aktif, k = e.key;
+    if (k === "Escape" || k === "GoBack" || k === "BrowserBack" || k === "Backspace") { e.preventDefault(); e.stopPropagation(); if (root.querySelector(".son") && o.durak) bkEylem("devam"); else kapat(); return; }
+    if (root.querySelector(".son")) { if (k === "Enter" || k === " ") { e.preventDefault(); e.stopPropagation(); var f = D.activeElement && D.activeElement.closest && D.activeElement.closest(".son button") || root.querySelector(".son button"); if (f) f.click(); } return; }
+    var yon = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[k];
+    if (!yon && k !== "Enter" && k !== " ") { if (k === "u" || k === "U") bkEylem("geral"); if (k === "h" || k === "H") bkEylem("ipucu"); return; }
+    e.preventDefault(); e.stopPropagation();
+    if (k === "Enter" || k === " ") { o.secili = !o.secili; o.odakGoster = true; bkCiz(); var b0 = root.querySelector('.blk[data-b="' + o.odak + '"]'); if (b0 && o.secili) b0.classList.add("tut"); return; }
+    o.odakGoster = true;
+    if (o.secili) { // seçili bloğu kendi ekseninde kaydır
+      var bl = o.b[o.odak], d = bl.y ? yon[1] : yon[0];
+      if (d) { var s = bkSinir(o.odak), q = Math.max(s[0], Math.min(s[1], o.p[o.odak] + d)); bkTasi(o.odak, q); var b1 = root.querySelector('.blk[data-b="' + o.odak + '"]'); if (b1) b1.classList.add("tut"); }
+      return;
+    }
+    var mer = function (i) { var bl = o.b[i]; return bl.y ? [bl.sabit + .5, o.p[i] + bl.boy / 2] : [o.p[i] + bl.boy / 2, bl.sabit + .5]; };
+    var r0 = mer(o.odak), en = -1, eb = 1e9;
+    o.b.forEach(function (bl, i) { if (i === o.odak) return; var m = mer(i), vx = m[0] - r0[0], vy = m[1] - r0[1], ileri = vx * yon[0] + vy * yon[1]; if (ileri <= 0.2) return; var p = ileri + (Math.abs(vx * yon[1]) + Math.abs(vy * yon[0])) * 2; if (p < eb) { eb = p; en = i; } });
+    if (en >= 0) { o.odak = en; bkCiz(); }
+  }
+
+  // =============================================================== kayıt
+  var IDLER = { okbulmaca: function () { okAc(); return true; }, blokKaydir: function () { bkAc(); return true; } };
+  function ac(k) { if (!IDLER[k]) return false; var r = IDLER[k](); try { W.dispatchEvent(new CustomEvent("arena:game-start", { detail: { id: k } })); } catch (e) {} return r; }
+  W.ArenaBulmacaEk = { _bkCoz2: bkCoz2, ac: ac, kapat: kapat, acik: acik, _okUret: okUret, _bkUret: bkUret, _bkCoz: bkCoz, _bkKomsu: bkKomsu };
+  W.ArenaMiniOyunlar = Object.assign({}, prev || {}, {
+    ac: function (k) { if (IDLER[k]) return ac(k); return prev && prev.ac ? prev.ac(k) : false; },
+    varMi: function (k) { return !!IDLER[k] || !!(prev && prev.varMi && prev.varMi(k)); },
+    kapat: function () { if (acik()) kapat(); else if (prev && prev.kapat) prev.kapat(); },
+    liste: function () { var l = prev && prev.liste ? prev.liste() : []; Object.keys(IDLER).forEach(function (k) { if (l.indexOf(k) < 0) l = l.concat(k); }); return l; }
+  });
+  D.addEventListener("anasayfa", function () { if (acik()) { root.style.display = "none"; aktif = null; } });
+})(window);
