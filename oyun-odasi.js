@@ -323,6 +323,12 @@
       return ref.once("value").then(function (s) {
         var v = s.val();
         if (!v) { toast("Bu kodla bir oda bulunamadı (kapanmış olabilir)."); return; }
+        if (v.oyun === "okey101") {               // 101 odaları kendi masasında açılır (okey101.js)
+          if (oda) odadanCik(true);
+          gizle(); ilanBirak();
+          if (window.ArenaOkey101) window.ArenaOkey101.katil(kod); else toast("101 masası açılamadı.");
+          return;
+        }
         if (!v.oyun || v.oyun === "tavla") {      // tavla odaları Canlı Salon'da açılır
           if (oda) odadanCik(true);
           gizle(); ilanBirak();
@@ -845,6 +851,7 @@
       if (ekran === "lobi" && secili) { secili = null; lobiCiz(); return; }
       kapat(); return;
     }
+    if (a === "sec" && b.dataset.oyun === "yuzbir" && window.ArenaOkey101) { kapat(); window.ArenaOkey101.online(); return; }  // 101'in kendi çevrimiçi masası
     if (a === "sec") { secili = b.dataset.oyun; lobiCiz(); return; }
     if (a === "oyunDegis") { secili = null; lobiCiz(); return; }
     if (a === "tavla") { kapat(); if (window.ArenaCanliSalon) window.ArenaCanliSalon.ac(); return; }
@@ -892,6 +899,7 @@
   }
 
   function ac(oyun) {
+    if (oyun === "yuzbir" && window.ArenaOkey101) { window.ArenaOkey101.online(); return true; }
     kur();
     if (oda) { odaGoster(); return true; }
     secili = oyun && !DISI[oyun] ? oyun : null;

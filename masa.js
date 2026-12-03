@@ -83,7 +83,7 @@ function lobby(){lockLandscape();g=null;mount();ensureCss();clearMode();root.cla
 lobbyCss();
 const altin=(()=>{try{return window.Ekonomi&&Ekonomi.altin?Number(Ekonomi.altin()).toLocaleString('tr-TR'):'0';}catch(_){return '0';}})();
 const canli=!!window.ArenaCanliSalon;
-const big=[['okey','OKEY','Bot · Online',''],['yuzbir','101','Botlara karşı','']].concat(canli?[['tavla','TAVLA','Çevrimiçi rakip','']]:[]).concat([['batak','BATAK','İhaleli · botlara karşı','']]);
+const big=[['okey','OKEY','Bot · Online',''],['yuzbir','101','Bot · Online','']].concat(canli?[['tavla','TAVLA','Çevrimiçi rakip','']]:[]).concat([['batak','BATAK','İhaleli · botlara karşı','']]);
 const btn=x=>x[0]==='tavla'?'<button class="aw2-oyna canli" data-at="salon">🌍 Canlı</button>':x[0]==='okey'&&window.ArenaGercekMasa&&window.ArenaGercekMasa.onlineKur?'<div class="aw2-iki"><button class="aw2-oyna" data-at="start" data-game="okey">▶ Bot</button><button class="aw2-oyna canli" data-at="okeyOnline">🌍 Online</button></div>':'<button class="aw2-oyna" data-at="start" data-game="'+x[0]+'">▶ Oyna</button>';
 const bigHtml=big.map(x=>'<div class="aw2-kart"><div class="aw2-res" style="background-image:url(assets/masa/'+x[0]+'.webp)"></div><div class="aw2-ad"><span>'+x[1]+'</span></div><div class="aw2-alt">'+x[2]+'</div>'+btn(x)+'</div>').join('');
 const small=[['poker','Poker','start','poker'],['checkers','Dama','mini','dama'],['satranc','Satranç','mini','satranc']];

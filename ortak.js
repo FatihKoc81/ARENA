@@ -575,6 +575,8 @@ window.altSatir = function () {
     try { if (window.Ekonomi && window.Ekonomi.geriKapat && window.Ekonomi.geriKapat()) return true; } catch (e) {}
     // Oyun Odası (oyun-odasi.js): davet afişi ya da oda katmanı açıksa önce o kapanır
     try { if (window.ArenaOda && window.ArenaOda.geri && window.ArenaOda.geri()) return true; } catch (e) {}
+    // 101 Okey masası (okey101.js): önce açık pencere, sonra masadan çıkış
+    try { if (window.ArenaOkey101 && window.ArenaOkey101.geri && window.ArenaOkey101.geri()) return true; } catch (e) {}
     // Dini İmtihan tam ekran katmanı: ☰ (ana sayfa) düğmesiyle kapanır
     const dm = document.querySelector("#arenaDiniMillion.open");
     if (dm) { const b = dm.querySelector('[data-dm="home"]'); if (b) { b.click(); return true; } dm.classList.remove("open"); return true; }
