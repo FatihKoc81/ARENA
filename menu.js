@@ -10,7 +10,7 @@ const cats=[
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla, Batak ve Poker masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','poker','checkers'],planned:[]},
 ];
 const defs={
-tankBattleCity:{name:'Tank · Battle City',icon:'🛡️',desc:'Klasik tank savaşı · online 2 kişi · gamepad',re:/__arena_tank_battle_city__/i},
+tankBattleCity:{name:'Tank Savaşı',icon:'🛡️',desc:'Üssünü koru, düşman tanklarını vur · 6 aşama · online 2 kişi · gamepad',re:/__arena_tank_battle_city__/i},
 okey:{name:'Okey',icon:'🀄',desc:'Dört kişilik masada taşlarını diz, botlara karşı oyna',re:/__arena_okey_never__/i},
 yuzbir:{name:'101',icon:'🎴',desc:'Gerçek 101 masasında per aç, rakiplerle yarış',re:/__arena_101_never__/i},
 batak:{name:'Batak',icon:'♠️',desc:'İhaleni al, elleri topla',re:/__arena_batak_never__/i},
