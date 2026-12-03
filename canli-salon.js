@@ -32,6 +32,14 @@
   }
   function fotom() { try { var u = firebase.auth().currentUser; if (!u) return ""; if (u.photoURL) return u.photoURL; var g = (u.providerData || []).filter(function (p) { return p && p.photoURL; })[0]; return (g && g.photoURL) || ""; } catch (e) { return ""; } }
   function renkAd(ad) { var h = 0; ad = String(ad || "?"); for (var i = 0; i < ad.length; i++) h = (h * 31 + ad.charCodeAt(i)) % 360; return "hsl(" + h + " 62% 42%)"; }
+  function harfAvatar(ad) {
+    ad = String(ad || "?").trim() || "?";
+    var h = 0; for (var i = 0; i < ad.length; i++) h = (h * 31 + ad.charCodeAt(i)) % 360;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="hsl(' + h + ',62%,42%)"/>' +
+      '<text x="50" y="50" dy=".35em" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="52" fill="#fff">' +
+      esc(ad.charAt(0).toLocaleUpperCase("tr-TR")) + "</text></svg>";
+    return "url(" + JSON.stringify("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)) + ")";
+  }
   function avatar(ad, foto) {
     if (foto && /^https:\/\//.test(foto)) return '<span class="cs-av" style="background-image:url(' + esc(foto) + ')"></span>';
     return '<span class="cs-av" style="background:' + renkAd(ad) + '">' + esc(String(ad || "?").charAt(0).toLocaleUpperCase("tr")) + "</span>";
@@ -489,7 +497,8 @@
     oda = null;
     if (root) root.classList.remove("cekmece-acik");
     if (tahta) { tahta.yok(); tahta = null; }
-    yonSerbest();
+    // Salon açık kalıyorsa (lobiye dönüş) lobi de yatay tasarım: dikeye çevirme
+    if (root && root.classList.contains("ac")) yatayKilit(); else yonSerbest();
   }
   function odadanCik() {
     if (!oda) return;
@@ -587,10 +596,19 @@
     var altin = 0; try { altin = window.Ekonomi && Ekonomi.altin ? Ekonomi.altin() : 0; } catch (e) {}
     metin("csAltin", sayiYaz(altin));
     metin("csRakipAd", m.adlar[rakip] || ""); metin("csRakipAlt", m.altlar[rakip] || ""); metin("csBenAd", m.adlar[ben] || ""); metin("csBenAlt", m.altlar[ben] || "");
-    [["csRakipAv", m.fotolar[rakip], m.botMu ? "bot" : "sen"], ["csBenAv", m.fotolar[ben], "sen"]].forEach(function (q) {
+    // Fotoğraf yoksa ya da yüklenemezse adın baş harfiyle renkli avatar (bot için bot resmi)
+    [["csRakipAv", m.fotolar[rakip], m.botMu ? "bot" : "", m.adlar[rakip]], ["csBenAv", m.fotolar[ben], "", m.botMu ? adim() : m.adlar[ben] === "Sen" ? adim() : m.adlar[ben]]].forEach(function (q) {
       var e = $("#" + q[0], root); if (!e) return;
-      var css = q[1] ? "url(" + JSON.stringify(q[1]) + ")" : (q[2] ? "url(" + A + "av-" + q[2] + ".webp)" : "");
-      if (e.dataset.bg !== css) { e.dataset.bg = css; e.style.backgroundImage = css; e.style.display = css ? "block" : "none"; }
+      var harf = harfAvatar(q[3]);
+      var yedek = q[2] ? "url(" + A + "av-" + q[2] + ".webp)" : harf;
+      var css = q[1] && /^https:\/\//.test(q[1]) ? "url(" + JSON.stringify(q[1]) + ")" : yedek;
+      if (e.dataset.bg === css) return;
+      e.dataset.bg = css; e.style.backgroundImage = css; e.style.display = "block";
+      if (css !== yedek) {
+        var im = new Image(); im.referrerPolicy = "no-referrer";
+        im.onerror = function () { if (e.dataset.bg === css) { e.dataset.bg = yedek; e.style.backgroundImage = yedek; } };
+        im.src = q[1];
+      }
     });
     var oyunda = s && s.kazanan < 0;
     var i0 = $("#csIsik0", root), i1 = $("#csIsik1", root);
