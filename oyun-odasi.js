@@ -31,7 +31,7 @@
     ad = String(ad || "Oyuncu").trim().slice(0, 18);
     return ad || "Oyuncu";
   }
-  function fotom() { try { var u = firebase.auth().currentUser; return ((u && u.photoURL) || "").slice(0, 600); } catch (e) { return ""; } }
+  function fotom() { try { var u = firebase.auth().currentUser; if (!u) return ""; var g = (u.providerData || []).filter(function (p) { return p && p.photoURL; })[0]; return (u.photoURL || (g && g.photoURL) || "").slice(0, 600); } catch (e) { return ""; } }
   function renkAd(ad) { var h = 0; ad = String(ad || "?"); for (var i = 0; i < ad.length; i++) h = (h * 31 + ad.charCodeAt(i)) % 360; return "hsl(" + h + " 62% 42%)"; }
   function avatar(ad, foto) {
     if (foto && /^https:\/\//.test(foto)) return '<i class="oo-av" style="background-image:url(\'' + esc(foto) + '\')"></i>';
