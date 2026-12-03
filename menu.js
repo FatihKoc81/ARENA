@@ -341,7 +341,7 @@ function category(id,push){
  const c=cats.find(x=>x.id===id);if(!c)return;
  findGames();
  const panel=home.querySelector('.ar-categories');if(!panel)return;
- const live=c.games.filter(k=>found[k]||(k==='canliSalon'&&window.ArenaCanliSalon)||(k==='bilgiDuellosu'&&window.Arena)||(window.ArenaZihinMeydani&&window.ArenaZihinMeydani.varMi(k))||(['okey','yuzbir','batak','poker'].includes(k)&&window.ArenaMasaOyunlari)||(window.ArenaMiniOyunlar&&window.ArenaMiniOyunlar.varMi(k))).map(k=>({id:k,...defs[k]}));
+ const live=c.games.filter(k=>found[k]||(k==='canliSalon'&&window.ArenaCanliSalon)||(k==='bilgiDuellosu'&&window.Arena)||(window.ArenaZihinMeydani&&window.ArenaZihinMeydani.varMi(k))||(['okey','yuzbir','batak','poker'].includes(k)&&window.ArenaMasaOyunlari)||(window.ArenaMiniOyunlar&&window.ArenaMiniOyunlar.varMi(k))||(window.ArenaTankBattleCity&&window.ArenaTankBattleCity.varMi(k))).map(k=>({id:k,...defs[k]}));
  const categoryArt={bilgi:'knowledge',kelime:'words',masa:'table',sudoku:'logic',sayi:'numbers',renk:'colors',dikkat:'memory',refleks:'reflex',zeka:'logic',klasik:'numbers',kart:'table',strateji:'logic',aksiyon:'reflex',diger:'colors'}[id]||'knowledge';
  const gameArt={passaparola:'words',kelime:'words',wordle:'words',rotasyon:'words',wordScramble:'words',miniSudoku:'logic',nonogram:'logic',game2048:'logic',minesweeper:'logic',memory:'numbers',islem:'numbers',mathSprint:'numbers',snake:'reflex',reflexTap:'reflex',carJam:'reflex',colorSort:'colors',liquidSort:'colors',ballSort:'colors',matchTriple:'colors',colorHunt:'colors',colorMemory:'colors'};
  // Sahip 2026-11-28: her oyunun kendi simgesi (tools/oyun-simgeleri.py → assets/game-art/oyun-<id>.svg).
