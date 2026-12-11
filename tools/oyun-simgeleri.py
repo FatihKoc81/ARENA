@@ -171,6 +171,20 @@ ICONS["kumblok"] = svg("#f2b83f", '<rect x="26" y="20" width="128" height="140" 
     '<path d="M32 154V118q30-14 60 2t56-4v38z" fill="#e84b45"/><path d="M32 118V96q34 10 62-4t54 6v18q-26 8-56-4t-60 6z" fill="#2698e8"/><path d="M32 96V84q40-6 66 2t50-2v12q-26-8-54 6t-62-2z" fill="#f2b83f"/>'
     '<rect x="70" y="32" width="18" height="18" fill="#35bb82"/><rect x="88" y="32" width="18" height="18" fill="#35bb82"/><rect x="88" y="50" width="18" height="18" fill="#35bb82"/>')
 
+# ── 2026-12-11 Tank Savaşı ve Süper Pati logoları
+ICONS["tankBattleCity"] = svg("#ff7a2a", '<rect x="22" y="22" width="136" height="136" rx="18" fill="#141414" stroke="#5a5a5a" stroke-width="4"/>'
+    + "".join(f'<rect x="{30 + i * 32}" y="122" width="28" height="12" fill="#b4561c"/><rect x="{30 + i * 32}" y="136" width="28" height="12" fill="#8a3a12"/>' for i in range(4))
+    + '<rect x="52" y="52" width="18" height="62" rx="4" fill="#1d4a1f"/><rect x="110" y="52" width="18" height="62" rx="4" fill="#1d4a1f"/>'
+    + "".join(f'<rect x="54" y="{56 + i * 10}" width="14" height="4" fill="#3c8a3e"/><rect x="112" y="{56 + i * 10}" width="14" height="4" fill="#3c8a3e"/>' for i in range(6))
+    + '<rect x="68" y="60" width="44" height="48" rx="7" fill="url(#e)" stroke="#0e3a12" stroke-width="3"/><circle cx="90" cy="84" r="14" fill="#2fbf5a" stroke="#0e3a12" stroke-width="3"/>'
+    + '<rect x="85" y="26" width="10" height="46" rx="3" fill="#2fbf5a" stroke="#0e3a12" stroke-width="3"/><circle cx="90" cy="24" r="9" fill="#ffd23c"/><circle cx="90" cy="24" r="5" fill="#fff"/>', G["green"])
+ICONS["superPati"] = svg("#ffb642", '<rect x="22" y="22" width="136" height="136" rx="18" fill="#62bdf5"/><rect x="22" y="128" width="136" height="30" fill="#b8692c"/><rect x="22" y="124" width="136" height="10" fill="#46b83a"/>'
+    + '<circle cx="132" cy="48" r="8" fill="#ffd23c" stroke="#b87a00" stroke-width="3"/><rect x="34" y="40" width="22" height="22" rx="3" fill="#f0b030" stroke="#7a3c08" stroke-width="3"/>'
+    + '<path d="M66 70l-4-24 20 14zM114 70l4-24-20 14z" fill="#e2701a" stroke="#5a2408" stroke-width="3" stroke-linejoin="round"/>'
+    + '<ellipse cx="90" cy="86" rx="32" ry="28" fill="url(#g)" stroke="#5a2408" stroke-width="3"/><ellipse cx="78" cy="83" rx="5" ry="7" fill="#1a1a1a"/><ellipse cx="102" cy="83" rx="5" ry="7" fill="#1a1a1a"/>'
+    + '<circle cx="79" cy="81" r="2" fill="#fff"/><circle cx="103" cy="81" r="2" fill="#fff"/><path d="M86 94h8l-4 5z" fill="#ff6f8a"/>'
+    + '<path d="M62 110q28 10 56 0v7q-28 10-56 0z" fill="#e23a3a"/>', G["gold"])
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for k, v in ICONS.items():
