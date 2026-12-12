@@ -42,6 +42,22 @@
     ".zm-yazi .oo-cip{position:static!important;display:inline-flex!important;height:20px!important;margin:0 0 5px!important;padding:0 7px!important;font-size:10px!important;box-shadow:none!important}",
     ".zm-yazi small{display:block;margin-top:4px;font-size:clamp(10.5px,2.8vw,14px);line-height:1.25;color:#e6ecff;text-shadow:0 1px 2px #000a}",
     ".zm-kapi{border-radius:18px;min-height:clamp(96px,26vw,150px);background:url(assets/zihin/kapi.webp) center/cover no-repeat;box-shadow:0 8px 20px #000a}",
+    // Sahip 2026-12-13: Bilgi kartları da diğer kategorilerdeki vitrin kartı düzeninde.
+    ".zm-grid .zm-kart.zm-vitrin{--kr:#a65bff;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;min-height:178px!important;padding:10px 12px 9px!important;background:linear-gradient(165deg,#173262 0%,#0b1636 58%,#070d22 100%)!important;border:2px solid var(--kr)!important;border-radius:20px!important;box-shadow:0 0 14px color-mix(in srgb,var(--kr) 55%,transparent),inset 0 0 18px color-mix(in srgb,var(--kr) 22%,transparent)!important;isolation:isolate}",
+    ".zm-grid .zm-kart.zm-vitrin.lacivert{--kr:#2f9bff}.zm-grid .zm-kart.zm-vitrin.yesil{--kr:#3ee06a}.zm-grid .zm-kart.zm-vitrin.erguvan{--kr:#c05bff}.zm-grid .zm-kart.zm-vitrin.kizil{--kr:#ff4d6a}",
+    ".zm-grid .zm-kart.zm-vitrin:before{z-index:0}",
+    ".zm-grid .zm-kart.zm-vitrin .zm-res{left:0!important;right:0!important;top:0!important;bottom:0!important;width:auto!important;z-index:-1;background-position:center 30%!important;-webkit-mask-image:none!important;mask-image:none!important}",
+    ".zm-grid .zm-kart.zm-vitrin .zm-res:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 28%,rgba(6,11,30,.8) 60%,rgba(5,9,26,.97) 100%)}",
+    ".zm-grid .zm-kart.zm-vitrin .zm-yazi{position:static!important;margin:0!important;padding:0!important;z-index:1}",
+    ".zm-grid .zm-kart.zm-vitrin .zm-yazi b{position:relative;font-size:clamp(16px,4.6vw,20px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".zm-grid .zm-kart.zm-vitrin .zm-yazi small{position:relative;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:3px!important;padding-right:40px;font-size:clamp(11px,3.1vw,13px)!important;line-height:1.2!important}",
+    ".zm-grid .zm-kart.zm-vitrin .zm-yazi .oo-cip{position:absolute!important;top:8px!important;right:8px!important;height:26px!important;margin:0!important;padding:0 9px!important;font-size:12px!important;z-index:3!important}",
+    ".zm-grid .zm-kart.zm-vitrin>.akv-oyna{position:absolute;right:9px;bottom:22px;z-index:2;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a3f78,#0a1536);border:2px solid var(--kr);box-shadow:0 0 10px color-mix(in srgb,var(--kr) 70%,transparent)}",
+    ".zm-grid .zm-kart.zm-vitrin>.akv-oyna:before{content:'';position:absolute;left:12px;top:9px;border-style:solid;border-width:7px 0 7px 12px;border-color:transparent transparent transparent #ffc21a;filter:drop-shadow(0 0 3px #ff9d00)}",
+    ".zm-grid .zm-kart.zm-vitrin>.akv-alt{position:relative;z-index:1;display:flex;align-items:center;gap:7px;margin-top:6px;text-decoration:none}",
+    ".zm-grid .zm-kart.zm-vitrin>.akv-alt b{font-size:13px;line-height:1;color:#ffd23a;text-shadow:0 0 6px #ffae00}",
+    ".zm-grid .zm-kart.zm-vitrin>.akv-alt s{display:block;flex:0 1 62%;height:3px;border-radius:3px;text-decoration:none;background:linear-gradient(90deg,var(--kr),color-mix(in srgb,var(--kr) 25%,transparent));box-shadow:0 0 6px var(--kr)}",
+    ".zm-grid .zm-kapi{min-height:178px!important;border-radius:20px!important}",
     "@media (prefers-reduced-motion:reduce){.zm-kart{transition:none}}",
     // ---- quiz ekranı
     "#zmOyun{position:fixed;inset:0;z-index:30400;display:none;flex-direction:column;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;" +
@@ -88,8 +104,8 @@
     // Üst şerit menu.js'deki ortak .ar-inline-category-head (Strateji Oyunları ile aynı).
     var h = '<div class="zm"><div class="zm-grid">';
     KARTLAR.forEach(function (k) {
-      h += '<button type="button" class="zm-kart ' + k.renk + '" data-launch="' + k.id + '"><span class="zm-res" style="background-image:url(assets/zihin/' + k.resim + '.webp)"></span>' +
-        '<span class="zm-yazi"><b>' + esc(k.ad) + "</b><small>" + esc(k.alt) + "</small></span></button>";
+      h += '<button type="button" class="zm-kart zm-vitrin ' + k.renk + '" data-launch="' + k.id + '"><span class="zm-res" style="background-image:url(assets/zihin/' + k.resim + '.webp)"></span>' +
+        '<span class="zm-yazi"><b>' + esc(k.ad) + "</b><small>" + esc(k.alt) + '</small></span><em class="akv-oyna" aria-hidden="true"></em><u class="akv-alt" aria-hidden="true"><b>★</b><s></s></u></button>';
     });
     h += '<div class="zm-kapi" aria-hidden="true"></div></div></div>';
     return h;
