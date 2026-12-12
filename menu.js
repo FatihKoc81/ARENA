@@ -342,9 +342,11 @@ function restoreCategories(){
 // Sahip 2026-12-13: 3 sütunlu vitrin; ekrana sığmayan oyunlar dikey kaymadan sağa-sola sayfalarda (alt ok + nokta).
 function vitrinSayfala(panel){const list=panel.querySelector('.akv-liste'),pager=panel.querySelector('.akv-pager');if(!list||!pager)return;
  const kartlar=Array.from(list.children).filter(e=>e.classList.contains('ar-game-card'));let sayfa=0,sayi=1,N=kartlar.length||1;
- function kur(){if(!list.isConnected)return;const cs=getComputedStyle(list),W=list.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=8,cw=(W-2*g)/3,ch=Math.round(cw*1.06);
+ function kur(){if(!list.isConnected)return;const cs=getComputedStyle(list),W=list.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),g=8,cw=(W-2*g)/3;let ch=Math.round(cw*1.06);
   pager.hidden=true;list.classList.remove('akv-cok');let H=list.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);let R=Math.max(1,Math.floor((H+g)/(ch+g)));
-  if(kartlar.length>R*3){pager.hidden=false;const pt=pager.getBoundingClientRect().top,alt=list.getBoundingClientRect().bottom-parseFloat(cs.paddingBottom);pager.hidden=true;if(alt>pt-6)H-=alt-pt+6;R=Math.max(1,Math.floor((H+g)/(ch+g)))}N=R*3;sayi=Math.max(1,Math.ceil(kartlar.length/N));
+  // Sahip 2026-12-13 "3x4 olsun": sayfa başına sabit 3 sütun × 4 satır; yer azsa kartlar biraz basıklaşır.
+  if(kartlar.length>R*3&&R<4)R=4;
+  if(kartlar.length>R*3){pager.hidden=false;const pt=pager.getBoundingClientRect().top,alt=list.getBoundingClientRect().bottom-parseFloat(cs.paddingBottom);pager.hidden=true;if(alt>pt-6)H-=alt-pt+6;R=4}if(R>4)R=4;if(kartlar.length>R*3||R===4){const ch2=Math.floor((H-(R-1)*g)/R);if(ch2<ch)ch=Math.max(Math.round(cw*.78),ch2)}N=R*3;sayi=Math.max(1,Math.ceil(kartlar.length/N));
   const satir=Math.min(R,Math.ceil(kartlar.length/3));list.style.setProperty('--akv-cw',cw+'px');list.style.setProperty('--akv-ch',ch+'px');list.style.setProperty('--akv-r',satir);
   kartlar.forEach((k,i)=>{const p=Math.floor(i/N),j=i%N;k.style.setProperty('grid-column',String(p*3+j%3+1),'important');k.style.setProperty('grid-row',String(Math.floor(j/3)+1),'important');k.classList.toggle('akv-ilk',j%3===0)});
   list.classList.toggle('akv-cok',sayi>1);pager.hidden=sayi<2;const nok=pager.querySelector('span');nok.innerHTML='';for(let i=0;i<sayi;i++){const d=document.createElement('i');d.addEventListener('click',()=>git(i));nok.appendChild(d)}if(sayfa>=sayi)sayfa=sayi-1;isaretle();list.scrollLeft=sayfa*(W+g)}
@@ -380,7 +382,7 @@ function category(id,push){
  const cards=live.map((g,n)=>{const src='assets/game-art/'+(OYUN_SIMGE.has(g.id)?'oyun-'+g.id:(gameArt[g.id]||categoryArt))+'.svg';
   if(!vitrin)return '<button class="ar-game-card'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" data-launch="'+g.id+'"><i class="ar-game-art"><img loading="eager" decoding="async" src="'+src+'" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span></button>';
   const r=KRENK[n===0?0:1+((n-1)%3)];
-  return '<button class="ar-game-card ar-kart-vitrin'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" style="--kr:'+r+'" data-launch="'+g.id+'"><b class="akv-sahne'+(KART3D.has(g.id)?' akv-3d':'')+'" aria-hidden="true"><img loading="eager" decoding="async" src="'+(KART3D.has(g.id)?'assets/kart3d/'+g.id+'.webp':src)+'" alt=""></b><i class="ar-game-art"><img loading="eager" decoding="async" src="'+src+'" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span><em class="akv-oyna" aria-hidden="true"></em><u class="akv-alt" aria-hidden="true"><b>🏆</b><s></s></u></button>';}).join('');
+  return '<button class="ar-game-card ar-kart-vitrin'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" style="--kr:'+r+'" data-launch="'+g.id+'"><b class="akv-sahne'+(KART3D.has(g.id)?' akv-3d':'')+'" aria-hidden="true"><img loading="eager" decoding="async" src="'+(KART3D.has(g.id)?'assets/kart3d/'+g.id+'.webp?v=2':src)+'" alt=""></b><i class="ar-game-art"><img loading="eager" decoding="async" src="'+src+'" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span><em class="akv-oyna" aria-hidden="true"></em><u class="akv-alt" aria-hidden="true"><b>🏆</b><s></s></u></button>';}).join('');
  const planned=c.planned.map(n=>'<div class="ar-game-card soon"><i>🔒</i><span><strong>'+n+'</strong><small>Yakında eklenecek</small></span></div>').join('');
  panel.classList.add('is-open');panel.classList.remove('ac-yeni');panel.dataset.openCategory=id;
  const zihin=id==='bilgi'&&window.ArenaZihinMeydani;

@@ -2,7 +2,7 @@
 // ARENA kart sahneleri: three.js ile 3B modeller + 2B arka plan kompozisyonu
 const T=window.__T,S=540;
 const R=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,alpha:true,preserveDrawingBuffer:true});
-R.setPixelRatio(1);R.setSize(S,S,false);R.toneMapping=4;R.toneMappingExposure=1.15;
+R.setPixelRatio(1);R.setSize(S,S,false);R.toneMapping=4;R.toneMappingExposure=1.12;
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 function M(c,o){return new T.MeshPhysicalMaterial(Object.assign({color:c,roughness:.28,metalness:.1,clearcoat:1,clearcoatRoughness:.15},o||{}))}
 function E(c,i){return new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:i||1.2,roughness:.4})}
@@ -36,17 +36,20 @@ function arka(g,tema){const [a,b,c]=tema.renk;const lg=g.createLinearGradient(0,
  g.save();g.globalCompositeOperation='lighter';for(let i=0;i<34;i++){const x=Math.random()*S,y=Math.random()*S*.75,r=Math.random()<.8?1+Math.random()*2.5:6+Math.random()*12;const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,(Math.random()<.5?c:a)+'cc');q.addColorStop(1,'#0000');g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.restore();
  // temas gölgesi
  const sg=g.createRadialGradient(S*.56,S*.64,4,S*.56,S*.64,S*.34);sg.addColorStop(0,'rgba(0,0,0,.55)');sg.addColorStop(1,'rgba(0,0,0,0)');g.save();g.scale(1,.28);g.fillStyle=sg;g.fillRect(0,S*.64/.28-S*.4,S,S*.8);g.restore()}
-function isik(sc,tema){sc.add(new T.HemisphereLight('#dfe8ff',tema.renk[1],1.3));const k=new T.DirectionalLight('#fff4e0',3.2);k.position.set(-3,5,6);sc.add(k);const r=new T.DirectionalLight(tema.renk[0],3);r.position.set(5,2,-4);sc.add(r);const f=new T.DirectionalLight('#ffffff',.8);f.position.set(0,-2,6);sc.add(f)}
+function isik(sc,tema){const p1=new T.PointLight(tema.renk[2],18,20);p1.position.set(-3,3,4);sc.add(p1);const p2=new T.PointLight(tema.renk[0],26,20);p2.position.set(3.5,-1,3);sc.add(p2);sc.add(new T.HemisphereLight('#dfe8ff',tema.renk[1],1.3));const k=new T.DirectionalLight('#fff4e0',3.2);k.position.set(-3,5,6);sc.add(k);const r=new T.DirectionalLight(tema.renk[0],3);r.position.set(5,2,-4);sc.add(r);const f=new T.DirectionalLight('#ffffff',.8);f.position.set(0,-2,6);sc.add(f)}
 function ciz(id,tema,kur){const sc=new T.Scene();isik(sc,tema);const kok=grp(sc);kur(kok,sc);kok.rotation.set(tema.rx===undefined?.32:tema.rx,tema.ry===undefined?-.42:tema.ry,0);
- const sar=grp(sc);sc.remove(kok);sar.add(kok);sigdir(sar,tema.boy||3.3);sar.position.x+=tema.dx===undefined?.35:tema.dx;sar.position.y+=tema.dy===undefined?.55:tema.dy;
- const cam=new T.PerspectiveCamera(30,1,.1,100);cam.position.set(0,0,9);cam.lookAt(V(0,0,0));R.render(sc,cam);
- const out=document.createElement('canvas');out.width=out.height=S;const g=out.getContext('2d');arka(g,tema);g.drawImage(R.domElement,0,0);
+ const sar=grp(sc);sc.remove(kok);sar.add(kok);sigdir(sar,(tema.boy||3.3)*1.02);sar.position.x+=(tema.dx===undefined?.35:tema.dx)*.4;sar.position.y+=(tema.dy===undefined?.55:tema.dy)*.5+.1;
+ const cam=new T.PerspectiveCamera(36,1,.1,100);cam.position.set(0,.6,7.6);cam.lookAt(V(0,0,0));R.render(sc,cam);
+ const out=document.createElement('canvas');out.width=out.height=S;const g=out.getContext('2d');arka(g,tema);g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.38;g.filter='blur(14px) brightness(1.2)';g.drawImage(R.domElement,0,0);g.restore();
+ g.save();g.filter='drop-shadow(0 0 7px '+tema.renk[2]+'aa) drop-shadow(0 14px 16px rgba(0,0,0,.65))';g.drawImage(R.domElement,0,0);g.restore();
+ g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.18;g.filter='blur(3px)';g.drawImage(R.domElement,0,0);g.restore();
+ const vg=g.createRadialGradient(S/2,S*.42,S*.3,S/2,S*.5,S*.78);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=vg;g.fillRect(0,0,S,S);
  if(tema.son)tema.son(g);return out.toDataURL('image/png')}
 
 const MOR=['#a65bff','#2a1466','#ff7bf0'],MAVI=['#2f9bff','#0b2a66','#7fe0ff'],YESIL=['#3ee06a','#0b3a2a','#c8ff7a'],ALTIN=['#ffb627','#3a2408','#ffe39a'],KIRMIZI=['#ff4d6a','#3a0b1c','#ffb36b'],TURKUAZ=['#22e0d0','#08343a','#a8fff4'];
 const HR={sari:'#ffc21a',tur:'#ff8a1c',kir:'#ff3b4e',mor:'#9b4dff',mav:'#2f7dff',yes:'#2ccf5a',cam:'#22d8f0',pem:'#ff5bc8'};
 const SAHNE={
-tankBattleCity:[{renk:KIRMIZI,zemin:'duman',ry:-.55,rx:.38,boy:3.9,dx:.2},(g)=>{const yesil=M('#4f7a2e',{roughness:.5,clearcoat:.3}),koyu=M('#2a3a1c',{roughness:.6,clearcoat:.2}),pal=M('#1b1b1b',{roughness:.7,clearcoat:0});
+tankBattleCity:[{renk:KIRMIZI,zemin:'duman',ry:-.62,rx:.3,boy:3.9,dx:.2,son:(g)=>{g.save();g.globalCompositeOperation='lighter';for(const [r,c] of [[70,'rgba(255,120,30,.55)'],[36,'rgba(255,210,90,.9)'],[14,'rgba(255,255,230,1)']]){const q=g.createRadialGradient(S*.9,S*.36,0,S*.9,S*.36,r);q.addColorStop(0,c);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,S,S)}g.restore()}},(g)=>{const yesil=M('#5c8a34',{roughness:.38,clearcoat:.6,metalness:.25}),koyu=M('#2a3a1c',{roughness:.6,clearcoat:.2}),pal=M('#1b1b1b',{roughness:.7,clearcoat:0});
  rbox(2.6,.55,1.5,.12,yesil,g,0,.35,0);rbox(2.9,.32,1.7,.1,koyu,g,0,.05,0);for(const z of[-.95,.95]){rbox(3.1,.5,.42,.2,pal,g,0,0,z);for(let i=0;i<6;i++){const w=silindir(g,.21,.21,.44,M('#555',{metalness:.6}),-1.2+i*.48,-.02,z);w.rotation.x=Math.PI/2}}
  const kule=grp(g,-.15,.85,0);rbox(1.3,.48,1.1,.2,yesil,kule);const nam=silindir(kule,.09,.11,2.2,M('#3d5a24',{metalness:.4}),1.6,.05,0);nam.rotation.z=Math.PI/2;silindir(kule,.15,.15,.3,koyu,2.65,.05,0).rotation.z=Math.PI/2;
  }],
