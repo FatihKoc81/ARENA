@@ -58,6 +58,17 @@
     ".zm-grid .zm-kart.zm-vitrin>.akv-alt b{font-size:13px;line-height:1;color:#ffd23a;text-shadow:0 0 6px #ffae00}",
     ".zm-grid .zm-kart.zm-vitrin>.akv-alt s{display:block;flex:0 1 62%;height:3px;border-radius:3px;text-decoration:none;background:linear-gradient(90deg,var(--kr),color-mix(in srgb,var(--kr) 25%,transparent));box-shadow:0 0 6px var(--kr)}",
     ".zm-grid .zm-kapi{min-height:178px!important;border-radius:20px!important}",
+    ".zm-grid.zm-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;column-gap:8px!important;row-gap:8px!important}",
+    ".zm-grid.zm-grid .zm-kart.zm-vitrin{min-height:0!important;aspect-ratio:1/1.06;padding:6px 7px!important;border-radius:16px!important}",
+    ".zm-grid.zm-grid .zm-kapi{min-height:0!important;aspect-ratio:1/1.06;border-radius:16px!important}",
+    ".zm-grid.zm-grid .zm-kart.zm-vitrin .zm-yazi small{display:none!important}",
+    ".zm-grid.zm-grid .zm-kart.zm-vitrin .zm-yazi b{font-size:clamp(12px,3.6vw,17px)!important;white-space:normal!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.08!important}",
+    ".zm-grid.zm-grid .zm-kart.zm-vitrin>.akv-oyna{width:clamp(26px,7.6vw,34px)!important;height:clamp(26px,7.6vw,34px)!important;right:6px!important;bottom:6px!important}",
+    ".zm-grid.zm-grid .zm-kart.zm-vitrin>.akv-oyna:before{left:38%!important;top:50%!important;transform:translateY(-50%);border-width:clamp(5px,1.6vw,7px) 0 clamp(5px,1.6vw,7px) clamp(8px,2.5vw,12px)!important}",
+    ".zm-grid.zm-grid .zm-kart.zm-vitrin>.akv-alt{margin-top:4px!important;padding-right:clamp(30px,8.6vw,40px);gap:5px!important;min-height:clamp(26px,7.6vw,34px)}",
+    ".zm-grid.zm-grid .zm-kart.zm-vitrin>.akv-alt b{font-size:clamp(13px,3.8vw,17px)!important}",
+    ".zm-grid.zm-grid .zm-kart.zm-vitrin>.akv-alt s{flex:1 1 auto!important}",
+    ".zm-grid.zm-grid .zm-kart.zm-vitrin .zm-yazi .oo-cip{top:5px!important;right:5px!important;height:19px!important;padding:0 6px!important;font-size:10px!important}",
     "@media (prefers-reduced-motion:reduce){.zm-kart{transition:none}}",
     // ---- quiz ekranı
     "#zmOyun{position:fixed;inset:0;z-index:30400;display:none;flex-direction:column;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;" +
@@ -105,7 +116,7 @@
     var h = '<div class="zm"><div class="zm-grid">';
     KARTLAR.forEach(function (k) {
       h += '<button type="button" class="zm-kart zm-vitrin ' + k.renk + '" data-launch="' + k.id + '"><span class="zm-res" style="background-image:url(assets/zihin/' + k.resim + '.webp)"></span>' +
-        '<span class="zm-yazi"><b>' + esc(k.ad) + "</b><small>" + esc(k.alt) + '</small></span><em class="akv-oyna" aria-hidden="true"></em><u class="akv-alt" aria-hidden="true"><b>★</b><s></s></u></button>';
+        '<span class="zm-yazi"><b>' + esc(k.ad) + "</b><small>" + esc(k.alt) + '</small></span><em class="akv-oyna" aria-hidden="true"></em><u class="akv-alt" aria-hidden="true"><b>🏆</b><s></s></u></button>';
     });
     h += '<div class="zm-kapi" aria-hidden="true"></div></div></div>';
     return h;
