@@ -10,7 +10,7 @@ const cats=[
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla, Batak ve Poker masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','poker','checkers'],planned:[]},
 ];
 const defs={
-tankBattleCity:{name:'Tank Savaşı',icon:'🛡️',desc:'Üssünü koru, düşman tanklarını vur · 6 aşama · online 2 kişi · gamepad',re:/__arena_tank_battle_city__/i},
+tankBattleCity:{name:'Tank Savaşı',icon:'🛡️',desc:'Üssünü koru, tankları vur · 2 kişi online',re:/__arena_tank_battle_city__/i},
 superPati:{name:'Süper Pati',icon:'🐾',desc:'Koş, zıpla, altın topla · 8 bölüm · gamepad',re:/__arena_super_pati__/i},
 okey:{name:'Okey',icon:'🀄',desc:'Dört kişilik masada taşlarını diz, botlara karşı oyna',re:/__arena_okey_never__/i},
 yuzbir:{name:'101',icon:'🎴',desc:'Gerçek 101 masasında per aç, rakiplerle yarış',re:/__arena_101_never__/i},
@@ -352,6 +352,8 @@ function category(id,push){
   st.textContent='html body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list.ar-inline-game-list{flex:1 1 auto!important;min-height:0!important;align-content:safe center!important;overflow-y:auto!important;padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))}';
   /* sahip 2026-11-28: son sıradaki kartlar alt menünün arkasında yarıda kalıyordu; liste alt menü kadar boşlukla biter */
   st.textContent+='html body #ana #arenaHubHome>.ar-categories.is-open>.zm{padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))!important}';
+  /* sahip 2026-12-13: kartlarda simge üstten, açıklama alttan kesiliyordu; kart içeriğe göre uzar, açıklama en çok 2 satır */
+  st.textContent+='html.arena-home-fixed body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list.ar-inline-game-list{grid-auto-rows:auto!important;align-items:stretch!important}html.arena-home-fixed body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list>.ar-game-card.ar-game-card{height:auto!important;min-height:132px!important;max-height:none!important;justify-content:flex-start!important;align-content:start!important;overflow:hidden!important;padding:12px!important;gap:6px!important}html.arena-home-fixed body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list>.ar-game-card.ar-game-card>i{margin:0!important;flex:none!important}html.arena-home-fixed body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list>.ar-game-card.ar-game-card small{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;overflow-wrap:normal!important;word-break:normal!important}';
   document.head.appendChild(st);}
  const cards=live.map(g=>'<button class="ar-game-card'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" data-launch="'+g.id+'"><i class="ar-game-art"><img loading="eager" decoding="async" src="assets/game-art/'+(OYUN_SIMGE.has(g.id)?'oyun-'+g.id:(gameArt[g.id]||categoryArt))+'.svg" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span></button>').join('');
  const planned=c.planned.map(n=>'<div class="ar-game-card soon"><i>🔒</i><span><strong>'+n+'</strong><small>Yakında eklenecek</small></span></div>').join('');
