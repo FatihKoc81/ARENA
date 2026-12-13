@@ -10,7 +10,7 @@ body.menude #sahne,body.menude #kontrol,body.menude #duraklat{visibility:hidden}
 #kontrol{position:absolute;left:0;right:0;bottom:0;height:calc(150px*var(--ks));z-index:3;pointer-events:none;opacity:var(--ko)}
 body.dikey #kontrol{height:220px}
 body.kolmodu #kontrol{display:none}
-#yon,#aksiyon{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:calc(12px*var(--ks));pointer-events:auto;padding:12px;touch-action:none}
+#yon,#aksiyon{position:absolute;bottom:calc(var(--ka,10px) + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:calc(12px*var(--ks));pointer-events:auto;padding:var(--kp,12px);touch-action:none}
 #yon{left:calc(4px + env(safe-area-inset-left))}
 #aksiyon{right:calc(4px + env(safe-area-inset-right))}
 body.dikey #yon,body.dikey #aksiyon{bottom:calc(40px + env(safe-area-inset-bottom))}
@@ -18,7 +18,7 @@ body.dikey #yon,body.dikey #aksiyon{bottom:calc(40px + env(safe-area-inset-botto
 .tus.on{filter:brightness(1.45);transform:scale(.93)}
 .tus.yuvarlak{border-radius:50%;width:calc(86px*var(--ks));height:calc(86px*var(--ks));font-size:calc(19px*var(--ks));font-family:"Trebuchet MS",Verdana,sans-serif}
 #zipla{width:calc(98px*var(--ks));height:calc(98px*var(--ks));background:linear-gradient(#ffa04ad8,#d0560fd8)}
-#kos{background:linear-gradient(#5aa4ffd8,#2358c8d8);margin-bottom:calc(26px*var(--ks))}
+#kos{background:linear-gradient(#5aa4ffd8,#2358c8d8);margin-bottom:calc(var(--kk,26px)*var(--ks))}
 #duraklat{position:absolute;top:calc(env(safe-area-inset-top) + 5px);right:calc(env(safe-area-inset-right) + 6px);width:40px;height:40px;border-radius:10px;border:3px solid #7a4205;background:linear-gradient(#ffe36a,#ffad14);color:#5a2a00;font:900 15px system-ui;z-index:4;box-shadow:inset 0 2px 0 #fff8,0 3px 0 #0008;padding:0}
 #bildirim{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 48px);transform:translateX(-50%);background:#101a3aee;border:2px solid #6a8aff;border-radius:12px;padding:8px 16px;font:800 14px "Trebuchet MS",sans-serif;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 #bildirim.goster{opacity:1}
@@ -115,7 +115,7 @@ const KAYIT='arena_super_pati';function kayit(){try{return JSON.parse(localStora
 const VARS={muzik:70,efekt:80,boyut:100,saydam:80,dokunmatik:'oto',kolDuzen:'A',titresim:true,tamEkran:false,ad:'PATİ'};
 const k0=kayit();let ayar=Object.assign({},VARS,k0.ayar||{}),sesAcik=k0.ses!==false,muzikAcik=k0.muzik!==false;
 function ayarKaydet(){const k=kayit();k.ayar=ayar;k.ses=sesAcik;k.muzik=muzikAcik;kaydet(k);ayarUygula()}
-function ayarUygula(){const s=document.documentElement.style;s.setProperty('--ks',ayar.boyut/100);s.setProperty('--ko',ayar.saydam/100);sesSeviye();modUygula()}
+function ayarUygula(){const s=document.documentElement.style;tusBoyut();s.setProperty('--ko',ayar.saydam/100);sesSeviye();modUygula()}
 let bildirimT=0;function bildir(t){const b=$('bildirim');b.textContent=t;b.classList.add('goster');clearTimeout(bildirimT);bildirimT=setTimeout(()=>b.classList.remove('goster'),2200)}
 // ---------- ses ----------
 let AC=null,sfxG=null,muzG=null,gurultu=null;
@@ -152,9 +152,10 @@ function muzikDongu(){if(!AC||!muzikAcik||AC.state!=='running')return;const ad=m
 // ---------- kol / titreşim ----------
 function kollar(){const l=[];const ek=w=>{try{const a=w.navigator.getGamepads?w.navigator.getGamepads():[];for(let i=0;i<a.length;i++)if(a[i]&&a[i].connected&&!l.some(x=>x.id===a[i].id&&x.index===a[i].index))l.push(a[i])}catch(e){}};ek(window);try{if(parent&&parent!==window)ek(parent)}catch(e){}return l}
 let sonKol=null;function titre(ms,g){if(!ayar.titresim)return;try{if(navigator.vibrate&&!kolModuMu())navigator.vibrate(ms)}catch(e){}try{const a=sonKol&&sonKol.vibrationActuator;if(a&&a.playEffect)a.playEffect('dual-rumble',{duration:ms,strongMagnitude:g||.5,weakMagnitude:.3}).catch(()=>{})}catch(e){}}
-let kolBagli=false,kolTus=false,kolAdlari=[];
+let kolBagli=false,kolTus=!!k0.kolSon,kolAdlari=[];
+function kolHatirla(v){try{const k=kayit();if(!!k.kolSon!==v){k.kolSon=v;kaydet(k)}}catch(e){}}
 function kolModuMu(){return ayar.dokunmatik!=='hep'&&(kolBagli||kolTus)}
-function kolDurumGuncelle(){const l=kollar(),b=l.length>0,adlar=l.map(p=>p.id);if(b!==kolBagli||adlar.join('|')!==kolAdlari.join('|')){const once=kolBagli;kolBagli=b;kolAdlari=adlar;if(b&&!once)bildir('🎮 Oyun kolu bağlandı · dokunmatik tuşlar gizlendi');else if(!b&&once){Object.keys(kolD).forEach(k=>kolD[k]=false);bildir('Oyun kolu ayrıldı · dokunmatik tuşlar açıldı')}modUygula()}}
+function kolDurumGuncelle(){const l=kollar(),b=l.length>0,adlar=l.map(p=>p.id);if(b!==kolBagli||adlar.join('|')!==kolAdlari.join('|')){const once=kolBagli;kolBagli=b;kolAdlari=adlar;if(b)kolHatirla(true);if(b&&!once)bildir('🎮 Oyun kolu bağlandı · dokunmatik tuşlar gizlendi');else if(!b&&once){Object.keys(kolD).forEach(k=>kolD[k]=false);bildir('Oyun kolu ayrıldı · dokunmatik tuşlar açıldı')}modUygula()}}
 let sonMod=null;function modUygula(){const k=kolModuMu();document.body.classList.toggle('kolmodu',k);if(k){parmak.clear();dokunGuncelle()}if(k!==sonMod){sonMod=k;boyutla()}kolArayuz()}
 function kolArayuz(){document.querySelectorAll('.kolIkon').forEach(e=>{e.classList.toggle('bagli',kolBagli||kolTus);e.innerHTML='🎮'+(kolBagli||kolTus?' <b>✓</b>':'')});document.querySelectorAll('.kolDurum').forEach(e=>{e.classList.toggle('bagli',kolBagli||kolTus);e.textContent=kolBagli?'🎮 Bağlı: '+kolAdlari.map(a=>a.replace(/\s*\(.*?\)\s*/g,' ').trim().slice(0,32)).join(', ')+' · dokunmatik tuşlar '+(ayar.dokunmatik==='hep'?'açık':'gizli'):kolTus?'🎮 Tuş gönderen kol algılandı · ekrana dokununca dokunmatik moda dönülür':'Kol bağlı değil · dokunmatik mod'})}
 addEventListener('gamepadconnected',kolDurumGuncelle);addEventListener('gamepaddisconnected',()=>setTimeout(kolDurumGuncelle,0));
@@ -164,7 +165,7 @@ function giris(){return{sol:tus.sol||dokun.sol||kolD.sol,sag:tus.sag||dokun.sag|
 const TUS={ArrowLeft:'sol',a:'sol',A:'sol',ArrowRight:'sag',d:'sag',D:'sag',ArrowUp:'zipla',w:'zipla',W:'zipla',' ':'zipla',z:'zipla',Z:'zipla',GamepadA:'zipla',ButtonA:'zipla',x:'kos',X:'kos',Shift:'kos',GamepadX:'kos',ButtonX:'kos',GamepadB:'kos',ButtonB:'kos',ArrowDown:'asagi',s:'asagi',S:'asagi'};
 const TUSKOD={96:'zipla',97:'kos',99:'kos',100:'kos'};
 function tusOlay(e,bas){if(e.target&&e.target.tagName==='INPUT')return;if(bas)sesAc();
- if(bas&&(e.keyCode>=96&&e.keyCode<=110||/^(Gamepad|Button)/.test(e.key||''))&&!kolTus){kolTus=true;modUygula()}
+ if(bas&&!kolTus&&(e.keyCode>=96&&e.keyCode<=110||/^(Gamepad|Button)/.test(e.key||'')||/^Gamepad/.test(e.code||'')||/^Arrow/.test(e.key||''))){kolTus=true;kolHatirla(true);modUygula()}
  const k=TUS[e.key]||TUSKOD[e.keyCode];
  if(menuAcik()){if(!bas)return;const kay=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.ayar;
   if(e.key==='ArrowUp'){menuGez(-1);e.preventDefault()}else if(e.key==='ArrowDown'){menuGez(1);e.preventDefault()}
@@ -175,7 +176,7 @@ function tusOlay(e,bas){if(e.target&&e.target.tagName==='INPUT')return;if(bas)se
  if(bas&&(e.key==='Enter'||e.key==='p'||e.key==='P'||e.keyCode===108)){if(durum==='sonuc'){sonucGec();return}duraklat();return}
  if(k){tus[k]=bas;e.preventDefault()}}
 addEventListener('keydown',e=>tusOlay(e,true));addEventListener('keyup',e=>tusOlay(e,false));
-addEventListener('message',e=>{const d=e&&e.data;if(!d||d.type!=='arena-tus')return;tusOlay({key:d.key,keyCode:d.keyCode||0,target:null,preventDefault(){}},d.tip==='keydown')});
+addEventListener('message',e=>{const d=e&&e.data;if(!d||d.type!=='arena-tus')return;tusOlay({key:d.key,code:d.code||'',keyCode:d.keyCode||0,target:null,preventDefault(){}},d.tip==='keydown')});
 // dokunmatik: parmak kaydırma ile yön değiştirme, çoklu dokunma
 const BTN={sol:$('sol'),sag:$('sag'),zipla:$('zipla'),kos:$('kos')},parmak=new Map();
 function merkez(b){const r=b.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
@@ -186,7 +187,7 @@ $('yon').addEventListener('pointerdown',e=>parmakBas('yon',e));$('aksiyon').addE
 addEventListener('pointermove',e=>{const p=parmak.get(e.pointerId);if(!p)return;parmakHedef(p,e.clientX,e.clientY);dokunGuncelle()});
 ['pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>{if(parmak.delete(e.pointerId))dokunGuncelle()}));
 addEventListener('touchend',e=>{if(e.touches&&e.touches.length===0&&parmak.size){parmak.clear();dokunGuncelle()}});
-addEventListener('pointerdown',e=>{sesAc();if(ayar.tamEkran)tamEkranUygula();if(kolTus&&!kolBagli&&e.pointerType==='touch'){kolTus=false;modUygula()}},true);
+addEventListener('pointerdown',e=>{sesAc();if(ayar.tamEkran)tamEkranUygula();if(kolTus&&!kolBagli&&e.pointerType==='touch'){kolTus=false;kolHatirla(false);modUygula()}},true);
 $('duraklat').addEventListener('click',()=>{sesAc();duraklat()});
 function tamEkranUygula(){try{const d=document,el=d.documentElement;if(ayar.tamEkran){if(!d.fullscreenElement&&el.requestFullscreen)el.requestFullscreen().catch(()=>{});try{if(parent!==window&&!parent.document.fullscreenElement)parent.document.documentElement.requestFullscreen().catch(()=>{})}catch(_){}}else{if(d.fullscreenElement)d.exitFullscreen().catch(()=>{});try{if(parent!==window&&parent.document.fullscreenElement)parent.document.exitFullscreen().catch(()=>{})}catch(_){}}}catch(e){}}
 let kolYonT=0;
@@ -209,7 +210,13 @@ function boyutla(){const w=innerWidth,h=innerHeight,yatay=w>=h;document.body.cla
  const yeniVW=yatay?Math.max(400,Math.min(512,Math.round(VH*w/h2/2)*2)):400;
  if(yeniVW!==VW){VW=yeniVW;cv.width=VW;cv.height=VH;ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;if(harita)arkaplanlar()}
  const s=Math.min(w/VW,h2/VH),cw=Math.round(VW*s),ch=Math.round(VH*s);cv.style.width=cw+'px';cv.style.height=ch+'px';$('sahne').style.height=(yatay?h:h2)+'px';
- const ms=Math.max(2,Math.round(Math.min(w,h)/150));mW=Math.ceil(w/ms);mH=Math.ceil(h/ms);mcv.width=mW;mcv.height=mH;mctx.imageSmoothingEnabled=false}
+ const ms=Math.max(2,Math.round(Math.min(w,h)/150));mW=Math.ceil(w/ms);mH=Math.ceil(h/ms);mcv.width=mW;mcv.height=mH;mctx.imageSmoothingEnabled=false;tusBoyut()}
+function tusBoyut(){const st=document.documentElement.style,w=innerWidth,h=innerHeight,yatay=w>=h;let ks=ayar.boyut/100;
+ if(yatay){const ch=parseFloat($('oyun').style.height)||h,ust=(h-ch)/2,cim=ust+ch*(11*TS)/VH,bant=h-cim;
+  // tuşlar yeşil çizginin (zemin) altındaki şeride sığsın
+  ks=Math.max(.5,Math.min(ks,(bant-8)/98));st.setProperty('--ka','3px');st.setProperty('--kp','2px');st.setProperty('--kk','0px')}
+ else{st.removeProperty('--ka');st.removeProperty('--kp');st.removeProperty('--kk')}
+ st.setProperty('--ks',ks)}
 addEventListener('resize',boyutla);
 // ---------- dünyalar ----------
 const DUNYA=[
