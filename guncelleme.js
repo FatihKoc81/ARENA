@@ -7,6 +7,8 @@
   var APK_ADRES = "https://github.com/FatihKoc81/Arena/releases/latest/download/Arena.apk";
   var SON_SURUM = "https://api.github.com/repos/FatihKoc81/Arena/releases/latest";
   var ERTELE_ANAHTAR = "arena_guncelleme_ertelendi";
+  // github.com'a bağlanılamazsa (bazı ağlarda zaman aşımı) APK GitHub API üzerinden indirilir
+  var yedekAdres = "";
 
   // "v227" → 227; anlaşılmazsa 0
   function surumNo(etiket) {
@@ -118,7 +120,7 @@
       });
       Promise.resolve(d).then(function (x) { dinleyici = x; });
     } catch (e) {}
-    up.downloadAndInstall({ url: APK_ADRES }).then(function (r) {
+    up.downloadAndInstall({ url: APK_ADRES, yedekler: yedekAdres ? [yedekAdres] : [] }).then(function (r) {
       cubuk(100);
       if (r && r.durum === "izin") {
         izinBekliyor = true;
@@ -131,7 +133,10 @@
     }).catch(hata);
     function hata(err) {
       btn.disabled = false; btn.textContent = "İNDİR VE KUR"; cubuk(null);
-      yaziYaz("Güncelleme başlatılamadı: " + (err && err.message ? err.message : err));
+      var m = String(err && err.message ? err.message : err);
+      yaziYaz(/failed to connect|timed? ?out|unable to resolve|zaman/i.test(m)
+        ? "GitHub'a bağlanılamadı (ağ yanıt vermedi). İnternet bağlantını kontrol et ya da Wi-Fi yerine mobil veriyle tekrar \"İNDİR VE KUR\"a dokun."
+        : "Güncelleme başlatılamadı: " + m);
     }
   }
   // KUR: indirilen dosyayı yeniden indirmeden kur
@@ -153,7 +158,9 @@
   function sonSurum() {
     return fetch(SON_SURUM, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (j) { var t = String(j.tag_name || ""); return { etiket: t, kod: kodu(t, j.body) }; });
+      .then(function (j) { var t = String(j.tag_name || "");
+        (j.assets || []).forEach(function (a) { if (/\.apk$/i.test(a.name || "") && a.id) yedekAdres = "https://api.github.com/repos/FatihKoc81/Arena/releases/assets/" + a.id; });
+        return { etiket: t, kod: kodu(t, j.body) }; });
   }
   function yukluSurum() {
     var C = kok.Capacitor, App = C && C.Plugins && C.Plugins.App;

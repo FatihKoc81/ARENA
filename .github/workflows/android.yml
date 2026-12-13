@@ -205,33 +205,56 @@ jobs:
 
             // F-TRADE gibi: APK uygulamanın kendi önbelleğine indirilir (Downloads'ta kaybolmaz), ilerleme yüzdesi
             // "guncellemeIlerleme" olayıyla gelir; bitince Android kurulum ekranı doğrudan açılır.
+            private static boolean guvenliAdres(String a) {
+              if (a == null || !URLUtil.isHttpsUrl(a)) return false;
+              String k = a.toLowerCase(java.util.Locale.ROOT);
+              return k.startsWith("https://github.com/fatihkoc81/arena/") || k.startsWith("https://api.github.com/repos/fatihkoc81/arena/releases/assets/");
+            }
+
+            private static java.net.HttpURLConnection baglan(String adres) throws java.io.IOException {
+              java.net.URL u = new java.net.URL(adres);
+              boolean api = adres.startsWith("https://api.github.com/");
+              for (int i = 0; ; i++) {
+                if (i > 6) throw new java.io.IOException("Çok fazla yönlendirme");
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(25000); c.setReadTimeout(30000);
+                c.setRequestProperty("User-Agent", "ARENA-Guncelleyici");
+                if (api && i == 0) c.setRequestProperty("Accept", "application/octet-stream");
+                int k;
+                try { k = c.getResponseCode(); } catch (java.io.IOException e) { c.disconnect(); throw e; }
+                if (k >= 300 && k < 400) {
+                  String loc = c.getHeaderField("Location"); c.disconnect();
+                  u = new java.net.URL(u, loc);
+                  if (!"https".equals(u.getProtocol())) throw new java.io.IOException("Güvensiz yönlendirme");
+                  continue;
+                }
+                if (k != 200) { c.disconnect(); throw new java.io.IOException("HTTP " + k); }
+                return c;
+              }
+            }
+
             @PluginMethod
             public void downloadAndInstall(PluginCall call) {
               final String url = call.getString("url", "https://github.com/FatihKoc81/Arena/releases/latest/download/Arena.apk");
-              if (!URLUtil.isHttpsUrl(url) || !url.contains("github.com/FatihKoc81/Arena/")) { call.reject("Güvenli olmayan güncelleme adresi."); return; }
+              if (!guvenliAdres(url)) { call.reject("Güvenli olmayan güncelleme adresi."); return; }
+              // github.com zaman aşımına düşerse sıradaki adres (GitHub API varlık adresi) denenir; her adres 2 kez
+              final java.util.List<String> adresler = new java.util.ArrayList<>();
+              adresler.add(url);
+              try { com.getcapacitor.JSArray y = call.getArray("yedekler"); if (y != null) for (int j = 0; j < y.length(); j++) { String a = y.getString(j); if (guvenliAdres(a)) adresler.add(a); } } catch (Exception ignored) {}
               new Thread(() -> {
                 java.io.File dir = new java.io.File(getContext().getCacheDir(), "updates");
                 dir.mkdirs();
                 java.io.File tmp = new java.io.File(dir, "ARENA.apk.part"), apk = new java.io.File(dir, "ARENA.apk");
                 java.net.HttpURLConnection c = null;
                 try {
-                  java.net.URL u = new java.net.URL(url);
-                  for (int i = 0; ; i++) {
-                    if (i > 6) throw new java.io.IOException("Çok fazla yönlendirme");
-                    c = (java.net.HttpURLConnection) u.openConnection();
-                    c.setInstanceFollowRedirects(false);
-                    c.setConnectTimeout(20000); c.setReadTimeout(30000);
-                    c.setRequestProperty("User-Agent", "ARENA-Guncelleyici");
-                    int k = c.getResponseCode();
-                    if (k >= 300 && k < 400) {
-                      String loc = c.getHeaderField("Location"); c.disconnect(); c = null;
-                      u = new java.net.URL(u, loc);
-                      if (!"https".equals(u.getProtocol())) throw new java.io.IOException("Güvensiz yönlendirme");
-                      continue;
-                    }
-                    if (k != 200) throw new java.io.IOException("HTTP " + k);
-                    break;
+                  java.io.IOException sonHata = null;
+                  bagla:
+                  for (String adres : adresler) for (int deneme = 0; deneme < 2; deneme++) {
+                    try { c = baglan(adres); sonHata = null; break bagla; }
+                    catch (java.io.IOException e) { sonHata = e; if (c != null) { c.disconnect(); c = null; } }
                   }
+                  if (sonHata != null) throw sonHata;
                   long top = c.getContentLengthLong(), n = 0; int son = -2;
                   try (java.io.InputStream in = new java.io.BufferedInputStream(c.getInputStream());
                        java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
