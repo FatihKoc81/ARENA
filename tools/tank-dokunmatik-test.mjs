@@ -55,6 +55,16 @@ for (const [ad, vp] of [['yatay', { width: 844, height: 390 }], ['dikey', { widt
   ok(!s.keys.up && !s.keys.down && !s.keys.left && !s.keys.right && s2.p.x === p0.x && s2.p.y === p0.y, '7 parmak kalkınca tank durdu');
   // yeniden dokunma yeni oturum açar
   await dok('start', 3, ...dp.P(-o, 0)); await bekle(80); ok((await d()).keys.left, '8 yeni dokunma: sola'); await dok('end', 3);
+  // 9) kol bağlanınca dokunmatik kontroller gizlenir, kopunca geri gelir; oyun akmaya devam eder
+  const gor = () => pg.evaluate(() => ['#dpad', '#shoot'].map(q => getComputedStyle(document.querySelector(q).parentElement).visibility));
+  const k0 = (await d()); await pg.evaluate(() => { window.__kol = [{ id: 'Test Pad', index: 0, connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }]; navigator.getGamepads = () => window.__kol; window.dispatchEvent(new Event('gamepadconnected')); });
+  await bekle(400); let g = await gor(); const kare1 = await pg.evaluate(() => performance.now());
+  ok(g.every(v => v === 'hidden'), '9a kol bağlandı: yön ve ATEŞ gizlendi ' + g);
+  await pg.evaluate(() => { window.__kol[0].buttons[15].pressed = true; }); await bekle(400); s = await d();
+  ok(s.keys.right === false && s.p.dir === 1, '9b kol sağ tuşu tankı çeviriyor');
+  await pg.evaluate(() => { window.__kol[0].buttons[15].pressed = false; window.__kol = []; window.dispatchEvent(new Event('gamepaddisconnected')); });
+  await bekle(400); g = await gor(); ok(g.every(v => v === 'visible'), '9c kol koptu: dokunmatik kontroller geri geldi ' + g);
+  ok(!(await d()).paused, '9d geçişte oyun duraklamadı');
   await pg.screenshot({ path: process.env.SHOT_DIR ? path.join(process.env.SHOT_DIR, 'tank-' + ad + '.png') : '/dev/null' }).catch(() => {});
   ok(!hatalar.length, 'sayfa hatası yok ' + hatalar.join(' | '));
   await ctx.close();
