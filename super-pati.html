@@ -175,7 +175,10 @@ function tusOlay(e,bas){if(e.target&&e.target.tagName==='INPUT')return;if(bas)se
   else if((k==='zipla'||e.keyCode===96)&&e.key!=='Enter'&&e.key!==' '){const f=menuOdak();if(f)f.click()}return}
  if(bas&&(e.key==='Escape'||e.key==='GoBack'||e.key==='BrowserBack'||e.keyCode===4)){geri();return}
  if(bas&&(e.key==='Enter'||e.key==='p'||e.key==='P'||e.keyCode===108)){if(durum==='sonuc'){sonucGec();return}duraklat();return}
+ const kolTusu=e.keyCode>=96&&e.keyCode<=110||/^(Gamepad|Button)/.test(e.key||'')||/^Gamepad/.test(e.code||'');
+ if(k&&kolTusu&&kolBagli){if(bas&&k==='zipla'&&!e.repeat)ziplaTik=2;tus[k]=false;e.preventDefault();return}
  if(k){if(bas&&k==='zipla'&&!tus.zipla)ziplaTik=2;tus[k]=bas;e.preventDefault()}}
+function tuslariBirak(){for(const k in tus)tus[k]=false}addEventListener('blur',tuslariBirak);document.addEventListener('visibilitychange',tuslariBirak);
 addEventListener('keydown',e=>tusOlay(e,true));addEventListener('keyup',e=>tusOlay(e,false));
 addEventListener('message',e=>{const d=e&&e.data;if(!d||d.type!=='arena-tus')return;tusOlay({key:d.key,code:d.code||'',keyCode:d.keyCode||0,target:null,preventDefault(){}},d.tip==='keydown')});
 // dokunmatik: parmak kaydırma ile yön değiştirme, çoklu dokunma
@@ -197,13 +200,14 @@ function tamEkranUygula(){try{const d=document,el=d.documentElement;if(ayar.tamE
 let kolYonT=0;
 function kolOku(){kolDurumGuncelle();const l=kollar();let pad=null;for(const q of l)if(q.buttons&&q.buttons.some(b=>b&&b.pressed)||q.axes&&q.axes.some(a=>Math.abs(a)>.4)){pad=q;break}if(!pad)pad=l[0]||null;
  if(!pad){kolD.sol=kolD.sag=kolD.zipla=kolD.kos=kolD.asagi=false;onceKol={};return}sonKol=pad;
- const b=pad.buttons||[],ax=pad.axes||[],P=n=>!!(b[n]&&(b[n].pressed||b[n].value>.5)),ters=ayar.kolDuzen==='B';
+ // bütün kolların tuşları birleştirilir: bir kopyada tuş basılı görünmese de diğerinde görünür
+ const P=n=>l.some(q=>{const x=q.buttons&&q.buttons[n];return!!(x&&(x.pressed||x.value>.5))}),ax=[0,1].map(i=>l.reduce((m,q)=>{const v=(q.axes&&q.axes[i])||0;return Math.abs(v)>Math.abs(m)?v:m},0)),ters=ayar.kolDuzen==='B';
  const d={sol:P(14)||(ax[0]||0)<-.45,sag:P(15)||(ax[0]||0)>.45,yuk:P(12)||(ax[1]||0)<-.55,asagi:P(13)||(ax[1]||0)>.55,zipla:ters?P(1):P(0),kos:(ters?P(0):P(1))||P(2)||P(3)||P(5)||P(7),start:P(9),sec:P(8),onay:P(0),iptal:P(1)};
  if(menuAcik()){const t=performance.now(),y=d.yuk?-1:d.asagi?1:0,x=d.sol?-1:d.sag?1:0;const yon=y?'y'+y:x?'x'+x:'';
   if(yon&&(onceKol.yon!==yon||t>kolYonT)){const kay=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.ayar;if(y)menuGez(y);else if(kay)ayarAdim(kay,x);else menuGez(x);kolYonT=t+(onceKol.yon===yon?120:380)}onceKol.yon=yon;
   if((d.onay&&!onceKol.onay)||(d.start&&!onceKol.start)){const f=menuOdak();if(f){sesAc();f.click()}}if((d.iptal&&!onceKol.iptal)||(d.sec&&!onceKol.sec))geri();
   kolD.sol=kolD.sag=kolD.zipla=kolD.kos=kolD.asagi=false;Object.assign(onceKol,{onay:d.onay,start:d.start,iptal:d.iptal,sec:d.sec});return}
- onceKol.yon='';kolD.sol=d.sol;kolD.sag=d.sag;kolD.zipla=d.zipla;kolD.kos=d.kos;kolD.asagi=d.asagi;
+ if(d.zipla&&!kolD.zipla)ziplaTik=2;onceKol.yon='';kolD.sol=d.sol;kolD.sag=d.sag;kolD.zipla=d.zipla;kolD.kos=d.kos;kolD.asagi=d.asagi;
  if(durum==='sonuc'&&((d.onay&&!onceKol.onay)||(d.start&&!onceKol.start)))sonucGec();
  else if((d.start&&!onceKol.start)||(d.sec&&!onceKol.sec))duraklat();
  Object.assign(onceKol,{onay:d.onay,start:d.start,iptal:d.iptal,sec:d.sec})}
