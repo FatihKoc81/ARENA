@@ -11,7 +11,7 @@ const cats=[
 ];
 const defs={
 tankBattleCity:{name:'Tank Savaşı',icon:'🛡️',desc:'Üssünü koru, tankları vur · 2 kişi online',re:/__arena_tank_battle_city__/i},
-tetrisPro:{name:'Tetris Pro',icon:'🧱',desc:'Gelişmiş klasik: T-Spin, tut, 3 mod',re:/__arena_tetris_pro__/i},
+tetrisPro:{name:'Tetris Pro',icon:'🧱',desc:'Gelişmiş klasik: T-Spin, tut, 5 mod',re:/__arena_tetris_pro__/i},
 superPati:{name:'Süper Pati',icon:'🐾',desc:'Koş, zıpla, altın topla · 8 bölüm · gamepad',re:/__arena_super_pati__/i},
 okey:{name:'Okey',icon:'🀄',desc:'Dört kişilik masada taşlarını diz, botlara karşı oyna',re:/__arena_okey_never__/i},
 yuzbir:{name:'101',icon:'🎴',desc:'Gerçek 101 masasında per aç, rakiplerle yarış',re:/__arena_101_never__/i},
