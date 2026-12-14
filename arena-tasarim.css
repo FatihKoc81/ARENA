@@ -85,6 +85,7 @@ html.az-nav #azNav{display:block}
   filter:drop-shadow(0 calc(4*var(--u)) 0 #6b3a06) drop-shadow(0 0 calc(8*var(--u)) #0008);text-shadow:none}
 #azHome .az-slayt .az-b1{top:calc(20*var(--u));font-size:calc(74*var(--u));line-height:calc(86*var(--u))}
 #azHome .az-slayt .az-b2{top:calc(98*var(--u));font-size:calc(52*var(--u));line-height:calc(60*var(--u))}
+#azHome .az-slayt .az-b2.az-uzun{font-size:calc(40*var(--u));letter-spacing:0}
 #azHome .az-slayt .az-alt{left:calc(468*var(--ux));width:calc(560*var(--ux));text-align:center;font:600 calc(26*var(--u))/calc(34*var(--u)) system-ui;color:#fff}
 #azHome .az-slayt .az-a1{top:calc(160*var(--u))}
 #azHome .az-slayt .az-a2{top:calc(192*var(--u))}

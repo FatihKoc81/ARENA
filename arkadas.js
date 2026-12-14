@@ -51,7 +51,21 @@
     ".ark-pen .ark-iki{display:flex;gap:8px;margin-top:12px}.ark-pen .ark-iki button{flex:1;min-height:46px;border-radius:14px;border:1px solid #4b7cc4;background:linear-gradient(145deg,#1d4a8c,#0d2550);color:#fff;font:900 15px system-ui,sans-serif;cursor:pointer}",
     ".ark-pen .ark-iki .altin{border-color:#f5cf62;background:linear-gradient(145deg,#f7d46b,#c18a1d 55%,#8a5a0c);color:#2b1800}",
     ".ark-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);z-index:2147483002;max-width:88vw;padding:10px 16px;border-radius:14px;background:#0f1d3cf2;border:1px solid #4f78bd;color:#fff;font:800 14px/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 10px 24px #000a;transition:opacity .4s;pointer-events:none}",
-    ".ark-toast.cik{opacity:0}"
+    ".ark-toast.cik{opacity:0}",
+    // Arkadaşlar paneli (alt menü 👥 Arkadaşlar)
+    ".arkp{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:linear-gradient(180deg,#0b1a3d,#050b1d);color:#f5f8ff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding-top:env(safe-area-inset-top)}",
+    ".arkp-ust{display:flex;align-items:center;gap:10px;padding:14px 14px 12px;border-bottom:1px solid #1f3a6b;background:#06102a}",
+    ".arkp-ust h2{flex:1;margin:0;font:900 22px system-ui,sans-serif}.arkp-ust h2 small{display:block;font-size:13px;font-weight:700;color:#a9c3ea}",
+    ".arkp-x{width:46px;height:46px;border-radius:14px;border:1px solid #2f5a9a;background:#12305f;color:#fff;font-size:24px;cursor:pointer}",
+    ".arkp-ic{flex:1;overflow-y:auto;padding:14px 14px calc(env(safe-area-inset-bottom) + 90px);-webkit-overflow-scrolling:touch}",
+    ".arkp-kart{border:1px solid #23477f;border-radius:20px;background:#0c1d42cc;padding:12px;margin-bottom:12px}",
+    ".arkp-kart h3{margin:0 0 10px;font:900 16px system-ui,sans-serif;color:#ffe08a;display:flex;align-items:center;gap:8px}.arkp-kart h3 span{flex:1}",
+    ".arkp-kart h3 button{border:1px solid #f5cf62;background:linear-gradient(145deg,#f7d46b,#c18a1d);color:#2b1800;border-radius:999px;padding:6px 12px;font:900 13px system-ui,sans-serif;cursor:pointer}",
+    ".arkp-s{display:flex;align-items:center;gap:10px;padding:9px 6px;border-top:1px solid #1a3463}.arkp-s:first-of-type{border-top:0}",
+    ".arkp-s .ark-av{flex-shrink:0}.arkp-s.on .ark-av i{background:#3dff9a;box-shadow:0 0 6px #3dff9a}",
+    ".arkp-s span.ad{flex:1;min-width:0}.arkp-s span.ad b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arkp-s span.ad small{font-size:12px;color:#8fa6cc;font-weight:700}.arkp-s.on span.ad small{color:#5ef0ae}",
+    ".arkp-s button{flex-shrink:0;min-height:36px;border-radius:12px;border:1px solid #4b7cc4;background:linear-gradient(145deg,#1d4a8c,#0d2550);color:#fff;font:800 13px system-ui,sans-serif;padding:0 11px;cursor:pointer}",
+    ".arkp-s button.yesil{border-color:#3fd38a;background:linear-gradient(145deg,#1f9d5c,#0e5a34)}.arkp-s button.sil{border-color:#7a3946;background:#2a1220;color:#ffb3c0;padding:0 9px}"
   ].join("\n");
   function stil() { if (document.getElementById("arkStil")) return; var st = document.createElement("style"); st.id = "arkStil"; st.textContent = CSS; document.head.appendChild(st); }
   function toast(m) {
@@ -195,6 +209,60 @@
     else if (a === "yenile") yenile(true);
   });
 
+
+  // ---------------------------------------------------------------- Arkadaşlar paneli
+  var panelEl = null, silinen = {};
+  function panelHtml() {
+    var h = "";
+    if (!kullanici()) return '<div class="arkp-kart"><div class="ark-bos">Arkadaş listesi için giriş yapmalısın (Profil → Giriş).</div></div>';
+    if (gelenIstek.length) h += '<div class="arkp-kart"><h3><span>🔔 Arkadaşlık istekleri (' + gelenIstek.length + ")</span></h3>" + gelenIstek.map(function (x) {
+      return '<div class="arkp-s"><span class="ark-av" style="background:' + renk(x.ad) + '">' + esc(String(x.ad || "?").charAt(0).toUpperCase()) + '</span><span class="ad"><b>' + esc(x.ad) +
+        '</b><small>seni arkadaş olarak eklemek istiyor</small></span><button class="yesil" data-arkp="kabul" data-uid="' + esc(x.uid) + '">Kabul</button><button class="sil" data-arkp="red" data-uid="' + esc(x.uid) + '">Reddet</button></div>';
+    }).join("") + "</div>";
+    var l = (liste || []).filter(function (f) { return !silinen[f.uid]; });
+    var on = l.filter(function (f) { return f.on; }).length;
+    h += '<div class="arkp-kart"><h3><span>👥 Arkadaşların' + (l.length ? " (" + l.length + (on ? " · " + on + " çevrimiçi" : "") + ")" : "") + '</span><button data-ark="ekle">➕ Ekle</button></h3>';
+    if (!l.length) {
+      if (yukleniyor && !liste) h += '<div class="ark-bos">Arkadaşların yükleniyor…</div>';
+      else if (hata) h += '<div class="ark-bos">' + esc(hata) + ' <b data-ark="yenile" style="color:#ffe08a;cursor:pointer">Tekrar dene</b></div>';
+      else h += '<div class="ark-bos">Henüz arkadaşın yok. <b>➕ Ekle</b> ile kullanıcı adından ya da sıralamadaki 👤+ ile istek gönder; kabul edince burada görünür.</div>';
+    } else h += l.map(function (f) {
+      var av = f.foto ? ' style="background-image:url(' + esc(JSON.stringify(f.foto)) + ')"' : ' style="background:' + renk(f.ad) + '"';
+      return '<div class="arkp-s' + (f.on ? " on" : "") + '"><span class="ark-av"' + av + ">" + (f.foto ? "" : esc(String(f.ad || "?").charAt(0).toUpperCase())) + '<i></i></span><span class="ad"><b>' + esc(f.ad) +
+        "</b><small>" + (f.on ? "● Çevrimiçi" : "Çevrimdışı") + '</small></span><button class="yesil" data-arkp="oyna" data-uid="' + esc(f.uid) + '">🎮 Oyna</button><button class="sil" data-arkp="sil" data-uid="' + esc(f.uid) + '" aria-label="' + esc(f.ad) + ' arkadaşlıktan çıkar">✕</button></div>';
+    }).join("");
+    return h + "</div>";
+  }
+  function panelCiz() { if (!panelEl) return; var ic = panelEl.querySelector(".arkp-ic"), h = panelHtml(); if (ic.dataset.h !== h) { ic.dataset.h = h; ic.innerHTML = h; } }
+  function panelKapat() { if (panelEl) { panelEl.remove(); panelEl = null; } }
+  function panel() {
+    stil();
+    if (!panelEl) {
+      panelEl = document.createElement("div"); panelEl.className = "arkp"; panelEl.setAttribute("role", "dialog"); panelEl.setAttribute("aria-label", "Arkadaşlar");
+      panelEl.innerHTML = '<div class="arkp-ust"><h2>👥 Arkadaşlar<small>Arkadaşlarını gör, isteklere yanıt ver, birlikte oyna</small></h2><button class="arkp-x" data-arkp="kapat" aria-label="Kapat">✕</button></div><div class="arkp-ic"></div>';
+      panelEl.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-arkp]"); if (!b) return;
+        var a = b.dataset.arkp, u = b.dataset.uid;
+        if (a === "kapat") panelKapat();
+        else if (a === "kabul") istekYanit(u, true);
+        else if (a === "red") istekYanit(u, false);
+        else if (a === "oyna") { panelKapat(); if (window.ArenaOda) { window.ArenaOda.ac(); toast("Oyun seç, oda kur; sonra listeden arkadaşına dokunup davet et."); } else toast("Oyun Odası yüklenemedi."); }
+        else if (a === "sil") {
+          var f = (liste || []).filter(function (x) { return x.uid === u; })[0];
+          if (!confirm(((f && f.ad) || "Bu oyuncu") + " arkadaş listenden çıkarılsın mı?")) return;
+          silinen[u] = 1; panelCiz();
+          api({ eventType: "friend_remove", to: u }).then(function () { toast("Arkadaşlıktan çıkarıldı."); return yenile(true); })
+            .catch(function () { toast("Çıkarılamadı, tekrar dene."); }).then(function () { delete silinen[u]; guncelle(); });
+        }
+      });
+      document.body.appendChild(panelEl);
+    }
+    panelCiz();
+    yenile(true);
+    return true;
+  }
+  document.addEventListener("arena-arkadas", panelCiz);
+
   // ---------------------------------------------------------------- paylaş
   function paylasEklentisi() {
     try {
@@ -227,7 +295,7 @@
     try { window.open("https://wa.me/?text=" + encodeURIComponent(metin), "_blank"); } catch (e) {}
   }
 
-  window.ArenaArkadas = { kutu: kutu, yenile: yenile, odadanEkle: odadanEkle, davet: davet, paylas: paylas, ekle: eklePenceresi,
+  window.ArenaArkadas = { kutu: kutu, panel: panel, panelKapat: panelKapat, yenile: yenile, odadanEkle: odadanEkle, davet: davet, paylas: paylas, ekle: eklePenceresi,
     liste: function () { return (liste || []).slice(); },
     arkadasMi: arkadasMi, istekAt: istekAt, istekKabul: function (u) { istekYanit(u, true); }, istekRed: function (u) { istekYanit(u, false); },
     gelenIstekler: function () { return gelenIstek.slice(); }, gonderildi: function (u) { return !!gonderilen[u]; } };

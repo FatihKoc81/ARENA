@@ -133,7 +133,7 @@ function guncelle(){try{temizle();sayilar();gorev();H.profile();}catch(e){consol
 /* Afiş karuseli */
 var ray=root.querySelector('#azRay'),nokta=root.querySelector('#azNokta'),sl=slaytlar(),aktif=0,zaman=0;
 ray.innerHTML=sl.map(function(s,i){return '<div class="az-slayt" data-i="'+i+'"'+(i?' aria-hidden="true"':'')+'><img class="az-art" src="'+A+'afis.webp" alt="" decoding="async">'+
- '<span class="az-t az-baslik az-b1">'+esc(s.b1)+'</span><span class="az-t az-baslik az-b2">'+esc(s.b2)+'</span>'+
+ '<span class="az-t az-baslik az-b1">'+esc(s.b1)+'</span><span class="az-t az-baslik az-b2'+(s.b2.length>15?' az-uzun':'')+'">'+esc(s.b2)+'</span>'+
  '<span class="az-t az-alt az-a1">'+esc(s.a1)+'</span><span class="az-t az-alt az-a2">'+esc(s.a2)+'</span>'+
  '<button class="az-cta az-press" data-az-git="'+s.git+'"'+(i?' tabindex="-1"':'')+'>'+esc(s.cta)+' ›</button></div>';}).join('');
 nokta.innerHTML=sl.map(function(_,i){return '<button data-az-nokta="'+i+'" aria-label="'+(i+1)+'. afiş"'+(i?'':' class="on"')+'></button>';}).join('');
@@ -188,7 +188,7 @@ nav.addEventListener('click',function(e){
  if(k==='play')return oyna(sonOyun());
  if(k==='league')return H.league();
  if(k==='challenge')return H.challenge();
- if(k==='friends'){if(window.ArenaOda)return window.ArenaOda.ac();return H.soon('Arkadaşlar');}
+ if(k==='friends'){if(window.ArenaArkadas)return window.ArenaArkadas.panel();if(window.ArenaOda)return window.ArenaOda.ac();return H.soon('Arkadaşlar');}
  if(k==='profile')return H.account();
 });
 window.addEventListener('arena:game-start',function(e){var id=e.detail&&e.detail.id;if(id&&H.defs[id]){try{localStorage.setItem('azSonOyun',id);}catch(_){}}setTimeout(gorev,0);});
