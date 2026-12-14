@@ -1,7 +1,7 @@
 /* ARENA yeni oyunlar 2. grup (sahip 2026-11-28, Play Store örneklerinin oynanışı; görünüm ARENA'nın kendi tarzı):
    matchTriple = Raf Eşleştir (raftaki aynı 3 ürünü yan yana getir), carJam = Otobüs (arabaları park yerinden çıkar,
-   aynı renkli yolcuları bindir), halkalar (halkaları döndür, renkleri birleştir), kumblok (renkli kum blokları, aynı
-   renk soldan sağa uzanınca silinir). Kurallar saf fonksiyonlar; testler tests/oyunlar3.test.js. */
+   aynı renkli yolcuları bindir), halkalar (halkaları döndür, renkleri birleştir).
+   Kurallar saf fonksiyonlar; testler tests/oyunlar3.test.js. */
 (function (G) {
   "use strict";
   var W = typeof window !== "undefined" ? window : G;
@@ -161,54 +161,7 @@
     }
   };
 
-  // ================================================================== KUM BLOK
-  // K×Y kum hücresi (0 boş, 1..4 renk). Parça hücreleri tepeden bırakılır; kum düşer, yana kayar.
-  // Bir renk sol kenardan sağ kenara (8 komşulukla) değerse o renkli bağlı kum silinir.
-  var KM = {
-    K: 36, Y: 54, BIRIM: 4,
-    PARCA: [[[0, 0], [0, 1], [1, 0], [1, 1]], [[0, 0], [0, 1], [0, 2], [0, 3]], [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [1, 1], [1, 2]], [[0, 2], [1, 0], [1, 1], [1, 2]], [[0, 1], [1, 0], [1, 1], [1, 2]], [[0, 0], [0, 1], [1, 1], [1, 2]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [0, 2]], [[0, 0]]],
-    yeni: function () { return new Uint8Array(KM.K * KM.Y); },
-    birak: function (g, parca, renk, sutun) {
-      var B = KM.BIRIM, en = 0; parca.forEach(function (p) { en = Math.max(en, p[1] + 1); });
-      var c0 = Math.max(0, Math.min(KM.K - en * B, sutun - Math.floor(en * B / 2))), dolu = false;
-      parca.forEach(function (p) { for (var dy = 0; dy < B; dy++) for (var dx = 0; dx < B; dx++) { var r = p[0] * B + dy, c = c0 + p[1] * B + dx, i = r * KM.K + c; if (g[i]) dolu = true; g[i] = renk; } });
-      return !dolu;
-    },
-    adim: function (g, rnd) {
-      rnd = rnd || Math.random; var K = KM.K, oyna = false;
-      for (var r = KM.Y - 2; r >= 0; r--) {
-        var sag = rnd() < 0.5;
-        for (var q = 0; q < K; q++) {
-          var c = sag ? q : K - 1 - q, i = r * K + c, v = g[i]; if (!v) continue;
-          var a = i + K;
-          if (!g[a]) { g[a] = v; g[i] = 0; oyna = true; continue; }
-          var d1 = c > 0 && !g[a - 1], d2 = c < K - 1 && !g[a + 1];
-          if (d1 && d2) { if (rnd() < 0.5) d2 = false; else d1 = false; }
-          if (d1) { g[a - 1] = v; g[i] = 0; oyna = true; } else if (d2) { g[a + 1] = v; g[i] = 0; oyna = true; }
-        }
-      }
-      return oyna;
-    },
-    sil: function (g) {
-      var K = KM.K, Y = KM.Y, gor = new Uint8Array(K * Y), top = 0;
-      for (var r0 = 0; r0 < Y; r0++) {
-        var b = r0 * K; if (!g[b] || gor[b]) continue;
-        var renk = g[b], yig = [b], grup = [], sag = false; gor[b] = 1;
-        while (yig.length) {
-          var i = yig.pop(), r = Math.floor(i / K), c = i % K; grup.push(i); if (c === K - 1) sag = true;
-          for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
-            var rr = r + dr, cc = c + dc; if ((!dr && !dc) || rr < 0 || rr >= Y || cc < 0 || cc >= K) continue;
-            var j = rr * K + cc; if (!gor[j] && g[j] === renk) { gor[j] = 1; yig.push(j); }
-          }
-        }
-        if (sag) { grup.forEach(function (j) { g[j] = 0; }); top += grup.length; }
-      }
-      return top;
-    },
-    tasti: function (g) { for (var i = 0; i < KM.K * KM.BIRIM * 2; i++) if (g[i]) return true; return false; }
-  };
-
-  var Kural = { RF: RF, OT: OT, HL: HL, KM: KM, URUN: URUN };
+  var Kural = { RF: RF, OT: OT, HL: HL, URUN: URUN };
   if (typeof module !== "undefined" && module.exports) { module.exports = Kural; return; }
   W.ArenaOyunlar3 = Kural;
   var A = W.ArenaOyunlar2; if (!A || !A.ekle) return;
@@ -255,7 +208,6 @@
       "#ao2 .cep{display:flex;gap:6px}#ao2 .cep span{width:56px;height:38px;border-radius:9px;border:2px dashed #ffffff55;display:grid;place-items:center;font-size:12px;font-weight:900}",
       "#ao2 .kuyruk{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,420px)}#ao2 .kuyruk i{width:14px;height:22px;border-radius:7px 7px 4px 4px}",
       "#ao2 .halka{width:min(94vw,420px);background:#fff8e6;border-radius:18px;box-shadow:0 12px 30px #000a}",
-      "#ao2 .kum{width:min(92vw,380px);aspect-ratio:36/54;border-radius:12px;background:#2a1606;box-shadow:inset 0 0 0 4px #7a4a22,0 12px 30px #000a;image-rendering:pixelated;touch-action:none}"
     ].join("\n");
     document.head.appendChild(st);
   })();
@@ -442,55 +394,4 @@
     hlCiz();
   });
 
-  // ---------------------------------------------------------------- Kum Blok
-  var km = null, kmAnim = 0;
-  var KR = [[226, 76, 60], [52, 140, 230], [70, 190, 110], [245, 190, 60]];
-  function kmParca() { return { p: KM.PARCA[Math.floor(Math.random() * KM.PARCA.length)], r: 1 + Math.floor(Math.random() * 4) }; }
-  function kmYeni() { km = { g: KM.yeni(), tep: [kmParca(), kmParca(), kmParca()], sec: 0, puan: 0, rekor: Number(oku("arenaKumRekor") || 0), bitti: false, akiyor: false, msg: "Parçayı seç, sonra tahtada bırakmak istediğin yere dokun." }; }
-  function kmMini(x) { var R = 0, C = 0; x.p.forEach(function (q) { R = Math.max(R, q[0] + 1); C = Math.max(C, q[1] + 1); }); var h = '<span class="mini" style="grid-template-columns:repeat(' + C + ',14px)">'; for (var r = 0; r < R; r++) for (var c = 0; c < C; c++) h += '<i style="width:14px;height:14px;' + (x.p.some(function (q) { return q[0] === r && q[1] === c; }) ? "background:rgb(" + KR[x.r - 1].join(",") + ")" : "background:none") + '"></i>'; return h + "</span>"; }
-  function kmCiz() {
-    A.ciz('<div class="ao-bar"><span>Puan: ' + km.puan + "</span><span>🏆 " + km.rekor + '</span></div><canvas class="kum" width="' + KM.K + '" height="' + KM.Y + '" data-a="kum"></canvas><div class="tep">' +
-      km.tep.map(function (x, j) { return x ? '<button class="' + (km.sec === j ? "on" : "") + '" data-a="p" data-i="' + j + '">' + kmMini(x) + "</button>" : '<span style="width:40px"></span>'; }).join("") +
-      '</div><div class="ao-msg">' + km.msg + '</div><button class="bt alt" data-a="yeni">Yeni oyun</button>');
-    kmBoya();
-  }
-  function kmBoya() {
-    var root = A.kok(), cv = root && root.querySelector("canvas.kum"); if (!cv) return;
-    var cx = cv.getContext("2d"), im = cx.createImageData(KM.K, KM.Y);
-    for (var i = 0; i < km.g.length; i++) {
-      var v = km.g[i], o = i * 4;
-      if (!v) { im.data[o] = 42; im.data[o + 1] = 22; im.data[o + 2] = 6; im.data[o + 3] = 255; continue; }
-      var k = KR[v - 1], n = ((i * 2654435761) >>> 24) % 30 - 15;
-      im.data[o] = Math.max(0, Math.min(255, k[0] + n)); im.data[o + 1] = Math.max(0, Math.min(255, k[1] + n)); im.data[o + 2] = Math.max(0, Math.min(255, k[2] + n)); im.data[o + 3] = 255;
-    }
-    cx.putImageData(im, 0, 0);
-  }
-  function kmAk() {
-    if (kmAnim) return;
-    var adim = 0;
-    (function dongu() {
-      if (A.aktif() !== "kumblok" || !km) { kmAnim = 0; return; }
-      var oyna = false; for (var t = 0; t < 2; t++) oyna = KM.adim(km.g) || oyna;
-      adim++;
-      if (!oyna || adim > 400) {
-        var s = KM.sil(km.g);
-        if (s) { km.puan += s; km.msg = "Harika! " + s + " kum silindi."; if (km.puan > km.rekor) { km.rekor = km.puan; yaz("arenaKumRekor", String(km.puan)); } kmAnim = requestAnimationFrame(dongu); kmCiz(); return; }
-        kmAnim = 0;
-        if (KM.tasti(km.g)) { km.bitti = true; km.msg = "Kum taştı! Puan: " + km.puan; }
-        kmCiz(); return;
-      }
-      kmBoya(); kmAnim = requestAnimationFrame(dongu);
-    })();
-  }
-  A.ekle("kumblok", { ad: "Kum Blok", alt: "Aynı renk kumu soldan sağa ulaştır." }, function () { kmYeni(); kmCiz(); }, function (a, i, el, ev) {
-    if (a === "yeni") { kmYeni(); kmCiz(); return; }
-    if (km.bitti) return;
-    if (a === "p") { km.sec = i; kmCiz(); return; }
-    if (a !== "kum" || kmAnim) return;
-    var x = km.tep[km.sec]; if (!x) return;
-    var rect = el.getBoundingClientRect(), sut = Math.floor(((ev && ev.clientX != null ? ev.clientX : rect.left + rect.width / 2) - rect.left) / rect.width * KM.K);
-    KM.birak(km.g, x.p, x.r, sut); km.puan += x.p.length; km.tep[km.sec] = null; km.msg = "";
-    if (!km.tep.some(Boolean)) km.tep = [kmParca(), kmParca(), kmParca()];
-    km.sec = km.tep.findIndex(Boolean); kmCiz(); kmAk();
-  });
 })(typeof window !== "undefined" ? window : globalThis);

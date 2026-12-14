@@ -5,7 +5,7 @@ const ana=document.getElementById('ana'),title=document.querySelector('body>h1')
 if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
 {id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','diniMilyoner','hizliKarar','genelKultur','bilgiDuellosu','passaparola','rotasyon','wordScramble','islem'],planned:[]},
-{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['kumblok','snake','reflexTap','carJam','colorSort','matchTriple','colorHunt','colorMemory'],planned:[]},
+{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','reflexTap','carJam','colorSort','matchTriple','colorHunt','colorMemory'],planned:[]},
 {id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','ticTacToe','kelime','miniSudoku','game2048','blokbulmaca','okbulmaca','blokKaydir','yapboz','renkBlok','halkalar','solitaire','memory','mathSprint'],planned:[]},
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla, Batak ve Poker masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','poker','checkers'],planned:[]},
 ];
@@ -36,7 +36,7 @@ nonogram:{name:'Piksel Bulmaca',icon:'🧩',desc:'Satır ve sütun ipuçlarıyla
 mathSprint:{name:'Zihin Sprinti',icon:'➗',desc:'30 saniyede işlemleri çöz',re:/__arena_extra_math__/i},
 game2048:{name:'Sayı Birleştir',icon:'🔢',desc:'Sayıyı sütuna bırak, aynıları birleştir',re:/__arena_extra_2048__/i},
 halkalar:{name:'Halkalar',icon:'⭕',desc:'Halkaları döndür, renkleri birleştir',re:/__arena_halka__/i},
-kumblok:{name:'Kum Blok',icon:'🟧',desc:'Aynı renk kumu soldan sağa ulaştır',re:/__arena_kum__/i},
+
 satranc:{name:'Satranç',icon:'♞',desc:'Bota karşı ya da online klasik satranç',re:/__arena_satranc__/i},
 xox:{name:'XOX',icon:'❌',desc:'3×3, 5×5, 7×7 · bot ya da iki kişi',re:/__arena_xox__/i},
 blokbulmaca:{name:'Ahşap Blok',icon:'🟫',desc:'Blokları yerleştir, sıraları temizle',re:/__arena_blok__/i},

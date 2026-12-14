@@ -1,4 +1,4 @@
-// arena-oyunlar3.js kuralları: Raf Eşleştir, Otobüs, Halkalar, Kum Blok.
+// arena-oyunlar3.js kuralları: Raf Eşleştir, Otobüs, Halkalar.
 const test = require("node:test");
 const assert = require("node:assert");
 const K = require("../arena-oyunlar3.js");
@@ -33,14 +33,6 @@ test("Halkalar: çözüm geçerli, karıştırılmış tahta çözülmüş deği
     assert.ok(K.HL.cozuldu(o.coz, 4, 4));
     assert.ok(!K.HL.cozuldu(o.h, 4, 4) || o.h.every(x => x.every(v => v === x[0])));
   }
-});
-test("Kum: kum düşer, soldan sağa aynı renk silinir", () => {
-  const g = K.KM.yeni(), Kk = K.KM.K;
-  g[0] = 1; while (K.KM.adim(g)) {}
-  assert.strictEqual(g[(K.KM.Y - 1) * Kk], 1);
-  const h = K.KM.yeni(); for (let c = 0; c < Kk; c++) h[(K.KM.Y - 1) * Kk + c] = 2;
-  assert.strictEqual(K.KM.sil(h), Kk);
-  assert.ok(h.every(v => !v));
 });
 test("Raf: sürükle-bırak belirli yuvaya koyar, sıkışma algılanır", () => {
   const r = [{ on: [1, null, 2], arka: [] }, { on: [3, null, null], arka: [] }];
