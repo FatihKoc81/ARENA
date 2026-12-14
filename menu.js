@@ -4,9 +4,9 @@
 const ana=document.getElementById('ana'),title=document.querySelector('body>h1');
 if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
-{id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','diniMilyoner','hizliKarar','genelKultur','bilgiDuellosu'],planned:[]},
+{id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','diniMilyoner','hizliKarar','genelKultur','bilgiDuellosu','passaparola','rotasyon','wordScramble'],planned:[]},
 {id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['kumblok','snake','reflexTap','carJam','colorSort','matchTriple','colorHunt','colorMemory'],planned:[]},
-{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','ticTacToe','passaparola','kelime','rotasyon','wordScramble','miniSudoku','game2048','blokbulmaca','okbulmaca','blokKaydir','yapboz','renkBlok','halkalar','solitaire','memory','islem','mathSprint'],planned:[]},
+{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','ticTacToe','kelime','miniSudoku','game2048','blokbulmaca','okbulmaca','blokKaydir','yapboz','renkBlok','halkalar','solitaire','memory','islem','mathSprint'],planned:[]},
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla, Batak ve Poker masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','poker','checkers'],planned:[]},
 ];
 const defs={
