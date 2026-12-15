@@ -232,9 +232,20 @@
       rnd = rnd || Math.random;
       var hc = HX.sekil(sev, rnd), yer = {};
       var h = hc.map(function (c, i) { yer[c[0] + "," + c[1]] = i; return { q: c[0], r: c[1], a: Math.floor(rnd() * 6), k: Math.floor(rnd() * renkSay) }; });
-      return { h: h, yer: yer };
+      // Kenetler (sahip 2026-12-16 "Halkalar çalışmıyor"): her komşu çifti değil, rastgele bir ağaç + seviyeyle artan birkaç ek kenet.
+      // Her komşuluk kenetliyken 1. seviye bile ~20 doğru hamle istiyordu.
+      var o = { h: h, yer: yer }, bag = {}, ek = Math.min(12, Math.floor(sev / 2)), kenar = [];
+      h.forEach(function (x, i) { for (var y = 0; y < 3; y++) { var j = yer[(x.q + HX.YON[y][0]) + "," + (x.r + HX.YON[y][1])]; if (j !== undefined) kenar.push([i, y, j]); } });
+      for (var m = kenar.length - 1; m > 0; m--) { var n = Math.floor(rnd() * (m + 1)), t = kenar[m]; kenar[m] = kenar[n]; kenar[n] = t; }
+      var ana = h.map(function (_, i) { return i; }), kok = function (i) { while (ana[i] !== i) i = ana[i] = ana[ana[i]]; return i; };
+      kenar.forEach(function (e) { var a = kok(e[0]), b = kok(e[2]); if (a !== b) { ana[a] = b; e.tree = 1; } else if (ek > 0) { ek--; e.tree = 1; } });
+      kenar.forEach(function (e) { if (e.tree) { bag[e[0] + "," + e[1]] = 1; bag[e[2] + "," + ((e[1] + 3) % 6)] = 1; } });
+      o.bag = bag;
+      // açılışta kendiliğinden serbest halka olmasın
+      for (var d = 0; d < 40; d++) { var sb = h.findIndex(function (_, i) { return HX.serbest(o, i); }); if (sb < 0) break; h[sb].a = (h[sb].a + 1 + Math.floor(rnd() * 5)) % 6; }
+      return o;
     },
-    komsu: function (o, i, y) { var x = o.h[i]; if (!x) return -1; var j = o.yer[(x.q + HX.YON[y][0]) + "," + (x.r + HX.YON[y][1])]; return j === undefined || !o.h[j] ? -1 : j; },
+    komsu: function (o, i, y) { var x = o.h[i]; if (!x || (o.bag && !o.bag[i + "," + y])) return -1; var j = o.yer[(x.q + HX.YON[y][0]) + "," + (x.r + HX.YON[y][1])]; return j === undefined || !o.h[j] ? -1 : j; },
     takili: function (o, i, y) { var j = HX.komsu(o, i, y); return j >= 0 && o.h[i].a !== y && o.h[j].a !== (y + 3) % 6; },
     serbest: function (o, i) { if (!o.h[i]) return false; for (var y = 0; y < 6; y++) if (HX.takili(o, i, y)) return false; return true; },
     dokun: function (o, i) { if (!o.h[i]) return ""; if (HX.serbest(o, i)) { o.h[i] = null; return "cikti"; } o.h[i].a = (o.h[i].a + 1) % 6; return "dondu"; },
@@ -503,7 +514,21 @@
   var hl = null;
   function hlYeni(sev) {
     sev = sev || Number(oku("arenaHalkaSeviye") || 1);
-    hl = { sev: sev, oy: HX.uret(sev, 7), puan: 0, hamle: 0, kombo: 0, sonC: 0, bitti: false, gecmis: [], ara: { roket: 3, cekic: sev >= 3 ? 2 : 0 }, ipH: 2, mod: "", ipucu: -1, cikan: [], ayar: false };
+    hl = { sev: sev, oy: hlUret(sev), puan: 0, hamle: 0, kombo: 0, sonC: 0, bitti: false, gecmis: [], ara: { roket: 3, cekic: sev >= 3 ? 2 : 0 }, ipH: 2, mod: "", ipucu: -1, cikan: [], ayar: false };
+  }
+  // Seviyeye uygun zorluk: birkaç aday tahta üretilir, ipucu + zincirleme çıkışla kaç hamlede bittiği ölçülür,
+  // hedefe en yakını seçilir (sahip 2026-12-16: 1. seviye ~19 hamle istiyordu, "çalışmıyor" sanıldı).
+  function hlUret(sev) {
+    var hedef = Math.min(40, 2 + sev), en = null, fark = 1e9;
+    for (var d = 0; d < 40; d++) {
+      var o = HX.uret(sev, 7), k = { h: o.h.map(function (x) { return x ? { q: x.q, r: x.r, a: x.a, k: x.k } : null; }), yer: o.yer, bag: o.bag };
+      if (k.h.some(function (x, j) { return x && HX.serbest(k, j); })) continue;
+      var m = 0, c;
+      while (HX.kalan(k) && m < 200) { var ip = HX.ipucu(k), i = ip ? ip.i : k.h.findIndex(Boolean); HX.dokun(k, i); m++;
+        do { c = 0; k.h.forEach(function (x, j) { if (x && HX.serbest(k, j)) { k.h[j] = null; c++; } }); } while (c); }
+      var f = Math.abs(m - hedef); if (f < fark) { fark = f; en = o; } if (f <= 1) break;
+    }
+    return en || HX.uret(sev, 7);
   }
   function hlKopya() { return { h: hl.oy.h.map(function (x) { return x ? { q: x.q, r: x.r, a: x.a, k: x.k } : null; }), puan: hl.puan, hamle: hl.hamle }; }
   var HD = 100, HR = 38, BOS = 0.98;
@@ -542,7 +567,7 @@
     hl.cikan = [];
     var svg = '<svg class="hx-tah" viewBox="' + (x0 - m) + " " + (y0 - m) + " " + (x1 - x0 + 2 * m) + " " + (y1 - y0 + 2 * m) + '">' + halkalar + kenet + cik + "</svg>";
     var ARA = [["roket", "🚀"], ["cekic", "🔨"]];
-    var h = '<div class="hx"><div class="hx-ust"><div class="hx-sev">Seviye<b>' + hl.sev + '</b></div><div class="hx-puan">' + hl.puan + '</div><button class="hx-cark" data-a="ayar" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.3 5-2-.4a6.6 6.6 0 0 1-.6 1.5l1.2 1.7-1.7 1.7-1.7-1.2c-.5.3-1 .5-1.5.6l-.4 2h-2.4l-.4-2a6.6 6.6 0 0 1-1.5-.6l-1.7 1.2-1.7-1.7 1.2-1.7c-.3-.5-.5-1-.6-1.5l-2-.4v-2.4l2-.4c.1-.5.3-1 .6-1.5L5.7 7.4l1.7-1.7 1.7 1.2c.5-.3 1-.5 1.5-.6l.4-2h2.4l.4 2c.5.1 1 .3 1.5.6l1.7-1.2 1.7 1.7-1.2 1.7c.3.5.5 1 .6 1.5l2 .4z" fill="currentColor"/></svg></button></div>' +
+    var h = '<div class="hx"><div class="hx-ust"><button class="hx-geri" data-a="kapat" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="hx-puan"><small>Seviye ' + hl.sev + '</small>' + hl.puan + '</div><button class="hx-cark" data-a="ayar" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.3 5-2-.4a6.6 6.6 0 0 1-.6 1.5l1.2 1.7-1.7 1.7-1.7-1.2c-.5.3-1 .5-1.5.6l-.4 2h-2.4l-.4-2a6.6 6.6 0 0 1-1.5-.6l-1.7 1.2-1.7-1.7 1.2-1.7c-.3-.5-.5-1-.6-1.5l-2-.4v-2.4l2-.4c.1-.5.3-1 .6-1.5L5.7 7.4l1.7-1.7 1.7 1.2c.5-.3 1-.5 1.5-.6l.4-2h2.4l.4 2c.5.1 1 .3 1.5.6l1.7-1.2 1.7 1.7-1.2 1.7c.3.5.5 1 .6 1.5l2 .4z" fill="currentColor"/></svg></button></div>' +
       (hl.ayar ? '<div class="hx-menu"><button data-a="geriAl">↶ Geri al</button><button data-a="ipucu"' + (hl.ipH ? "" : " disabled") + '>💡 İpucu (' + hl.ipH + ')</button><button data-a="yeni">↻ Baştan</button><button data-a="kapat">✕ Çık</button></div>' : "") +
       '<div class="hx-not">' + (hl.mod === "cekic" ? "Kırılacak halkaya dokun" : hl.kombo > 1 ? "KOMBO x" + hl.kombo : "") + '</div><div class="hx-alan">' + svg + '</div><div class="hx-ara">' +
       ARA.map(function (x) { var n = hl.ara[x[0]]; return '<button class="hx-ab' + (hl.mod === x[0] ? " on" : "") + '" data-a="' + x[0] + '"' + (n ? "" : " disabled") + "><span>" + x[1] + "</span>" + (n ? "<i>" + n + "</i>" : '<i class="kilit"><svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v10H6V10zm2 0h6V8a3 3 0 0 0-6 0z" fill="#fff"/></svg></i>') + "</button>"; }).join("") + "</div>";
@@ -554,6 +579,8 @@
     var simdi = Date.now(); hl.kombo = simdi - hl.sonC < 2500 ? hl.kombo + 1 : 1; hl.sonC = simdi;
     hl.puan += (ekstra || 40) * Math.min(5, hl.kombo);
   }
+  // sahip 2026-12-16 "Halkalar çalışmıyor": dönen halka kenetten kurtulunca kendiliğinden fırlar; ardından serbest kalan komşular da zincirleme çıkar.
+  function hlZincir() { var c; do { c = 0; hl.oy.h.forEach(function (x, j) { if (x && HX.serbest(hl.oy, j)) { hlCikar(j); c++; } }); } while (c); }
   function hlKontrol() {
     if (HX.kalan(hl.oy)) return;
     hl.bitti = true; yaz("arenaHalkaSeviye", String(hl.sev + 1));
@@ -567,6 +594,7 @@
       "#ao2 .hx{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;position:relative;color:#8a4a22;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 18px);background:radial-gradient(circle at 20% 30%,#ffffff55 0 1px,transparent 2px) 0 0/23px 29px,radial-gradient(circle at 70% 60%,#d9c2a033 0 1px,transparent 2px) 0 0/31px 37px,linear-gradient(180deg,#f6eadb,#f8eddd 50%,#f5e7d4)}",
       "#ao2 .hx-ust{width:min(100%,520px);display:grid;grid-template-columns:72px 1fr 72px;align-items:center}",
       "#ao2 .hx-sev{display:flex;flex-direction:column;align-items:center;font-weight:900;font-size:clamp(16px,4.6vw,20px);color:#a2643c;line-height:1.15}#ao2 .hx-sev b{font-size:clamp(20px,5.8vw,26px);color:#7a3f1c}",
+      "#ao2 .hx-geri{width:clamp(46px,13vw,56px);height:clamp(46px,13vw,56px);display:grid;place-items:center;padding:0;border:0;border-radius:12px;background:linear-gradient(180deg,#fff9f0,#f3e2cb);box-shadow:0 3px 0 #d9b994,0 4px 8px #a0704022;color:#a2643c}#ao2 .hx-geri svg{width:60%;height:60%}#ao2 .hx-puan small{display:block;font-size:13px;color:#a2643c;line-height:1}",
       "#ao2 .hx-puan{justify-self:center;min-width:clamp(150px,52%,240px);padding:6px 0;text-align:center;border-radius:999px;background:linear-gradient(180deg,#f8dcc0,#f5d3b2);box-shadow:inset 0 2px 4px #c9956a33,0 1px 0 #fff8;font-weight:950;font-size:clamp(30px,9vw,40px);color:#7a3f1c}",
       "#ao2 .hx-cark{justify-self:end;width:clamp(46px,13vw,56px);height:clamp(46px,13vw,56px);display:grid;place-items:center;padding:0;border:0;border-radius:12px;background:linear-gradient(180deg,#fff9f0,#f3e2cb);box-shadow:0 3px 0 #d9b994,0 5px 10px #b07a4a44;color:#8a4a22}#ao2 .hx-cark svg{width:62%;height:62%}",
       "#ao2 .hx-menu{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}#ao2 .hx-menu button{padding:8px 13px;border-radius:12px;border:0;background:#fff7ec;box-shadow:0 3px 0 #d9b994;color:#7a3f1c;font-weight:800}#ao2 .hx-menu button:disabled{opacity:.45}",
@@ -596,7 +624,7 @@
       if (!hl.ara.roket) return; hl.ara.roket--; hl.gecmis.push(hlKopya());
       var dolu = []; hl.oy.h.forEach(function (x, j) { if (x) dolu.push(j); });
       karistir(dolu).slice(0, 3).forEach(function (j) { hlCikar(j, 20); });
-      hl.ipucu = -1; hlKontrol(); hlCiz(); return;
+      hl.ipucu = -1; hlZincir(); hlKontrol(); hlCiz(); return;
     }
     if (a !== "h" || !hl.oy.h[i]) return;
     hl.gecmis.push(hlKopya()); if (hl.gecmis.length > 60) hl.gecmis.shift();
@@ -604,7 +632,7 @@
     if (hl.mod === "cekic") { hl.mod = ""; hl.ara.cekic--; hlCikar(i, 20); }
     else if (HX.serbest(hl.oy, i)) { hl.hamle++; hlCikar(i); }
     else { HX.dokun(hl.oy, i); hl.hamle++; }
-    hlKontrol(); hlCiz();
+    hlZincir(); hlKontrol(); hlCiz();
   });
 
 })(typeof window !== "undefined" ? window : globalThis);

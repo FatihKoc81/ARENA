@@ -629,7 +629,7 @@ window.altSatir = function () {
   const rotAcik = () => { const c = document.getElementById("cm"); return !!c && c.style.display === "flex"; };
   const kategoriAcik = () => { const v = document.getElementById("arenaHubCategory"); return !!v && !v.hidden; };
   // sahip 2026-12-16: ana sayfanın üstünde açılan katman oyunlar (Eşleştirme, Renk Tüpleri, Tetris...) açıkken geri tuşu "çıkmak için bas" diyordu
-  const katmanOyun = () => ["arenaMiniGames", "ao2", "arenaIframeLayer", "arenaTankLayer", "bek", "szp"].some(i => {
+  const katmanOyun = () => ["arenaMiniGames", "ao2", "arenaIframeLayer", "arenaTankLayer", "bek", "szp", "ypz", "zmOyun", "mbk", "kk", "agm", "cm", "o1k", "arenaArcade", "arenaDiniMillion", "arenaSalon"].some(i => {
     const e = document.getElementById(i); if (!e || e.hidden) return false;
     if (i === "arenaMiniGames" && !e.classList.contains("open")) return false;
     const c = getComputedStyle(e); return c.display !== "none" && c.visibility !== "hidden" && e.getBoundingClientRect().height > 50;
