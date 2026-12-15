@@ -81,3 +81,16 @@ test("Halka Çöz: takılı halka döner, serbest halka çıkar, ipucuyla her ta
     assert.strictEqual(K.HC.kalan(b), 0);
   }
 });
+test("Halkalar petek: kenet, dönüş, ipucuyla her seviye biter", () => {
+  const o = { h: [{ q: 0, r: 0, a: 0, k: 0 }, { q: 0, r: 1, a: 5, k: 1 }], yer: { "0,0": 0, "0,1": 1 } };
+  assert.ok(K.HX.takili(o, 0, 3));
+  assert.strictEqual(K.HX.dokun(o, 1), "dondu"); // açıklık yukarıya (komşuya) döndü
+  assert.strictEqual(K.HX.dokun(o, 1), "cikti");
+  for (let sev = 1; sev <= 30; sev++) {
+    const b = K.HX.uret(sev, 7);
+    assert.ok(K.HX.bagli(b.h.map(x => [x.q, x.r])));
+    let adim = 0;
+    while (K.HX.kalan(b) && adim++ < 20000) { const ip = K.HX.ipucu(b); assert.ok(ip); K.HX.dokun(b, ip.i); }
+    assert.strictEqual(K.HX.kalan(b), 0, "seviye " + sev);
+  }
+});

@@ -200,7 +200,64 @@
     }
   };
 
-  var Kural = { RF: RF, OT: OT, HL: HL, HC: HC, URUN: URUN, URUN2: URUN2 };
+  // ================================================================== HALKALAR · petek (sahip 2026-12-15 ikinci resmi)
+  // Halkalar petek ızgarada (eksenel q,r). Yönler: 0 yukarı, 1 sağ-yukarı, 2 sağ-aşağı, 3 aşağı, 4 sol-aşağı, 5 sol-yukarı.
+  // Komşu iki halka, ikisinin de açıklığı birbirine bakmıyorsa kenetlidir. Dokun: serbestse çıkar, değilse 60° döner.
+  var HX = {
+    YON: [[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]],
+    sekil: function (sev, rnd) { // seviyeye göre hücre listesi
+      rnd = rnd || Math.random;
+      var R = sev <= 2 ? 1 : sev <= 12 ? 2 : 3, h = [];
+      for (var q = -R; q <= R; q++) for (var r = -R; r <= R; r++) if (Math.abs(q + r) <= R) h.push([q, r]);
+      var at = sev <= 2 ? 0 : R === 2 ? Math.max(0, 9 - sev) : Math.max(4, 16 - sev);
+      // simetrik çıkarma: hücre ve sağ-sol aynası (q,r) ↔ (-q, r+q) birlikte gider, şekil hep dengeli görünür
+      for (var k = 0, d = 0; k < at && d < 300; d++) {
+        var c = h[Math.floor(rnd() * h.length)];
+        if (!c[0] && !c[1]) continue; // merkez kalır
+        var ay = [-c[0], c[1] + c[0]];
+        var kalan = h.filter(function (x) { return !(x[0] === c[0] && x[1] === c[1]) && !(x[0] === ay[0] && x[1] === ay[1]); });
+        if (kalan.length >= 5 && HX.bagli(kalan)) { k += h.length - kalan.length; h = kalan; }
+      }
+      return h;
+    },
+    bagli: function (h) {
+      if (!h.length) return true;
+      var gor = { }, yig = [h[0]], say = 0, var_ = {};
+      h.forEach(function (c) { var_[c[0] + "," + c[1]] = 1; });
+      gor[h[0][0] + "," + h[0][1]] = 1;
+      while (yig.length) { var c = yig.pop(); say++; HX.YON.forEach(function (y) { var k = (c[0] + y[0]) + "," + (c[1] + y[1]); if (var_[k] && !gor[k]) { gor[k] = 1; yig.push([c[0] + y[0], c[1] + y[1]]); } }); }
+      return say === h.length;
+    },
+    uret: function (sev, renkSay, rnd) {
+      rnd = rnd || Math.random;
+      var hc = HX.sekil(sev, rnd), yer = {};
+      var h = hc.map(function (c, i) { yer[c[0] + "," + c[1]] = i; return { q: c[0], r: c[1], a: Math.floor(rnd() * 6), k: Math.floor(rnd() * renkSay) }; });
+      return { h: h, yer: yer };
+    },
+    komsu: function (o, i, y) { var x = o.h[i]; if (!x) return -1; var j = o.yer[(x.q + HX.YON[y][0]) + "," + (x.r + HX.YON[y][1])]; return j === undefined || !o.h[j] ? -1 : j; },
+    takili: function (o, i, y) { var j = HX.komsu(o, i, y); return j >= 0 && o.h[i].a !== y && o.h[j].a !== (y + 3) % 6; },
+    serbest: function (o, i) { if (!o.h[i]) return false; for (var y = 0; y < 6; y++) if (HX.takili(o, i, y)) return false; return true; },
+    dokun: function (o, i) { if (!o.h[i]) return ""; if (HX.serbest(o, i)) { o.h[i] = null; return "cikti"; } o.h[i].a = (o.h[i].a + 1) % 6; return "dondu"; },
+    kalan: function (o) { return o.h.filter(Boolean).length; },
+    // ipucu → { i, a }: önce kendi dönüşüyle serbest kalabilen halka; yoksa tek kenetlendiği komşuyu ona çevir;
+    // yoksa en az kenetli halkanın kenetli bir komşusunu ona çevir (her adım kenet sayısını azaltır, tahta hep biter).
+    ipucu: function (o) {
+      var bir = null, en = null, i, t, y;
+      for (i = 0; i < o.h.length; i++) {
+        if (!o.h[i]) continue;
+        for (t = 0; t < 6; t++) {
+          var H = [];
+          for (y = 0; y < 6; y++) { var j = HX.komsu(o, i, y); if (j >= 0 && t !== y && o.h[j].a !== (y + 3) % 6) H.push([j, (y + 3) % 6]); }
+          if (!H.length) return { i: i, a: t };
+          if (H.length === 1 && !bir) bir = { i: H[0][0], a: H[0][1] };
+          if (!en || H.length < en.n) en = { n: H.length, i: H[0][0], a: H[0][1] };
+        }
+      }
+      return bir || (en && { i: en.i, a: en.a });
+    }
+  };
+
+  var Kural = { RF: RF, OT: OT, HL: HL, HC: HC, HX: HX, URUN: URUN, URUN2: URUN2 };
   if (typeof module !== "undefined" && module.exports) { module.exports = Kural; return; }
   W.ArenaOyunlar3 = Kural;
   var A = W.ArenaOyunlar2; if (!A || !A.ekle) return;
@@ -439,52 +496,66 @@
     otCiz();
   });
 
-  // ---------------------------------------------------------------- Halkalar (Halka Çöz, sahip 2026-12-15 resmi)
-  var HC_RENK = [["#ff9aa8", "#ff3b5c"], ["#9dffb0", "#2ee86a"], ["#9fd0ff", "#2f9bff"], ["#ffd08a", "#ff8a1f"], ["#efb8ff", "#c45bff"], ["#fff19a", "#ffd21f"]];
+  // ---------------------------------------------------------------- Halkalar (sahip 2026-12-15 ikinci resmi: krem kağıt zemin, petek
+  // dizilişli kalın renkli halkalar, kenetlerde kare kelepçe; üstte Seviye / puan hapı / çark, altta roket ve çekiç)
+  var HX_RENK = [["#33b99c", "#1f8f74", "#136650"], ["#36aee6", "#1a8cc6", "#106592"], ["#ff9233", "#e8730c", "#a84f06"], ["#9a55ee", "#7a2fd6", "#561c9e"],
+    ["#ea4a5f", "#c92f45", "#8e1d2e"], ["#55c43c", "#36a024", "#237016"], ["#4f72ec", "#2a4fd0", "#1b3596"]];
   var hl = null;
   function hlYeni(sev) {
     sev = sev || Number(oku("arenaHalkaSeviye") || 1);
-    var R = Math.min(9, 4 + Math.floor(sev / 2)), C = Math.min(7, 4 + Math.floor(sev / 3));
-    hl = { sev: sev, oy: HC.uret(R, C, Math.min(6, 3 + Math.floor(sev / 2))), puan: 0, hamle: 0, kombo: 0, sonC: 0, bitti: false, gecmis: [], ara: { roket: 3, eldiven: 2, cekic: 2 }, mod: "", ipucu: -1, cikan: [] };
+    hl = { sev: sev, oy: HX.uret(sev, 7), puan: 0, hamle: 0, kombo: 0, sonC: 0, bitti: false, gecmis: [], ara: { roket: 3, cekic: sev >= 3 ? 2 : 0 }, ipH: 2, mod: "", ipucu: -1, cikan: [], ayar: false };
   }
-  function hlKopya() { return { h: hl.oy.h.map(function (x) { return x ? { a: x.a, r: x.r } : null; }), puan: hl.puan, hamle: hl.hamle }; }
+  function hlKopya() { return { h: hl.oy.h.map(function (x) { return x ? { q: x.q, r: x.r, a: x.a, k: x.k } : null; }), puan: hl.puan, hamle: hl.hamle }; }
+  var HD = 100, HR = 38, BOS = 0.98;
+  function hlXY(x) { return [0.866 * x.q * HD, (x.r + x.q / 2) * HD]; }
+  function hlAci(a) { return (a * 60 - 90) * Math.PI / 180; }
   function hlYay(x, y, rad, a0, a1) { var p = function (a) { return [(x + rad * Math.cos(a)).toFixed(1), (y + rad * Math.sin(a)).toFixed(1)]; }, s0 = p(a0), s1 = p(a1); return "M" + s0[0] + " " + s0[1] + " A" + rad + " " + rad + " 0 1 1 " + s1[0] + " " + s1[1]; }
+  function hlHalka(x, y, a, k, ek) {
+    var ac = hlAci(a), rk = HX_RENK[k], yol = hlYay(x, y, HR, ac + BOS, ac - BOS + Math.PI * 2 - 0.0001);
+    return '<path d="' + yol + '" fill="none" stroke="#5a3a1a22" stroke-width="15" stroke-linecap="round" transform="translate(2 4)"/>' +
+      '<path d="' + yol + '" fill="none" stroke="' + rk[2] + '" stroke-width="14" stroke-linecap="round"/>' +
+      '<path d="' + yol + '" fill="none" stroke="' + rk[1] + '" stroke-width="10.5" stroke-linecap="round"' + (ek || "") + '/>' +
+      '<path d="' + hlYay(x, y, HR - 2.2, ac + BOS + 0.08, ac - BOS + Math.PI * 2 - 0.08) + '" fill="none" stroke="' + rk[0] + '" stroke-width="3.2" stroke-linecap="round" opacity=".85"/>';
+  }
   function hlCiz() {
-    var o = hl.oy, R = o.R, C = o.C, u = 100, w = C * u, hh = R * u, rad = 40, bos = 0.62;
-    var svg = '<svg class="hc-tah" viewBox="-6 -6 ' + (w + 12) + " " + (hh + 12) + '">', klips = "";
+    var o = hl.oy, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, halkalar = "", kenet = "";
+    o.h.forEach(function (x) { if (!x) return; var p = hlXY(x); x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+    hl.cikan.forEach(function (k) { var p = hlXY(k); x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+    if (x0 > x1) { x0 = y0 = 0; x1 = y1 = 0; }
+    var m = HR + 14;
     for (var i = 0; i < o.h.length; i++) {
-      var x0 = o.h[i]; if (!x0) continue;
-      var r = Math.floor(i / C), c = i % C, x = c * u + u / 2, y = r * u + u / 2, ac = (x0.a * 90 - 90) * Math.PI / 180, rk = HC_RENK[x0.r];
-      var yol = hlYay(x, y, rad, ac + bos, ac - bos + Math.PI * 2 - 0.0001);
-      svg += '<g data-a="h" data-i="' + i + '" class="hc-h' + (hl.ipucu === i ? " ip" : "") + '"><circle cx="' + x + '" cy="' + y + '" r="' + (rad + 12) + '" fill="transparent"/>' +
-        '<path d="' + yol + '" fill="none" stroke="#0003" stroke-width="15" stroke-linecap="round" transform="translate(1.5 3)"/>' +
-        '<path d="' + yol + '" fill="none" stroke="' + rk[1] + '" color="' + rk[1] + '" stroke-width="14" stroke-linecap="round"/>' +
-        '<path d="' + hlYay(x, y, rad - 2, ac + bos + 0.15, ac - bos + Math.PI * 2 - 0.15) + '" fill="none" stroke="' + rk[0] + '" stroke-width="5" stroke-linecap="round" opacity=".9"/></g>';
-      [1, 2].forEach(function (q) { // sağ ve alt komşuyla takılıysa klips
-        if (!HC.takili(o, i, q)) return;
-        var j = HC.komsu(o, i, q), kx = q === 1 ? x + u / 2 : x, ky = q === 2 ? y + u / 2 : y, kr = HC_RENK[(o.h[j].r + x0.r + 4) % 6][1];
-        klips += '<rect x="' + (kx - (q === 1 ? 7 : 10)) + '" y="' + (ky - (q === 1 ? 10 : 7)) + '" width="' + (q === 1 ? 14 : 20) + '" height="' + (q === 1 ? 20 : 14) + '" rx="4" fill="' + kr + '" stroke="#fff8" stroke-width="2" pointer-events="none"/>';
-      });
+      var x = o.h[i]; if (!x) continue;
+      var p = hlXY(x);
+      halkalar += '<g data-a="h" data-i="' + i + '" class="hx-h' + (hl.ipucu === i ? " ip" : "") + (hl.mod === "cekic" ? " kir" : "") + '"><circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (HR + 10) + '" fill="transparent"/>' + hlHalka(p[0], p[1], x.a, x.k) + "</g>";
+      for (var y = 1; y <= 3; y++) { // her kenet bir kez (1,2,3 yönleri)
+        if (!HX.takili(o, i, y)) continue;
+        var j = HX.komsu(o, i, y), pj = hlXY(o.h[j]), u = [(pj[0] - p[0]) / HD, (pj[1] - p[1]) / HD];
+        var ax = p[0] + u[0] * HR, ay = p[1] + u[1] * HR, bx = pj[0] - u[0] * HR, by = pj[1] - u[1] * HR, rj = HX_RENK[o.h[j].k], ri = HX_RENK[x.k];
+        var don = (Math.atan2(u[1], u[0]) * 180 / Math.PI).toFixed(1), sec = (i + j) % 2 ? [ax, ay, rj] : [bx, by, ri];
+        kenet += '<line x1="' + ax + '" y1="' + ay + '" x2="' + bx + '" y2="' + by + '" stroke="' + sec[2][2] + '" stroke-width="7" stroke-linecap="round"/>' +
+          '<line x1="' + ax + '" y1="' + ay + '" x2="' + bx + '" y2="' + by + '" stroke="' + sec[2][1] + '" stroke-width="4.5" stroke-linecap="round"/>' +
+          '<g transform="translate(' + sec[0].toFixed(1) + " " + sec[1].toFixed(1) + ") rotate(" + don + ')"><rect x="-8" y="-9" width="16" height="18" rx="3.5" fill="' + sec[2][1] + '" stroke="' + sec[2][2] + '" stroke-width="2"/><rect x="-5" y="-7" width="4" height="14" rx="2" fill="' + sec[2][0] + '" opacity=".7"/></g>';
+      }
     }
-    hl.cikan.forEach(function (k) { var r = Math.floor(k.i / C), c = k.i % C, x = c * u + u / 2, y = r * u + u / 2, ac = (k.a * 90 - 90) * Math.PI / 180, rk = HC_RENK[k.r]; svg += '<g class="hc-cik" style="--dx:' + Math.round(Math.cos(ac) * 160) + "px;--dy:" + Math.round(Math.sin(ac) * 160) + 'px"><path d="' + hlYay(x, y, rad, ac + bos, ac - bos + Math.PI * 2 - 0.0001) + '" fill="none" stroke="' + rk[1] + '" stroke-width="14" stroke-linecap="round"/></g>'; });
+    var cik = "";
+    hl.cikan.forEach(function (k) { var p = hlXY(k), ac = hlAci(k.a); cik += '<g class="hx-cik" style="--dx:' + Math.round(Math.cos(ac) * 170) + "px;--dy:" + Math.round(Math.sin(ac) * 170) + 'px">' + hlHalka(p[0], p[1], k.a, k.k) + "</g>"; });
     hl.cikan = [];
-    svg += klips + "</svg>";
-    var DALGA = '<svg class="hc-dalga" viewBox="0 0 400 20" preserveAspectRatio="none"><path d="M0 10 Q50 0 100 10 T200 10 T300 10 T400 10" fill="none" stroke="#e8b84a" stroke-width="2.2"/><path d="M0 14 Q50 5 100 14 T200 14 T300 14 T400 14" fill="none" stroke="#e8b84a77" stroke-width="1.2"/></svg>';
-    var IKON = '<svg class="hc-ikon" viewBox="0 0 60 40"><circle cx="22" cy="20" r="13" fill="none" stroke="#4f8dff" stroke-width="6"/><circle cx="38" cy="20" r="13" fill="none" stroke="#ff9a2e" stroke-width="6"/><path d="M33 9a13 13 0 0 1 0 22" fill="none" stroke="#4f8dff" stroke-width="6"/></svg>';
-    var h = '<div class="hc">' + '<div class="hc-bas"><button class="hc-geri" data-a="kapat" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="hc-ad">' + IKON + '<b>Halkalar</b></div><span></span></div>' + DALGA +
-      '<div class="hc-ust"><div class="hc-sev">Seviye ' + hl.sev + '</div><div class="hc-puan"><i>🏆</i>Puan: <b>' + hl.puan + '</b></div><button class="hc-kb" data-a="ayar" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 5-1.9-.3a6.7 6.7 0 0 1-.6 1.5l1.1 1.6-1.6 1.6-1.6-1.1c-.5.3-1 .5-1.5.6l-.3 1.9h-2.2l-.3-1.9a6.7 6.7 0 0 1-1.5-.6l-1.6 1.1-1.6-1.6 1.1-1.6c-.3-.5-.5-1-.6-1.5l-1.9-.3v-2.2l1.9-.3c.1-.5.3-1 .6-1.5L5.3 7.6l1.6-1.6 1.6 1.1c.5-.3 1-.5 1.5-.6l.3-1.9h2.2l.3 1.9c.5.1 1 .3 1.5.6l1.6-1.1 1.6 1.6-1.1 1.6c.3.5.5 1 .6 1.5l1.9.3z" fill="currentColor"/></svg></button></div>' +
-      (hl.ayar ? '<div class="hc-menu"><button data-a="geriAl">↶ Geri al</button><button data-a="eldiven"' + (hl.ara.eldiven ? "" : " disabled") + '>💡 İpucu (' + hl.ara.eldiven + ')</button><button data-a="yeni">↻ Baştan</button></div>' : "") +
-      '<div class="hc-bilgi">' + HC.kalan(hl.oy) + " halka" + (hl.kombo > 1 ? " · <b>KOMBO x" + hl.kombo + "</b>" : "") + (hl.mod === "cekic" ? " · <b>Kırılacak halkaya dokun</b>" : "") + '</div><div class="hc-alan"><div class="hc-pano">' + svg + '</div></div><div class="hc-ara">' +
-      [["roket", "🚀"], ["cekic", "🔨"]].map(function (x) { var n = hl.ara[x[0]]; return '<button class="hc-ab' + (hl.mod === x[0] ? " on" : "") + '" data-a="' + x[0] + '"' + (n ? "" : " disabled") + ">" + x[1] + (n ? "<i>" + n + "</i>" : '<i class="kilit">🔒</i>') + "</button>"; }).join("") + "</div>" + DALGA.replace("hc-dalga", "hc-dalga alt");
+    var svg = '<svg class="hx-tah" viewBox="' + (x0 - m) + " " + (y0 - m) + " " + (x1 - x0 + 2 * m) + " " + (y1 - y0 + 2 * m) + '">' + halkalar + kenet + cik + "</svg>";
+    var ARA = [["roket", "🚀"], ["cekic", "🔨"]];
+    var h = '<div class="hx"><div class="hx-ust"><div class="hx-sev">Seviye<b>' + hl.sev + '</b></div><div class="hx-puan">' + hl.puan + '</div><button class="hx-cark" data-a="ayar" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.3 5-2-.4a6.6 6.6 0 0 1-.6 1.5l1.2 1.7-1.7 1.7-1.7-1.2c-.5.3-1 .5-1.5.6l-.4 2h-2.4l-.4-2a6.6 6.6 0 0 1-1.5-.6l-1.7 1.2-1.7-1.7 1.2-1.7c-.3-.5-.5-1-.6-1.5l-2-.4v-2.4l2-.4c.1-.5.3-1 .6-1.5L5.7 7.4l1.7-1.7 1.7 1.2c.5-.3 1-.5 1.5-.6l.4-2h2.4l.4 2c.5.1 1 .3 1.5.6l1.7-1.2 1.7 1.7-1.2 1.7c.3.5.5 1 .6 1.5l2 .4z" fill="currentColor"/></svg></button></div>' +
+      (hl.ayar ? '<div class="hx-menu"><button data-a="geriAl">↶ Geri al</button><button data-a="ipucu"' + (hl.ipH ? "" : " disabled") + '>💡 İpucu (' + hl.ipH + ')</button><button data-a="yeni">↻ Baştan</button><button data-a="kapat">✕ Çık</button></div>' : "") +
+      '<div class="hx-not">' + (hl.mod === "cekic" ? "Kırılacak halkaya dokun" : hl.kombo > 1 ? "KOMBO x" + hl.kombo : "") + '</div><div class="hx-alan">' + svg + '</div><div class="hx-ara">' +
+      ARA.map(function (x) { var n = hl.ara[x[0]]; return '<button class="hx-ab' + (hl.mod === x[0] ? " on" : "") + '" data-a="' + x[0] + '"' + (n ? "" : " disabled") + "><span>" + x[1] + "</span>" + (n ? "<i>" + n + "</i>" : '<i class="kilit"><svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v10H6V10zm2 0h6V8a3 3 0 0 0-6 0z" fill="#fff"/></svg></i>') + "</button>"; }).join("") + "</div>";
+    if (hl.bitti) h += '<div class="hx-son"><div><b>Seviye ' + hl.sev + ' tamamlandı!</b><p>Puan: ' + hl.puan + " · " + hl.hamle + ' hamle</p><button data-a="sonraki">Sonraki seviye ›</button></div></div>';
     A.ciz(h + "</div>");
   }
   function hlCikar(i, ekstra) {
-    var x = hl.oy.h[i]; hl.cikan.push({ i: i, a: x.a, r: x.r }); hl.oy.h[i] = null;
+    var x = hl.oy.h[i]; hl.cikan.push({ q: x.q, r: x.r, a: x.a, k: x.k }); hl.oy.h[i] = null;
     var simdi = Date.now(); hl.kombo = simdi - hl.sonC < 2500 ? hl.kombo + 1 : 1; hl.sonC = simdi;
     hl.puan += (ekstra || 40) * Math.min(5, hl.kombo);
   }
   function hlKontrol() {
-    if (HC.kalan(hl.oy)) return;
+    if (HX.kalan(hl.oy)) return;
     hl.bitti = true; yaz("arenaHalkaSeviye", String(hl.sev + 1));
     var en = Number(oku("arenaHalkaRekor") || 0); if (hl.puan > en) yaz("arenaHalkaRekor", String(hl.puan));
     try { if (W.Ekonomi && W.Ekonomi.ekle) W.Ekonomi.ekle(5 + hl.sev); } catch (e) {}
@@ -492,40 +563,35 @@
   (function () {
     var st = document.createElement("style"); st.id = "ao3HcCss";
     st.textContent = [
-      "#ao2:has(.hc)>.h{display:none}#ao2 .g:has(.hc){padding:0;justify-content:stretch;overflow:hidden}",
-      "#ao2 .hc{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.3vh,12px);background:radial-gradient(ellipse 80% 40% at 50% 45%,#1d3a8a55,transparent 70%),linear-gradient(180deg,#0b1430,#060b1d);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px);position:relative}",
-      "#ao2 .hc-bas{width:min(100%,520px);display:grid;grid-template-columns:48px 1fr 48px;align-items:center}",
-      "#ao2 .hc-geri{width:46px;height:46px;display:grid;place-items:center;padding:0;border-radius:14px;border:2px solid #4f7be0;background:linear-gradient(180deg,#1d2c66,#111a42);box-shadow:0 0 12px #3f6fff66,inset 0 2px 0 #fff2;color:#fff}#ao2 .hc-geri svg{width:24px;height:24px}",
-      "#ao2 .hc-ad{display:flex;align-items:center;justify-content:center;gap:8px}#ao2 .hc-ikon{width:clamp(40px,11vw,54px);height:auto;filter:drop-shadow(0 0 6px #4f8dff88)}",
-      "#ao2 .hc-ad b{font-size:clamp(30px,9vw,44px);font-weight:950;font-style:italic;line-height:1.05;background:linear-gradient(180deg,#fff6d0 0%,#ffd76a 45%,#d9982e 75%,#fff0b8 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a320a) drop-shadow(0 4px 8px #000b)}",
-      "#ao2 .hc-dalga{width:min(100%,520px);height:14px;flex:none;margin:-4px 0}#ao2 .hc-dalga.alt{margin:2px 0 0}",
-      "#ao2 .hc-ust{width:min(100%,520px);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}",
-      "#ao2 .hc-sev{padding:9px 16px;border-radius:12px;border:2px solid #4f7be0;background:linear-gradient(180deg,#1a2a62,#101a44);box-shadow:0 0 12px #3f6fff55;font-weight:900;font-size:clamp(15px,4.3vw,19px);white-space:nowrap}",
-      "#ao2 .hc-puan{justify-self:center;display:flex;align-items:center;gap:6px;padding:8px 18px;border-radius:999px;border:2px solid #e8b84a;background:linear-gradient(180deg,#2a2412,#15110a);box-shadow:0 0 14px #ffc24a55,inset 0 2px 0 #fff2;font-weight:800;font-size:clamp(15px,4.3vw,19px);white-space:nowrap}#ao2 .hc-puan i{font-style:normal}#ao2 .hc-puan b{color:#ffd76a;font-weight:950}",
-      "#ao2 .hc-kb{width:46px;height:46px;display:grid;place-items:center;padding:0;border-radius:50%;border:2px solid #4f7be0;background:linear-gradient(180deg,#1d2c66,#111a42);box-shadow:0 0 12px #3f6fff66;color:#cfe0ff}#ao2 .hc-kb svg{width:26px;height:26px}",
-      "#ao2 .hc-menu{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#ao2 .hc-menu button{padding:8px 14px;border-radius:12px;border:1.5px solid #4f7be0;background:#111a42;color:#fff;font-weight:800}#ao2 .hc-menu button:disabled{opacity:.45}",
-      "#ao2 .hc-bilgi{display:block;width:100%;white-space:nowrap;font-weight:800;font-size:13px;color:#9fb4ee;text-align:center;margin:-4px 0}#ao2 .hc-bilgi b{color:#ffd76a}",
-      "#ao2 .hc-alan{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}",
-      "#ao2 .hc-pano{width:min(100%,540px);max-height:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:clamp(10px,3vw,18px);border-radius:26px;border:2.5px solid #3f8dff;background:radial-gradient(ellipse at 50% 40%,#13245a,#0a1230 75%);box-shadow:0 0 18px #3f8dffaa,0 0 42px #3f6fff55,inset 0 0 24px #3f8dff44}",
-      "#ao2 .hc-tah{width:100%;height:100%;overflow:visible}#ao2 .hc-h{cursor:pointer;transition:transform .15s}#ao2 .hc-h path:nth-of-type(2){filter:drop-shadow(0 0 4px currentColor)}#ao2 .hc-h.ip path{animation:hcIp .7s infinite}",
-      "#ao2 .hc-cik{animation:hcCik .5s ease-in forwards}@keyframes hcCik{to{transform:translate(var(--dx),var(--dy));opacity:0}}@keyframes hcIp{50%{opacity:.35}}",
-      "#ao2 .hc-ara{display:flex;gap:clamp(28px,10vw,56px);justify-content:center;padding-top:4px}",
-      "#ao2 .hc-ab{position:relative;width:clamp(66px,19vw,80px);height:clamp(66px,19vw,80px);border-radius:20px;border:2.5px solid #e8b84a;background:radial-gradient(circle at 50% 35%,#24346e,#0f1838);box-shadow:0 0 14px #ffc24a55,inset 0 0 14px #e8b84a33,0 5px 0 #05091a;font-size:clamp(32px,9vw,40px)}",
-      "#ao2 .hc-ab i{position:absolute;top:-9px;right:-9px;width:28px;height:28px;border-radius:50%;background:#e02b2b;color:#fff;font-style:normal;font-weight:900;font-size:15px;display:grid;place-items:center;border:2px solid #fff}#ao2 .hc-ab i.kilit{background:#1a2450;border-color:#e8b84a;font-size:13px}",
-      "#ao2 .hc-ab.on{border-color:#4fd0ff;box-shadow:0 0 20px #4fd0ffaa}#ao2 .hc-ab:disabled{opacity:.75}#ao2 .hc-ab:disabled{filter:saturate(.5)}",
-      "#ao2 .hc-son{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#000a}#ao2 .hc-son div{width:min(84vw,320px);padding:22px;border-radius:22px;text-align:center;background:linear-gradient(180deg,#16224f,#0b1330);border:2.5px solid #e8b84a;box-shadow:0 0 24px #ffc24a55}",
-      "#ao2 .hc-son b{display:block;font-size:24px;color:#ffd76a}#ao2 .hc-son p{font-weight:800}#ao2 .hc-son button{padding:12px 22px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffd76a,#d9982e);color:#3a2205;font-weight:950;font-size:17px;box-shadow:0 4px 0 #7a4f12}"
+      "#ao2:has(.hx)>.h{display:none}#ao2 .g:has(.hx){padding:0;justify-content:stretch;overflow:hidden}",
+      "#ao2 .hx{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;position:relative;color:#8a4a22;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 18px);background:radial-gradient(circle at 20% 30%,#ffffff55 0 1px,transparent 2px) 0 0/23px 29px,radial-gradient(circle at 70% 60%,#d9c2a033 0 1px,transparent 2px) 0 0/31px 37px,linear-gradient(180deg,#f6eadb,#f8eddd 50%,#f5e7d4)}",
+      "#ao2 .hx-ust{width:min(100%,520px);display:grid;grid-template-columns:72px 1fr 72px;align-items:center}",
+      "#ao2 .hx-sev{display:flex;flex-direction:column;align-items:center;font-weight:900;font-size:clamp(16px,4.6vw,20px);color:#a2643c;line-height:1.15}#ao2 .hx-sev b{font-size:clamp(20px,5.8vw,26px);color:#7a3f1c}",
+      "#ao2 .hx-puan{justify-self:center;min-width:clamp(150px,52%,240px);padding:6px 0;text-align:center;border-radius:999px;background:linear-gradient(180deg,#f8dcc0,#f5d3b2);box-shadow:inset 0 2px 4px #c9956a33,0 1px 0 #fff8;font-weight:950;font-size:clamp(30px,9vw,40px);color:#7a3f1c}",
+      "#ao2 .hx-cark{justify-self:end;width:clamp(46px,13vw,56px);height:clamp(46px,13vw,56px);display:grid;place-items:center;padding:0;border:0;border-radius:12px;background:linear-gradient(180deg,#fff9f0,#f3e2cb);box-shadow:0 3px 0 #d9b994,0 5px 10px #b07a4a44;color:#8a4a22}#ao2 .hx-cark svg{width:62%;height:62%}",
+      "#ao2 .hx-menu{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}#ao2 .hx-menu button{padding:8px 13px;border-radius:12px;border:0;background:#fff7ec;box-shadow:0 3px 0 #d9b994;color:#7a3f1c;font-weight:800}#ao2 .hx-menu button:disabled{opacity:.45}",
+      "#ao2 .hx-not{height:22px;margin-top:6px;font-weight:900;color:#c0582a}",
+      "#ao2 .hx-alan{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:2vh 0}",
+      "#ao2 .hx-tah{width:100%;height:100%;max-width:560px;overflow:visible}#ao2 .hx-h{cursor:pointer}#ao2 .hx-h.ip{animation:hxIp .7s infinite}#ao2 .hx-h.kir:active{opacity:.6}",
+      "#ao2 .hx-cik{animation:hxCik .5s ease-in forwards}@keyframes hxCik{to{transform:translate(var(--dx),var(--dy));opacity:0}}@keyframes hxIp{50%{opacity:.35}}",
+      "#ao2 .hx-ara{display:flex;gap:clamp(48px,16vw,80px);justify-content:center}",
+      "#ao2 .hx-ab{position:relative;width:clamp(64px,17vw,76px);height:clamp(64px,17vw,76px);display:grid;place-items:center;padding:0;border-radius:18px;border:3.5px solid #f5b25c;background:linear-gradient(180deg,#fff8ec,#fbe8cf);box-shadow:0 4px 0 #e3a554,0 7px 12px #b07a4a44;font-size:clamp(32px,9vw,40px)}",
+      "#ao2 .hx-ab span{filter:drop-shadow(0 2px 1px #0003)}",
+      "#ao2 .hx-ab i{position:absolute;top:-9px;right:-9px;width:28px;height:28px;border-radius:50%;background:#e8344f;color:#fff;font-style:normal;font-weight:900;font-size:16px;display:grid;place-items:center;border:2.5px solid #fff}#ao2 .hx-ab i.kilit{background:#8f8f8f}#ao2 .hx-ab i.kilit svg{width:60%;height:60%}",
+      "#ao2 .hx-ab.on{border-color:#e8344f;box-shadow:0 4px 0 #b8243a,0 0 16px #e8344f88}#ao2 .hx-ab:disabled{opacity:1}#ao2 .hx-ab:disabled span{filter:grayscale(.2)}",
+      "#ao2 .hx-son{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#5a3a1a66}#ao2 .hx-son div{width:min(84vw,320px);padding:22px;border-radius:22px;text-align:center;background:#fff7ec;border:3px solid #f5b25c;box-shadow:0 6px 0 #e3a554}",
+      "#ao2 .hx-son b{display:block;font-size:23px;color:#7a3f1c}#ao2 .hx-son p{font-weight:800}#ao2 .hx-son button{padding:12px 22px;border:3px solid #fff;border-radius:16px;background:linear-gradient(180deg,#5fd33a,#3cae1c);color:#fff;font-weight:950;font-size:17px;box-shadow:0 4px 0 #2a8a12}"
     ].join("\n");
     document.head.appendChild(st);
   })();
-  A.ekle("halkalar", { ad: "Halkalar", alt: "Dokun: döner. Takılı değilse çıkar." }, function () { hlYeni(); hlCiz(); }, function (a, i) {
+  A.ekle("halkalar", { ad: "Halkalar", alt: "Dokun: döner. Kenetli değilse çıkar." }, function () { hlYeni(); hlCiz(); }, function (a, i) {
     if (a === "ayar") { hl.ayar = !hl.ayar; hlCiz(); return; }
     if (a === "yeni") { hlYeni(hl.sev); hlCiz(); return; }
     if (a === "sonraki") { hlYeni(hl.sev + 1); hlCiz(); return; }
     if (hl.bitti) return;
     if (a === "geriAl") { var g = hl.gecmis.pop(); if (g) { hl.oy.h = g.h; hl.puan = g.puan; hl.hamle = g.hamle; hl.kombo = 0; } hl.ipucu = -1; hlCiz(); return; }
     if (a === "cekic") { if (hl.ara.cekic) hl.mod = hl.mod === "cekic" ? "" : "cekic"; hlCiz(); return; }
-    if (a === "eldiven") { if (!hl.ara.eldiven) return; hl.ara.eldiven--; var ip = HC.ipucu(hl.oy); hl.ipucu = ip ? ip.i : -1; hlCiz(); return; }
+    if (a === "ipucu") { if (!hl.ipH) return; hl.ipH--; var ip = HX.ipucu(hl.oy); hl.ipucu = ip ? ip.i : -1; hl.ayar = false; hlCiz(); return; }
     if (a === "roket") {
       if (!hl.ara.roket) return; hl.ara.roket--; hl.gecmis.push(hlKopya());
       var dolu = []; hl.oy.h.forEach(function (x, j) { if (x) dolu.push(j); });
@@ -536,7 +602,8 @@
     hl.gecmis.push(hlKopya()); if (hl.gecmis.length > 60) hl.gecmis.shift();
     hl.ipucu = -1;
     if (hl.mod === "cekic") { hl.mod = ""; hl.ara.cekic--; hlCikar(i, 20); }
-    else { var s0 = HC.dokun(hl.oy, i); hl.hamle++; if (s0 === "cikti") { hl.oy.h[i] = { a: 0, r: 0 }; var k = hl.gecmis[hl.gecmis.length - 1].h[i]; hl.oy.h[i] = k; hlCikar(i); } }
+    else if (HX.serbest(hl.oy, i)) { hl.hamle++; hlCikar(i); }
+    else { HX.dokun(hl.oy, i); hl.hamle++; }
     hlKontrol(); hlCiz();
   });
 
