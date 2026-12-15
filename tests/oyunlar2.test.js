@@ -61,3 +61,12 @@ test("XOX: kazanan bulunur, 3×3 bot kaybetmez", () => {
   const b = ["X", "X", "", "", "O", "", "", "", ""];
   assert.strictEqual(K.XO.bot(b, 3, 3, "O"), 2);
 });
+test("Blok 10×11: dolu sütun (11 kare) silinir, satır 10 karede silinir", () => {
+  const W = 10, H = 11, b = Array(W * H).fill(0);
+  for (let r = 1; r < H; r++) b[r * W + 3] = 1;
+  const x = K.BL.koy(b, [[0, 0]], 0, 3, W, H);
+  assert.strictEqual(x.silinen, 1); assert.ok(x.b.every(v => !v));
+  const b2 = Array(W * H).fill(0); for (let c = 0; c < 8; c++) b2[5 * W + c] = 1;
+  assert.strictEqual(K.BL.koy(b2, [[0, 0], [0, 1]], 5, 8, W, H).silinen, 1);
+  assert.ok(!K.BL.sigar(b2, [[0, 0], [0, 1]], 5, 9, W, H));
+});
