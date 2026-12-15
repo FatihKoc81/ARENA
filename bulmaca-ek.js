@@ -14,8 +14,8 @@
     "#bek .yb{width:48px;height:48px;border-radius:50%;border:0;background:#cfd3f3;color:#3a3f74;display:grid;place-items:center;flex:none}#bek .yb svg{width:24px;height:24px}#bek .yb:focus-visible,#bek .bkb:focus-visible{outline:3px solid #f0a020;outline-offset:2px}",
     "#bek .kalpler{flex:1;text-align:center;font-size:30px;letter-spacing:2px;color:#f0405a;margin-right:60px;line-height:1}#bek .kalpler i{font-style:normal;color:#e3e5f0}",
     "#bek .ilerle{height:6px;margin:4px 18px 0;border-radius:6px;background:#eef0f8;flex:none;overflow:hidden}#bek .ilerle b{display:block;height:100%;width:0;background:#8b93e0;border-radius:6px;transition:width .3s}",
-    "#bek .okalan{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px 14px 84px;position:relative}",
-    "#bek .okalan svg{max-width:100%;max-height:100%;overflow:visible}#bek .okg{cursor:pointer;transition:transform .42s cubic-bezier(.5,0,.9,.4),opacity .42s}#bek .okg.git{opacity:0}#bek .okg.hata .cz{stroke:#f0405a}#bek .okg.hata polygon{fill:#f0405a}#bek .okg.odak .cz{stroke:#5866e8}#bek .okg.odak polygon{fill:#5866e8}#bek .okg:focus{outline:none}",
+    "#bek .okalan{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 6px 84px;position:relative}",
+    "#bek .okalan svg{max-width:100%;max-height:100%;overflow:visible}#bek .okg{cursor:pointer;transition:transform .42s cubic-bezier(.5,0,.9,.4),opacity .42s}#bek .okg.git{pointer-events:none}#bek .okg.git .cz{stroke:#5866e8}#bek .okg.git polygon{fill:#5866e8;stroke:#5866e8}#bek .okg.hata .cz{stroke:#f0405a}#bek .okg.hata polygon{fill:#f0405a}#bek .okg.odak .cz{stroke:#5866e8}#bek .okg.odak polygon{fill:#5866e8}#bek .okg:focus{outline:none}",
     "#bek .izgara{position:absolute;right:18px;bottom:calc(14px + env(safe-area-inset-bottom));width:62px;height:62px;font-size:30px;font-weight:800}#bek .izgara.on{background:#8b93e0;color:#fff}",
     "#bek .son{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#0008}",
     "#bek .son>div{width:min(86vw,340px);border-radius:22px;padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px #0006}",
@@ -59,33 +59,47 @@
 
   // =============================================================== OK LABİRENTİ
   var YON = [[-1, 0], [0, 1], [1, 0], [0, -1]];
-  // Her yeni ok, kendinden ÖNCE konanları ışınıyla kesmez: tersten çıkarma sırası her zaman çözüm verir.
+  // Tahtayı kıvrımlı oklarla neredeyse tamamen doldurur; açgözlü çözümle kilitlenen okları ters çevirir,
+  // olmazsa böler/çıkarır. Çıkarma tekdüze olduğundan (ok kalkınca yol yalnız açılır) sonuç her zaman çözülebilir.
   function okUret(C, R, seed) {
-    var r = rng(seed), dolu = new Int16Array(C * R).fill(-1), oklar = [], hucre = [];
-    for (var i = 0; i < C * R; i++) hucre.push(i);
-    for (var tur = 0; tur < 4; tur++) {
-      for (i = hucre.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = hucre[i]; hucre[i] = hucre[j]; hucre[j] = t; }
-      for (var h = 0; h < hucre.length; h++) {
-        var bas = hucre[h]; if (dolu[bas] >= 0) continue;
-        for (var dene = 0; dene < 14; dene++) {
-          var yol = [bas], yer = {}, boy = 2 + Math.floor(r() * (tur > 1 ? 3 : tur ? 6 : 10)), d = Math.floor(r() * 4); yer[bas] = 1;
-          for (var k = 1; k < boy; k++) {
-            if (k > 1 && r() < 0.42) d = (d + (r() < 0.5 ? 1 : 3)) % 4;
-            var s = yol[yol.length - 1], y = Math.floor(s / C) + YON[d][0], x = (s % C) + YON[d][1], n = y * C + x;
-            if (y < 0 || y >= R || x < 0 || x >= C || dolu[n] >= 0 || yer[n]) break;
-            yol.push(n); yer[n] = 1;
-          }
-          if (yol.length < 2) continue;
-          var a = yol[yol.length - 2], b = yol[yol.length - 1], dy = Math.floor(b / C) - Math.floor(a / C), dx = (b % C) - (a % C);
-          var yy = Math.floor(b / C) + dy, xx = (b % C) + dx, temiz = true;
-          while (yy >= 0 && yy < R && xx >= 0 && xx < C) { var m = yy * C + xx; if (dolu[m] >= 0 || yer[m]) { temiz = false; break; } yy += dy; xx += dx; }
-          if (!temiz) continue;
-          yol.forEach(function (q) { dolu[q] = oklar.length; });
-          oklar.push(yol); break;
-        }
+    var r = rng(seed), N = C * R, dolu = new Int16Array(N).fill(-1), oklar = [], sira = [], i, j, t;
+    for (i = 0; i < N; i++) sira.push(i);
+    for (i = N - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = sira[i]; sira[i] = sira[j]; sira[j] = t; }
+    function kom(q, d) { var y = Math.floor(q / C) + YON[d][0], x = (q % C) + YON[d][1]; return y < 0 || y >= R || x < 0 || x >= C ? -1 : y * C + x; }
+    sira.forEach(function (bas) {
+      if (dolu[bas] >= 0) return;
+      var yol = [bas], hedef = 4 + Math.floor(r() * 16), d = Math.floor(r() * 4), id = oklar.length; dolu[bas] = id;
+      while (yol.length < hedef) {
+        var son = yol[yol.length - 1], sec = [];
+        if (r() < 0.38 || kom(son, d) < 0 || dolu[kom(son, d)] >= 0) sec = r() < 0.5 ? [(d + 1) % 4, (d + 3) % 4, d] : [(d + 3) % 4, (d + 1) % 4, d]; else sec = [d];
+        var n = -1;
+        for (var k = 0; k < sec.length; k++) { var m = kom(son, sec[k]); if (m >= 0 && dolu[m] < 0) { n = m; d = sec[k]; break; } }
+        if (n < 0) break;
+        yol.push(n); dolu[n] = id;
       }
+      if (yol.length < 2) { dolu[bas] = -1; return; }
+      oklar.push(yol);
+    });
+    function yon(ok) { var a = ok[ok.length - 2], b = ok[ok.length - 1]; return [Math.floor(b / C) - Math.floor(a / C), (b % C) - (a % C)]; }
+    function acikMi(i, dl) { var ok = oklar[i], v = yon(ok), b = ok[ok.length - 1], y = Math.floor(b / C) + v[0], x = (b % C) + v[1]; while (y >= 0 && y < R && x >= 0 && x < C) { if (dl[y * C + x] >= 0) return false; y += v[0]; x += v[1]; } return true; }
+    function coz() {
+      var dl = new Int16Array(N).fill(-1), kal = [];
+      oklar.forEach(function (ok, i) { if (ok) { kal.push(i); ok.forEach(function (q) { dl[q] = i; }); } });
+      var degisti = true;
+      while (degisti) { degisti = false; kal = kal.filter(function (i) { if (acikMi(i, dl)) { oklar[i].forEach(function (q) { dl[q] = -1; }); degisti = true; return false; } return true; }); }
+      return kal;
     }
-    return oklar;
+    var TUR = 40 * oklar.length + 2000;
+    for (var tur = 0; tur < TUR; tur++) {
+      var kal = coz(); if (!kal.length) break;
+      var i2 = kal[Math.floor(r() * kal.length)], ok = oklar[i2], z = r();
+      if (z < 0.9) { ok.reverse(); if (coz().length > kal.length && r() < 0.9) ok.reverse(); }
+      else if (ok.length >= 4 && (z < 0.97 || tur < TUR * 0.8)) { var c = 2 + Math.floor(r() * (ok.length - 3)); oklar.push(ok.slice(c)); oklar[i2] = ok.slice(0, c); }
+      else if (tur > TUR * 0.6) oklar[i2] = null;
+    }
+    // son güvence: hâlâ kilitli olanları çıkar
+    coz().forEach(function (i) { oklar[i] = null; });
+    return oklar.filter(Boolean);
   }
   function okYolBos(o, i) {
     var ok = o.oklar[i], C = o.C, R = o.R, a = ok[ok.length - 2], b = ok[ok.length - 1], dy = Math.floor(b / C) - Math.floor(a / C), dx = (b % C) - (a % C);
@@ -94,12 +108,12 @@
     return true;
   }
   function okBoyut(sev) {
-    var al = root.querySelector(".okalan"), w = Math.max(200, al.clientWidth - 28), h = Math.max(200, al.clientHeight - 98);
-    var C = Math.min(19, 9 + Math.floor((sev - 1) / 3)), R = Math.max(C, Math.min(34, Math.floor(C * h / w)));
+    var al = root.querySelector(".okalan"), w = Math.max(200, al.clientWidth - 12), h = Math.max(200, al.clientHeight - 98);
+    var C = Math.min(19, 14 + Math.floor((sev - 1) / 2)), R = Math.max(C, Math.min(34, Math.floor(C * h / w)));
     return [C, R];
   }
   function okAc(sev) {
-    var o = { tip: "ok", sev: sev || Number(oku("arenaOkLabSeviye", 1)) || 1, can: 3, bitti: false, odak: -1, izgara: oku("arenaOkIzgara", "0") === "1" };
+    var o = { tip: "ok", sev: sev || Number(oku("arenaOkLabSeviye", 1)) || 1, can: 3, bitti: false, odak: -1, izgara: oku("arenaOkIzgara", "1") === "1" };
     aktif = o;
     var el = kok("ok");
     el.innerHTML = '<div class="okust"><button class="yb" data-a="geri" aria-label="Geri">' + SVG_GERI + '</button><button class="yb" data-a="yeni" aria-label="Yeniden">' + SVG_YENI + '</button><div class="kalpler"></div></div><div class="ilerle"><b></b></div><div class="okalan"></div><button class="yb izgara" data-a="izgara" aria-label="Izgara">#</button>';
@@ -124,7 +138,7 @@
       var a = ok[ok.length - 2], b = ok[ok.length - 1], dy = Math.floor(b / C) - Math.floor(a / C), dx = (b % C) - (a % C), hx = b % C, hy = Math.floor(b / C);
       var ux = hx + dx * .3, uy = hy + dy * .3, px = -dy, py = dx;
       var uc = (ux + dx * .12) + "," + (uy + dy * .12) + " " + (hx - dx * .14 + px * .26) + "," + (hy - dy * .14 + py * .26) + " " + (hx - dx * .14 - px * .26) + "," + (hy - dy * .14 - py * .26);
-      svg += '<g class="okg' + (i === o.odak ? " odak" : "") + '" data-a="ok" data-i="' + i + '" tabindex="0"><polyline points="' + pts + '" fill="none" stroke="transparent" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/><polyline class="cz" points="' + pts + " " + (hx + dx * .1) + "," + (hy + dy * .1) + '" fill="none" stroke="#10143a" stroke-width=".14" stroke-linecap="round" stroke-linejoin="round"/><polygon points="' + uc + '" fill="#10143a" stroke="#10143a" stroke-width=".05" stroke-linejoin="round"/></g>';
+      svg += '<g class="okg' + (i === o.odak ? " odak" : "") + '" data-a="ok" data-i="' + i + '" tabindex="0"><polyline points="' + pts + '" fill="none" stroke="transparent" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/><polyline class="cz" points="' + pts + " " + (hx + dx * .1) + "," + (hy + dy * .1) + '" fill="none" stroke="#10143a" stroke-width=".16" stroke-linecap="round" stroke-linejoin="round"/><polygon points="' + uc + '" fill="#10143a" stroke="#10143a" stroke-width=".05" stroke-linejoin="round"/></g>';
     });
     svg += "</svg>";
     root.querySelector(".okalan").innerHTML = svg;
@@ -154,7 +168,7 @@
     if (okYolBos(o, i)) {
       var C = o.C, a2 = ok[ok.length - 2], b = ok[ok.length - 1], dy = Math.floor(b / C) - Math.floor(a2 / C), dx = (b % C) - (a2 % C), L = o.C + o.R;
       ok.forEach(function (q) { o.dolu[q] = -1; }); o.oklar[i] = null; o.kalan--;
-      if (g) { g.style.transform = "translate(" + dx * L + "px," + dy * L + "px)"; g.classList.add("git"); g.style.pointerEvents = "none"; setTimeout(function () { if (g.parentNode) g.remove(); }, 450); }
+      if (g) okKay(g, ok, C, dx, dy, L);
       try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
       okUst();
       if (!o.kalan) { o.bitti = true; setTimeout(function () { okSon(true); }, 480); }
@@ -164,6 +178,27 @@
       if (g) { g.classList.add("hata"); setTimeout(function () { g.classList.remove("hata"); }, 600); }
       if (o.can <= 0) { o.bitti = true; setTimeout(function () { okSon(false); }, 500); }
     }
+  }
+  // Ok kendi yolu boyunca yılan gibi kayar (baş önde, kuyruk izler) ve mavi olarak ekrandan çıkar.
+  function okKay(g, ok, C, dx, dy, L) {
+    g.classList.add("git");
+    var pl = g.querySelector(".cz"), uc = g.querySelector("polygon");
+    var P = ok.map(function (q) { return [q % C, Math.floor(q / C)]; }), son = P[P.length - 1];
+    P[P.length - 1] = [son[0] + dx * .1, son[1] + dy * .1]; P.push([son[0] + dx * (L + 2), son[1] + dy * (L + 2)]);
+    var seg = [], top = 0;
+    for (var i = 1; i < P.length; i++) { var l = Math.abs(P[i][0] - P[i - 1][0]) + Math.abs(P[i][1] - P[i - 1][1]); seg.push(l); top += l; }
+    var boy = top - (L + 2 - .1), ux = son[0] + dx * .1, uy = son[1] + dy * .1;
+    pl.setAttribute("points", P.map(function (p) { return p[0] + "," + p[1]; }).join(" "));
+    pl.style.strokeDasharray = boy + " " + (top * 2);
+    var t0 = performance.now(), sure = 380 + 22 * L;
+    function nokta(d) { for (var i = 0; i < seg.length; i++) { if (d <= seg[i] || i === seg.length - 1) { var f = seg[i] ? d / seg[i] : 0; return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f]; } d -= seg[i]; } }
+    (function adim(now) {
+      var k = Math.min(1, (now - t0) / sure), e = k * k * (1.6 - .6 * k), off = e * (L + 2);
+      pl.style.strokeDashoffset = -off;
+      var b = nokta(boy + off);
+      if (uc) uc.setAttribute("transform", "translate(" + (b[0] - ux) + "," + (b[1] - uy) + ")");
+      if (k < 1 && g.parentNode) requestAnimationFrame(adim); else if (g.parentNode) g.remove();
+    })(t0);
   }
   function okMerkez(ok, C) { var q = ok[ok.length - 1]; return [q % C, Math.floor(q / C)]; }
   function okTus(e) {
