@@ -298,8 +298,50 @@
     "#mbk .altsec{justify-content:flex-end;padding:0}#mbk .sheet{width:100%;max-width:520px;background:#fff;color:#1d2433;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:mbksh .25s}@keyframes mbksh{from{transform:translateY(100%)}}",
     "#mbk .sheet h3{margin:0 0 8px;text-align:center;font-size:20px}#mbk .sec1{display:flex;align-items:center;gap:12px;width:100%;padding:12px 6px;font-size:17px!important;font-weight:600!important;color:#1d2433!important;border-radius:10px!important}#mbk .sec1:active{background:#eef1fb!important}#mbk .sec1 small{margin-left:auto;color:#56607a;font-size:12px}",
     "#mbk .acust{display:flex;align-items:center;gap:8px;width:min(92vw,380px);margin-bottom:6px}#mbk .zb.gm{background:linear-gradient(90deg,#ff9b2e55,#ffd84d33)!important;border-color:#ffd84d!important}",
-    "@keyframes mbkp{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}#mbk .h.ok{animation:mbkp .35s}"
+    "@keyframes mbkp{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}#mbk .h.ok{animation:mbkp .35s}",
+    /* Sahip 2026-12-16 görselleri: lacivert + altın tema */
+    "#mbk{background:radial-gradient(ellipse at 50% 0%,#1c4bb8 0%,#0b2a78 35%,#071a4e 75%,#051238);color:#fff}",
+    "#mbk .ust{background:none;padding:12px 16px 8px}#mbk .ib{width:56px;height:56px;color:#fff;background:radial-gradient(circle at 50% 35%,#1d4fb8,#0b2565);box-shadow:0 0 0 2.5px #2f78ff,0 0 14px #2f78ff88,inset 0 2px 6px #ffffff22}#mbk .ib svg{width:28px;height:28px}#mbk .ib:active{background:#163f99}",
+    "#mbk .bilgi{background:none;color:#fff;font-weight:800;font-size:17px;padding:16px 22px 6px;margin:0 8px;border-radius:22px 22px 0 0;background:linear-gradient(#0e2c74,#0b2463);box-shadow:inset 0 2px 0 #2f78ff55}",
+    "#mbk .alan{background:linear-gradient(#0b2463,#0a1f57);margin:0 8px;border-radius:0 0 22px 22px;box-shadow:inset 0 -2px 0 #2f78ff33,0 6px 20px #0006}",
+    "#mbk .izg{gap:3px}#mbk .h{border-radius:5px;font-weight:900;box-shadow:inset 0 2px 0 #ffffff88,inset 0 -3px 0 #0002,0 2px 3px #0005}",
+    "#mbk .h.n{background:linear-gradient(#f9e6bd,#efd29a);border:0;color:#1a1a1a}#mbk .h.o{background:linear-gradient(#ffd98a,#f2bf55);color:#1a1a1a}",
+    "#mbk .h.g{background:linear-gradient(#f9e6bd,#efd29a);border:0}#mbk .h.g.f{background:linear-gradient(#f9e6bd,#efd29a);color:#1d8a3a}#mbk .h.g.y{background:linear-gradient(#ffd3d3,#f5aaaa);color:#c0202c}",
+    "#mbk .h.m,#mbk .h.g.m,#mbk .h.ok{background:linear-gradient(#d5f7e3,#b4ebcb);border:0}#mbk .h.n.m,#mbk .h.o.m{color:#132018}#mbk .h.g.m{color:#1d8a3a}",
+    "#mbk .h.g.s{box-shadow:0 0 0 3px #ffb02e,0 0 12px #ffb02e}",
+    "#mbk .havuz{background:linear-gradient(#0e2c74,#0b2463);border:0;margin:12px 12px 0;border-radius:22px;padding:18px 12px;box-shadow:inset 0 0 0 2px #2f78ff33,0 6px 18px #0006;gap:6px}",
+    "#mbk .tas{min-width:54px;height:54px;border:0!important;border-radius:6px;background:linear-gradient(#e3fbee,#c3efd5)!important;color:#1d8a3a!important;font-size:28px!important;font-weight:900!important;box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 #0002,0 3px 4px #0006}",
+    "#mbk .alt{background:none;padding:14px 22px 18px}#mbk .ipb{width:62px;height:62px;font-size:34px}#mbk .ipb small{right:50%;transform:translateX(50%);bottom:-10px;background:#0b2463;box-shadow:0 0 0 2px #2f78ff;font-size:13px;padding:1px 8px}",
+    "#mbk .acilis.yeni{justify-content:flex-start;gap:10px;padding:0 18px 20px;background:none;position:relative;overflow:hidden}",
+    "#mbk .acilis.yeni::before,#mbk .acilis.yeni::after{content:'';position:absolute;left:-10%;width:120%;height:60px;border-radius:50%;pointer-events:none}#mbk .acilis.yeni::before{top:120px;border-bottom:4px solid #f4c24a;box-shadow:0 6px 16px -6px #ffd86a}#mbk .acilis.yeni::after{bottom:30px;border-top:4px solid #f4c24a;box-shadow:0 -6px 16px -6px #ffd86a}",
+    "#mbk .mb-bas{position:relative;width:100%;height:150px;flex:none;display:flex;align-items:center;justify-content:center}#mbk .mb-geri{position:absolute;left:10px;top:42px}",
+    "#mbk .mb-hes{position:relative;width:180px;height:110px}#mbk .mb-hes .hs{position:absolute;left:10px;top:4px;font-size:84px;filter:drop-shadow(0 6px 8px #0008)}#mbk .mb-hes .op{position:absolute;font-size:44px;font-weight:900;color:#ffc93a;text-shadow:0 3px 0 #a86a00,0 0 12px #ffcf4a88}",
+    "#mbk .mb-hes .o1{left:118px;top:-4px}#mbk .mb-hes .o2{left:162px;top:-4px}#mbk .mb-hes .o3{left:118px;top:44px}#mbk .mb-hes .o4{left:162px;top:44px}",
+    "#mbk .acust{width:min(94vw,420px);margin:8px 0 4px}#mbk .gbad .gi{width:66px;height:66px}#mbk .gbad .gi::before{background:radial-gradient(#2b62e0,#1a3fb0);box-shadow:0 0 0 3px #4a8bff}#mbk .gbad .gi span{font-size:30px}#mbk .gbad{width:76px}#mbk .gbad small{font-size:13px;padding:2px 8px;background:#061a4a}",
+    "#mbk .lvr{width:44px;height:44px;background:radial-gradient(#1d4fb8,#0b2565);border-color:#2f78ff;font-size:20px;box-shadow:0 0 10px #2f78ff88}#mbk .xpp{height:34px;background:linear-gradient(#fff,#d9dde8)}#mbk .xpp span{color:#c8ccd8;text-shadow:none;font-size:15px}#mbk .xpp em{font-size:15px;font-weight:900;color:#1a1f33}",
+    "#mbk .alt2{background:#0b2463;color:#fff;border:2.5px solid #2f78ff;box-shadow:0 0 12px #2f78ff77;font-size:20px;padding:4px 14px 4px 5px}#mbk .alt2 .cn{font-size:26px}",
+    "#mbk .mb-logo{position:relative;padding-top:56px;text-align:center}#mbk .mb-logo .lo{position:absolute;font-weight:900;color:#ffc93a;text-shadow:0 3px 0 #a86a00;font-size:42px}#mbk .mb-logo .l1{left:32%;top:20px}#mbk .mb-logo .l2{left:48%;top:0}#mbk .mb-logo .l3{left:62%;top:14px}",
+    "#mbk .mb-logo::before{content:'';position:absolute;left:50%;top:6px;width:150px;height:150px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 50% 40%,#3a7cff55,#0000 70%);box-shadow:inset 0 2px 0 #ffffff22}",
+    "#mbk .acilis.yeni h2{position:relative;font-size:clamp(30px,9.5vw,46px);font-style:italic;font-weight:900;letter-spacing:-.5px;background:linear-gradient(#fff6b0,#ffd23a 45%,#f39a12);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 0 #6a3a00) drop-shadow(0 0 8px #0008);white-space:nowrap}",
+    "#mbk .acilis.yeni>p{font-size:16px;line-height:1.45;opacity:.95;margin:4px 8px 10px;max-width:400px}",
+    "#mbk .acilis.yeni .zb{width:min(92vw,400px);min-height:66px;border-radius:33px!important;background:linear-gradient(#1a4fc8,#0d2f8a)!important;border:2.5px solid #3b8bff!important;box-shadow:0 0 14px #2f78ff88,inset 0 2px 0 #ffffff33;justify-content:flex-start;gap:14px;font-size:26px!important;padding:8px 18px 8px 22px}",
+    "#mbk .acilis.yeni .zb .zad{flex:1;text-align:left}#mbk .acilis.yeni .zb small{font-size:15px;font-weight:800;opacity:1;color:#5a3a00;background:linear-gradient(#ffe48a,#e9b23a);border-radius:16px;padding:5px 16px;box-shadow:inset 0 1px 0 #fff8,0 2px 3px #0005}",
+    "#mbk .cub{display:flex;align-items:flex-end;gap:3px;height:30px}#mbk .cub i{width:8px;border-radius:2px;background:#ffffff33}#mbk .cub i:nth-child(1){height:45%}#mbk .cub i:nth-child(2){height:70%}#mbk .cub i:nth-child(3){height:100%}",
+    "#mbk .zr0 .cub i:nth-child(-n+2){background:#4ad04a}#mbk .zr0 .cub i:nth-child(3){background:#2f9a3a}#mbk .zr1 .cub i{background:#ffc42e}#mbk .zr2 .cub i{background:#ff9a1e}#mbk .zr3 .cub i{background:#ff2d2d}",
+    "#mbk .acilis.yeni .zb.gm{min-height:96px;border-radius:26px!important;background:linear-gradient(#1b2f86,#141f63)!important;border:3px solid #ffc93a!important;box-shadow:0 0 18px #ffc93a99,inset 0 2px 0 #ffffff22;font-size:24px!important}",
+    "#mbk .zb.gm small{background:none!important;box-shadow:none!important;color:#ffd24a!important;font-size:16px!important;border-left:2px solid #ffffff33;border-radius:0!important;padding:0 0 0 14px!important;text-align:center}#mbk .zb.gm .gmad{flex:1;text-align:left;line-height:1.15}",
+    "#mbk .tkv{width:60px;height:62px;flex:none;border-radius:10px;background:#fff;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 3px 4px #0006}#mbk .tkv i{background:#e5343a;color:#fff;font-style:normal;font-size:12px;font-weight:900;padding:2px 0}#mbk .tkv b{flex:1;color:#111;font-size:30px;display:flex;align-items:center;justify-content:center}",
+    "#mbk .acilis.yeni .zb:focus{outline:3px solid #ffd84d}",
+    "#mbk .acilis.yeni{overflow-y:auto;gap:8px}#mbk .acilis.yeni>*{position:relative;z-index:1;flex:none}#mbk .acilis.yeni::after{bottom:-34px;z-index:0}#mbk .acilis.yeni::before{top:96px}",
+    "#mbk .mb-bas{height:118px}#mbk .mb-geri{top:30px}#mbk .mb-hes{transform:scale(.85)}#mbk .mb-logo{padding-top:44px}#mbk .acilis.yeni>p{font-size:15px;margin:0 8px 6px}",
+    "#mbk .acilis.yeni .zb{min-height:58px;font-size:24px!important}#mbk .acilis.yeni .zb.gm{min-height:82px;font-size:21px!important}#mbk .zb.gm small{font-size:14px!important}",
+    "@media (max-height:760px){#mbk .mb-bas{height:92px}#mbk .mb-hes{transform:scale(.7)}#mbk .acilis.yeni::before{top:74px}#mbk .mb-logo{padding-top:30px}#mbk .acilis.yeni .zb{min-height:52px}}"
   ].join("\n");
+  var MB_GERI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>';
+  var MB_YENI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg>';
+  var MB_AYAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.6 3-.7.7 3 2.6 1.6-1.4 2.9 1.4 2.9-2.6 1.6-.7 3-3-.7L12 21.5l-1.6-2.6-3 .7-.7-3-2.6-1.6 1.4-2.9-1.4-2.9 2.6-1.6.7-3 3 .7z" stroke-linejoin="round"/></svg>';
+  var MB_GERIAL = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 5 2 11l7 6v-4c5 0 9 1.5 12 6-1-6-5-10-12-10.5z"/></svg>';
+  var MB_SIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M8 5h12v14H8l-6-7z"/><path d="M11.5 9l5 6M16.5 9l-5 6"/></svg>';
   function css() { if (D.getElementById("mbk-css")) return; var s = D.createElement("style"); s.id = "mbk-css"; s.textContent = CSS; D.head.appendChild(s); }
   function acik() { return !!root && root.style.display !== "none"; }
 
@@ -357,12 +399,12 @@
 
   function acilis() {
     durdur(); st = null;
-    var h = '<div class="ust"><button class="ib" data-a="geri" aria-label="Geri">←</button><span class="bos"></span></div><div class="acilis"><div class="acust">' + rozetHtml() + seritHtml(profil()) + '</div><h2>🧮 Matematik Bulmaca</h2><p>İşlemler bulmaca gibi kesişir. Boş kareleri alttaki sayılarla doldur, her işlem doğru olsun.</p>';
+    var h = '<div class="acilis yeni"><div class="mb-bas"><button class="ib mb-geri" data-a="geri" aria-label="Geri">' + MB_GERI + '</button><div class="mb-hes"><span class="hs">🧮</span><span class="op o1">+</span><span class="op o2">−</span><span class="op o3">×</span><span class="op o4">÷</span></div></div><div class="acust">' + rozetHtml() + seritHtml(profil()) + '</div><div class="mb-logo"><span class="lo l1">×</span><span class="lo l2">×</span><span class="lo l3">÷</span><h2>Matematik Bulmaca</h2></div><p>İşlemler bulmaca gibi kesişir. Boş kareleri alttaki sayılarla doldur, her işlem doğru olsun.</p>';
     var gm = gunlukOku().m >= 1;
-    h += '<button class="zb gm" data-a="meydan"><span>📅 Günlük Meydan Okuma</span><small>' + (gm ? "✓ Bugün çözüldü" : "Bugünün bulmacası · 2× XP") + "</small></button>";
+    h += '<button class="zb gm" data-a="meydan"><span class="tkv"><i>' + ["OCA", "ŞUB", "MAR", "NİS", "MAY", "HAZ", "TEM", "AĞU", "EYL", "EKİ", "KAS", "ARA"][new Date().getMonth()] + "</i><b>" + new Date().getDate() + '</b></span><span class="gmad">Günlük<br>Meydan Okuma</span><small>' + (gm ? "✓ Bugün<br>çözüldü" : "Bugünün<br>bulmacası<br>· 2× XP") + "</small></button>";
     ZORLUKLAR.forEach(function (z) {
       var rek = Number(oku("arenaMatBulmacaRekor_" + z, 0)) || 0, cz = Number(oku("arenaMatBulmacaSay_" + z, 0)) || 0;
-      h += '<button class="zb" data-a="basla" data-z="' + z + '"><span>' + z + '</span><small>' + (cz ? cz + " çözüldü" : "Yeni") + (rek ? "<br>🏆 " + sn(rek) : "") + "</small></button>";
+      h += '<button class="zb zr' + ZORLUKLAR.indexOf(z) + '" data-a="basla" data-z="' + z + '"><span class="cub"><i></i><i></i><i></i></span><span class="zad">' + z + '</span><small>' + (cz ? cz + " çözüldü" : "Yeni") + (rek ? "<br>🏆 " + sn(rek) : "") + "</small></button>";
     });
     root.innerHTML = h + "</div>";
     var ilk = root.querySelector(".zb[data-z='" + oku("arenaMatBulmacaZorluk", "Kolay") + "']") || root.querySelector(".zb");
@@ -374,9 +416,9 @@
     st = meydan ? Motor.yeniBulmaca("Orta", Motor.tohumRng(Motor.gunTohum(Motor.gunAnahtar()))) : Motor.yeniBulmaca(z);
     st.meydan = !!meydan; z = st.zorluk; sure = 0; odak = "izgara"; havuzSec = 0;
     sec = ilkBos();
-    root.innerHTML = '<div class="ust"><button class="ib" data-a="geri" aria-label="Geri">←</button><button class="ib" data-a="yenile" aria-label="Yeni bulmaca">↻</button><span class="bos"></span><button class="ib" data-a="menu" aria-label="Zorluk">⚙️</button></div>' +
+    root.innerHTML = '<div class="ust"><button class="ib" data-a="geri" aria-label="Geri">' + MB_GERI + '</button><button class="ib" data-a="yenile" aria-label="Yeni bulmaca">' + MB_YENI + '</button><span class="bos"></span><button class="ib" data-a="menu" aria-label="Zorluk">' + MB_AYAR + '</button></div>' +
       '<div class="bilgi"><span class="zr"></span><span class="sr">00:00</span></div><div class="alan"><div class="izg"></div></div><div class="havuz"></div>' +
-      '<div class="alt"><button class="ib" data-a="geriAl" aria-label="Geri al">↶</button><button class="ib" data-a="sil" aria-label="Kareyi boşalt">⌫</button><span class="bos"></span><button class="ib ipb" data-a="ipucu" aria-label="İpucu">💡<small></small></button></div>';
+      '<div class="alt"><button class="ib" data-a="geriAl" aria-label="Geri al">' + MB_GERIAL + '</button><button class="ib" data-a="sil" aria-label="Kareyi boşalt">' + MB_SIL + '</button><span class="bos"></span><button class="ib ipb" data-a="ipucu" aria-label="İpucu">💡<small></small></button></div>';
     root.querySelector(".zr").textContent = st.meydan ? "📅 Günlük Meydan Okuma" : z;
     zam = setInterval(function () { if (!st || st.bitti || D.hidden) return; sure++; var e = root.querySelector(".sr"); if (e) e.textContent = sn(sure); }, 1000);
     ciz(); boyut();
@@ -396,13 +438,15 @@
   function izgaraHtml(mini) {
     var dogru = {}, yanlis = {};
     st.esit.forEach(function (e) { var d = Motor.esitDurum(st, e); [0, 2, 4].forEach(function (i) { if (d === "dogru") dogru[e.h[i]] = 1; else if (d === "yanlis") yanlis[e.h[i]] = 1; }); });
+    var tam = {}; st.esit.forEach(function (e) { if (Motor.esitDurum(st, e) === "dogru") e.h.forEach(function (q) { tam[q] = 1; }); });
     var h = "";
     for (var r = 0; r < st.sat; r++) for (var c = 0; c < st.sut; c++) {
       var k = r + "," + c, x = st.hucre[k], yer = 'style="grid-row:' + (r + 1) + ";grid-column:" + (c + 1) + '"';
       if (!x) continue;
-      if (x.t === "o") { h += '<div class="h o" ' + yer + ">" + x.v + "</div>"; continue; }
-      if (!(k in st.cozum)) { h += '<div class="h n" ' + yer + ">" + x.v + "</div>"; continue; }
-      var v = Motor.deger(st, k), cl = "h g" + (v !== undefined ? (yanlis[k] && !dogru[k] ? " y" : " f") : "") + (!mini && k === sec && odak === "izgara" ? " s" : "") + (!mini && k === sec && odak === "havuz" ? " s" : "");
+      var mm = tam[k] ? " m" : "";
+      if (x.t === "o") { h += '<div class="h o' + mm + '" ' + yer + ">" + x.v + "</div>"; continue; }
+      if (!(k in st.cozum)) { h += '<div class="h n' + mm + '" ' + yer + ">" + x.v + "</div>"; continue; }
+      var v = Motor.deger(st, k), cl = "h g" + mm + (v !== undefined ? (yanlis[k] && !dogru[k] ? " y" : " f") : "") + (!mini && k === sec && odak === "izgara" ? " s" : "") + (!mini && k === sec && odak === "havuz" ? " s" : "");
       h += '<div class="' + cl + '" ' + yer + (mini ? "" : ' data-k="' + k + '"') + ">" + (v !== undefined ? v : "") + "</div>";
     }
     return h;
