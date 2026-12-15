@@ -360,7 +360,7 @@ function vitrinSayfala(panel){const list=panel.querySelector('.akv-liste'),pager
  list.addEventListener('touchend',e=>{if(!tAktif)return;tAktif=false;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2){kaydi=true;git(sayfa+(dx<0?1:-1))}});
  list.addEventListener('click',e=>{if(kaydi){e.preventDefault();e.stopPropagation();kaydi=false}},true);
  let zt=0;list.addEventListener('scroll',()=>{clearTimeout(zt);zt=setTimeout(()=>{const cs=getComputedStyle(list),W=list.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);const i=Math.round(list.scrollLeft/(W+8));if(i!==sayfa){sayfa=i;isaretle()}},90)},{passive:true});
- (function dene(n){kur();if(!list.classList.contains('akv-hazir')&&n<90)requestAnimationFrame(()=>dene(n+1))})(0);setTimeout(kur,300);if(!window.__akvBoyut){window.__akvBoyut=true;window.addEventListener('resize',()=>{const p=document.querySelector('#arenaHubHome .ar-categories.is-open');if(p&&p.__akvKur)p.__akvKur()})}panel.__akvKur=kur}
+ (function dene(n){kur();if(!list.classList.contains('akv-hazir')&&n<90)requestAnimationFrame(()=>dene(n+1))})(0);setTimeout(kur,300);/* Sahip 2026-12-15: oyundan dönünce kartlar küçük kalıyordu (liste daralmışken ölçülmüştü); liste boyu değişince yeniden diz. */try{let rw=0,rh=0;new ResizeObserver(()=>{if(!list.isConnected)return;if(list.clientWidth!==rw||list.clientHeight!==rh){rw=list.clientWidth;rh=list.clientHeight;kur()}}).observe(list)}catch(_){}if(!window.__akvBoyut){window.__akvBoyut=true;window.addEventListener('resize',()=>{const p=document.querySelector('#arenaHubHome .ar-categories.is-open');if(p&&p.__akvKur)p.__akvKur()})}panel.__akvKur=kur}
 function category(id,push){
  const c=cats.find(x=>x.id===id);if(!c)return;
  findGames();
@@ -433,13 +433,13 @@ window.addEventListener('arena:home',goHome);
 window.arenaAnaSayfa=goHome;
 // Sahip 2026-12-13: telefon yan dönünce ana sayfa / kategori sayfası da dönüyordu. Ana sayfa dikeye kilitli;
 // oyun açıkken serbest (masa oyunları kendi yatay kilidini koyar, onlara dokunulmaz).
-(function(){const MASA=['okey','yuzbir','batak','poker','canliSalon'];let sonOyun='';
+(function(){const MASA=['okey','yuzbir','batak','poker','canliSalon','tankBattleCity'];let sonOyun='';
  function ek(){try{const C=window.Capacitor;if(!C)return null;let p=C.Plugins&&C.Plugins.ScreenOrientation;if(!p&&typeof C.registerPlugin==='function')p=C.registerPlugin('ScreenOrientation');return p||null;}catch(_){return null;}}
  function dikey(){const p=ek();try{if(p&&p.lock){p.lock({orientation:'portrait'}).catch(()=>{});return;}}catch(_){}try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('portrait').catch(()=>{});}catch(_){}}
  function serbest(){const p=ek();try{if(p&&p.unlock){p.unlock().catch(()=>{});return;}}catch(_){}try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(_){}}
  window.addEventListener('arena:game-start',e=>{sonOyun=(e.detail&&e.detail.id)||'';});
  let durum=null;function bak(){const r=document.documentElement,anaGor=!ana.classList.contains('hidden')&&!ana.hidden,ev=r.classList.contains('arena-home-fixed')&&anaGor;
-  if(ev&&window.ArenaMasaAcik&&window.ArenaMasaAcik()){durum=null;}else if(ev&&durum!=='dikey'){durum='dikey';dikey();}else if(!ev&&durum!=='serbest'){durum='serbest';if(!MASA.includes(sonOyun))serbest();}}
+  if(ev&&window.ArenaMasaAcik&&window.ArenaMasaAcik()){durum=null;}else if(ev&&durum!=='dikey'){durum='dikey';dikey();}else if(!ev&&durum!=='serbest'){durum='serbest';if(!MASA.includes(sonOyun))dikey();/* sahip 2026-12-15: dikey oyunlar yana dönmesin */}}
  try{new MutationObserver(()=>setTimeout(bak,0)).observe(document.documentElement,{attributes:true,attributeFilter:['class']});new MutationObserver(()=>setTimeout(bak,0)).observe(ana,{attributes:true,attributeFilter:['class','hidden']});}catch(_){}
  bak();setTimeout(bak,800);document.addEventListener('visibilitychange',()=>{if(!document.hidden){durum=null;bak();}});})();
 // alt menünün gerçek yüksekliği (liste sonunda o kadar boşluk bırakılır)
