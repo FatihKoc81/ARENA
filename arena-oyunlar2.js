@@ -576,7 +576,7 @@
   function slYeni() { s = { st: SL.yeni(), gecmis: [], msg: "Karta dokun: uygun yere kendisi gider." }; }
   function slKayit() { s.gecmis.push(JSON.stringify(s.st)); if (s.gecmis.length > 60) s.gecmis.shift(); }
   function slCiz() {
-    var st = s.st, h = '<div class="ao-bar"><span>Hamle: ' + st.hamle + "</span><span>Temel: " + st.temel.reduce(function (t, x) { return t + x.length; }, 0) + '/52</span></div><div class="sol"><div class="ust">';
+    var st = s.st, h = '<div class="ao-bar"><span><em class="lxi">🔁</em>Hamle: ' + st.hamle + '</span><span><em class="lxi">🗂️</em>Temel: ' + st.temel.reduce(function (t, x) { return t + x.length; }, 0) + '/52</span></div><div class="sol"><div class="ust">';
     for (var t = 0; t < 4; t++) { var tt = st.temel[t]; h += tt.length ? kartH(tt[tt.length - 1], 'data-a="temel" data-i="' + t + '"') : '<div class="yuva">' + RENK[t] + "</div>"; }
     h += "<span></span>" + (st.acik.length ? kartH(st.acik[st.acik.length - 1], 'data-a="acik"') : '<div class="yuva"></div>');
     h += st.deste.length ? '<button class="kart kapali" data-a="cek"></button>' : '<button class="yuva" data-a="cek">↻</button>';
@@ -587,7 +587,7 @@
       sut.forEach(function (k, i) { ic += kartH(k, 'data-a="tab" data-i="' + c + '" data-k="' + i + '" style="top:' + y + 'px"'); y += k.a ? 22 : 9; });
       h += '<div class="sut" style="height:calc(' + kw + " * 1.4 + " + y + 'px)">' + (sut.length ? ic : '<button class="yuva" style="width:100%"></button>') + "</div>";
     });
-    ciz(h + '</div></div><div class="ao-msg">' + s.msg + '</div><div class="ao-sec"><button data-a="geri">↶ Geri al</button><button data-a="yeni">Yeni oyun</button></div>');
+    ciz(h + '</div></div><div class="ao-msg lx-bilgi">' + s.msg + '</div><div class="ao-sec"><button data-a="geri"><span class="lx-oynat">↶</span>Geri al</button><button class="lx-altin" data-a="yeni"><span class="lx-oynat">▶</span>Yeni oyun</button></div>');
   }
   EYLEM.solitaire = function (a, i, el) {
     if (a === "yeni") { slYeni(); slCiz(); return; }
