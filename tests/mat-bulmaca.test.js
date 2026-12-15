@@ -56,3 +56,31 @@ test("denklem üretici sabit değeri doğru yere koyar", () => {
     assert.strictEqual(d[k], v); assert.strictEqual(M.hesap(d[0], op, d[1]), d[2]);
   }
 });
+
+test("günlük görevler gün değişince sıfırlanır, hedefte durur", () => {
+  let g = M.gunluk(null, "2026-12-15");
+  assert.deepStrictEqual([g.d, g.m, g.s], [0, 0, 0]);
+  g = M.gunlukIlerle(g, 7, false); g = M.gunlukIlerle(g, 7, true);
+  assert.deepStrictEqual([g.d, g.m, g.s], [14, 1, 2]);
+  for (let i = 0; i < 30; i++) g = M.gunlukIlerle(g, 10, true);
+  assert.deepStrictEqual([g.d, g.m, g.s], [100, 1, 10]);
+  assert.strictEqual(M.gunlukTamam(g), 3);
+  assert.strictEqual(M.gunluk(g, "2026-12-15"), g);
+  assert.strictEqual(M.gunluk(g, "2026-12-16").d, 0);
+});
+
+test("XP seviye atlatır, artan XP taşınır", () => {
+  assert.strictEqual(M.xpKazanc("Kolay", 6), 60);
+  assert.ok(M.xpKazanc("Uzman", 6) > M.xpKazanc("Kolay", 6));
+  const p = M.xpEkle({ lv: 1, xp: 160 }, 60);
+  assert.deepStrictEqual(p, { lv: 2, xp: 20, atla: 1 });
+  assert.strictEqual(M.altinKazanc("Kolay"), 10);
+});
+
+test("günlük meydan okuma her gün aynı bulmacayı verir", () => {
+  const a = M.yeniBulmaca("Orta", M.tohumRng(M.gunTohum("2026-12-15")));
+  const b = M.yeniBulmaca("Orta", M.tohumRng(M.gunTohum("2026-12-15")));
+  const c = M.yeniBulmaca("Orta", M.tohumRng(M.gunTohum("2026-12-16")));
+  assert.deepStrictEqual(a.hucre, b.hucre); assert.deepStrictEqual(a.gizli, b.gizli);
+  assert.notDeepStrictEqual(a.hucre, c.hucre);
+});
