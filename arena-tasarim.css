@@ -161,12 +161,12 @@ html.az-nav #azNav{display:block}
 #azHome .k-mor{--k:#b45cff}#azHome .k-kirmizi{--k:#ff3d55}#azHome .k-turuncu{--k:#ffa21a}#azHome .k-mavi{--k:#2f8dff}#azHome .k-camgobegi{--k:#21e0ff}
 #azHome .az-ok-res{position:absolute;left:0;right:0;top:0;bottom:calc(70*var(--u));display:block}
 #azHome .az-ok-res img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-#azHome .az-ok-res.uc img{object-fit:cover;object-position:50% 40%;transform:scale(1.18);-webkit-mask:radial-gradient(ellipse 70% 72% at 50% 45%,#000 55%,transparent 100%);mask:radial-gradient(ellipse 70% 72% at 50% 45%,#000 55%,transparent 100%)}
+#azHome .az-ok-res.uc img{object-fit:cover;object-position:50% 40%;transform:scale(1.12);-webkit-mask:radial-gradient(ellipse 70% 72% at 50% 45%,#000 55%,transparent 100%);mask:radial-gradient(ellipse 70% 72% at 50% 45%,#000 55%,transparent 100%)}
 #azHome .az-ok-res.one img{object-fit:contain;object-position:50% 55%;transform:scale(.96);-webkit-mask:radial-gradient(ellipse 68% 70% at 50% 46%,#000 60%,transparent 100%);mask:radial-gradient(ellipse 68% 70% at 50% 46%,#000 60%,transparent 100%)}
 #azHome .az-ok-res.svg img{object-fit:contain;inset:calc(10*var(--u)) calc(18*var(--u)) 0}
 #azHome .az-oyunk span{position:absolute;left:calc(6*var(--ux));right:calc(6*var(--ux));bottom:calc(10*var(--u));min-height:calc(76*var(--u));display:flex;align-items:flex-end;justify-content:center;text-align:center;
  font:900 calc(40*var(--u))/1.02 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:calc(-.8*var(--u));color:#fff;
- -webkit-text-stroke:calc(5*var(--u)) #0b0820;paint-order:stroke fill;text-shadow:0 calc(3*var(--u)) calc(6*var(--u)) #000c}
+ text-shadow:calc(3*var(--u)) calc(3*var(--u)) 0 #0b0820,calc(3*var(--u)) calc(-3*var(--u)) 0 #0b0820,calc(3*var(--u)) 0 0 #0b0820,calc(-3*var(--u)) calc(3*var(--u)) 0 #0b0820,calc(-3*var(--u)) calc(-3*var(--u)) 0 #0b0820,calc(-3*var(--u)) 0 0 #0b0820,0 calc(3*var(--u)) 0 #0b0820,0 calc(-3*var(--u)) 0 #0b0820,0 calc(5*var(--u)) calc(8*var(--u)) #000c}
 #azHome .az-iz-alt{position:absolute;left:0;right:0;top:calc(1992*var(--u));height:calc(84*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(48*var(--ux))}
 #azHome .az-iz-alt>button.az-iz-ok{position:static;width:calc(150*var(--ux));height:calc(80*var(--u));border-radius:calc(40*var(--u));border:calc(4*var(--u)) solid #3d6dff;background:linear-gradient(180deg,#14205a,#0a1034);
  box-shadow:0 0 calc(14*var(--u)) #3d6dffaa,inset 0 calc(2*var(--u)) 0 #ffffff33;color:#fff;font:900 calc(64*var(--u))/1 system-ui;padding-bottom:calc(8*var(--u))}
