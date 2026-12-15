@@ -53,7 +53,7 @@ function css(){if(document.getElementById("arenaFxCss"))return;var s=document.cr
  "#arenaMiniGames .mg-btn:active,#arena-table-modal button:active{transform:scale(.94)}";
  document.head.appendChild(s);}
 function banner(txt){css();var b=document.createElement("div");b.className="afx-banner";b.textContent=txt;document.body.appendChild(b);setTimeout(function(){b.remove();},2300);}
-function win(){if(!throttle("win",2500))return;var w=innerWidth,h=innerHeight;play("win");
+function win(){if(!throttle("win",2500))return;try{dispatchEvent(new CustomEvent("arena:win"));}catch(e){}var w=innerWidth,h=innerHeight;play("win");
  banner(["INCREDIBLE!","AWESOME!","HARİKA!","MÜKEMMEL!"][Math.floor(Math.random()*4)]);
  burst(w/2,h*.4,40,GOLD,{speed:9,up:3,star:1,size:6,life:90});
  [.2,.8].forEach(function(k,i){setTimeout(function(){burst(w*k,h*.5,55,RAIN,{speed:8,up:6,size:4,life:110});play("sparkle");},250+i*220);});
