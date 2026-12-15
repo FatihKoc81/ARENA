@@ -5,7 +5,7 @@ const ana=document.getElementById('ana'),title=document.querySelector('body>h1')
 if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
 {id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','diniMilyoner','hizliKarar','genelKultur','bilgiDuellosu','passaparola','rotasyon','wordScramble','islem'],planned:[]},
-{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','reflexTap','carJam','colorSort','matchTriple','colorHunt','colorMemory'],planned:[]},
+{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','colorSort','matchTriple','colorHunt','colorMemory'],planned:[]},
 {id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','ticTacToe','kelime','miniSudoku','game2048','blokbulmaca','okbulmaca','blokKaydir','yapboz','renkBlok','matBulmaca','halkalar','solitaire','memory','mathSprint'],planned:[]},
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla, Batak ve Poker masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','poker','checkers'],planned:[]},
 ];
@@ -46,11 +46,10 @@ ticTacToe:{name:'SOS',icon:'🆘',desc:'S ya da O koy, SOS yap, puanı topla',re
 connectFour:{name:'Dörtlü Düello',icon:'🔴',desc:'Dört taşı yan yana getir',re:/__arena_extra_c4__/i},
 minesweeper:{name:'Mayın Avcısı',icon:'💣',desc:'Sayı ipuçlarıyla mayınları bul',re:/__arena_extra_mines__/i},
 colorSort:{name:'Renk Tüpleri',icon:'🧪',desc:'200 giderek zorlaşan seviyede parlak topları ayır',re:/__arena_extra_color__/i},
-carJam:{name:'Otobüs',icon:'🚌',desc:'Arabaları çıkar, aynı renk yolcuları bindir',re:/__arena_car_jam__/i},
 matchTriple:{name:'Raf Eşleştir',icon:'🛒',desc:'Aynı 3 ürünü aynı rafa diz',re:/__arena_match_triple__/i},
 colorMemory:{name:'Renk Hafızası',icon:'🧠',desc:'Renk dizisini ezberle · 20 seviye',re:/__arena_extra_cmemory__/i},colorHunt:{name:'Ton Avı',icon:'🎨',desc:'Farklı renk tonunu bul · 20 seviye',re:/__arena_extra_chunt__/i},
 memory:{name:'Eşleştirme Ustası',icon:'🧠',desc:'Aynı sembolleri eşleştir',re:/__arena_extra_memory__/i},
-reflexTap:{name:'Refleks Arenası',icon:'⚡',desc:'Yeşil ekrana zamanında dokun',re:/__arena_extra_reflex__/i}
+
 };
 const st=document.createElement('style');st.id='arenaReferenceDesign';st.textContent=`
 body{background:#020713!important;color:#f7f9ff!important;padding:calc(var(--bas-yuk,58px) + env(safe-area-inset-top) + 8px) 0 calc(94px + env(safe-area-inset-bottom))!important;display:block!important;min-height:100dvh!important}
@@ -370,7 +369,7 @@ function category(id,push){
  const categoryArt={bilgi:'knowledge',kelime:'words',masa:'table',sudoku:'logic',sayi:'numbers',renk:'colors',dikkat:'memory',refleks:'reflex',zeka:'logic',klasik:'numbers',kart:'table',strateji:'logic',aksiyon:'reflex',diger:'colors'}[id]||'knowledge';
  const gameArt={passaparola:'words',kelime:'words',wordle:'words',rotasyon:'words',wordScramble:'words',miniSudoku:'logic',nonogram:'logic',game2048:'logic',minesweeper:'logic',memory:'numbers',islem:'numbers',matBulmaca:'numbers',mathSprint:'numbers',snake:'reflex',reflexTap:'reflex',carJam:'reflex',colorSort:'colors',liquidSort:'colors',ballSort:'colors',matchTriple:'colors',colorHunt:'colors',colorMemory:'colors'};
  // Sahip 2026-11-28: her oyunun kendi simgesi (tools/oyun-simgeleri.py → assets/game-art/oyun-<id>.svg).
- const OYUN_SIMGE=new Set(['tankBattleCity','superPati','tetrisPro','halkalar','kumblok','satranc','blokbulmaca','okbulmaca','blokKaydir','yapboz','renkBlok','halkalar','solitaire','okey','yuzbir','canliSalon','batak','poker','checkers','connectFour','ticTacToe','passaparola','kelime','wordle','rotasyon','wordScramble','miniSudoku','game2048','memory','islem','mathSprint','snake','reflexTap','carJam','colorSort','matchTriple','colorHunt','colorMemory']);
+ const OYUN_SIMGE=new Set(['tankBattleCity','superPati','tetrisPro','halkalar','kumblok','satranc','blokbulmaca','okbulmaca','blokKaydir','yapboz','renkBlok','halkalar','solitaire','okey','yuzbir','canliSalon','batak','poker','checkers','connectFour','ticTacToe','passaparola','kelime','wordle','rotasyon','wordScramble','miniSudoku','game2048','memory','islem','mathSprint','snake','reflexTap','colorSort','matchTriple','colorHunt','colorMemory']);
  if(!document.getElementById('arKategoriSimetri')){const st=document.createElement('style');st.id='arKategoriSimetri';
   // Sahip 2026-11-28 "Oyunları yukarı alma. Simetrik olsun. Tüm kategoriler için": kartlar başlık ile alt menü arasında dikeyde ortalanır; sığmazsa üstten kayar (safe).
   st.textContent='html body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list.ar-inline-game-list{flex:1 1 auto!important;min-height:0!important;align-content:safe center!important;overflow-y:auto!important;padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))}';
