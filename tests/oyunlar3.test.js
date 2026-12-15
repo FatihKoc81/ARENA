@@ -50,3 +50,34 @@ test("Raf: ön sıra taşımayla boşalınca arka sıra öne gelir", () => {
   assert.strictEqual(K.RF.koy(r, 0, 0, 1, 0), 0);
   assert.deepStrictEqual(r[0].on, [1, 2, 3]); assert.strictEqual(r[0].arka.length, 0);
 });
+test("Raf (2026-12-15): çok raf, arka sıra yok, boşalan raf kasa olur ve kullanılamaz", () => {
+  for (let sev = 1; sev <= 12; sev++) {
+    const r = K.RF.uret(sev), say = {};
+    assert.strictEqual(r.length, K.RF.boyut(sev).S);
+    assert.ok(r.every(x => x.arka.length === 0 && x.on.length === 3));
+    assert.strictEqual(K.RF.eslesen(r).length, 0);
+    r.forEach(x => x.on.forEach(u => { if (u != null) say[u] = (say[u] || 0) + 1; }));
+    Object.values(say).forEach(n => assert.strictEqual(n % 3, 0));
+    assert.ok(r.some(x => x.on.includes(null)));
+  }
+  const t = [{ on: [7, 7, 7], arka: [] }, { on: [1, null, null], arka: [] }];
+  K.RF.temizle(t);
+  assert.ok(t[0].kapali);
+  assert.strictEqual(K.RF.koy(t, 1, 0, 0, 0), -1);
+  assert.ok(K.RF.sikisti([{ on: [1, 2, 3], arka: [] }, { on: [null, null, null], arka: [], kapali: true }, { on: [4, 5, 6], arka: [] }]) === true);
+  assert.ok(!K.RF.sikisti([{ on: [1, 2, 3], arka: [] }, { on: [4, null, null], arka: [] }]));
+});
+test("Halka Çöz: takılı halka döner, serbest halka çıkar, ipucuyla her tahta biter", () => {
+  const o = { R: 1, C: 2, h: [{ a: 0, r: 0 }, { a: 0, r: 1 }] };
+  assert.ok(K.HC.takili(o, 0, 1));
+  assert.strictEqual(K.HC.dokun(o, 0), "dondu"); // açıklık sağa (komşuya) döndü
+  assert.ok(K.HC.serbest(o, 0));
+  assert.strictEqual(K.HC.dokun(o, 0), "cikti");
+  assert.strictEqual(K.HC.kalan(o), 1);
+  for (let n = 0; n < 40; n++) {
+    const b = K.HC.uret(4 + (n % 6), 4 + (n % 4), 6);
+    let adim = 0;
+    while (K.HC.kalan(b) && adim++ < 5000) { const ip = K.HC.ipucu(b); assert.ok(ip); K.HC.dokun(b, ip.i); }
+    assert.strictEqual(K.HC.kalan(b), 0);
+  }
+});
