@@ -258,6 +258,8 @@
     "#mbk .havuz{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:12px 10px;background:#fff;border-top:1px solid #e2e6f2;min-height:70px;align-content:flex-start}",
     "#mbk .tas{min-width:42px;height:42px;padding:0 6px;border-radius:6px;border:1.5px solid #2c9a55!important;background:#e8f8ee!important;color:#1f8a4a!important;font-size:20px!important;font-weight:800!important}",
     "#mbk .tas.k{visibility:hidden}#mbk .tas.s{box-shadow:0 0 0 3px #ff8a3d}#mbk .tas:active{transform:scale(.94)}",
+    "#mbk .tas,#mbk .h.g{touch-action:none}#mbk .tas.kaynak,#mbk .h.g.kaynak{opacity:.35}#mbk .h.g.hd{box-shadow:0 0 0 3px #3a62ff;background:#e5ebff}",
+    "#mbk .surukle{position:fixed;left:0;top:0;z-index:40;pointer-events:none;min-width:46px;height:46px;padding:0 6px;border-radius:8px;border:2px solid #2c9a55;background:#e8f8ee;color:#1f8a4a;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px #0004;transform-origin:center}",
     "#mbk .alt{flex:none;display:flex;align-items:center;gap:10px;padding:8px 16px 12px;background:#e7ebf7}#mbk .alt .bos{flex:1}",
     "#mbk .ipb{position:relative;font-size:26px}#mbk .ipb small{position:absolute;right:-4px;bottom:-2px;background:#3a62ff;color:#fff;border-radius:9px;font-size:11px;padding:1px 5px;font-weight:800}",
     "#mbk .acilis{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:linear-gradient(#1f3fd1,#0b1f7a);color:#fff}",
@@ -340,6 +342,7 @@
     if (!root) { root = D.createElement("div"); root.id = "mbk"; D.body.appendChild(root); }
     root.style.display = "flex";
     root.onclick = tikla;
+    root.onpointerdown = tutBasla;
     acilis(); saatBaslat();
     W.addEventListener("resize", boyut);
     try { W.dispatchEvent(new CustomEvent("arena:game-start", { detail: { id: "matBulmaca" } })); } catch (e) {}
@@ -514,7 +517,47 @@
     if (Motor.koyTas(st, sec, id)) { var s0 = sec; sec = ilkBos(s0) || s0; }
     ciz(); kontrol();
   }
+  // Sürükle-bırak (sahip 2026-12-15 "Kaydırma olmuyor"): taşı kareye kaydır; konmuş sayıyı başka kareye taşı ya da dışarı at
+  var tut = null, yut = false;
+  function tutBasla(e) {
+    if (!st || st.bitti || tut || (e.button !== undefined && e.button > 0)) return;
+    var t = e.target.closest(".tas:not(.k)"), h = t ? null : e.target.closest(".h.g[data-k]");
+    if (!t && !(h && st.konan[h.getAttribute("data-k")] !== undefined)) return;
+    tut = { el: t || h, tas: t ? Number(t.getAttribute("data-t")) : null, k: h ? h.getAttribute("data-k") : null, x: e.clientX, y: e.clientY, g: null, hd: null, id: e.pointerId };
+    W.addEventListener("pointermove", tutHareket, { passive: false }); W.addEventListener("pointerup", tutBitir); W.addEventListener("pointercancel", tutBitir);
+  }
+  function hucreAlti(x, y) { var e = D.elementFromPoint(x, y); return e && e.closest ? e.closest("#mbk .alan .h.g[data-k]") : null; }
+  function tutHareket(e) {
+    if (!tut || e.pointerId !== tut.id) return;
+    if (!tut.g) {
+      if (Math.abs(e.clientX - tut.x) + Math.abs(e.clientY - tut.y) < 10) return;
+      tut.g = D.createElement("div"); tut.g.className = "surukle"; tut.g.textContent = tut.el.textContent; root.appendChild(tut.g); tut.el.classList.add("kaynak");
+    }
+    e.preventDefault();
+    tut.g.style.transform = "translate(" + (e.clientX - 23) + "px," + (e.clientY - 60) + "px) scale(1.1)";
+    var h = hucreAlti(e.clientX, e.clientY - 37);
+    if (h !== tut.hd) { if (tut.hd) tut.hd.classList.remove("hd"); tut.hd = h; if (h) h.classList.add("hd"); }
+  }
+  function tutBitir(e) {
+    if (!tut || (e.pointerId !== undefined && e.pointerId !== tut.id)) return;
+    W.removeEventListener("pointermove", tutHareket); W.removeEventListener("pointerup", tutBitir); W.removeEventListener("pointercancel", tutBitir);
+    var t = tut; tut = null;
+    if (!t.g) return; // kaydırma yok: normal dokunuş (click) çalışır
+    yut = true; setTimeout(function () { yut = false; }, 350);
+    t.g.remove(); t.el.classList.remove("kaynak"); if (t.hd) t.hd.classList.remove("hd");
+    if (!st || st.bitti || e.type === "pointercancel") { ciz(); return; }
+    var hk = t.hd ? t.hd.getAttribute("data-k") : null;
+    odak = "izgara";
+    if (t.tas !== null) { if (hk) { sec = hk; tasKoy(t.tas); return; } }
+    else if (hk !== t.k) {
+      var id = st.konan[t.k]; Motor.cikar(st, t.k);
+      if (hk) { sec = hk; tasKoy(id); return; }
+      sec = t.k;
+    }
+    ciz(); kontrol();
+  }
   function tikla(e) {
+    if (yut) { yut = false; return; }
     var b = e.target.closest("[data-a],[data-k],[data-t]"); if (!b || !root.contains(b)) return;
     var a = b.getAttribute("data-a");
     if (a === "geri") return kapat();
