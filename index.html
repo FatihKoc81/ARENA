@@ -636,22 +636,6 @@ document.addEventListener("anasayfa", gKapat);
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="arena.js?v=20261203-ekr1"></script>
-<!-- GEÇİCİ (sahip 2026-12-15): İBRAHİM TV indirme bağlantısı, 2 saat sonra kendiliğinden gizlenir ve kaldırılır -->
-<script>
-(function () {
-  if (Date.now() > Date.UTC(2026, 11, 15, 18, 55)) return;
-  var b = document.createElement("a");
-  b.id = "ibrahimTv";
-  b.href = "https://github.com/FatihKoc81/F_TV/releases/download/ibrahim-v1.0.275/IBRAHIM.apk";
-  b.textContent = "⬇ İBRAHİM TV indir";
-  b.setAttribute("tabindex", "0");
-  b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:9999;" +
-    "background:#e50914;color:#fff;font:700 22px/1 system-ui,sans-serif;padding:16px 28px;border-radius:16px;text-decoration:none;" +
-    "box-shadow:0 6px 24px rgba(229,9,20,.5);outline-offset:4px";
-  function ekle() { document.body.appendChild(b); }
-  if (document.body) ekle(); else document.addEventListener("DOMContentLoaded", ekle);
-})();
-</script>
 <script>
 // Sayfa kaymasın (menü, oyun, sonuç ekranları) + sol alta APK indirme / güncelleme butonu
 // Tarayıcıda "⬇ APK", uygulamanın içinde aynı yerde "⬇ Güncelle" yazar.
