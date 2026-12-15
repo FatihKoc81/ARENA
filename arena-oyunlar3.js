@@ -440,7 +440,7 @@
   });
 
   // ---------------------------------------------------------------- Halkalar (Halka Çöz, sahip 2026-12-15 resmi)
-  var HC_RENK = [["#ff6b6b", "#d8262f"], ["#5fd36a", "#1f9a35"], ["#6f8dff", "#2f4fd8"], ["#ffb04a", "#e57a0a"], ["#d39bff", "#9a4fe0"], ["#ffe066", "#e0b210"]];
+  var HC_RENK = [["#ff9aa8", "#ff3b5c"], ["#9dffb0", "#2ee86a"], ["#9fd0ff", "#2f9bff"], ["#ffd08a", "#ff8a1f"], ["#efb8ff", "#c45bff"], ["#fff19a", "#ffd21f"]];
   var hl = null;
   function hlYeni(sev) {
     sev = sev || Number(oku("arenaHalkaSeviye") || 1);
@@ -458,7 +458,7 @@
       var yol = hlYay(x, y, rad, ac + bos, ac - bos + Math.PI * 2 - 0.0001);
       svg += '<g data-a="h" data-i="' + i + '" class="hc-h' + (hl.ipucu === i ? " ip" : "") + '"><circle cx="' + x + '" cy="' + y + '" r="' + (rad + 12) + '" fill="transparent"/>' +
         '<path d="' + yol + '" fill="none" stroke="#0003" stroke-width="15" stroke-linecap="round" transform="translate(1.5 3)"/>' +
-        '<path d="' + yol + '" fill="none" stroke="' + rk[1] + '" stroke-width="14" stroke-linecap="round"/>' +
+        '<path d="' + yol + '" fill="none" stroke="' + rk[1] + '" color="' + rk[1] + '" stroke-width="14" stroke-linecap="round"/>' +
         '<path d="' + hlYay(x, y, rad - 2, ac + bos + 0.15, ac - bos + Math.PI * 2 - 0.15) + '" fill="none" stroke="' + rk[0] + '" stroke-width="5" stroke-linecap="round" opacity=".9"/></g>';
       [1, 2].forEach(function (q) { // sağ ve alt komşuyla takılıysa klips
         if (!HC.takili(o, i, q)) return;
@@ -469,11 +469,13 @@
     hl.cikan.forEach(function (k) { var r = Math.floor(k.i / C), c = k.i % C, x = c * u + u / 2, y = r * u + u / 2, ac = (k.a * 90 - 90) * Math.PI / 180, rk = HC_RENK[k.r]; svg += '<g class="hc-cik" style="--dx:' + Math.round(Math.cos(ac) * 160) + "px;--dy:" + Math.round(Math.sin(ac) * 160) + 'px"><path d="' + hlYay(x, y, rad, ac + bos, ac - bos + Math.PI * 2 - 0.0001) + '" fill="none" stroke="' + rk[1] + '" stroke-width="14" stroke-linecap="round"/></g>'; });
     hl.cikan = [];
     svg += klips + "</svg>";
-    var A3 = [["roket", "🚀"], ["eldiven", "🧤"], ["cekic", "🔨"]];
-    var h = '<div class="hc"><div class="hc-ust"><button class="hc-kb" data-a="geriAl" aria-label="Geri al">↶</button><div class="hc-puan"><span>Puan</span><b>' + hl.puan + '</b></div><button class="hc-kb" data-a="yeni" aria-label="Baştan">↻</button></div>' +
-      '<div class="hc-bilgi">Seviye ' + hl.sev + " · " + HC.kalan(hl.oy) + " halka" + (hl.kombo > 1 ? " · <b>KOMBO x" + hl.kombo + "</b>" : "") + (hl.mod === "cekic" ? " · <b>Kırılacak halkaya dokun</b>" : "") + '</div><div class="hc-alan">' + svg + '</div><div class="hc-ara">' +
-      A3.map(function (x) { return '<button class="hc-ab' + (hl.mod === x[0] ? " on" : "") + '" data-a="' + x[0] + '"' + (hl.ara[x[0]] ? "" : " disabled") + ">" + x[1] + "<i>" + hl.ara[x[0]] + "</i></button>"; }).join("") + "</div>";
-    if (hl.bitti) h += '<div class="hc-son"><div><b>Seviye ' + hl.sev + ' tamam!</b><p>Puan: ' + hl.puan + " · " + hl.hamle + ' hamle</p><button data-a="sonraki">Sonraki seviye ›</button></div></div>';
+    var DALGA = '<svg class="hc-dalga" viewBox="0 0 400 20" preserveAspectRatio="none"><path d="M0 10 Q50 0 100 10 T200 10 T300 10 T400 10" fill="none" stroke="#e8b84a" stroke-width="2.2"/><path d="M0 14 Q50 5 100 14 T200 14 T300 14 T400 14" fill="none" stroke="#e8b84a77" stroke-width="1.2"/></svg>';
+    var IKON = '<svg class="hc-ikon" viewBox="0 0 60 40"><circle cx="22" cy="20" r="13" fill="none" stroke="#4f8dff" stroke-width="6"/><circle cx="38" cy="20" r="13" fill="none" stroke="#ff9a2e" stroke-width="6"/><path d="M33 9a13 13 0 0 1 0 22" fill="none" stroke="#4f8dff" stroke-width="6"/></svg>';
+    var h = '<div class="hc">' + '<div class="hc-bas"><button class="hc-geri" data-a="kapat" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="hc-ad">' + IKON + '<b>Halkalar</b></div><span></span></div>' + DALGA +
+      '<div class="hc-ust"><div class="hc-sev">Seviye ' + hl.sev + '</div><div class="hc-puan"><i>🏆</i>Puan: <b>' + hl.puan + '</b></div><button class="hc-kb" data-a="ayar" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 5-1.9-.3a6.7 6.7 0 0 1-.6 1.5l1.1 1.6-1.6 1.6-1.6-1.1c-.5.3-1 .5-1.5.6l-.3 1.9h-2.2l-.3-1.9a6.7 6.7 0 0 1-1.5-.6l-1.6 1.1-1.6-1.6 1.1-1.6c-.3-.5-.5-1-.6-1.5l-1.9-.3v-2.2l1.9-.3c.1-.5.3-1 .6-1.5L5.3 7.6l1.6-1.6 1.6 1.1c.5-.3 1-.5 1.5-.6l.3-1.9h2.2l.3 1.9c.5.1 1 .3 1.5.6l1.6-1.1 1.6 1.6-1.1 1.6c.3.5.5 1 .6 1.5l1.9.3z" fill="currentColor"/></svg></button></div>' +
+      (hl.ayar ? '<div class="hc-menu"><button data-a="geriAl">↶ Geri al</button><button data-a="eldiven"' + (hl.ara.eldiven ? "" : " disabled") + '>💡 İpucu (' + hl.ara.eldiven + ')</button><button data-a="yeni">↻ Baştan</button></div>' : "") +
+      '<div class="hc-bilgi">' + HC.kalan(hl.oy) + " halka" + (hl.kombo > 1 ? " · <b>KOMBO x" + hl.kombo + "</b>" : "") + (hl.mod === "cekic" ? " · <b>Kırılacak halkaya dokun</b>" : "") + '</div><div class="hc-alan"><div class="hc-pano">' + svg + '</div></div><div class="hc-ara">' +
+      [["roket", "🚀"], ["cekic", "🔨"]].map(function (x) { var n = hl.ara[x[0]]; return '<button class="hc-ab' + (hl.mod === x[0] ? " on" : "") + '" data-a="' + x[0] + '"' + (n ? "" : " disabled") + ">" + x[1] + (n ? "<i>" + n + "</i>" : '<i class="kilit">🔒</i>') + "</button>"; }).join("") + "</div>" + DALGA.replace("hc-dalga", "hc-dalga alt");
     A.ciz(h + "</div>");
   }
   function hlCikar(i, ekstra) {
@@ -490,26 +492,34 @@
   (function () {
     var st = document.createElement("style"); st.id = "ao3HcCss";
     st.textContent = [
-      "#ao2 .g:has(.hc){padding:0;justify-content:stretch;overflow:hidden}",
-      "#ao2 .hc{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px;background:#fdf0d4;color:#6b3f12;padding:0 0 calc(env(safe-area-inset-bottom) + 10px);position:relative}",
-      "#ao2 .hc-ust{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:linear-gradient(180deg,#ffd75e,#ffc53a);box-shadow:0 3px 0 #e9a92a}",
-      "#ao2 .hc-kb{width:46px;height:46px;border-radius:12px;border:0;background:linear-gradient(180deg,#d9955a,#b06a30);color:#fff;font-size:24px;font-weight:900;box-shadow:0 4px 0 #7d4519}",
-      "#ao2 .hc-puan{flex:1;max-width:260px;display:flex;align-items:center;border-radius:999px;background:#b06a30;padding:4px;box-shadow:0 3px 0 #7d4519}#ao2 .hc-puan span{padding:0 12px;color:#ffe6b8;font-weight:900;font-size:17px}",
-      "#ao2 .hc-puan b{flex:1;text-align:center;border-radius:999px;background:#fff1d0;color:#8a4a16;font-size:22px;font-weight:950;padding:3px 0}",
-      "#ao2 .hc-bilgi{display:block;width:100%;white-space:nowrap;font-weight:800;font-size:14px;color:#8a5a2a;text-align:center}#ao2 .hc-bilgi b{color:#d8262f}",
-      "#ao2 .hc-alan{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:0 8px}",
-      "#ao2 .hc-tah{width:100%;height:100%;max-width:560px;overflow:visible}#ao2 .hc-h{cursor:pointer;transition:transform .15s}#ao2 .hc-h.ip path{animation:hcIp .7s infinite}",
+      "#ao2:has(.hc)>.h{display:none}#ao2 .g:has(.hc){padding:0;justify-content:stretch;overflow:hidden}",
+      "#ao2 .hc{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.3vh,12px);background:radial-gradient(ellipse 80% 40% at 50% 45%,#1d3a8a55,transparent 70%),linear-gradient(180deg,#0b1430,#060b1d);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px);position:relative}",
+      "#ao2 .hc-bas{width:min(100%,520px);display:grid;grid-template-columns:48px 1fr 48px;align-items:center}",
+      "#ao2 .hc-geri{width:46px;height:46px;display:grid;place-items:center;padding:0;border-radius:14px;border:2px solid #4f7be0;background:linear-gradient(180deg,#1d2c66,#111a42);box-shadow:0 0 12px #3f6fff66,inset 0 2px 0 #fff2;color:#fff}#ao2 .hc-geri svg{width:24px;height:24px}",
+      "#ao2 .hc-ad{display:flex;align-items:center;justify-content:center;gap:8px}#ao2 .hc-ikon{width:clamp(40px,11vw,54px);height:auto;filter:drop-shadow(0 0 6px #4f8dff88)}",
+      "#ao2 .hc-ad b{font-size:clamp(30px,9vw,44px);font-weight:950;font-style:italic;line-height:1.05;background:linear-gradient(180deg,#fff6d0 0%,#ffd76a 45%,#d9982e 75%,#fff0b8 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a320a) drop-shadow(0 4px 8px #000b)}",
+      "#ao2 .hc-dalga{width:min(100%,520px);height:14px;flex:none;margin:-4px 0}#ao2 .hc-dalga.alt{margin:2px 0 0}",
+      "#ao2 .hc-ust{width:min(100%,520px);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}",
+      "#ao2 .hc-sev{padding:9px 16px;border-radius:12px;border:2px solid #4f7be0;background:linear-gradient(180deg,#1a2a62,#101a44);box-shadow:0 0 12px #3f6fff55;font-weight:900;font-size:clamp(15px,4.3vw,19px);white-space:nowrap}",
+      "#ao2 .hc-puan{justify-self:center;display:flex;align-items:center;gap:6px;padding:8px 18px;border-radius:999px;border:2px solid #e8b84a;background:linear-gradient(180deg,#2a2412,#15110a);box-shadow:0 0 14px #ffc24a55,inset 0 2px 0 #fff2;font-weight:800;font-size:clamp(15px,4.3vw,19px);white-space:nowrap}#ao2 .hc-puan i{font-style:normal}#ao2 .hc-puan b{color:#ffd76a;font-weight:950}",
+      "#ao2 .hc-kb{width:46px;height:46px;display:grid;place-items:center;padding:0;border-radius:50%;border:2px solid #4f7be0;background:linear-gradient(180deg,#1d2c66,#111a42);box-shadow:0 0 12px #3f6fff66;color:#cfe0ff}#ao2 .hc-kb svg{width:26px;height:26px}",
+      "#ao2 .hc-menu{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#ao2 .hc-menu button{padding:8px 14px;border-radius:12px;border:1.5px solid #4f7be0;background:#111a42;color:#fff;font-weight:800}#ao2 .hc-menu button:disabled{opacity:.45}",
+      "#ao2 .hc-bilgi{display:block;width:100%;white-space:nowrap;font-weight:800;font-size:13px;color:#9fb4ee;text-align:center;margin:-4px 0}#ao2 .hc-bilgi b{color:#ffd76a}",
+      "#ao2 .hc-alan{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}",
+      "#ao2 .hc-pano{width:min(100%,540px);max-height:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:clamp(10px,3vw,18px);border-radius:26px;border:2.5px solid #3f8dff;background:radial-gradient(ellipse at 50% 40%,#13245a,#0a1230 75%);box-shadow:0 0 18px #3f8dffaa,0 0 42px #3f6fff55,inset 0 0 24px #3f8dff44}",
+      "#ao2 .hc-tah{width:100%;height:100%;overflow:visible}#ao2 .hc-h{cursor:pointer;transition:transform .15s}#ao2 .hc-h path:nth-of-type(2){filter:drop-shadow(0 0 4px currentColor)}#ao2 .hc-h.ip path{animation:hcIp .7s infinite}",
       "#ao2 .hc-cik{animation:hcCik .5s ease-in forwards}@keyframes hcCik{to{transform:translate(var(--dx),var(--dy));opacity:0}}@keyframes hcIp{50%{opacity:.35}}",
-      "#ao2 .hc-ara{display:flex;gap:22px;justify-content:center;padding-bottom:6px}",
-      "#ao2 .hc-ab{position:relative;width:70px;height:70px;border-radius:18px;border:0;background:linear-gradient(180deg,#ffe9a8,#ffd166);box-shadow:inset 0 0 0 4px #c98a3e,0 5px 0 #9a5d22;font-size:34px}",
-      "#ao2 .hc-ab i{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;background:#e02b2b;color:#fff;font-style:normal;font-weight:900;font-size:15px;display:grid;place-items:center;border:2px solid #fff}",
-      "#ao2 .hc-ab.on{box-shadow:inset 0 0 0 4px #2f6bff,0 5px 0 #1b3aa8}#ao2 .hc-ab:disabled{filter:grayscale(1);opacity:.5}",
-      "#ao2 .hc-son{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#0007}#ao2 .hc-son div{width:min(84vw,320px);padding:22px;border-radius:22px;text-align:center;background:#fff6df;border:4px solid #c98a3e}",
-      "#ao2 .hc-son b{display:block;font-size:24px}#ao2 .hc-son p{font-weight:800}#ao2 .hc-son button{padding:12px 22px;border:0;border-radius:16px;background:linear-gradient(180deg,#59d65b,#2a9a33);color:#fff;font-weight:950;font-size:17px;box-shadow:0 4px 0 #1d6b23}"
+      "#ao2 .hc-ara{display:flex;gap:clamp(28px,10vw,56px);justify-content:center;padding-top:4px}",
+      "#ao2 .hc-ab{position:relative;width:clamp(66px,19vw,80px);height:clamp(66px,19vw,80px);border-radius:20px;border:2.5px solid #e8b84a;background:radial-gradient(circle at 50% 35%,#24346e,#0f1838);box-shadow:0 0 14px #ffc24a55,inset 0 0 14px #e8b84a33,0 5px 0 #05091a;font-size:clamp(32px,9vw,40px)}",
+      "#ao2 .hc-ab i{position:absolute;top:-9px;right:-9px;width:28px;height:28px;border-radius:50%;background:#e02b2b;color:#fff;font-style:normal;font-weight:900;font-size:15px;display:grid;place-items:center;border:2px solid #fff}#ao2 .hc-ab i.kilit{background:#1a2450;border-color:#e8b84a;font-size:13px}",
+      "#ao2 .hc-ab.on{border-color:#4fd0ff;box-shadow:0 0 20px #4fd0ffaa}#ao2 .hc-ab:disabled{opacity:.75}#ao2 .hc-ab:disabled{filter:saturate(.5)}",
+      "#ao2 .hc-son{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#000a}#ao2 .hc-son div{width:min(84vw,320px);padding:22px;border-radius:22px;text-align:center;background:linear-gradient(180deg,#16224f,#0b1330);border:2.5px solid #e8b84a;box-shadow:0 0 24px #ffc24a55}",
+      "#ao2 .hc-son b{display:block;font-size:24px;color:#ffd76a}#ao2 .hc-son p{font-weight:800}#ao2 .hc-son button{padding:12px 22px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffd76a,#d9982e);color:#3a2205;font-weight:950;font-size:17px;box-shadow:0 4px 0 #7a4f12}"
     ].join("\n");
     document.head.appendChild(st);
   })();
   A.ekle("halkalar", { ad: "Halkalar", alt: "Dokun: döner. Takılı değilse çıkar." }, function () { hlYeni(); hlCiz(); }, function (a, i) {
+    if (a === "ayar") { hl.ayar = !hl.ayar; hlCiz(); return; }
     if (a === "yeni") { hlYeni(hl.sev); hlCiz(); return; }
     if (a === "sonraki") { hlYeni(hl.sev + 1); hlCiz(); return; }
     if (hl.bitti) return;
