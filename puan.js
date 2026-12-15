@@ -19,7 +19,8 @@
     batak:       { ad: "Batak",            el: 50,  kat: 1.0 },
     poker:       { ad: "Poker",            el: 30,  kat: 1.0 },  // el = kazanılan turnuva
     hizliKarar:  { ad: "Hızlı Karar",      el: 10,  kat: 1.0 },  // el = doğru cevap
-    genelKultur: { ad: "Genel Kültür",     el: 10,  kat: 1.0 }   // el = doğru cevap
+    genelKultur: { ad: "Genel Kültür",     el: 10,  kat: 1.0 },  // el = doğru cevap
+    matBulmaca:  { ad: "Matematik Bulmaca", el: 20, kat: 1.0 }   // el = çözülen bulmaca × zorluk (1-4)
   };
 
   var UYG = (window.Ekonomi && window.Ekonomi.UYG) || "";
