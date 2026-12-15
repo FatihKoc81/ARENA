@@ -146,3 +146,35 @@ html.az-nav #azNav{display:block}
 @media (prefers-reduced-motion:reduce){
   #azHome .az-afis-ray,#azHome .az-one-ray,#azHome .az-press{transition:none}
 }
+/* Sahip 2026-12-15 yeni ana sayfa: kısayollar, afiş, kategoriler, öne çıkanlar ve görev şeridi kalktı; 4×5 neon oyun kutuları + sayfa okları. */
+#azHome{height:calc(1905*var(--u));min-height:100vh}
+#azHome .az-kisayol,#azHome .az-short,#azHome .az-afis,#azHome .az-noktalar,#azHome .az-kategori,#azHome .az-kat,#azHome .az-onebaslik,#azHome .az-hs-tumu,#azHome .az-ok,#azHome .az-one,
+#azHome .az-gorev,#azHome #azGorevMetin,#azHome #azGorevSay,#azHome .az-gbar,#azHome #azGorevOdul{display:none!important}
+#azHome .az-zemin{top:calc(1600*var(--u));height:calc(560*var(--u));opacity:.9}
+#azHome .az-izgara{position:absolute;left:0;top:calc(540*var(--u));width:calc(1080*var(--ux));height:calc(1132*var(--u));overflow:hidden}
+#azHome .az-iz-ray{display:flex;width:100%;height:100%;transition:transform .35s cubic-bezier(.3,.8,.3,1)}
+#azHome .az-iz-sayfa{flex:0 0 100%;height:100%;box-sizing:border-box;padding:calc(8*var(--u)) calc(26*var(--ux));display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);gap:calc(22*var(--u)) calc(24*var(--ux));align-content:start}
+#azHome .az-oyunk{position:relative;width:100%;height:100%;min-height:0;border-radius:calc(34*var(--u));overflow:hidden;--k:#b14bff;--k2:#6a1fd0;
+ background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--k) 30%,#1a1240),#0a0b22 75%);
+ box-shadow:0 0 0 calc(5*var(--u)) var(--k),0 0 calc(18*var(--u)) var(--k),0 0 calc(40*var(--u)) color-mix(in srgb,var(--k) 55%,transparent),inset 0 0 calc(24*var(--u)) color-mix(in srgb,var(--k) 50%,transparent)}
+#azHome .az-oyunk::after{content:'';position:absolute;inset:calc(5*var(--u));border-radius:calc(30*var(--u));border:calc(2*var(--u)) solid #ffffff55;pointer-events:none}
+#azHome .k-mor{--k:#b45cff}#azHome .k-kirmizi{--k:#ff3d55}#azHome .k-turuncu{--k:#ffa21a}#azHome .k-mavi{--k:#2f8dff}#azHome .k-camgobegi{--k:#21e0ff}
+#azHome .az-ok-res{position:absolute;left:0;right:0;top:0;bottom:calc(52*var(--u));display:block}
+#azHome .az-ok-res img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#azHome .az-ok-res.uc img{object-fit:cover;object-position:50% 40%;transform:scale(1.18);-webkit-mask:radial-gradient(ellipse 70% 72% at 50% 45%,#000 55%,transparent 100%);mask:radial-gradient(ellipse 70% 72% at 50% 45%,#000 55%,transparent 100%)}
+#azHome .az-ok-res.one img{object-position:50% 70%;transform:scale(1.02);-webkit-mask:radial-gradient(ellipse 68% 70% at 50% 46%,#000 60%,transparent 100%);mask:radial-gradient(ellipse 68% 70% at 50% 46%,#000 60%,transparent 100%)}
+#azHome .az-ok-res.svg img{object-fit:contain;inset:calc(10*var(--u)) calc(18*var(--u)) 0}
+#azHome .az-oyunk span{position:absolute;left:calc(6*var(--ux));right:calc(6*var(--ux));bottom:calc(10*var(--u));min-height:calc(76*var(--u));display:flex;align-items:flex-end;justify-content:center;text-align:center;
+ font:900 calc(40*var(--u))/1.02 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:calc(-.8*var(--u));color:#fff;
+ -webkit-text-stroke:calc(5*var(--u)) #0b0820;paint-order:stroke fill;text-shadow:0 calc(3*var(--u)) calc(6*var(--u)) #000c}
+#azHome .az-iz-alt{position:absolute;left:0;right:0;top:calc(1690*var(--u));height:calc(84*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(48*var(--ux))}
+#azHome .az-iz-alt>button.az-iz-ok{position:static;width:calc(150*var(--ux));height:calc(80*var(--u));border-radius:calc(40*var(--u));border:calc(4*var(--u)) solid #3d6dff;background:linear-gradient(180deg,#14205a,#0a1034);
+ box-shadow:0 0 calc(14*var(--u)) #3d6dffaa,inset 0 calc(2*var(--u)) 0 #ffffff33;color:#fff;font:900 calc(64*var(--u))/1 system-ui;padding-bottom:calc(8*var(--u))}
+#azHome .az-iz-alt>button.az-iz-ok:disabled{opacity:.45}
+#azHome .az-iz-nokta{display:flex;gap:calc(16*var(--ux))}
+#azHome .az-iz-nokta button{position:static;width:calc(30*var(--u));height:calc(30*var(--u));border-radius:50%;background:#8c93c8}
+#azHome .az-iz-nokta button.on{background:radial-gradient(circle at 35% 30%,#fff2b0,#f6b51b 60%,#c77c06);box-shadow:0 0 calc(10*var(--u)) #ffb300aa}
+#azNav [data-az-nav=home]{left:calc(40*var(--ux));width:calc(142*var(--ux))}
+#azNav [data-az-nav=league]{left:calc(186*var(--ux));width:calc(244*var(--ux))}
+#azNav [data-az-nav=challenge]{left:calc(656*var(--ux));width:calc(192*var(--ux))}
+#azNav [data-az-nav=friends]{left:calc(850*var(--ux));width:calc(192*var(--ux))}
