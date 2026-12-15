@@ -70,6 +70,10 @@
       "#szp .kor{position:absolute;color:#f6c247;font-weight:800;font-size:clamp(12px,3.9vw,19px);text-shadow:0 0 4px #ff9a1e88;display:flex;pointer-events:none}",
       "#szp .kor.sol,#szp .kor.sag{top:3.6%;height:calc(100% - 13.2%);flex-direction:column;width:7.4%;align-items:center}#szp .kor.sol{left:0}#szp .kor.sag{right:0}#szp .kor.sol span,#szp .kor.sag span{flex:1;display:flex;align-items:center}",
       "#szp .kor.alt{left:7.4%;right:7.4%;bottom:1.2%;height:8.4%}#szp .kor.alt span{flex:1;display:flex;align-items:center;justify-content:center}",
+      // Sahip 2026-12-15 (aynı görsel tekrar): A-H harfleri tahtanın hem üstünde hem altında, taşlar daha büyük; çerçeve ızgara düzeni
+      "#szp .cer{display:grid!important;grid-template-columns:7.4% minmax(0,1fr) 7.4%;grid-template-rows:auto auto auto;padding:0 0 0!important}#szp .cer .tah{grid-column:2;grid-row:2}",
+      "#szp .cer .kor{position:static!important;width:auto!important;height:auto!important}#szp .kor.kust,#szp .kor.alt{grid-column:2;height:clamp(24px,7vw,38px)!important}#szp .kor.kust{grid-row:1}#szp .kor.alt{grid-row:3}#szp .kor.sol{grid-column:1;grid-row:2}#szp .kor.sag{grid-column:3;grid-row:2}",
+      "#szp .kor.kust span{flex:1;display:flex;align-items:center;justify-content:center}#szp .cer:not(:has(.kor)){padding:3.6% 3.6%!important}",
       // bilgi + eylemler
       "#szp .bil{width:94%;min-height:clamp(38px,5.2vh,46px);border-radius:999px;border:1.5px solid #5e4120;background:linear-gradient(180deg,#14100c,#08070a);box-shadow:inset 0 1px 0 #ffffff14,0 2px 8px #000a;display:flex;align-items:center;gap:10px;padding:4px 14px;font-size:clamp(11px,3.25vw,15px);white-space:nowrap;overflow:hidden;color:#f3eee6}",
       "#szp .bil svg{width:1.7em;height:1.7em;flex:none}",
@@ -89,7 +93,7 @@
       "#szp .pan .grp{display:flex;gap:6px}#szp .pan .grp button,#szp .pan .tam{padding:8px 12px;border-radius:999px;border:1.5px solid #c98a2c;background:#120c07;font-weight:700}#szp .pan .grp button.on{background:linear-gradient(180deg,#ffb347,#c75a0c);border-color:#ffd58a}",
       "#szp .pan .tam{width:100%;padding:12px;background:linear-gradient(180deg,#ffb347,#c75a0c);border-color:#ffd58a;font-size:17px}",
       "#szp .tost{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);z-index:4;padding:10px 16px;border-radius:999px;background:#1a1009f2;border:1.5px solid #f39a2c;box-shadow:0 0 14px #ff8a0088;font-weight:600;max-width:90vw;text-align:center}",
-      "#szp{--szw:min(100vw,520px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 236px) / 1.5));overflow:hidden;justify-content:center;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}#szp .yap{max-width:var(--szw);padding:0 10px;gap:clamp(6px,1.2vh,14px)}#szp .ust{max-width:min(560px,calc(var(--szw) * 1.06))}#szp .tas{font-size:calc(var(--szw) * .095)}#szp .cer{margin-top:4px}#szp .eyl{margin-top:2px}#szp .zem{height:6px}#szp .yap::before,#szp .yap::after{display:none}#szp .mod .ad{font-size:min(17px,calc(var(--szw) * .039));height:calc(var(--szw) * .12);max-height:52px;gap:4px}#szp .eyl .ad{font-size:min(17px,calc(var(--szw) * .04));height:calc(var(--szw) * .125);max-height:54px}#szp .yeni{font-size:min(26px,calc(var(--szw) * .058));height:calc(var(--szw) * .16);max-height:70px}#szp .alt5 button{font-size:min(15px,calc(var(--szw) * .031))}#szp .bil{font-size:min(15px,calc(var(--szw) * .034));min-height:calc(var(--szw) * .1)}"
+      "#szp{--szw:min(100vw,520px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 236px) / 1.5));overflow:hidden;justify-content:center;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}#szp .yap{max-width:var(--szw);padding:0 10px;gap:clamp(6px,1.2vh,14px)}#szp .ust{max-width:min(560px,calc(var(--szw) * 1.06))}#szp .tas{font-size:calc(var(--szw) * .108)}#szp .cer{margin-top:4px}#szp .eyl{margin-top:2px}#szp .zem{height:6px}#szp .yap::before,#szp .yap::after{display:none}#szp .mod .ad{font-size:min(17px,calc(var(--szw) * .039));height:calc(var(--szw) * .12);max-height:52px;gap:4px}#szp .eyl .ad{font-size:min(17px,calc(var(--szw) * .04));height:calc(var(--szw) * .125);max-height:54px}#szp .yeni{font-size:min(26px,calc(var(--szw) * .058));height:calc(var(--szw) * .16);max-height:70px}#szp .alt5 button{font-size:min(15px,calc(var(--szw) * .031))}#szp .bil{font-size:min(15px,calc(var(--szw) * .031));min-height:calc(var(--szw) * .1)}"
     ].join("\n");
     document.head.appendChild(st);
   }
@@ -171,7 +175,8 @@
     h += "</div>";
     if (AYAR.koor) {
       var r = ""; for (var k = 8; k >= 1; k--) r += "<span>" + k + "</span>";
-      h += '<div class="kor sol">' + r + '</div><div class="kor sag">' + r + '</div><div class="kor alt">' + "ABCDEFGH".split("").map(function (x) { return "<span>" + x + "</span>"; }).join("") + "</div>";
+      var hr = "ABCDEFGH".split("").map(function (x) { return "<span>" + x + "</span>"; }).join("");
+      h += '<div class="kor kust">' + hr + '</div><div class="kor sol">' + r + '</div><div class="kor sag">' + r + '</div><div class="kor alt">' + hr + "</div>";
     }
     h += '</div><div class="bil">' + IKON.bil + "<span>" + s.msg + "</span></div>";
     h += '<div class="eyl"><button class="ad" data-a="ipucu">' + IKON.ipu + 'İpucu</button><button class="yeni" data-a="yeni">' + IKON.oyna + 'Yeni Oyun</button><button class="ad" data-a="geri">' + IKON.geri + "Geri Al</button></div>";
