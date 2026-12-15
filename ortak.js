@@ -593,7 +593,8 @@ window.altSatir = function () {
       const r = e.getBoundingClientRect();
       if (r.width < innerWidth * 0.9 || r.height < innerHeight * 0.5) return;
       if (e.querySelector("#cm")) return; // Rotasyon oyun alanı pencere değil: içindeki düğmeler kapatma düğmesi sayılmaz
-      const x = Array.from(e.querySelectorAll("button")).find(b => /^(✕|×|✖|Vazgeç|Kapat)$/.test(b.textContent.trim()));
+      const x = Array.from(e.querySelectorAll("button")).find(b => /^(✕|×|✖|Vazgeç|Kapat)$/.test(b.textContent.trim())) ||
+        Array.from(e.querySelectorAll("button,[data-a]")).find(b => b.dataset.a === "kapat" || /^(Geri|Kapat|Çık)$/i.test((b.getAttribute("aria-label") || "").trim())); // sahip 2026-12-16: Dama vb. katman oyunlarında geri tuşu çalışmıyordu (←/aria-label Geri düğmesi)
       if (x) { x.click(); bulundu = true; }
     });
     if (!bulundu) {
@@ -627,7 +628,13 @@ window.altSatir = function () {
   let sonBasis = 0;
   const rotAcik = () => { const c = document.getElementById("cm"); return !!c && c.style.display === "flex"; };
   const kategoriAcik = () => { const v = document.getElementById("arenaHubCategory"); return !!v && !v.hidden; };
-  const anaMi = () => !ana.classList.contains("hidden") && !kategoriAcik() && !rotAcik();
+  // sahip 2026-12-16: ana sayfanın üstünde açılan katman oyunlar (Eşleştirme, Renk Tüpleri, Tetris...) açıkken geri tuşu "çıkmak için bas" diyordu
+  const katmanOyun = () => ["arenaMiniGames", "ao2", "arenaIframeLayer", "arenaTankLayer", "bek", "szp"].some(i => {
+    const e = document.getElementById(i); if (!e || e.hidden) return false;
+    if (i === "arenaMiniGames" && !e.classList.contains("open")) return false;
+    const c = getComputedStyle(e); return c.display !== "none" && c.visibility !== "hidden" && e.getBoundingClientRect().height > 50;
+  });
+  const anaMi = () => !ana.classList.contains("hidden") && !kategoriAcik() && !rotAcik() && !katmanOyun();
   function geri(tus, gecmis) {
     // Aynı basış hem Capacitor hem "backbutton" olayından gelirse iki kez çalışmasın
     const t = Date.now(); if (t - sonBasis < 350) return; sonBasis = t;

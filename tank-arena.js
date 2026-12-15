@@ -9,4 +9,5 @@ function open(id){const o=OYUN[id]||OYUN.tankBattleCity;if(layer)return true;lay
 function yatay(){if(!layer||layer.id!=='arenaTankLayer')return;try{const C=window.Capacitor;let p=C&&(C.Plugins&&C.Plugins.ScreenOrientation||(typeof C.registerPlugin==='function'&&C.registerPlugin('ScreenOrientation')));if(p&&p.lock){p.lock({orientation:'landscape'}).catch(()=>{});return}}catch(_){}try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(yatay,300)});
 window.addEventListener('message',function(e){if(e&&e.data&&(e.data.type==='arena-tank-back'||e.data.type==='arena-iframe-back'))close()});
+document.addEventListener('anasayfa',()=>{if(layer)close()});
 window.ArenaTankBattleCity={ac:id=>open(OYUN[id]?id:'tankBattleCity'),kapat:close,varMi:k=>!!OYUN[k]};})();

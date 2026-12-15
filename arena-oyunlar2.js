@@ -419,7 +419,7 @@
   }
   function kapat() {
     var masa = id === "checkers" || id === "satranc";
-    if (root) root.style.display = "none"; id = ""; s = null;
+    if (root) { root.style.display = "none"; root.className = ""; } id = ""; s = null; /* sahip 2026-12-16: .dama sınıfı display:grid!important ile Dama'yı kapanmaz bırakıyordu; sonra açılan masa oyunlarının üstünde kalıyordu */
     try { if (old && old.kapat) old.kapat(); } catch (e) {}
     try { if (masa && W.ArenaDunyayaDon) W.ArenaDunyayaDon(); } catch (e) {}
   }
