@@ -714,7 +714,7 @@ document.addEventListener("pointerdown",function(e){if(id!=="snake"||!s||!e.targ
 document.addEventListener("pointermove",function(e){if(nyJoy)nyJoyMove(e);});
 function nyJoyBirak(){if(!nyJoy)return;var t=nyJoy.el.querySelector(".ny-topuz");if(t)t.style.transform="";nyJoy=null;}
 document.addEventListener("pointerup",nyJoyBirak);document.addEventListener("pointercancel",nyJoyBirak);
-function nyJoyMove(e){var b=nyJoy.el.getBoundingClientRect(),dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2),R=b.width*0.26,L=Math.hypot(dx,dy),k=L>R?R/L:1,t=nyJoy.el.querySelector(".ny-topuz");if(t)t.style.transform="translate("+(dx*k).toFixed(1)+"px,"+(dy*k).toFixed(1)+"px)";if(L<b.width*0.12||!s||s.done&&!s.running&&false)return;var d=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");if(s.done)return;snakeTurn(d);if(!s.running){snakeStart();render();}}
+function nyJoyMove(e){/* sahip 2026-12-16: ilk yön render() ile DOM'u yeniliyordu; kopuk eleman 0,0 verip yönü "aşağı" yapıyordu */if(!nyJoy.el.isConnected){var yj=root&&root.querySelector(".ny-joy");if(!yj)return;nyJoy.el=yj;}var b=nyJoy.el.getBoundingClientRect(),dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2),R=b.width*0.26,L=Math.hypot(dx,dy),k=L>R?R/L:1,t=nyJoy.el.querySelector(".ny-topuz");if(t)t.style.transform="translate("+(dx*k).toFixed(1)+"px,"+(dy*k).toFixed(1)+"px)";if(L<b.width*0.12||!s||s.done&&!s.running&&false)return;var d=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up");if(s.done)return;snakeTurn(d);if(!s.running){snakeStart();render();}}
 
 
 /* Two offline color puzzle games, each with 20 saved progressive levels. */
