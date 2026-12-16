@@ -256,7 +256,67 @@
     return A.signOut().then(function () { location.reload(); });
   }
 
+  // ---------- hesabı kalıcı sil (Google Play zorunluluğu) ----------
+  // Sıra önemli: önce kimlik yenilenir, sonra "hesap" kaydı silinir. Biri reddedilirse hiçbir şey silinmeden durur.
+  var siliniyor = false;
+  function kimlikYenile(u) {
+    var google = (u.providerData || []).some(function (p) { return p.providerId === "google.com"; });
+    if (!google) {
+      var son = Date.parse((u.metadata && u.metadata.lastSignInTime) || 0) || 0;
+      return Date.now() - son < 4 * 60000 ? Promise.resolve()
+        : Promise.reject({ ozel: "Güvenlik için yeniden giriş gerekiyor. Silme talebini fatihkoc7@gmail.com adresine gönderebilirsin." });
+    }
+    var cap = window.Capacitor;
+    var yerel = cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform() && cap.Plugins && cap.Plugins.FirebaseAuthentication;
+    if (yerel && typeof yerel.signInWithGoogle === "function") {
+      return yerel.signInWithGoogle().then(function (r) {
+        var d = (r && r.credential) || {};
+        if (!d.idToken && !d.accessToken) throw { ozel: "Google kimliği doğrulanamadı. Tekrar dene." };
+        return u.reauthenticateWithCredential(firebase.auth.GoogleAuthProvider.credential(d.idToken || null, d.accessToken || null));
+      });
+    }
+    return u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+  }
+  function isteklerimiSil(id, alan) {
+    var r = db.ref("apps/" + APP + "/istekler");
+    return r.orderByChild(alan).equalTo(id).once("value").then(function (s) {
+      var l = []; s.forEach(function (c) { l.push(c.ref.remove()); });
+      return Promise.all(l);
+    });
+  }
+  function hesabiSil() {
+    var u = A.currentUser;
+    if (!u || u.isAnonymous) return Promise.reject({ ozel: "Silinecek bir hesap yok." });
+    var id = u.uid, kok = "apps/" + APP + "/";
+    return kimlikYenile(u).then(function () {
+      return db.ref("hesap/" + id).once("value");
+    }).then(function (s) {
+      var ad = s.exists() && s.val().ad ? String(s.val().ad).toLowerCase() : "";
+      siliniyor = true;
+      return (s.exists() ? s.ref.remove() : Promise.resolve()).then(function () {
+        if (ad) return db.ref("adlar/" + ad).once("value").then(function (x) { if (x.val() === id) return x.ref.remove(); });
+      });
+    }).then(function () {
+      var lig = window.Arena && window.Arena.ligYolu ? window.Arena.ligYolu() : "";
+      var isler = [db.ref(kok + "fcm/" + id).remove(), db.ref(kok + "online/" + id).remove(), isteklerimiSil(id, "from"), isteklerimiSil(id, "to")];
+      if (lig) isler.push(db.ref(kok + lig).remove());
+      return Promise.all(isler);
+    }).then(function () {
+      return db.ref(kok + "users/" + id).remove();
+    }).then(function () {
+      return u.delete();
+    }).then(function () {
+      try { localStorage.clear(); } catch (e) {}
+      location.reload();
+    }).catch(function (e) {
+      siliniyor = false;
+      if (e && e.ozel) throw e;
+      throw { ozel: "Hesap tam silinemedi (" + ((e && (e.code || e.message)) || "bilinmeyen hata") + "). Tekrar dene ya da fatihkoc7@gmail.com adresine yaz." };
+    });
+  }
+
   function uygulamaGuncelle() {
+    if (window.ARENA_PLAY && window.arenaGuncellemeKarti) { window.arenaGuncellemeKarti(); return; }
     var url = "https://github.com/FatihKoc81/Arena/releases/latest/download/Arena.apk";
     var a = document.createElement("a");
     a.href = url; a.target = "_blank"; a.rel = "noopener";
@@ -347,7 +407,9 @@
     if (u.email && !u.emailVerified) h += '<button class="hs-bt gri" data-hs="dogrula-gonder">Doğrulama mailini tekrar gönder</button><button class="hs-bt gri" data-hs="dogrula-kontrol">Doğruladım, kontrol et</button>';
     h += '<input class="hs-in" id="hs-a" maxlength="18" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="' + (kayit && kayit.ad ? "Yeni kullanıcı adı" : "Kullanıcı adı seç") + '">' +
       '<button class="hs-bt" data-hs="ad-kaydet">Adı Kaydet</button>';
-    return h + '<button class="hs-bt kirmizi" data-hs="cikis">Çıkış yap</button>';
+    return h + '<button class="hs-bt gri" data-hs="cikis">Çıkış yap</button>' +
+      '<button class="hs-bt kirmizi" data-hs="hesap-sil">Hesabımı kalıcı olarak sil</button>' +
+      '<div class="hs-k"><a href="https://arenagame.com.tr/gizlilik.html" target="_blank" rel="noopener" style="color:#8fc6ff">Gizlilik Politikası</a></div>';
   }
   function ilkKullaniciAdiHtml() {
     return '<div class="hs-kicker">Hoş geldin!</div><div class="hs-safe">Hesabın doğrulandı. Şimdi ARENA kullanıcı adını seç.</div>' +
@@ -411,6 +473,9 @@
     else if (a === "dogrula-kontrol" && u) isle(u.reload().then(function () { return A.currentUser.getIdToken(true); }).then(function () {
       if (!A.currentUser.emailVerified) throw { ozel: "E-posta henüz doğrulanmamış görünüyor." };
     }), "E-postan doğrulandı ✓");
+    else if (a === "hesap-sil") {
+      if (window.confirm("Hesabın, kullanıcı adın, puanların ve bu cihazdaki ilerlemen KALICI olarak silinecek. Geri alınamaz. Devam edilsin mi?")) isle(hesabiSil());
+    }
     else if (a === "cikis") {
       if (window.confirm("Çıkış yapılsın mı? Bu cihazdaki ilerleme sıfırlanır; hesabına tekrar girince geri gelir.")) isle(cikisYap());
     }
@@ -537,6 +602,7 @@
 
   // ---------- hesap kaydını izle, adı oyuna yansıt ----------
   function esitle() {
+    if (siliniyor) return; // silinen hesabın adı yeniden yazılmasın
     var E = window.Ekonomi; if (!E || !E.adAyarla) return;
     var u = A.currentUser, gp = u && u.providerData ? u.providerData.filter(function (p) { return p.providerId === "google.com"; })[0] : null;
     var googleAd = u && !u.isAnonymous ? (u.displayName || (gp && gp.displayName)) : "";

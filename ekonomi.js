@@ -8,6 +8,8 @@
     { id: "altin550", t: "🪙 550 Altın", f: "₺129,99", n: 550 },
     { id: "altin1200", t: "🪙 1.200 Altın", f: "₺249,99", n: 1200 }
   ];
+  // Google Play sürümünde ödeme bağlanana kadar (window.cemberSatinAl) satış düğmeleri hiç gösterilmez
+  function satisAcik() { return !window.ARENA_PLAY || typeof window.cemberSatinAl === "function"; }
   var PREMIUM_URUN = { id: "premium", t: "👑 Premium Üyelik", f: "₺79,99/ay" };
 
   // Aynı alan adında birden fazla uygulama varsa (firtina/, arena/) kayıtlar ayrı tutulur
@@ -130,17 +132,17 @@
     var ops = [{ t: "📺 Reklam izle  +" + ODUL_ALTIN + " 🪙", f: function () {
       reklam("odul", function (ok) { if (ok) ekle(ODUL_ALTIN); dukkan(geri, ok ? "+" + ODUL_ALTIN + " 🪙 kazandın" : ""); });
     } }];
-    URUNLER.forEach(function (u) {
+    if (satisAcik()) URUNLER.forEach(function (u) {
       ops.push({ t: u.t + " · " + u.f, f: function () { satinAl(u, function () { ekle(u.n); dukkan(geri, "+" + u.n + " 🪙 eklendi"); }); } });
     });
-    if (!premium) ops.push({ t: PREMIUM_URUN.t + " · " + PREMIUM_URUN.f, c: "alt", f: function () {
+    if (!premium && satisAcik()) ops.push({ t: PREMIUM_URUN.t + " · " + PREMIUM_URUN.f, c: "alt", f: function () {
       satinAl(PREMIUM_URUN, function () {
         premium = true; try { localStorage.setItem(UYG + "cemberPremium", "1"); } catch (e) {}
         barYaz(); dukkan(geri, "👑 Premium aktif!");
       });
     } });
     ops.push({ t: "Kapat", c: "gri", f: function () { if (geri) geri(); } });
-    sor("Altın Al 🪙", (not ? "<b>" + not + "</b><br>" : "") + "Bakiyen: 🪙 " + altin + "<br>" + (premium ? "👑 Premium: ara reklam yok" : "👑 Premium ile ara reklamsız oyna"), ops);
+    sor(satisAcik() ? "Altın Al 🪙" : "Altın Kazan 🪙", (not ? "<b>" + not + "</b><br>" : "") + "Bakiyen: 🪙 " + altin + (premium ? "<br>👑 Premium: ara reklam yok" : satisAcik() ? "<br>👑 Premium ile ara reklamsız oyna" : ""), ops);
   }
 
   // Alt çubuk: kullanıcı adı, altın, (isteğe bağlı) üçüncü bilgi. cls "in": kart içi (boşluksuz)
@@ -190,6 +192,7 @@
     b[1].firstChild.textContent = "🪙 " + altin;
     b[2].firstChild.textContent = "👑"; b[2].lastChild.textContent = premium ? "Premium ✓" : "Premium";
     b[2].classList.toggle("on", premium);
+    if (!satisAcik()) { b[1].lastChild.textContent = "Altın Kazan"; if (!premium) b[2].style.display = "none"; }
     b[3].firstChild.textContent = "⭐ " + (o.puan ? o.puan() : 0).toLocaleString("tr-TR");
     b[3].lastChild.textContent = o.etiket ? o.etiket() : "Puan"; // örn. "Puan · #7" (sıralama)
   }
@@ -220,6 +223,6 @@
   };
 
   // hesap.js (e-posta hesabı + benzersiz kullanıcı adı) sayfa yüklenince, arena.js'den SONRA eklenir
-  function hesapYukle() { var sc = document.createElement("script"); sc.src = "hesap.js?v=20261203-prof"; document.head.appendChild(sc); }
+  function hesapYukle() { var sc = document.createElement("script"); sc.src = "hesap.js?v=20261217-sil"; document.head.appendChild(sc); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hesapYukle); else hesapYukle();
 })();

@@ -168,6 +168,14 @@
     return App.getInfo().then(function (i) { return String((i && i.build) || ""); }).catch(function () { return ""; });
   }
 
+  // Google Play sürümü (window.ARENA_PLAY, tools/play-hazirla.js ekler): APK indirilmez, güncelleme Play'den gelir
+  if (kok.ARENA_PLAY) {
+    kok.arenaGuncellemeKarti = function () {
+      kok.location.assign("https://play.google.com/store/apps/details?id=com.fatihkoc.arena.mobile");
+    };
+    return;
+  }
+
   // Menüden: en son sürümü yazarak kartı aç (sürüm alınamazsa genel metinle)
   kok.arenaGuncellemeKarti = function () {
     goster("");

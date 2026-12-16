@@ -1557,6 +1557,8 @@
   window.Arena = {
     ac: ac, meydanOku: meydanOku, bildirim: bildirim, bildirimTesti: function () { bildirimTesti(); },
     kaydet: function (id, o) { OYUN[id] = o; },
+    // hesap silme: bu haftaki lig kaydının yolu (yoksa "")
+    ligYolu: function () { return uid && L.grup >= 0 ? "ligPuan/" + L.hafta + "/" + L.lig + "/" + L.grup + "/" + uid : ""; },
     siraYazi: function () { return benYazi ? "Puan · " + benYazi : "Puan"; }
   };
 

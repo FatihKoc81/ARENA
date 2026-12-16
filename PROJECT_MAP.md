@@ -143,3 +143,9 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
   o eli izler; el ortasında bot koltuğu devralınmaz. Botlar 1.000.000$ masa fişiyle oynar.
 - Girişler: masa lobisinde Batak "🌍 Online", "Poker Online" küçük kartı, masa menüsünde "Online masa kur / Kodla katıl",
   Oyun Odası'nda Batak/Poker seçimi ve davet/kod (`MASA_ON`). Testi: `tests/batak-poker-online.test.js`. Gerçek cihazda denenmedi.
+
+## Google Play sürümü — 17 Aralık 2026
+- `android.yml` elle çalıştırılırken **play** seçilirse APK yayımlamaz, imzalı `Arena-Play-AAB` üretir. Hazırlık: `tools/play-hazirla.js`
+  (APK güncelleyicisi ve izinleri çıkar, hedef API 36, `window.ARENA_PLAY=true`).
+- `ARENA_PLAY` açıkken: Güncelle → Play sayfası; ödeme (`window.cemberSatinAl`) bağlanana kadar altın/Premium satışı gizli.
+- Hesap silme: `hesap.js` → `hesabiSil()`. `database_rules.json` içindeki `hesap/$uid` silme kuralı Firebase konsolunda yayımlanmalıdır.

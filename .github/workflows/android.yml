@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      play:
+        description: "Google Play için AAB üret (APK yayımlanmaz)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -743,10 +748,12 @@ jobs:
             | openssl sha1 -binary | openssl base64
 
       - name: APK derle
+        if: ${{ !inputs.play }}
         working-directory: android
         run: ./gradlew assembleDebug
 
       - name: APK'yı gizli anahtarla imzala
+        if: ${{ !inputs.play }}
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
@@ -768,14 +775,17 @@ jobs:
           cp signed.apk "$SRC"
 
       - name: APK adını ayarla
+        if: ${{ !inputs.play }}
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Arena.apk
 
       - name: APK imzasını yazdır
+        if: ${{ !inputs.play }}
         run: |
           AS=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)apksigner
           $AS verify --print-certs Arena.apk | grep -E "SHA-256" || true
 
       - name: GitHub Release oluştur
+        if: ${{ !inputs.play }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.SURUM }}
@@ -783,3 +793,46 @@ jobs:
           body: "versionCode=${{ github.run_number }}"
           files: Arena.apk
           make_latest: true
+
+      # ---- Google Play (yalnızca elle "play" seçilince) ----
+      - name: Play sürümünü hazırla
+        if: ${{ inputs.play }}
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+        run: |
+          if [ -z "$ADMOB_APP_ID" ]; then echo "HATA: ADMOB_APP_ID secret yok; Play sürümü test reklam kimliğiyle çıkamaz."; exit 1; fi
+          node tools/play-hazirla.js
+
+      - name: AAB derle
+        if: ${{ inputs.play }}
+        working-directory: android
+        run: ./gradlew bundleRelease
+
+      - name: AAB imzala ve denetle
+        if: ${{ inputs.play }}
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set -e
+          ALIAS=$(keytool -list -keystore ~/.android/release.keystore -storetype PKCS12 -storepass "$KEYSTORE_PASS" 2>/dev/null | grep -m1 PrivateKeyEntry | cut -d, -f1)
+          test -n "$ALIAS"
+          cp android/app/build/outputs/bundle/release/app-release.aab "Arena-$SURUM.aab"
+          jarsigner -keystore ~/.android/release.keystore -storetype PKCS12 -storepass:env KEYSTORE_PASS -sigalg SHA256withRSA -digestalg SHA-256 "Arena-$SURUM.aab" "$ALIAS" >/dev/null
+          jarsigner -verify "Arena-$SURUM.aab" | grep "jar verified"
+          curl -fsSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          java -jar bundletool.jar validate --bundle="Arena-$SURUM.aab" >/dev/null
+          java -jar bundletool.jar dump manifest --bundle="Arena-$SURUM.aab" > play-manifest.xml
+          grep -E "versionCode|uses-sdk|targetSdk|minSdk|uses-permission" play-manifest.xml
+          grep -q 'targetSdkVersion="36"' play-manifest.xml
+          ! grep -qE "REQUEST_INSTALL_PACKAGES|ArenaInstall|ArenaUpdate|debuggable=.true" play-manifest.xml
+          unzip -p "Arena-$SURUM.aab" base/assets/public/index.html | grep -q "ARENA_PLAY=true"
+          echo "Yerel kitaplıklar:"; unzip -l "Arena-$SURUM.aab" | grep "\.so$" || echo "yok"
+          ls -l "Arena-$SURUM.aab"
+
+      - name: AAB'yi yükle
+        if: ${{ inputs.play }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arena-Play-AAB
+          path: Arena-*.aab
+          if-no-files-found: error

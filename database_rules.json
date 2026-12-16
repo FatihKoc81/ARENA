@@ -235,7 +235,7 @@
     "hesap": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.token.email != null && auth.uid === $uid && newData.exists()",
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || auth.token.email != null)",
         ".validate": "newData.hasChildren(['ad','adT'])",
         "ad": {
           ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 18 && newData.val().matches(/^[A-Z]([a-z0-9_]*[A-Z])?[a-z0-9_]*$/) && root.child('adlar').child(newData.val().toLowerCase()).val() === $uid && (!data.exists() || data.val() === newData.val() || now - data.parent().child('adT').val() >= 1296000000)"
