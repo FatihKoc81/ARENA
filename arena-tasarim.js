@@ -19,7 +19,7 @@ var KAT=[
 var KISA=[{k:'reward',ad:'Günlük<br>Ödül',x:[35,185]},{k:'tasks',ad:'Günlük<br>Görev',x:[215,358]},{k:'achievements',ad:'Başarılar',x:[388,530]},
  {k:'season',ad:'Sezon<br>Pass',x:[562,703]},{k:'market',ad:'Market',x:[734,878]},{k:'chest',ad:'Sandık',x:[905,1048]}];
 var KISA_AD={reward:'Günlük Ödül',tasks:'Günlük Görevler',achievements:'Başarılar',season:'Sezon Pass',market:'Market',chest:'Sandık'};
-var ONE=[{id:'milyoner',ad:'Bilgi Kulesi'},{id:'okey',ad:'Okey'},{id:'yuzbir',ad:'101 Okey'},{id:'canliSalon',ad:'Tavla'},{id:'miniSudoku',ad:'Sudoku'},{id:'satranc',ad:'Satranç'}];
+var ONE=[{id:'milyoner',ad:'Trilyoner'},{id:'okey',ad:'Okey'},{id:'yuzbir',ad:'101 Okey'},{id:'canliSalon',ad:'Tavla'},{id:'miniSudoku',ad:'Sudoku'},{id:'satranc',ad:'Satranç'}];
 
 function sayi(id){var c=H.cats.filter(function(x){return x.id===id;})[0];if(!c)return 0;try{return parseInt(H.categoryCount(c),10)||0;}catch(_){return 0;}}
 function toplam(){return KAT.reduce(function(t,k){return t+sayi(k.id);},0);}
@@ -28,7 +28,7 @@ function slaytlar(){
  return [
   {b1:toplam()+' OYUN',b2:'TEK PLATFORMDA!',a1:'Bilgi • Taktik • Strateji',a2:'Masa Oyunları ve Daha Fazlası...',cta:'Tüm Oyunları Keşfet',git:'tum'},
   {b1:'CANLI SALON',b2:'ÇEVRİMİÇİ TAVLA',a1:'Oda kur, kodu paylaş, arkadaşınla',a2:'aynı masada oyna.',cta:'Masaya Otur',git:'canliSalon'},
-  {b1:'BİLGİ KULESİ',b2:'15 SORU · BÜYÜK ÖDÜL',a1:'Jokerlerini akıllıca kullan,',a2:'zirveye sen çık.',cta:'Hemen Başla',git:'milyoner'}];
+  {b1:'TRİLYONER',b2:'15 SORU · BÜYÜK ÖDÜL',a1:'Jokerlerini akıllıca kullan,',a2:'zirveye sen çık.',cta:'Hemen Başla',git:'milyoner'}];
 }
 
 var root=document.createElement('div');root.id='azHome';
@@ -188,7 +188,7 @@ if(window.Puan&&typeof window.Puan.degisti==='function'){try{window.Puan.degisti
 
 /* Sahip 2026-12-15 yeni tasarım: kategoriler yok; profil şeridinin altında 4×5 neon oyun kutuları, oklar ve noktalarla yan sayfalar. */
 var IZ_SIRA=['gununYarismasi','bilardo','mangala','kartParti','snake','tetrisPro','miniSudoku','ticTacToe','okbulmaca','milyoner','colorSort','matchTriple','canliSalon','satranc','checkers','superPati','tankBattleCity','batak','okey','yuzbir'];
-var IZ_AD={milyoner:'Bilgi Kulesi',yuzbir:'101 Okey',canliSalon:'Tavla',miniSudoku:'Sudoku',matBulmaca:'Sayı Bulmaca',game2048:'Sayı Birleştir',diniMilyoner:'Dini İmtihan',ticTacToe:'SOS',passaparola:'LexiLoop'};
+var IZ_AD={milyoner:'Trilyoner',yuzbir:'101 Okey',canliSalon:'Tavla',miniSudoku:'Sudoku',matBulmaca:'Sayı Bulmaca',game2048:'Sayı Birleştir',diniMilyoner:'Dini İmtihan',ticTacToe:'SOS',passaparola:'LexiLoop'};
 var IZ_ONE={milyoner:1,okey:2,yuzbir:3,canliSalon:4,miniSudoku:5};
 var IZ_KAT={bilgi:'knowledge',kart:'colors',strateji:'logic',masa:'table'};
 var IZ_SVG=['kuleZipla','renkYolu','kartParti','bilardo','mangala','ballSort','batak','blokbulmaca','canliSalon','carJam','checkers','colorHunt','colorMemory','colorSort','connectFour','game2048','halkalar','islem','kelime','kumblok','liquidSort','matchTriple','mathSprint','memory','minesweeper','miniSudoku','nonogram','okbulmaca','okey','passaparola','reflexTap','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','wordle','yuzbir'];

@@ -3,7 +3,7 @@
    bildirir; bildirim Cloudflare Worker üzerinden Firebase'e (apps/arena/soruBildirim) yazılır, oradan okunur.
    - window.ArenaSunucu.gonder(olay, veri): Worker'a giriş jetonuyla istek, Promise<json>
    - window.ArenaSoruBildir.ac(soru, bitince): bildirim penceresi. soru = {metin, siklar, dogru, no, oyun}
-   - Bilgi Kulesi ekranına (#oyun) soru panosunun köşesine "⚑" düğmesi eklenir; süre pencere açıkken durur.
+   - Trilyoner ekranına (#oyun) soru panosunun köşesine "⚑" düğmesi eklenir; süre pencere açıkken durur.
    Testler: tests/soru-bildir.test.js */
 (function (W) {
   "use strict";
@@ -71,7 +71,7 @@
       });
   }
 
-  // Bilgi Kulesi ekranı: soru panosunun sağ üst köşesine düğme
+  // Trilyoner ekranı: soru panosunun sağ üst köşesine düğme
   function dugmeKur() {
     var oyun = document.getElementById("oyun");
     var pano = oyun && oyun.querySelector(".ya-pano");

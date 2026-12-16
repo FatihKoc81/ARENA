@@ -155,6 +155,6 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
 - `blok-ustasi.html` (eski tetris-pro.html): ad "Blok Ustası", 9×18 tahta, 9 parça, mücevher taş. İç kimlik `tetrisPro` ve kayıt anahtarları eski rekorlar için korundu; "Tetris" adı kullanılmamalı.
 - Oyun Salonu sırası: Okey, 101, Tavla, Batak. Poker kaldırıldı.
 - `tank-savasi.html` (eski tank-battlecity.html): ad "Tank Savaşı". 2026-12-17: haritalar ARENA'ya özgü yeniden çizildi, güçlendirmeler ⚡🛡💥❄🧱❤ (kürek çelik duvar yerine tuğla onarım), aşamada 18 düşman, bonus taşıyanlar 3./9./15. düşman. İç kimlik `tankBattleCity` korunuyor; "Battle City" adı ve orijinal haritaları kullanılmamalı.
-- `soru-bildir.js`: Bilgi Kulesi'nde "⚑ soruyu bildir"; Worker `soru_bildir` → Firebase `apps/arena/soruBildirim/<metin özeti>/<uid>` (yalnız konsoldan okunur).
+- `soru-bildir.js`: Trilyoner'de "⚑ soruyu bildir"; Worker `soru_bildir` → Firebase `apps/arena/soruBildirim/<metin özeti>/<uid>` (yalnız konsoldan okunur).
 - `gunun-yarismasi.js`: Günün Yarışması (herkese aynı 10 soru, havuzun ilk 3500 sorusundan, İstanbul tarihine göre). Worker `gunluk_skor` / `gunluk_liste` → `apps/arena/gunluk/<gün>/<set>/<uid>`.
 - `ekonomi.js` reklam(): geçiş reklamı açılıştan 90 sn sonra ve en az 3 dakikada bir; Ekonomi.sor düğmeleri açıldıktan sonra 700 ms dokunuşa kapalı.

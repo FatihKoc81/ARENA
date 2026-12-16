@@ -23,7 +23,7 @@ window.__arenaKare = window.__arenaKare || function (fn) {
   const sifirla = document.getElementById("sifirla");
   if (sifirla) sifirla.remove();
   const basla = document.getElementById("basla");
-  if (basla) basla.textContent = "🎯 Bilgi Kulesi";
+  if (basla) basla.textContent = "🎯 Trilyoner";
 
   // Ana menüdeki "Seviye 1" kutusunu gizle
   const seviye = document.getElementById("seviye");

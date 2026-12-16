@@ -7,7 +7,7 @@
 // Aşağıdaki TABLO'daki el ve kat değerlerini istediğin gibi değiştir.
 (function () {
   var TABLO = {
-    milyoner:    { ad: "Bilgi Kulesi",    el: 10,  kat: 1.0 },  // el = doğru bilinen soru
+    milyoner:    { ad: "Trilyoner",    el: 10,  kat: 1.0 },  // el = doğru bilinen soru
     passaparola: { ad: "LexiLoop",        el: 40,  kat: 1.5 },  // el = tamamlanan tur
     kelime:      { ad: "Harf Alayım",     el: 25,  kat: 1.5 },  // el = bulunan kelime
     islem:       { ad: "İşlem",           el: 30,  kat: 2.0 },  // el = bulunan hedef

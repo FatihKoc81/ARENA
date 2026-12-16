@@ -1,4 +1,4 @@
-// telefon-jokeri.js — Milyoner "Telefon" jokeri (2026-11-26, Çift Cevap'ın yerine).
+// telefon-jokeri.js — Trilyoner "Telefon" jokeri (2026-11-26, Çift Cevap'ın yerine).
 // Rastgele 3 Türk ismi listelenir; biri seçilince numara çevrilir (tuş sesleri), "dııt… dııt" diye çalar,
 // telefon açılır ve arkadaş her seferinde farklı bir cümleyle bir şık söyler. Söylediği şık %85 doğrudur.
 //  ArenaTelefon.ac({ secenekler, dogru, acik, bitti(oneri) })  → arama ekranı; bitti(-1) vazgeçildi demektir

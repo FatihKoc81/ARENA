@@ -8,7 +8,7 @@
   if (window.ArenaZihinMeydani) return;
 
   var KARTLAR = [
-    { id: "milyoner", ad: "Bilgi Kulesi", alt: "Genel kültür ve bilgi yarışması", resim: "milyoner", renk: "mor" },
+    { id: "milyoner", ad: "Trilyoner", alt: "Genel kültür ve bilgi yarışması", resim: "milyoner", renk: "mor" },
     { id: "hizliKarar", ad: "Hızlı Karar", alt: "Sınırlı sürede doğru cevabı bul", resim: "hizli", renk: "kizil" },
     { id: "genelKultur", ad: "Genel Kültür", alt: "Tüm konulardan seçme sorular", resim: "genel", renk: "erguvan" }
   ];

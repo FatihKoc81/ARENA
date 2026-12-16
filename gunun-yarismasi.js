@@ -1,7 +1,7 @@
 /* gunun-yarismasi.js — Günün Yarışması (2026-12-17).
    Herkes aynı gün aynı 10 soruyu çözer (soru seçimi İstanbul tarihine bağlı, sunucu gerekmez). Günde bir deneme;
    skor Cloudflare Worker üzerinden Firebase'e (apps/arena/gunluk/<gün>/<set>) yazılır ve günlük sıralama gösterilir.
-   Soru havuzu Bilgi Kulesi'nin havuzudur (window.HAVUZ: [metin, [4 şık], doğruİndeks]).
+   Soru havuzu Trilyoner'in havuzudur (window.HAVUZ: [metin, [4 şık], doğruİndeks]).
    Menü kimliği: gununYarismasi (ArenaMiniOyunlar zincirine eklenir). Pencere z-index 99900: Ekonomi.sor (100000) üstte açılsın.
    Testler: tests/gunun-yarismasi.test.js */
 (function (W) {
