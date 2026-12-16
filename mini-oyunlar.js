@@ -206,8 +206,8 @@ function sortInit(){
    var to=tos[Math.floor(Math.random()*tos.length)];
    tubes[from].pop();tubes[to].push(ball);
  }
- /* Sahip 2026-12-15: Renk Tüpleri hep somun-civata (ekran görüntüsündeki gibi). Sahip 2026-12-14: diğerlerinde rastgele 3 stilden biri (küre / somun-civata / kare blok); art arda aynısı gelmez */
- var STY=["kure","somun","blok"],prev="";try{prev=localStorage.getItem("arenaSortStyle")||"";}catch(_){}var pool=STY.filter(function(x){return x!==prev;}),style=window.__sortStyle&&STY.indexOf(window.__sortStyle)>=0?window.__sortStyle:id==="colorSort"?"somun":pool[Math.floor(Math.random()*pool.length)];if(id!=="colorSort")try{localStorage.setItem("arenaSortStyle",style);}catch(_){}
+ /* Sahip 2026-12-16: Renk Tüpleri seviyeye göre sırayla somun-civata / top / kare şeker. (Eski: hep somun-civata (ekran görüntüsündeki gibi). Sahip 2026-12-14: diğerlerinde rastgele 3 stilden biri (küre / somun-civata / kare blok); art arda aynısı gelmez */
+ var STY=["kure","somun","blok"],prev="";try{prev=localStorage.getItem("arenaSortStyle")||"";}catch(_){}var pool=STY.filter(function(x){return x!==prev;}),style=window.__sortStyle&&STY.indexOf(window.__sortStyle)>=0?window.__sortStyle:id==="colorSort"?STY[[1,0,2][(level-1)%3]]:pool[Math.floor(Math.random()*pool.length)];if(id!=="colorSort")try{localStorage.setItem("arenaSortStyle",style);}catch(_){}
  s={level:level,tubes:tubes,sel:-1,moves:0,msg:style==="somun"?"Aynı renkteki somunları aynı civatada topla.":"Aynı renkleri tüplerde birleştir.",done:false,cap:cap,history:[],hint:null,extraTubes:0,style:style};
 }
 function sortWon(){return s.tubes.every(function(t){return !t.length||(t.length===s.cap&&t.every(function(c){return c===t[0];}));});}
@@ -496,7 +496,10 @@ function sortNutSpin(g,pts,dur,delay){
  if(!o.animate)return;
  o.animate(pts.map(function(p){return{backgroundPosition:Math.round(p[1]*per*3)+"px 0",offset:p[0]};}),{duration:dur,delay:delay||0,easing:"linear",fill:"both"});
 }
-function sortLiftY(tubeR,size){return tubeR.t-size-8;}
+/* Sahip 2026-12-16 (video): alt sıradaki civatanın kalkan somunu üst sıradaki somunların üstüne biniyordu; havada bekleyen parça
+   üstteki tüpün altına inmez, yer yoksa kendi civatasının ucunda bekler. */
+function sortLiftY(tubeR,size,ballR){var y=tubeR.t-size-8,ust=-1e9;try{root.querySelectorAll(".mg-sort-tube").forEach(function(e){var r=e.getBoundingClientRect();if(r.bottom<=tubeR.t+2&&r.right>tubeR.l+4&&r.left<tubeR.l+tubeR.w-4&&r.bottom>ust)ust=r.bottom;});}catch(_){}
+ if(y<ust+2)y=ust+2;var bh=ballR?(ballR.h||size)*1.15:0;if(ballR&&y>ballR.t-bh)y=Math.max(ust+2,ballR.t-bh);return y;}
 function sortBallFx(pre){
  var screen=root&&root.querySelector(".mg-sort-screen");if(!screen||!s)return;
  var box=screen.getBoundingClientRect(),reduce=false;try{reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(_){}
@@ -507,7 +510,7 @@ function sortBallFx(pre){
  if(s.sel>=0){
   var tt=tubeOf(s.sel),bs=tt&&tt.querySelectorAll(".mg-ball"),top=bs&&bs[bs.length-1];
   if(top){
-   var r=sortBallRect(top),tr=sortBallRect(tt),size=r.w,fx=tr.l+tr.w/2-size/2,fy=sortLiftY(tr,size);
+   var r=sortBallRect(top),tr=sortBallRect(tt),size=r.w,fx=tr.l+tr.w/2-size/2,fy=sortLiftY(tr,size,r);
    var g=sortGhost(screen,top,box,size);g.classList.add("sort-float");top.style.visibility="hidden";
    var sx=r.l,sy=r.t;
    if(pre&&pre.float&&pre.sel!==s.sel){sx=pre.float.l;sy=pre.float.t;}
