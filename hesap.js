@@ -391,7 +391,7 @@
     var ad = (u && u.displayName) || (googleProfil && googleProfil.displayName) || (kayit && kayit.ad) || "Oyuncu", P = window.Puan, satir = "";
     var googleHesabi = !!googleProfil, fotograf = u && (u.photoURL || (googleProfil && googleProfil.photoURL));
     var avatar = fotograf ? '<img alt="Profil fotoğrafı" src="' + esc(fotograf) + '">' : esc(ad.charAt(0).toLocaleUpperCase("tr"));
-    if (P) Object.keys(P.tablo).map(function (o) { return { ad: P.tablo[o].ad, p: P.oyunPuani(o) }; })
+    if (P) Object.keys(P.tablo).filter(function (o) { return o !== "poker" || P.oyunPuani(o) > 0; }).map(function (o) { return { ad: P.tablo[o].ad, p: P.oyunPuani(o) }; })
       .sort(function (a, b) { return b.p - a.p; })
       .forEach(function (x) { satir += '<div class="hs-r"><span>' + esc(x.ad) + "</span><b>" + x.p + "</b></div>"; });
     return '<div class="hs-prof"><div class="hs-pf"><div class="hs-av">' + avatar + '</div><div class="hs-pn">' + esc(ad) + "</div>" +

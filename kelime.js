@@ -1934,7 +1934,7 @@
     ["Okey", "Taşlarla oynanan Türk oyunu"],
     ["Domino", "Noktalı taşlarla oynanan oyun"],
     ["İskambil", "Kâğıt destesiyle oynanan oyun"],
-    ["Poker", "Kartlarla oynanan bahis oyunu"],
+    ["Yapboz", "Parçaları birleştirerek resim tamamlama oyunu"],
     ["Sudoku", "Sayılarla çözülen bulmaca"],
     ["Monopoly", "Mülk alıp satma oyunu"],
     ["Tombala", "Numaraların çekildiği kutlama oyunu"],

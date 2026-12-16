@@ -19,7 +19,7 @@ var KAT=[
 var KISA=[{k:'reward',ad:'Günlük<br>Ödül',x:[35,185]},{k:'tasks',ad:'Günlük<br>Görev',x:[215,358]},{k:'achievements',ad:'Başarılar',x:[388,530]},
  {k:'season',ad:'Sezon<br>Pass',x:[562,703]},{k:'market',ad:'Market',x:[734,878]},{k:'chest',ad:'Sandık',x:[905,1048]}];
 var KISA_AD={reward:'Günlük Ödül',tasks:'Günlük Görevler',achievements:'Başarılar',season:'Sezon Pass',market:'Market',chest:'Sandık'};
-var ONE=[{id:'milyoner',ad:'Milyoner'},{id:'yuzbir',ad:'101 Okey'},{id:'canliSalon',ad:'Tavla'},{id:'okey',ad:'Okey'},{id:'miniSudoku',ad:'Sudoku'},{id:'poker',ad:'Poker'}];
+var ONE=[{id:'milyoner',ad:'Milyoner'},{id:'yuzbir',ad:'101 Okey'},{id:'canliSalon',ad:'Tavla'},{id:'okey',ad:'Okey'},{id:'miniSudoku',ad:'Sudoku'},{id:'satranc',ad:'Satranç'}];
 
 function sayi(id){var c=H.cats.filter(function(x){return x.id===id;})[0];if(!c)return 0;try{return parseInt(H.categoryCount(c),10)||0;}catch(_){return 0;}}
 function toplam(){return KAT.reduce(function(t,k){return t+sayi(k.id);},0);}
@@ -187,14 +187,14 @@ if(window.Puan&&typeof window.Puan.degisti==='function'){try{window.Puan.degisti
 
 
 /* Sahip 2026-12-15 yeni tasarım: kategoriler yok; profil şeridinin altında 4×5 neon oyun kutuları, oklar ve noktalarla yan sayfalar. */
-var IZ_SIRA=['bilardo','mangala','kartParti','snake','tetrisPro','miniSudoku','ticTacToe','okbulmaca','milyoner','colorSort','matchTriple','canliSalon','satranc','checkers','superPati','tankBattleCity','batak','poker','okey','yuzbir'];
+var IZ_SIRA=['bilardo','mangala','kartParti','snake','tetrisPro','miniSudoku','ticTacToe','okbulmaca','milyoner','colorSort','matchTriple','canliSalon','satranc','checkers','superPati','tankBattleCity','batak','okey','yuzbir'];
 var IZ_AD={milyoner:'Milyoner',yuzbir:'101 Okey',canliSalon:'Tavla',miniSudoku:'Sudoku',matBulmaca:'Sayı Bulmaca',game2048:'Sayı Birleştir',diniMilyoner:'Dini İmtihan',ticTacToe:'SOS',passaparola:'LexiLoop'};
-var IZ_ONE={milyoner:1,yuzbir:2,canliSalon:3,okey:4,miniSudoku:5,poker:6};
+var IZ_ONE={milyoner:1,yuzbir:2,canliSalon:3,okey:4,miniSudoku:5};
 var IZ_KAT={bilgi:'knowledge',kart:'colors',strateji:'logic',masa:'table'};
-var IZ_SVG=['kuleZipla','renkYolu','kartParti','bilardo','mangala','ballSort','batak','blokbulmaca','canliSalon','carJam','checkers','colorHunt','colorMemory','colorSort','connectFour','game2048','halkalar','islem','kelime','kumblok','liquidSort','matchTriple','mathSprint','memory','minesweeper','miniSudoku','nonogram','okbulmaca','okey','passaparola','poker','reflexTap','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','wordle','yuzbir'];
-var IZ_3D=['ballSort','batak','bilgiDuellosu','blokKaydir','blokbulmaca','canliSalon','carJam','checkers','colorHunt','colorMemory','colorSort','diniMilyoner','game2048','genelKultur','halkalar','hizliKarar','islem','kelime','kumblok','liquidSort','matBulmaca','matchTriple','mathSprint','memory','milyoner','miniSudoku','okbulmaca','okey','passaparola','poker','reflexTap','renkBlok','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','yapboz','yuzbir'];
-var IZ_REF={yuzbir:1,okey:1,blokKaydir:1,genelKultur:1,passaparola:1,rotasyon:1,wordScramble:1,islem:1,tankBattleCity:1,superPati:1,ticTacToe:1,blokbulmaca:1,okbulmaca:1,solitaire:1,mathSprint:1,batak:1,checkers:1,satranc:1,yapboz:1,game2048:1,hizliKarar:1,colorMemory:1,colorHunt:1,milyoner:1,canliSalon:1,miniSudoku:1,tetrisPro:1,halkalar:1,colorSort:1,memory:1,matchTriple:1,snake:1,matBulmaca:1,poker:1};
-var IZ_TAM={bilardo:1,mangala:1,kartParti:1,poker:1,kuleZipla:1,renkYolu:1};
+var IZ_SVG=['kuleZipla','renkYolu','kartParti','bilardo','mangala','ballSort','batak','blokbulmaca','canliSalon','carJam','checkers','colorHunt','colorMemory','colorSort','connectFour','game2048','halkalar','islem','kelime','kumblok','liquidSort','matchTriple','mathSprint','memory','minesweeper','miniSudoku','nonogram','okbulmaca','okey','passaparola','reflexTap','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','wordle','yuzbir'];
+var IZ_3D=['ballSort','batak','bilgiDuellosu','blokKaydir','blokbulmaca','canliSalon','carJam','checkers','colorHunt','colorMemory','colorSort','diniMilyoner','game2048','genelKultur','halkalar','hizliKarar','islem','kelime','kumblok','liquidSort','matBulmaca','matchTriple','mathSprint','memory','milyoner','miniSudoku','okbulmaca','okey','passaparola','reflexTap','renkBlok','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','yapboz','yuzbir'];
+var IZ_REF={yuzbir:1,okey:1,blokKaydir:1,genelKultur:1,passaparola:1,rotasyon:1,wordScramble:1,islem:1,tankBattleCity:1,superPati:1,ticTacToe:1,blokbulmaca:1,okbulmaca:1,solitaire:1,mathSprint:1,batak:1,checkers:1,satranc:1,yapboz:1,game2048:1,hizliKarar:1,colorMemory:1,colorHunt:1,milyoner:1,canliSalon:1,miniSudoku:1,tetrisPro:1,halkalar:1,colorSort:1,memory:1,matchTriple:1,snake:1,matBulmaca:1};
+var IZ_TAM={bilardo:1,mangala:1,kartParti:1,kuleZipla:1,renkYolu:1};
 var IZ_RENK=['mor','kirmizi','turuncu','kirmizi','kirmizi','mavi','mor','camgobegi','mor','turuncu','mor','camgobegi','mor','camgobegi','mor','kirmizi','camgobegi','mor','turuncu','mor'];
 function izResim(id){
  if(IZ_TAM[id])return {src:'assets/kart-ref/'+id+'.webp?v=6',cls:'ref tam'};/* sahip 2026-12-16: yazısı görselin içinde olan hazır kartlar */

@@ -15,7 +15,7 @@
   var KOD_HARF = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   var MAKS = { sira: 6, yaris: 8 };
   var DISI = { canliSalon: 1, bilgiDuellosu: 1 };
-  var MASA_ON = { okey: 1, batak: 1, poker: 1 }; // 4/5 kişilik online masalar masa-gercek.js içinde
+  var MASA_ON = { okey: 1, batak: 1, poker: 1 }; // poker kaldırıldı: eski odaya girişi masa-gercek.js reddeder
   var SURELER = [3, 5, 10];
   var DAVET_KEY = "arenaOdaDavetler";
 

@@ -1,4 +1,4 @@
-/* Oyun Salonu lobisi (sahip 2026-12-16: "Okey, 101, Tavla, Batak ve Poker açılış ekranı böyle olsun" + tasarım görseli).
+/* Oyun Salonu lobisi (sahip 2026-12-16: "Okey, 101, Tavla, Batak açılış ekranı böyle olsun" + tasarım görseli).
    Yatay tam ekran: üstte profil + altın + simgeler, solda seçili oyunun logosu ve masa sahnesi, sağda 4 mod düğmesi
    (Bota Karşı Oyna, Online Oda Kur, Hızlı Oyun, Salonlara Katıl), altta oyun şeridi ve alt menü.
    Modlar mevcut oyun giriş noktalarını çağırır (masa-gercek.js, okey101.js, canli-salon.js); yeni oyun kuralı yoktur.
@@ -6,11 +6,11 @@
 (function () {
   "use strict";
   if (window.ArenaSalonLobi) return;
-  var OYUN = ["yuzbir", "okey", "canliSalon", "poker", "batak"];
-  var AD = { yuzbir: "101 Okey", okey: "Okey", canliSalon: "Tavla", poker: "Poker", batak: "Batak" };
-  var ILAN = { yuzbir: "okey101", okey: "okey", canliSalon: "tavla", poker: "poker", batak: "batak" };   // salon/ilan "oyun" alanı
-  var KISI = { yuzbir: 4, okey: 4, canliSalon: 2, poker: 5, batak: 4 };
-  var SAHNE = { yuzbir: "assets/salon/sahne-okey.webp", okey: "assets/salon/sahne-okey.webp", canliSalon: "assets/kart-ref/canliSalon.webp", poker: "assets/kart-ref/poker.webp", batak: "assets/kart-ref/batak.webp" };
+  var OYUN = ["yuzbir", "okey", "canliSalon", "batak"];
+  var AD = { yuzbir: "101 Okey", okey: "Okey", canliSalon: "Tavla", batak: "Batak" };
+  var ILAN = { yuzbir: "okey101", okey: "okey", canliSalon: "tavla", batak: "batak" };   // salon/ilan "oyun" alanı
+  var KISI = { yuzbir: 4, okey: 4, canliSalon: 2, batak: 4 };
+  var SAHNE = { yuzbir: "assets/salon/sahne-okey.webp", okey: "assets/salon/sahne-okey.webp", canliSalon: "assets/kart-ref/canliSalon.webp", batak: "assets/kart-ref/batak.webp" };
   var root = null, sec = "yuzbir", panel = null, ilanRef = null, ilanlar = [];
 
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -215,7 +215,7 @@
   function panelKapat() { ilanBirak(); clearTimeout(kasaT); if (panel) { panel.remove(); panel = null; } ustYaz(); }
 
   // ------------------------------------------------------------- Elmas, Görevler, Kasa (sahip 2026-12-16)
-  var MASA = { yuzbir: 1, okey: 1, canliSalon: 1, poker: 1, batak: 1 };
+  var MASA = { yuzbir: 1, okey: 1, canliSalon: 1, batak: 1 };
   function gunAnahtar() { var d = new Date(); return "arenaGorev_" + d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function gorevVeri() { var v = null; try { v = JSON.parse(localStorage.getItem(gunAnahtar()) || "null"); } catch (e) {} if (!v || typeof v !== "object") v = {}; v.oyun = v.oyun || []; v.masa = v.masa || []; v.al = v.al || {}; v.kasa = v.kasa | 0; return v; }
   function gorevYaz(v) { try { localStorage.setItem(gunAnahtar(), JSON.stringify(v)); } catch (e) {} }

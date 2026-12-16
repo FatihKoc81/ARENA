@@ -13,7 +13,7 @@
   if (window.ArenaGercekMasa) return;
   var ESKI = window.ArenaMasaOyunlari, C = window.ArenaTasCozucu;
   if (!ESKI || !C) { console.warn("ARENA gerçek masa: masa.js veya çözücü yok"); return; }
-  var OYUNLAR = ["okey", "yuzbir", "batak", "poker"];
+  var OYUNLAR = ["okey", "yuzbir", "batak"]; // poker kaldırıldı (sahip 2026-12-17: yaş sınırı yükselmesin)
   var RENK = C.RENK, RENK_AD = { red: "Kırmızı", blue: "Mavi", black: "Siyah", yellow: "Sarı", joker: "Sahte okey" };
   var AW = 1870, AH = 841, SURE = 30;
   var IS = { okey: ["Sen", "Deniz06", "Kadir61", "Beltre61"], yuzbir: ["Sen", "M55487304", "Osman N. E.", "M63149940"], batak: ["Sen", "Zeynep", "Kemal", "Mert"], poker: ["Sen", "Zorg", "Gölge", "Kerem", "Elif"] };
@@ -126,6 +126,7 @@
 
   /* ---------- açma / kapama ---------- */
   function ac2(tur) {
+    if (OYUNLAR.indexOf(tur) < 0) return;
     kur(); nesil++; sureDurdur();
     var eskiKok = document.getElementById("arena-table-modal"); if (eskiKok) { eskiKok.hidden = true; eskiKok.setAttribute("hidden", ""); }
     kok.hidden = false; yatayKilitle(); try { var de = document.documentElement; if (!document.fullscreenElement && de.requestFullscreen) de.requestFullscreen({ navigationUI: "hide" }).catch(function () {}); } catch (_) {}
@@ -1636,7 +1637,7 @@
   /* ---------- oda kur / katıl / çık ---------- */
   var ON_OYUN = { okey: "Okey", batak: "Batak", poker: "Poker" };
   function onSahne(oy, yalnizZemin) {
-    oy = ON_OYUN[oy] ? oy : "okey";
+    oy = ON_OYUN[oy] && oy !== "poker" ? oy : "okey";
     if (!yalnizZemin) {
       kur(); nesil++; sureDurdur(); g = null; pencere(null);
       var eskiKok = document.getElementById("arena-table-modal"); if (eskiKok) { eskiKok.hidden = true; eskiKok.setAttribute("hidden", ""); }
@@ -1649,7 +1650,7 @@
   }
   function onHata(e) { durum("Çevrimiçi bağlantı kurulamadı" + (e && e.message ? " (" + String(e.message).slice(0, 50) + ")" : "") + ". İnternetini kontrol et.", true); }
   function onlineKur(acik, oy) {
-    oy = ON_OYUN[oy] ? oy : "okey";
+    oy = ON_OYUN[oy] && oy !== "poker" ? oy : "okey";
     onSahne(oy); pencere('<h3>🌍 Online masa</h3><p class="agm-not">Masa kuruluyor…</p>');
     onBaglan().then(function () {
       var deneme = 0;
@@ -1674,6 +1675,7 @@
       return ref.once("value").then(function (s) {
         var v = s.val();
         if (!v) { pencere(null); durum("Bu kodla bir oda bulunamadı (kapanmış olabilir).", true); return; }
+        if (v.oyun === "poker") { pencere(null); durum("Poker ARENA'dan kaldırıldı.", true); return; }
         if (!ON_OYUN[v.oyun]) { kapat(); if (window.ArenaOda) window.ArenaOda.katil(kod); return; }
         var oy = v.oyun, nk = onKoltukSay(oy), KL = []; for (var z = 0; z < nk; z++) KL.push(z);
         if (oy !== "okey") onSahne(oy, true);
@@ -1693,7 +1695,7 @@
   }
   function onGir(kod, oturum, oy) {
     var ref = salon().child("oda/" + kod);
-    oy = ON_OYUN[oy] ? oy : "okey";
+    oy = ON_OYUN[oy] && oy !== "poker" ? oy : "okey";
     ON = { oy: oy, n: onKoltukSay(oy), kod: kod, ref: ref, uid: onUid, seat: -1, ver: -1, v: null, S: null, oturum: oturum, dinle: [], botT: null, sonucEl: 0, bekleHtml: "" };
     var cb = ref.on("value", function (s) { if (!ON || ON.kod !== kod) return; var v = s.val(); if (!v) { onCik(true); durum("Masa kapandı.", true); return; } ON.v = v; onGuncelle(); }, function (e) { onHata(e); });
     ON.dinle.push(function () { ref.off("value", cb); });
@@ -2053,7 +2055,7 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest('#arena-table-modal [data-at="start"],#arena-table-modal [data-at="random"]');
     if (!b) return;
-    var id = b.dataset.at === "random" ? OYUNLAR[Math.floor(Math.random() * 4)] : b.dataset.game;
+    var id = b.dataset.at === "random" ? OYUNLAR[Math.floor(Math.random() * OYUNLAR.length)] : b.dataset.game;
     if (OYUNLAR.indexOf(id) < 0) return;
     e.preventDefault(); e.stopImmediatePropagation(); ac2(id);
   }, true);

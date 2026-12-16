@@ -1,16 +1,15 @@
-/* Oyun giriş ekranı (sahip 2026-12-16: Bilardo, Mangala, Kart Partisi, Poker, Kule Zıpla, Renk Yolu için tasarım görseli, "Bunları uygula").
+/* Oyun giriş ekranı (sahip 2026-12-16: Bilardo, Mangala, Kart Partisi, Kule Zıpla, Renk Yolu için tasarım görseli, "Bunları uygula").
    Üstte oyunun sahibin görselinden kesilmiş afişi (geri + ayarlar görselin içinde, üstlerine görünmez düğme), altta üç mod düğmesi ve
    Sıralama / Kurallar / Başarımlar. Düğmeler yalnız gerçekten var olan modları çalıştırır; online modu olmayan oyunlarda "Yakında". */
 (function () {
   "use strict";
   if (window.ArenaOyunGiris) return;
   var V = "1";
-  // bot: bota karşı mod var; solo: tek kişilik; online: gerçek online mod var (Poker: masa-gercek.js + Oyun Salonu)
+  // bot: bota karşı mod var; solo: tek kişilik; online: gerçek online mod var
   var OYUN = {
     bilardo: { ad: "Bilardo", arka: "#010e19", tur: "bot", kural: "8 top bilardo, bota karşı.<br>Parmağını beyaz topun arkasına koy, geri çek ve bırak.<br>İlk soktuğun renk (kırmızı ya da mavi) senin grubun olur; önce kendi topuna vurmalısın.<br>Kendi toplarını bitirince siyah 8'i sok. Siyah erken girerse kaybedersin." },
     mangala: { ad: "Mangala", arka: "#16060d", tur: "bot", kural: "Türk mangalası, bota karşı.<br>Kendi kuyularından birine dokun; taşlar sırayla birer birer dağıtılır.<br>Oyun bitince hazinesinde en çok taş olan kazanır." },
     kartParti: { ad: "Kart Partisi", arka: "#10051a", tur: "bot", kural: "3 bota karşı kart oyunu.<br>Ortadaki kartın rengini ya da sayısını eşle.<br>+2, +4, yön ve engel kartlarıyla rakiplerini zorla; renk kartı rengi seçtirir.<br>Elindeki kartları ilk bitiren kazanır." },
-    poker: { ad: "Poker", arka: "#080811", tur: "online", kural: "5 kişilik Texas Hold'em poker.<br>Her oyuncuya 2 kapalı kart verilir, ortaya 5 kart açılır.<br>Elindeki 2 kart ile ortadaki 5 karttan en iyi 5'li eli kuran kazanır.<br>Sıra sende: çekil, kontrol, gör ya da artır." },
     kuleZipla: { ad: "Kule Zıpla", arka: "#060a1c", tur: "solo", kural: "Kuleyi parmağınla sağa sola döndür.<br>Top boşluklardan aşağı düşsün; kırmızı katlara değerse oyun biter.<br>Dibe ulaşınca sonraki seviyeye geçersin." },
     renkYolu: { ad: "Renk Yolu", arka: "#090816", tur: "solo", kural: "Noktadan başla, parmağınla yol çiz ve yıldıza ulaş.<br>Bölüm, tüm kareler dolduğunda biter." }
   };
@@ -84,16 +83,11 @@
     else if (sec === "kartParti") { s = oku("arena_kp_stat", { o: 0, k: 0 }); s = "Oynanan el: <b>" + (s.o | 0) + "</b><br>Kazandığın: <b>" + (s.k | 0) + "</b>"; }
     else if (sec === "kuleZipla") s = "En yüksek puan: <b>" + (oku("arena_kz_en", 0) | 0) + "</b><br>Ulaştığın seviye: <b>" + (oku("arena_kz_sev", 1) | 0) + "</b>";
     else if (sec === "renkYolu") s = "Ulaştığın seviye: <b>" + (oku("arena_ry_sev", 1) | 0) + "</b>";
-    else s = "Poker sonuçların masada tutulur; genel sıralamanı Sıralama'da görebilirsin.";
     pencere("🏆 " + o.ad + " · Başarımlar", s);
   }
 
   function oyunaGec(f) { kapat(true); setTimeout(function () { try { f(); } catch (e) { console.error("Oyun girişi:", e); } }, 30); }
   function oynaBot() {
-    if (sec === "poker") {
-      if (window.ArenaGercekMasa && window.ArenaGercekMasa.ac) return oyunaGec(function () { window.ArenaGercekMasa.ac("poker"); });
-      return pencere("Poker", "Masa şu anda açılamadı.");
-    }
     var id = sec; oyunaGec(function () { var h = H(); if (h.launchGame) h.launchGame(id); });
   }
   function eylem(k) {
@@ -105,11 +99,9 @@
     if (k === "basari") return basarim();
     if (k === "oyna" || k === "bot") return oynaBot();
     if (k === "online") {
-      if (t === "online" && window.ArenaSalonLobi) return oyunaGec(function () { window.ArenaSalonLobi.ac("poker"); });
       return yakinda("Online Oyna");
     }
     if (k === "arkadas") {
-      if (t === "online" && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKur) return oyunaGec(function () { window.ArenaGercekMasa.onlineKur(true, "poker"); });
       return yakinda("Arkadaşla Oyna");
     }
   }

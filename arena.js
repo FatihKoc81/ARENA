@@ -1493,6 +1493,7 @@
     var h = '<div class="ar-ben">Genel puan: <b>⭐ ' + fmt(Puan.toplam()) + "</b>" + (benYazi ? " &nbsp;·&nbsp; Sıran: <b>" + esc(benYazi) + "</b>" : "") + '<br><span style="font-size:14px">Turnuva puanı: <b>🏅 ' + fmt(L.tp) + "</b> &nbsp;·&nbsp; " + esc(ligTam()) + "</span></div>";
     h += '<table class="ar-tb"><tr><th>Oyun</th><th>El</th><th>Puan/el</th><th>Kat</th><th>Puan</th></tr>';
     for (var o in Puan.tablo) {
+      if (o === "poker" && !Puan.oyunPuani(o)) continue; // kaldırıldı; yalnızca eski puanı olana görünür
       var t = Puan.tablo[o];
       h += "<tr><td>" + esc(t.ad) + "</td><td>" + fmt(Puan.elSayisi(o)) + "</td><td>" + t.el + "</td><td>×" + String(t.kat).replace(".", ",") + "</td><td><b>" + fmt(Puan.oyunPuani(o)) + "</b></td></tr>";
     }
