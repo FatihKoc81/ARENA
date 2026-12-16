@@ -136,13 +136,18 @@
     return banka;
   }
   var sonSorulan = [];
-  function soruSec(adet, minZor, maxZor) {
+  function soruSec(adet, minZor, maxZor, iki) {
     var b = soruBankasi().filter(function (q) { return q.zor >= minZor && q.zor <= maxZor && sonSorulan.indexOf(q.soru) < 0; });
     if (b.length < adet) b = soruBankasi().filter(function (q) { return q.zor >= minZor && q.zor <= maxZor; });
     var secim = karistir(b.slice()).slice(0, adet);
     secim.forEach(function (q) { sonSorulan.push(q.soru); });
     if (sonSorulan.length > 400) sonSorulan = sonSorulan.slice(-400);
-    return secim.map(function (q) { return { soru: q.soru, secenekler: karistir(q.secenekler.slice()), cevap: q.cevap }; });
+    return secim.map(function (q) {
+      var sec = q.secenekler.slice();
+      // sahip 2026-12-16: Hızlı Karar'da her zaman iki şık (doğru + rastgele bir yanlış)
+      if (iki) { var yanlis = karistir(sec.filter(function (x) { return x !== q.cevap; })); sec = [q.cevap].concat(yanlis.slice(0, 1)); }
+      return { soru: q.soru, secenekler: karistir(sec), cevap: q.cevap };
+    });
   }
   function enIyi(k, v) {
     var a = "arenaZm_" + k;
@@ -183,7 +188,7 @@
 
   // Hızlı Karar: 8 sn, 3 can
   function hizliBaslat() {
-    oyun = { tur: "hizliKarar", baslik: "Hızlı Karar", resim: "hizli", sorular: soruSec(120, 0, 9), i: 0, puan: 0, can: 3, sure: 8000 };
+    oyun = { tur: "hizliKarar", baslik: "Hızlı Karar", resim: "hizli", sorular: soruSec(120, 0, 9, true), i: 0, puan: 0, can: 3, sure: 8000 };
     soruGoster();
   }
   // Genel Kültür: zorluk seçimi
