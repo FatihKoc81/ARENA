@@ -1511,12 +1511,27 @@ html.pp-keyboard-open body.ppOyunda .ppSatir .btn{margin-top:3px!important;paddi
     kok.setProperty("--pp-hs", hs.toFixed(3));
     kok.setProperty("--pp-s", String(Math.max(0.6, Math.min(1, alan / (dogal + 250 * (hs - 1)))).toFixed(3)));
   };
+  let ppKlavyeVardi = false, ppGeriT = 0;
   const ppViewport = () => {
     const vv = window.visualViewport;
     const h = Math.round(vv ? vv.height : innerHeight);
     document.documentElement.style.setProperty("--pp-visual-height", h + "px");
     const full = Math.max(window.screen ? window.screen.height : innerHeight, innerHeight);
     const open = full - h > 145;
+    // sahip 2026-12-16: oyun sırasında telefonun geri tuşu önce klavyeyi kapatıyordu, oyun ekranında kalıyordu.
+    // Klavye, cevap kutusu hâlâ odaktayken kapanırsa bu geri tuşudur: doğrudan ana sayfa.
+    if (ppKlavyeVardi && !open && document.body.classList.contains("ppOyunda")) {
+      clearTimeout(ppGeriT);
+      ppGeriT = setTimeout(() => {
+        const vv2 = window.visualViewport, h2 = Math.round(vv2 ? vv2.height : innerHeight);
+        const ae = document.activeElement;
+        if (full - h2 > 145 || !document.body.classList.contains("ppOyunda") || !ae || ae.tagName !== "INPUT" || !sec.contains(ae)) return;
+        ae.blur(); menuyeDon();
+        if (window.ArenaHub && typeof window.ArenaHub.goHome === "function") window.ArenaHub.goHome();
+      }, 300);
+    }
+    if (open) clearTimeout(ppGeriT);
+    ppKlavyeVardi = open;
     document.documentElement.classList.toggle("pp-keyboard-open", open);
     if (open) ppBuyut(h);
     if (open && document.body.classList.contains("ppOyunda")) {

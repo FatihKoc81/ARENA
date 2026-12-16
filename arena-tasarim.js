@@ -16,7 +16,6 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 var KAT=[
  {id:'bilgi',ad:'Bilgi<br>Oyunları'},{id:'kart',ad:'Taktik<br>Oyunları'},
  {id:'strateji',ad:'Strateji<br>Oyunları'},{id:'masa',ad:'Masa<br>Oyunları'}];
-var KX=[[24,529],[551,1056]],KY=[[1085,1325],[1355,1595]];
 var KISA=[{k:'reward',ad:'Günlük<br>Ödül',x:[35,185]},{k:'tasks',ad:'Günlük<br>Görev',x:[215,358]},{k:'achievements',ad:'Başarılar',x:[388,530]},
  {k:'season',ad:'Sezon<br>Pass',x:[562,703]},{k:'market',ad:'Market',x:[734,878]},{k:'chest',ad:'Sandık',x:[905,1048]}];
 var KISA_AD={reward:'Günlük Ödül',tasks:'Günlük Görevler',achievements:'Başarılar',season:'Sezon Pass',market:'Market',chest:'Sandık'};
@@ -50,10 +49,7 @@ function build(){
  h+='<img class="az-art az-kisayol" src="'+A+'kisayol.webp" alt="" decoding="async">';
  KISA.forEach(function(s){h+='<button class="az-short az-press" data-az="'+s.k+'" style="left:'+ux(s.x[0])+';width:'+ux(s.x[1]-s.x[0])+'"><span class="az-t">'+s.ad+'</span></button>';});
  h+='<div class="az-afis" role="region" aria-roledescription="carousel" aria-label="Öne çıkanlar"><div class="az-afis-ray" id="azRay"></div></div><div class="az-noktalar" id="azNokta"></div>';
- h+='<img class="az-art az-kategori" src="'+A+'kategoriler4.webp?v=2" alt="" decoding="async">';
- KAT.forEach(function(k,i){var x=KX[i%2],y=KY[Math.floor(i/2)];
-  h+='<button class="az-kat az-press" data-az-kat="'+k.id+'" style="left:'+ux(x[0])+';top:'+u(y[0])+';width:'+ux(x[1]-x[0])+';height:'+u(y[1]-y[0])+'" aria-label="'+k.ad.replace('<br>',' ')+'">'+
-   '<span class="az-t az-ad1" style="left:'+ux(306)+'">'+k.ad+'</span><span class="az-t az-say" data-az-say="'+k.id+'" style="left:'+ux(306)+'"></span></button>';});
+ /* sahip 2026-12-16: kategori bölümü ana sayfadan tamamen kaldırıldı */
  h+='<img class="az-art az-onebaslik" src="'+A+'one-cikan-baslik.webp" alt="Öne Çıkan Oyunlar" decoding="async">';
  h+='<button class="az-hs-tumu" data-az="tum" aria-label="Tümünü gör"></button>';
  h+='<button class="az-ok az-ok-sol az-press" data-az="onceki" aria-label="Önceki"><img src="'+A+'ok-sol.webp" alt=""></button>';
@@ -155,10 +151,6 @@ function dondur(yon){if(yon>0)one.appendChild(one.firstElementChild);else one.in
 function eveDon(){var p=panel();if(p&&p.classList.contains('is-open'))H.restoreCategories();H.goHome();}
 function oyna(id){try{localStorage.setItem('azSonOyun',id);}catch(_){}H.launchGame(id);}
 function sonOyun(){var id='milyoner';try{id=localStorage.getItem('azSonOyun')||id;}catch(_){}if(!H.defs[id])id='milyoner';return id;}
-function kategoriyeKaydir(){var g=root.querySelector('.az-kategori');if(g)window.scrollTo({top:Math.max(0,g.getBoundingClientRect().top+window.scrollY-12),behavior:azHareket?'auto':'smooth'});}
-function kategori(id){
-  H.category(id,true);window.scrollTo(0,0);
-}
 function eylem(k){
  if(k==='menu'){if(typeof window.arenaOpenMenu==='function')window.arenaOpenMenu();return;}
  if(k==='settings'||k==='profile'||k==='login')return H.account();
@@ -174,16 +166,15 @@ root.addEventListener('click',function(e){
  var b=e.target.closest('button,[data-az]');if(!b||!root.contains(b))return;
  var af=root.querySelector('.az-afis');if(af.dataset.kaydi&&af.contains(b))return;
  e.preventDefault();
- if(b.dataset.azKat)return kategori(b.dataset.azKat);
  if(b.dataset.azOyun)return oyna(b.dataset.azOyun);
  if(b.dataset.azNokta)return git(+b.dataset.azNokta);
- if(b.dataset.azGit){var g=b.dataset.azGit;return g==='tum'?kategoriyeKaydir():oyna(g);}
+ if(b.dataset.azGit){var g=b.dataset.azGit;return g==='tum'?window.scrollTo(0,0):oyna(g);}
  if(b.dataset.az)return eylem(b.dataset.az);
 });
 nav.addEventListener('click',function(e){
  var b=e.target.closest('[data-az-nav]');if(!b)return;e.preventDefault();var k=b.dataset.azNav;
  if(k==='home'){eveDon();window.scrollTo(0,0);return;}
- if(k==='games'){if(!document.documentElement.classList.contains('az-home'))eveDon();setTimeout(kategoriyeKaydir,30);return;}
+ if(k==='games'){eveDon();window.scrollTo(0,0);return;}
  if(k==='play')return oyna(sonOyun());
  if(k==='league')return H.league();
  if(k==='challenge')return H.challenge();
