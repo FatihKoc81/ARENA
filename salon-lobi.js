@@ -99,6 +99,9 @@
       ".sl-hero{position:absolute;left:0;top:0;background:center top/cover no-repeat;pointer-events:none;-webkit-mask:linear-gradient(90deg,#000 86%,transparent),linear-gradient(180deg,#000 88%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#000 86%,transparent),linear-gradient(180deg,#000 88%,transparent);mask-composite:intersect}",
       ".sl-ic>.sl-ust,.sl-ic>.sl-orta,.sl-ic>.sl-serit,.sl-ic>.sl-alt{position:relative;z-index:1}",
       ".sl-hero b{position:absolute;left:58%;top:43%;transform:translate(-50%,-50%);white-space:nowrap;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:900;line-height:1;background:linear-gradient(180deg,#fff6c4 0%,#ffd34d 35%,#e39b12 60%,#ffe48a 80%,#b06d00 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5a3300) drop-shadow(0 0 12px #ffb34799)}",
+      ".sl-sim{position:relative}.sl-sim.nokta::before{margin:0;top:2px;right:2px}",
+      ".sl-gunler{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.sl-gun{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;background:#ffffff12;border:2px solid transparent}.sl-gun small{font-size:11px;color:#ffffffaa}.sl-gun b{font-size:22px}.sl-gun em{font-style:normal;font-weight:800;font-size:12px;color:#ffe7a8;white-space:nowrap}",
+      ".sl-gun.al{opacity:.45}.sl-gun.al b::after{content:'✓';position:absolute;margin-left:-4px;color:#3ccf4e}.sl-gun.bu{border-color:#ffd34d;box-shadow:0 0 12px #ffd34d88;background:#ffd34d22}",
       ".sl-toast{position:absolute;left:50%;bottom:16vh;transform:translateX(-50%);z-index:6;padding:9px 18px;border-radius:999px;background:#000d;border:1px solid #c9932e;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}.sl-toast.on{opacity:1}"
     ].join("\n");
     document.head.appendChild(st);
@@ -117,10 +120,10 @@
       '<button class="sl-sim" data-sl="zil" aria-label="Bildirimler">' + SVG.zil + '</button><button class="sl-sim" data-sl="ayar" aria-label="Ayarlar">' + SVG.ayar + "</button></div>";
     h += '<div class="sl-orta"><div class="sl-sol"></div>';
     h += '<div class="sl-sag">' +
-      '<button class="sl-mod y" data-sl="bot">' + SVG.robot + "<span><b>Bota Karşı Oyna</b><small>Tek başına, botlarla hemen oyna</small></span></button>" +
+      '<button class="sl-mod y" data-sl="bot">' + SVG.robot + "<span><b>Bota Karşı Oyna</b><small>Tek başına, istediğin zorlukta oyna</small></span></button>" +
       '<button class="sl-mod m" data-sl="kur">' + SVG.grup + "<span><b>Online Oda Kur</b><small>Kendi masanı oluştur, arkadaşlarını davet et</small></span></button>" +
-      '<button class="sl-mod p" data-sl="hizli">' + SVG.kure + "<span><b>Hızlı Oyun</b><small>Açık bir masaya hemen otur</small></span></button>" +
-      '<button class="sl-mod a" data-sl="salonlar">' + SVG.grup + "<span><b>Salonlara Katıl</b><small>Açık masaları gör, kodla katıl</small></span></button></div></div>";
+      '<button class="sl-mod p" data-sl="hizli">' + SVG.kure + "<span><b>Hızlı Oyun</b><small>Uygun rakiplerle hemen oyna</small></span></button>" +
+      '<button class="sl-mod a" data-sl="salonlar">' + SVG.grup + "<span><b>Salonlara Katıl</b><small>Açık masaları gör, hemen katıl</small></span></button></div></div>";
     h += '<div class="sl-serit"><button class="sl-ok" data-sl="onceki" aria-label="Önceki">‹</button><div class="sl-oyunlar">' +
       OYUN.map(function (k) { return '<button class="sl-oy' + (k === sec ? " on" : "") + '" data-sl="sec" data-k="' + k + '" aria-label="' + AD[k] + '" style="background-image:url(assets/salon/k-' + k + '.webp)"></button>'; }).join("") +
       '</div><button class="sl-ok" data-sl="sonraki" aria-label="Sonraki">›</button></div>';
@@ -250,7 +253,7 @@
   function gorevAl(gid) {
     var v = gorevVeri(), g = GOREV.filter(function (x) { return x.id === gid; })[0];
     if (!g || v.al[gid] || g.ol(v) < g.hedef) return;
-    v.al[gid] = 1; gorevYaz(v); odulVer(g.odul); ustYaz(); gorevler(); toast("Ödül alındı: " + odulYaz(g.odul));
+    v.al[gid] = 1; gorevYaz(v); odulVer(g.odul); bildirimEkle("📋 " + g.ad + ": " + odulYaz(g.odul)); ustYaz(); gorevler(); toast("Ödül alındı: " + odulYaz(g.odul));
   }
   var kasaT = 0;
   function kasa() {
@@ -273,7 +276,7 @@
     var o = { altin: 40 + Math.floor(Math.random() * 111), elmas: 1 + Math.floor(Math.random() * 3) };
     try { localStorage.setItem("arenaKasaSon", String(Date.now())); } catch (e) {}
     var v = gorevVeri(); v.kasa = (v.kasa | 0) + 1; gorevYaz(v);
-    odulVer(o); ustYaz(); kasa();
+    odulVer(o); bildirimEkle("🧰 Kasa: " + odulYaz(o)); ustYaz(); kasa();
     var s = panel && panel.querySelector(".sl-sandik"); if (s) s.classList.add("acildi");
     toast("Kasadan çıktı: " + odulYaz(o));
   }
@@ -282,12 +285,64 @@
     try { window.Ekonomi.elmasEkle(-BOZ_ELMAS); window.Ekonomi.ekle(BOZ_ALTIN); } catch (e) {}
     ustYaz(); kasa(); toast("💎 " + BOZ_ELMAS + " elmas → 🪙 " + BOZ_ALTIN + " altın");
   }
+  // ------------------------------------------------------------- Günlük ödül (7 günlük seri) ve bildirimler
+  var HEDIYE = [{ altin: 50 }, { altin: 75 }, { elmas: 1 }, { altin: 120 }, { elmas: 2 }, { altin: 200 }, { altin: 300, elmas: 5 }];
+  function gunNo(t) { var d = new Date(t); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); }
+  function hediyeVeri() { var v = null; try { v = JSON.parse(localStorage.getItem("arenaGunlukOdul") || "null"); } catch (e) {} return v && typeof v === "object" ? v : { son: -1, seri: 0 }; }
+  function hediyeDurum() { // { hazir, gun (0..6) }
+    var v = hediyeVeri(), bugun = gunNo(Date.now());
+    if (v.son === bugun) return { hazir: false, gun: (v.seri - 1) % 7, alindi: true };
+    var seri = v.son === bugun - 1 ? v.seri : 0;
+    return { hazir: true, gun: seri % 7 };
+  }
+  function hediye() {
+    panelKapat();
+    var d = hediyeDurum();
+    panel = document.createElement("div"); panel.className = "sl-panel";
+    panel.innerHTML = '<div><h3>🎁 Günlük Ödül</h3><div class="sl-gunler">' + HEDIYE.map(function (o, i) {
+      var cls = i < d.gun || (d.alindi && i === d.gun) ? " al" : i === d.gun && d.hazir ? " bu" : "";
+      return '<div class="sl-gun' + cls + '"><small>' + (i + 1) + '. Gün</small><b>' + (o.elmas && !o.altin ? "💎" : o.elmas ? "🎁" : "🪙") + "</b><em>" + (o.altin ? o.altin : "") + (o.altin && o.elmas ? "+" : "") + (o.elmas ? o.elmas + "💎" : "") + "</em></div>";
+    }).join("") + '</div><p class="sl-not">' + (d.hazir ? "Her gün gir, seriyi bozma: 7. gün büyük ödül!" : "Bugünün ödülünü aldın. Yarın yine gel!") + '</p><div class="sat">' +
+      (d.hazir ? '<button class="sl-btn" data-sl="hediyeAl" style="flex:1">Ödülü al</button>' : "") + '<button class="sl-btn gri" data-sl="panelKapat" style="flex:1">Kapat</button></div></div>';
+    root.appendChild(panel);
+  }
+  function hediyeAl() {
+    var d = hediyeDurum(); if (!d.hazir) return;
+    var v = hediyeVeri(), bugun = gunNo(Date.now());
+    v.seri = (v.son === bugun - 1 ? v.seri : 0) + 1; v.son = bugun;
+    try { localStorage.setItem("arenaGunlukOdul", JSON.stringify(v)); } catch (e) {}
+    var o = HEDIYE[d.gun]; odulVer(o); bildirimEkle("🎁 Günlük ödül: " + odulYaz(o)); ustYaz(); hediye(); toast("Günlük ödül: " + odulYaz(o));
+  }
+  function bildirimler() { var a = []; try { a = JSON.parse(localStorage.getItem("arenaBildirim") || "[]"); } catch (e) {} return Array.isArray(a) ? a : []; }
+  function bildirimEkle(m) { var a = bildirimler(); a.unshift({ m: m, t: Date.now() }); try { localStorage.setItem("arenaBildirim", JSON.stringify(a.slice(0, 30))); } catch (e) {} }
+  function zilListe() {
+    var l = [];
+    if (hediyeDurum().hazir) l.push({ m: "🎁 Günlük ödülün hazır", a: "hediye" });
+    if (gorevHazir()) l.push({ m: "📋 Ödülü alınacak görevin var", a: "gorev" });
+    if (!kasaKalan()) l.push({ m: "🧰 Ücretsiz kasa açılmaya hazır", a: "kasa" });
+    return l;
+  }
+  function zilOkunmamis() { var son = 0; try { son = Number(localStorage.getItem("arenaBildirimOkundu")) || 0; } catch (e) {} return zilListe().length > 0 || bildirimler().some(function (b) { return b.t > son; }); }
+  function zil() {
+    panelKapat();
+    var l = zilListe(), b = bildirimler().slice(0, 12);
+    try { localStorage.setItem("arenaBildirimOkundu", String(Date.now())); } catch (e) {}
+    panel = document.createElement("div"); panel.className = "sl-panel";
+    panel.innerHTML = '<div><h3>🔔 Bildirimler</h3><div class="sl-liste">' +
+      l.map(function (x) { return '<div class="sl-gorev"><span><b>' + esc(x.m) + '</b></span><button class="sl-btn" data-sl="' + x.a + '">Git</button></div>'; }).join("") +
+      b.map(function (x) { var d = new Date(x.t); return '<div class="sl-gorev bitti"><span><b>' + esc(x.m) + "</b><small>" + d.toLocaleDateString("tr-TR") + " " + d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) + "</small></span></div>"; }).join("") +
+      (l.length || b.length ? "" : '<p class="sl-not">Yeni bildirim yok.</p>') +
+      '</div><div class="sat"><button class="sl-btn gri" data-sl="panelKapat" style="flex:1">Kapat</button></div></div>';
+    root.appendChild(panel); ustYaz();
+  }
   // üst çubuktaki altın/elmas ve alt menü rozetleri
   function ustYaz() {
     if (!root) return;
     var a = root.querySelector("#slAltin"), e = root.querySelector("#slElmas"); if (a) a.textContent = altin(); if (e) e.textContent = Number(elmas()).toLocaleString("tr-TR");
     var g = root.querySelector('.sl-alt [data-sl="gorev"]'), k = root.querySelector('.sl-alt [data-sl="kasa"]');
     if (g) g.classList.toggle("nokta", gorevHazir()); if (k) k.classList.toggle("nokta", !kasaKalan());
+    var hd = root.querySelector('.sl-ust [data-sl="hediye"]'), zl = root.querySelector('.sl-ust [data-sl="zil"]');
+    if (hd) hd.classList.toggle("nokta", hediyeDurum().hazir); if (zl) zl.classList.toggle("nokta", zilOkunmamis());
   }
   // sahibin görseli (logo + masa) sol üstte, üst çubuğun arkasından taşıyıcı alanının sonuna kadar
   function heroYerles() {
@@ -315,8 +370,9 @@
     if (a === "lig") { if (H.league) H.league(); return; }
     if (a === "profil" || a === "ayar") { if (H.account) H.account(); return; }
     if (a === "arkadas") { if (window.ArenaArkadas && window.ArenaArkadas.panel) window.ArenaArkadas.panel(); else yakinda("Arkadaşlar"); return; }
-    if (a === "hediye") return yakinda("Günlük Ödül");
-    if (a === "zil") return yakinda("Bildirimler");
+    if (a === "hediye") return hediye();
+    if (a === "hediyeAl") return hediyeAl();
+    if (a === "zil") return zil();
     if (a === "gorev") return gorevler();
     if (a === "gorevAl") return gorevAl(b.dataset.g);
     if (a === "kasa") return kasa();
