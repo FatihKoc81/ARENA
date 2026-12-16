@@ -600,7 +600,7 @@
       "#ao2 .hx-menu{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}#ao2 .hx-menu button{padding:8px 13px;border-radius:12px;border:0;background:#fff7ec;box-shadow:0 3px 0 #d9b994;color:#7a3f1c;font-weight:800}#ao2 .hx-menu button:disabled{opacity:.45}",
       "#ao2 .hx-not{height:22px;margin-top:6px;font-weight:900;color:#c0582a}",
       "#ao2 .hx-alan{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:2vh 0}",
-      "#ao2 .hx-tah{width:100%;height:100%;max-width:560px;overflow:visible}#ao2 .hx-h{cursor:pointer}#ao2 .hx-h.ip{animation:hxIp .7s infinite}#ao2 .hx-h.kir:active{opacity:.6}",
+      "#ao2 .hx-tah{width:100%;height:100%;max-width:560px;overflow:visible;touch-action:none}#ao2 .hx-h{cursor:pointer}#ao2 .hx-h.ip{animation:hxIp .7s infinite}#ao2 .hx-h.kir:active{opacity:.6}",
       "#ao2 .hx-cik{animation:hxCik .5s ease-in forwards}@keyframes hxCik{to{transform:translate(var(--dx),var(--dy));opacity:0}}@keyframes hxIp{50%{opacity:.35}}",
       "#ao2 .hx-ara{display:flex;gap:clamp(48px,16vw,80px);justify-content:center}",
       "#ao2 .hx-ab{position:relative;width:clamp(64px,17vw,76px);height:clamp(64px,17vw,76px);display:grid;place-items:center;padding:0;border-radius:18px;border:3.5px solid #f5b25c;background:linear-gradient(180deg,#fff8ec,#fbe8cf);box-shadow:0 4px 0 #e3a554,0 7px 12px #b07a4a44;font-size:clamp(32px,9vw,40px)}",
@@ -612,6 +612,34 @@
     ].join("\n");
     document.head.appendChild(st);
   })();
+  // sahip 2026-12-16 "Bu halkaları tutup çeviremiyorum": halka parmakla tutulup döndürülür, bırakınca en yakın 60° konuma oturur.
+  var hlSur = null, hlYut = 0;
+  function hlMerkez(g) { var c = g.querySelector("circle"), r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+  function hlAciF(m, e) { return Math.atan2(e.clientY - m[1], e.clientX - m[0]) * 180 / Math.PI; }
+  document.addEventListener("pointerdown", function (e) {
+    var g = e.target.closest && e.target.closest("#ao2 .hx-h"); if (!g || !hl || hl.bitti || hl.mod) return;
+    var i = Number(g.dataset.i); if (!hl.oy.h[i]) return;
+    var m = hlMerkez(g), c = g.querySelector("circle");
+    hlSur = { g: g, i: i, m: m, a0: hlAciF(m, e), d: 0, on: false, cx: c.getAttribute("cx"), cy: c.getAttribute("cy"), x: e.clientX, y: e.clientY };
+  }, true);
+  document.addEventListener("pointermove", function (e) {
+    if (!hlSur) return;
+    var d = hlAciF(hlSur.m, e) - hlSur.a0; d = ((d + 540) % 360) - 180;
+    hlSur.d = hlSur.top !== undefined ? hlSur.top + (((d - hlSur.son + 540) % 360) - 180) : d; hlSur.top = hlSur.d; hlSur.son = d;
+    if (!hlSur.on && (Math.abs(hlSur.d) > 12 || Math.hypot(e.clientX - hlSur.x, e.clientY - hlSur.y) > 14)) hlSur.on = true;
+    if (hlSur.on) { e.preventDefault(); hlSur.g.setAttribute("transform", "rotate(" + hlSur.d.toFixed(1) + " " + hlSur.cx + " " + hlSur.cy + ")"); }
+  }, { passive: false, capture: true });
+  function hlBirak() {
+    var s = hlSur; hlSur = null; if (!s || !s.on) return;
+    hlYut = Date.now() + 400;
+    var adim = Math.round(s.d / 60), x = hl.oy.h[s.i];
+    if (!adim || !x) { s.g.removeAttribute("transform"); return; }
+    hl.gecmis.push(hlKopya()); if (hl.gecmis.length > 60) hl.gecmis.shift();
+    x.a = ((x.a + adim) % 6 + 6) % 6; hl.hamle++; hl.ipucu = -1;
+    hlZincir(); hlKontrol(); hlCiz();
+  }
+  document.addEventListener("pointerup", hlBirak, true);
+  document.addEventListener("pointercancel", hlBirak, true);
   A.ekle("halkalar", { ad: "Halkalar", alt: "Dokun: döner. Kenetli değilse çıkar." }, function () { hlYeni(); hlCiz(); }, function (a, i) {
     if (a === "ayar") { hl.ayar = !hl.ayar; hlCiz(); return; }
     if (a === "yeni") { hlYeni(hl.sev); hlCiz(); return; }
@@ -626,7 +654,7 @@
       karistir(dolu).slice(0, 3).forEach(function (j) { hlCikar(j, 20); });
       hl.ipucu = -1; hlZincir(); hlKontrol(); hlCiz(); return;
     }
-    if (a !== "h" || !hl.oy.h[i]) return;
+    if (a !== "h" || !hl.oy.h[i] || Date.now() < hlYut) return;
     hl.gecmis.push(hlKopya()); if (hl.gecmis.length > 60) hl.gecmis.shift();
     hl.ipucu = -1;
     if (hl.mod === "cekic") { hl.mod = ""; hl.ara.cekic--; hlCikar(i, 20); }
