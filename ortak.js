@@ -1,3 +1,12 @@
+// Açılış hızı: sayfa yüklenirken DOM izleyicileri her betikten sonra çalışıp düzeni zorluyordu.
+// Yükleme sürerken işi biriktirir, DOMContentLoaded'dan sonraki ilk karede (ilk boyamadan önce) bir kez yapar.
+window.__arenaKare = window.__arenaKare || function (fn) {
+  if (document.readyState === "loading") {
+    if (!fn.__dclBekle) { fn.__dclBekle = true; document.addEventListener("DOMContentLoaded", () => { fn.__dclBekle = false; requestAnimationFrame(fn); }, { once: true }); }
+    return;
+  }
+  requestAnimationFrame(fn);
+};
 // ORTAK AYARLAR (tüm oyunlar için)
 // index.html'de </body> öncesine ekle: <script src="ortak.js"></script>
 // "ARENA" başlığına tıklayınca, hangi oyunda olursan ol ana sayfaya döner.
@@ -152,7 +161,9 @@ window.altSatir = function () {
     });
   }
   gizle();
-  new MutationObserver(gizle).observe(document.body, { childList: true, subtree: true });
+  // Açılış hızı: her DOM değişikliğinde değil, karede en çok bir kez tara
+  let bekleG = false;
+  new MutationObserver(() => { if (bekleG) return; bekleG = true; __arenaKare(() => { bekleG = false; gizle(); }); }).observe(document.body, { childList: true, subtree: true });
 })();
 
 // PASSAPAROLA EKRANI: sayfa yukarı aşağı kaymasın (klavye açıkken de)
@@ -165,7 +176,7 @@ window.altSatir = function () {
   function passaparolaAcik() {
     const bs = document.querySelectorAll("button");
     for (const b of bs) {
-      if (b.offsetParent !== null && /^\s*(✅\s*)?Tahmin\s*$/.test(b.textContent)) return true;
+      if (/^\s*(✅\s*)?Tahmin\s*$/.test(b.textContent) && b.offsetParent !== null) return true;
     }
     return false;
   }
@@ -181,7 +192,8 @@ window.altSatir = function () {
     if (kilitli && !e.target.closest("input,textarea")) e.preventDefault();
   }, { passive: false });
   document.addEventListener("focusin", () => { if (kilitli) setTimeout(() => window.scrollTo(0, 0), 50); });
-  new MutationObserver(kontrol).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+  let bekleK = false;
+  new MutationObserver(() => { if (bekleK) return; bekleK = true; __arenaKare(() => { bekleK = false; kontrol(); }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
   kontrol();
 })();
 
@@ -197,7 +209,8 @@ window.altSatir = function () {
     });
   }
   duzelt();
-  new MutationObserver(duzelt).observe(document.body, { childList: true, subtree: true, characterData: true });
+  let bekleD = false;
+  new MutationObserver(() => { if (bekleD) return; bekleD = true; __arenaKare(() => { bekleD = false; duzelt(); }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 
 // MİLYONER EKRANI: kart, İşlem Oyunu ile aynı üst çizgiye insin (kelimelerim.js'deki KAYMA_ORAN ile aynı değer)
@@ -249,13 +262,16 @@ window.altSatir = function () {
   function adayMi(el) {
     if (!el || el.nodeType !== 1) return false;
     if (/^(SCRIPT|STYLE|INPUT|TEXTAREA|SELECT|OPTION|CODE|PRE|SVG|CANVAS|HTML|BODY)$/i.test(el.tagName)) return false;
-    if (el.isContentEditable || el.closest("#oyun")) return false; // Milyoner soru metninin kendi düzenleyicisi var
     let n = 0;
     for (const c of el.childNodes) {
-      if (c.nodeType === 3) n += c.textContent.trim().length;
+      if (c.nodeType === 3) n += c.textContent.length;
       else if (c.nodeName !== "BR") return false;
     }
-    return n >= 10;
+    if (n < 10) return false;
+    n = 0;
+    for (const c of el.childNodes) if (c.nodeType === 3) n += c.textContent.trim().length;
+    if (n < 10) return false;
+    return !(el.isContentEditable || el.closest("#oyun")); // Milyoner soru metninin kendi düzenleyicisi var
   }
 
   // Kelimeleri k satıra böler: satırlar birbirine en yakın uzunlukta, alt satır üsttekinden kısa olmayacak şekilde
@@ -330,19 +346,23 @@ window.altSatir = function () {
     izlenen.add(el);
   }
 
+  let gorulen = null; // tek turda aynı öğe birden çok kez ölçülmesin (iç içe kuyruk öğeleri)
+  function isle1(el) { if (gorulen) { if (gorulen.has(el)) return; gorulen.add(el); } isle(el); }
   function tara(n) {
     if (!n || n.nodeType !== 1) return;
-    isle(n);
+    isle1(n);
     const l = n.querySelectorAll ? n.querySelectorAll("*") : [];
-    if (l.length <= 800) l.forEach(isle);
+    if (l.length <= 800) l.forEach(isle1);
   }
   function isleKuyruk() {
     bekle = false;
     const l = Array.from(kuyruk); kuyruk.clear();
+    gorulen = new Set();
     l.forEach(n => { if (n && n.nodeType === 3) n = n.parentElement; if (n && n.isConnected) tara(n); });
+    gorulen = null;
     mo.takeRecords();
   }
-  function ekle(n) { if (!n) return; kuyruk.add(n); if (!bekle) { bekle = true; requestAnimationFrame(isleKuyruk); } }
+  function ekle(n) { if (!n) return; kuyruk.add(n); if (!bekle) { bekle = true; __arenaKare(isleKuyruk); } }
 
   const mo = new MutationObserver(ml => {
     ml.forEach(m => {

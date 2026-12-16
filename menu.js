@@ -391,6 +391,8 @@ function category(id,push){
  const vitrin=id!=='masa',KRENK=['#3ee06a','#ffb627','#a65bff','#2f9bff'];
  // Sahip 2026-12-13 "3 boyutlu olsun": her oyunun 3B sahne görseli (tools/kart3d-studio.js → assets/kart3d/<id>.webp).
  const KART3D=new Set(["ballSort", "blokKaydir", "blokbulmaca", "carJam", "colorHunt", "colorMemory", "colorSort", "game2048", "halkalar", "islem", "kelime", "kumblok", "liquidSort", "matchTriple", "mathSprint", "memory", "miniSudoku", "okbulmaca", "passaparola", "reflexTap", "renkBlok", "rotasyon", "satranc", "snake", "solitaire", "superPati", "tankBattleCity", "tetrisPro", "ticTacToe", "wordScramble", "yapboz"]);
+ // Açılış hızı: kategori kartlarının 3B görselleri ana sayfa açıldıktan sonra boşta sırayla önbelleğe alınır, kategori açılınca beklenmez
+ if(!window.__kart3dOnYukle)(function(){window.__kart3dOnYukle=1;const sira=Array.from(KART3D);let i=0;const bosta=window.requestIdleCallback||function(f){return setTimeout(f,200);};function sonraki(){if(i>=sira.length)return;const im=new Image();im.decoding='async';im.onload=im.onerror=function(){bosta(sonraki);};im.src='assets/kart3d/'+sira[i++]+'.webp?v=3';}function basla(){setTimeout(function(){bosta(sonraki);},1500);}if(document.readyState==='complete')basla();else window.addEventListener('load',basla,{once:true});})();
  const cards=live.map((g,n)=>{const src='assets/game-art/'+(OYUN_SIMGE.has(g.id)?'oyun-'+g.id:(gameArt[g.id]||categoryArt))+'.svg';
   if(!vitrin)return '<button class="ar-game-card'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" data-launch="'+g.id+'"><i class="ar-game-art"><img loading="eager" decoding="async" src="'+src+'" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span></button>';
   const r=KRENK[n===0?0:1+((n-1)%3)];
