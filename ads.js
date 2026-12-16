@@ -58,11 +58,31 @@
     window.__adHata = String(m).slice(0, 80);
   }
 
+  // Avrupa (AB/EEA, Birleşik Krallık, İsviçre) kullanıcıları için Google UMP onay penceresi.
+  // Pencere yalnızca gerekli olduğu ülkelerde ve AdMob panelinde "Gizlilik ve mesajlaşma > GDPR" mesajı
+  // yayımlandıysa açılır; başka yerlerde hiçbir şey göstermez. Hata olursa reklamlar yine çalışır
+  // (onay gerekmeyen bölgeler etkilenmez). Uygulama başına bir kez sorulur, cevap cihazda saklanır.
+  function onayAl() {
+    if (typeof AdMob.requestConsentInfo !== "function") return;
+    return Promise.resolve(AdMob.requestConsentInfo()).then(function (bilgi) {
+      if (bilgi && bilgi.status === "REQUIRED" && bilgi.isConsentFormAvailable && typeof AdMob.showConsentForm === "function") {
+        return AdMob.showConsentForm();
+      }
+    }).catch(hataYaz);
+  }
+  window.arenaReklamOnayi = function () { // ayarlardan tekrar açmak için (gizlilik seçenekleri)
+    if (!AdMob) return Promise.resolve(false);
+    var f = typeof AdMob.showPrivacyOptionsForm === "function" ? AdMob.showPrivacyOptionsForm : AdMob.showConsentForm;
+    return f ? Promise.resolve(f.call(AdMob)).then(function () { return true; }).catch(function (e) { hataYaz(e); return false; }) : Promise.resolve(false);
+  };
+
   var hazir = null;
   function baslat() {
     if (!AdMob) return Promise.reject(new Error("AdMob eklentisi APK içinde yok"));
     if (!hazir) {
-      hazir = AdMob.initialize({ initializeForTesting: TEST }).catch(function (e) { hazir = null; throw e; });
+      hazir = AdMob.initialize({ initializeForTesting: TEST })
+        .then(onayAl)
+        .catch(function (e) { hazir = null; throw e; });
     }
     return hazir;
   }

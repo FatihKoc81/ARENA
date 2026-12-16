@@ -2010,13 +2010,15 @@
     ON.ref.child(oy).transaction(function (cur) { if (cur && cur.s) return; return { s: JSON.stringify(onDagit(oy, kolt, ad, oy === "batak" ? 3 : 0, 1, null, v)), v: 1 }; }, function (err) { if (err) onHata(err); else ON && ON.ref.update({ durum: "oyunda" }).catch(function () {}); }, false);
   }
   /* sohbet */
-  var HIZLI = ["Selam 👋", "Bol şans!", "Güzel hamle 👏", "Hadi sıra sende ⏳", "Okey nerede? 😄", "Teşekkürler 🙏"];
+  var HIZLI = window.ArenaHazirMesaj ? window.ArenaHazirMesaj.MASA : ["Selam 👋", "Bol şans!", "Güzel hamle 👏", "Hadi sıra sende ⏳", "Okey nerede? 😄", "Teşekkürler 🙏"];
+  /* yalnızca hazır mesajlar (Play kullanıcı içeriği kuralı); serbest yazı kapalı, eski sürümlerden gelen serbest metin gösterilmez */
+  function hazirMi(m) { return window.ArenaHazirMesaj ? window.ArenaHazirMesaj.gecerli(m) : HIZLI.indexOf(String(m || "").trim()) >= 0; }
   function sohbet() {
     if (!ON) { durum("Sohbet online masalarda açılır: Ayarlar → Online masa kur."); return; }
-    pencere("<h3>💬 Sohbet</h3><div class=\"agm-dugmeler\" style=\"flex-wrap:wrap\">" + HIZLI.map(function (m, i) { return '<button class="agm-btn" data-g="onmsg" data-i="' + i + '">' + m + "</button>"; }).join("") + '</div><div class="agm-dugmeler"><input class="agm-inp" id="agmMsg" maxlength="80" placeholder="Mesaj yaz…"><button class="agm-btn altin" data-g="onmsgyaz">Gönder</button></div><div class="agm-dugmeler"><button class="agm-btn" data-g="pkapat">Kapat</button></div>');
+    pencere("<h3>💬 Sohbet</h3><div class=\"agm-dugmeler\" style=\"flex-wrap:wrap\">" + HIZLI.map(function (m, i) { return '<button class="agm-btn" data-g="onmsg" data-i="' + i + '">' + m + "</button>"; }).join("") + '</div><div class="agm-dugmeler"><button class="agm-btn" data-g="pkapat">Kapat</button></div>');
   }
-  function mesajGonder(m) { m = String(m || "").trim().slice(0, 120); if (!m || !ON) return; ON.ref.child("msg").push({ u: onUid, ad: onAdim(), m: m, t: firebase.database.ServerValue.TIMESTAMP }).catch(function () { durum("Mesaj gönderilemedi."); }); pencere(null); }
-  function mesajGeldi(m) { if (!g || !g.online || !ON.S) return; var gp = ON.S.kolt.indexOf(m.u); balon(gp >= 0 ? lok(gp) : 0, (gp < 0 ? (m.ad || "İzleyici") + ": " : "") + String(m.m || "").slice(0, 60)); if (m.u !== onUid) ses("tas"); }
+  function mesajGonder(m) { m = String(m || "").trim().slice(0, 120); if (!m || !ON || !hazirMi(m)) return; ON.ref.child("msg").push({ u: onUid, ad: onAdim(), m: m, t: firebase.database.ServerValue.TIMESTAMP }).catch(function () { durum("Mesaj gönderilemedi."); }); pencere(null); }
+  function mesajGeldi(m) { if (!g || !g.online || !ON.S || !hazirMi(m && m.m)) return; var gp = ON.S.kolt.indexOf(m.u); balon(gp >= 0 ? lok(gp) : 0, (gp < 0 ? (m.ad || "İzleyici") + ": " : "") + String(m.m || "").slice(0, 60)); if (m.u !== onUid) ses("tas"); }
   function kodGir() { pencere('<h3>🔑 Kodla katıl</h3><p class="agm-not">Arkadaşının verdiği 5 karakterli oda kodunu yaz.</p><div class="agm-dugmeler"><input class="agm-inp" id="agmKod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KOD"><button class="agm-btn altin" data-g="onkatil">Katıl</button></div><div class="agm-dugmeler"><button class="agm-btn" data-g="pkapat">Vazgeç</button></div>'); setTimeout(function () { var i = kok.querySelector("#agmKod"); if (i) i.focus(); }, 60); }
   function onTik(a, b) {
     if (a === "onkur") { onlineKur(true, g && ON_OYUN[g.tur] ? g.tur : "okey"); return true; }
@@ -2034,7 +2036,6 @@
     if (a === "onpaylas") { if (ON && window.ArenaArkadas) ArenaArkadas.paylas(ON.kod, ON_OYUN[ON.oy]); else if (ON) durum("Oda kodu: " + ON.kod, true); return true; }
     if (a === "sohbet") { sohbet(); return true; }
     if (a === "onmsg") { mesajGonder(HIZLI[+b.dataset.i]); return true; }
-    if (a === "onmsgyaz") { var m = kok.querySelector("#agmMsg"); mesajGonder(m && m.value); return true; }
     return false;
   }
   /* yerel eylemlerin online karşılıkları */

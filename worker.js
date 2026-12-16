@@ -359,7 +359,7 @@ async function allowedEvent(type, eventId, matchKey, fromUid, toUid, accessToken
 // Bildirim metni yalnızca sunucudaki oda verisinden ve aşağıdaki sabit oyun adlarından kurulur.
 const ROOM_GAMES = {
   tavla: "Tavla", okey: "Okey", yuzbir: "101", batak: "Batak", poker: "Poker",
-  milyoner: "Milyoner", diniMilyoner: "Dini İmtihan", hizliKarar: "Hızlı Karar", genelKultur: "Genel Kültür",
+  milyoner: "Bilgi Kulesi", diniMilyoner: "Dini İmtihan", hizliKarar: "Hızlı Karar", genelKultur: "Genel Kültür",
   passaparola: "LexiLoop", kelime: "Harf Alayım", wordle: "Kelime Dedektifi", rotasyon: "Harf Rotası",
   wordScramble: "Harf Karmaşası", miniSudoku: "Sudoku", nonogram: "Piksel Bulmaca", game2048: "Sayı Birleştir",
   minesweeper: "Mayın Avcısı", memory: "Eşleştirme Ustası", islem: "İşlem Oyunu", mathSprint: "Zihin Sprinti",

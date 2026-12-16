@@ -23,7 +23,7 @@ window.__arenaKare = window.__arenaKare || function (fn) {
   const sifirla = document.getElementById("sifirla");
   if (sifirla) sifirla.remove();
   const basla = document.getElementById("basla");
-  if (basla) basla.textContent = "🎯 Milyoner";
+  if (basla) basla.textContent = "🎯 Bilgi Kulesi";
 
   // Ana menüdeki "Seviye 1" kutusunu gizle
   const seviye = document.getElementById("seviye");
@@ -116,7 +116,7 @@ window.altSatir = function () {
 
   // Milyoner koyu kalır, diğer oyunlar renkli (butonlar yazısına göre bulunur)
   window.addEventListener("load", () => {
-    const renk = { "Passaparola": "#0f9d8a", "Kelime": "#3b6fe0", "İşlem": "#8e4fd6" };
+    const renk = { "LexiLoop": "#0f9d8a", "Passaparola": "#0f9d8a", "Kelime": "#3b6fe0", "İşlem": "#8e4fd6" };
     ana.querySelectorAll("button").forEach(b => {
       for (const k in renk) if (b.textContent.includes(k)) {
         b.style.setProperty("background", renk[k], "important");

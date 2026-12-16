@@ -11,7 +11,9 @@
   var APP = window.ARENA_APP || "arena";
   var MAKS_UYE = 4;
   var KOD_HARF = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  var HIZLI = ["Selam 👋", "Bol şans 🍀", "Güzel hamle 👏", "Hadi bakalım 😄", "Şansa bak 🎲", "Tebrikler 🏆"];
+  var HIZLI = window.ArenaHazirMesaj ? window.ArenaHazirMesaj.SALON : ["Selam 👋", "Bol şans 🍀", "Güzel hamle 👏", "Hadi bakalım 😄", "Şansa bak 🎲", "Tebrikler 🏆"];
+  // Yalnızca hazır mesajlar (Play kullanıcı içeriği kuralı); serbest yazı kapalı, eski sürümlerden gelen serbest metin gösterilmez.
+  function hazirMi(m) { return window.ArenaHazirMesaj ? window.ArenaHazirMesaj.gecerli(m) : HIZLI.indexOf(String(m || "").trim()) >= 0 || m === "Rövanş başladı! 🔁" || m === "Oyun başladı! 🎲"; }
 
   // ---------------------------------------------------------------- yardımcılar
   function $(s, r) { return (r || document).querySelector(s); }
@@ -277,7 +279,7 @@
     root = document.createElement("div"); root.id = "arenaSalon"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Canlı Salon");
     document.body.appendChild(root);
     root.addEventListener("click", tikla);
-    root.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.id === "csMesaj") { e.preventDefault(); mesajGonder(e.target.value); e.target.value = ""; } if (e.key === "Enter" && e.target && e.target.id === "csKod") { e.preventDefault(); odayaKatil(e.target.value); } });
+    root.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.id === "csKod") { e.preventDefault(); odayaKatil(e.target.value); } });
   }
 
   // ---------------------------------------------------------------- ekranlar
@@ -580,8 +582,7 @@
       '<div class="cs-cekmece-ust"><b>Oyuncular · Sohbet</b><button class="cs-ikon" data-cs="cekmeceKapat" aria-label="Paneli kapat">›</button></div>' +
       '<div class="cs-uyeler" id="csUyeler"></div>' +
       '<div class="cs-kontrol"><button class="cs-buton" data-cs="paylas">📤 Arkadaşını davet et</button></div>' +
-      '<div class="cs-sohbet"><div class="cs-mesajlar" id="csMesajlar"></div><div class="cs-hizli">' + HIZLI.map(function (h) { return '<button data-cs="hizli">' + esc(h) + "</button>"; }).join("") + "</div>" +
-      '<div class="cs-yaz"><input id="csMesaj" maxlength="120" placeholder="Mesaj yaz…" autocomplete="off"><button data-cs="gonder" aria-label="Gönder">➤</button></div></div></div>' : "");
+      '<div class="cs-sohbet"><div class="cs-mesajlar" id="csMesajlar"></div><div class="cs-hizli">' + HIZLI.map(function (h) { return '<button data-cs="hizli">' + esc(h) + "</button>"; }).join("") + "</div></div></div>" : "");
     sahneOlcekle(); requestAnimationFrame(sahneOlcekle);
     tahta = new TahtaCizici($("#csMasa", root), tahtaTik);
   }
@@ -801,13 +802,13 @@
   // ---------------------------------------------------------------- sohbet
   function mesajGonder(m) {
     m = String(m || "").trim().slice(0, 120);
-    if (!m || !oda) return;
+    if (!m || !oda || !hazirMi(m)) return;
     if (Date.now() - (oda.sonGonder || 0) < 700) return;
     oda.sonGonder = Date.now();
     oda.ref.child("msg").push({ u: uid, ad: adim(), m: m, t: firebase.database.ServerValue.TIMESTAMP }).catch(function (e) { toast(hataMetni(e)); });
   }
   function mesajGeldi(v) {
-    if (!oda || !v.m) return;
+    if (!oda || !v.m || !hazirMi(v.m)) return;
     oda.mesajlar.push(v); if (oda.mesajlar.length > 40) oda.mesajlar.shift();
     mesajSatiri(v);
     if ((v.t || 0) > oda.sonMesajT) {
@@ -989,7 +990,6 @@
     else if (a === "hizli") mesajGonder(b.textContent);
     else if (a === "cekmece") cekmece(!cekmeceAcik());
     else if (a === "cekmeceKapat") cekmece(false);
-    else if (a === "gonder") { var inp = $("#csMesaj", root); if (inp) { mesajGonder(inp.value); inp.value = ""; } }
   }
 
   // ================================================================ TAHTA ÇİZİCİ
