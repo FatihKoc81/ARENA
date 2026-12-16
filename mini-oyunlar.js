@@ -348,10 +348,10 @@ document.head.appendChild(st);
  #arenaMiniGames .mg-ball-stack .mg-ball.y{background-color:#d69a00!important;background-image:linear-gradient(145deg,#ffe05a 0%,#b87500 72%)!important}
  #arenaMiniGames .mg-ball-stack .mg-ball.p{background-color:#7024ae!important;background-image:linear-gradient(145deg,#c477ff 0%,#641a9e 72%)!important}
  #arenaMiniGames .mg-ball-stack .mg-ball.o{background-color:#c84b08!important;background-image:linear-gradient(145deg,#ff9a38 0%,#b83b00 72%)!important}
- #arenaMiniGames .mg-ball-stack .mg-ball.c{background-color:#087d88!important;background-image:linear-gradient(145deg,#42d8df 0%,#08616e 72%)!important}
- #arenaMiniGames .mg-ball-stack .mg-ball.m{background-color:#b31368!important;background-image:linear-gradient(145deg,#ff63b4 0%,#980b53 72%)!important}
+ #arenaMiniGames .mg-ball-stack .mg-ball.c{background-color:#29c6f6!important;background-image:linear-gradient(145deg,#a6ecff 0%,#15a6d8 72%)!important}
+ #arenaMiniGames .mg-ball-stack .mg-ball.m{background-color:#ff9ccf!important;background-image:linear-gradient(145deg,#ffd6ec 0%,#f27ab8 72%)!important}
  #arenaMiniGames .mg-ball-stack .mg-ball.w{background-color:#f4f0df!important;background-image:linear-gradient(145deg,#fffef3 0%,#c9c5b5 78%)!important}
- #arenaMiniGames .mg-ball-stack .mg-ball.l{background-color:#78b900!important;background-image:linear-gradient(145deg,#d5ff55 0%,#5c9700 72%)!important}
+ #arenaMiniGames .mg-ball-stack .mg-ball.l{background-color:#6b3f1d!important;background-image:linear-gradient(145deg,#b07a4a 0%,#5a3216 72%)!important}
  #arenaMiniGames .mg-sort-tube.sel .mg-ball-stack{box-shadow:inset 3px 0 5px #ffffff18,0 0 12px #ffd16699!important}
  #arenaMiniGames .sort-fx{width:4px!important;height:4px!important;box-shadow:0 0 7px 2px var(--fx-color)!important;animation-duration:.42s!important}
  #arenaMiniGames .mg-ball-stack .mg-ball.sort-land{animation:arenaBallLand .36s ease-out both!important}
