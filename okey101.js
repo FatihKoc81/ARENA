@@ -958,7 +958,7 @@
   // Android geri tuşu (ortak.js katmanKapat): önce pencere, sonra oyun
   function geri() { if (!acikMi()) return false; if (C.modal && !(C.modal.tur === "lobi")) { modalKapat(); return true; } if (C.modal && C.modal.tur === "lobi") { kapat(); return true; } cikisSor(); return true; }
 
-  window.ArenaOkey101 = { bot: function () { goster(); ciz(); modalKapat(true); botOyunu(); return true; }, ac: ac, kapat: kapat, online: function () { goster(); ciz(); if (C.oda) odaPaneli(); else lobi(); }, katil: function (kod) { goster(); katil(kod); }, geri: geri, acikMi: acikMi, durum: function () { return C.G; } };
+  window.ArenaOkey101 = { bot: function () { goster(); ciz(); modalKapat(true); botOyunu(); return true; }, ac: ac, kapat: kapat, online: function () { goster(); ciz(); if (C.oda) odaPaneli(); else lobi(); }, katil: function (kod) { goster(); katil(kod); }, odaKur: function () { goster(); ciz(); modalKapat(true); odaKur(); return true; }, geri: geri, acikMi: acikMi, durum: function () { return C.G; } };
 
   // ARENA'daki 101 bu oyundur: masa lobisi, menü ve kategori kartı buraya gelir
   (function bagla() {

@@ -1232,6 +1232,8 @@
   window.ArenaCanliSalon = {
     ac: ac, kapat: kapat,
     bot: function () { ac(); if (oda) return true; botBaslat(); return true; },
+    // Oyun Salonu lobisinden (salon-lobi.js): doğrudan açık oda kur
+    odaKur: function () { ac(); if (oda) return true; bot = null; odaKur(true); return true; },
     // Bildirimden / Oyun Odası'ndan gelen kodla doğrudan masaya gir
     katil: function (kod) { ac(); if (oda && oda.kod === String(kod || "").toUpperCase()) return true; if (oda) { toast("Önce bu odadan çık."); return true; } bot = null; odayaKatil(kod); return true; },
     acikMi: function () { return !!(root && root.classList.contains("ac")); },
