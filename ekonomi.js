@@ -108,6 +108,14 @@
     b.onclick = function () { if (sn > 0 && !odul) return; var ok = sn <= 0; adKapat(); cb(ok); };
   }
 
+  // Elmas (sahip 2026-12-16 "Elmas da ekle"): Görevler ve Kasa'dan kazanılır, Kasa'da altına bozdurulur. Cihazda saklanır.
+  var elmas = 10;
+  try { var ge = localStorage.getItem(UYG + "arenaElmas"); if (ge !== null) elmas = Math.max(0, parseInt(ge, 10) || 0); else localStorage.setItem(UYG + "arenaElmas", elmas); } catch (e) {}
+  function elmasEkle(n) {
+    elmas = Math.max(0, elmas + n);
+    try { localStorage.setItem(UYG + "arenaElmas", elmas); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent("arena:elmas", { detail: { elmas: elmas } })); } catch (e) {}
+  }
   function ekle(n) {
     altin = Math.max(0, altin + n);
     try { localStorage.setItem(UYG + "cemberAltin", altin); } catch (e) {}
@@ -208,7 +216,7 @@
   window.Ekonomi = {
     UYG: UYG, reklam: reklam, sor: sor, sorKapat: sorKapat, geriKapat: geriKapat, kapat: kapat, dukkan: dukkan, ekle: ekle,
     ad: function () { return kullanici; }, adAyarla: adAyarla,
-    altin: function () { return altin; }, premium: function () { return premium; }, bar: bar, dock: dock, barYaz: barYaz
+    altin: function () { return altin; }, elmas: function () { return elmas; }, elmasEkle: elmasEkle, premium: function () { return premium; }, bar: bar, dock: dock, barYaz: barYaz
   };
 
   // hesap.js (e-posta hesabı + benzersiz kullanıcı adı) sayfa yüklenince, arena.js'den SONRA eklenir
