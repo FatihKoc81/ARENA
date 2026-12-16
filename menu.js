@@ -11,8 +11,8 @@ const cats=[
 ];
 const defs={
 tankBattleCity:{name:'Tank Savaşı',icon:'🛡️',desc:'Üssünü koru, tankları vur · 2 kişi online',re:/__arena_tank_battle_city__/i},
-tetrisPro:{name:'Tetris Pro',icon:'🧱',desc:'Gelişmiş klasik: T-Spin, tut, 5 mod',re:/__arena_tetris_pro__/i},
-superPati:{name:'Süper Pati',icon:'🐾',desc:'5 dünya · 20 bölüm · boss · gamepad',re:/__arena_super_pati__/i},
+tetrisPro:{name:'Blok Ustası',icon:'💎',desc:'9 parça, mücevher bloklar, 5 mod',re:/__arena_blok_ustasi__/i},
+superPati:{name:'Süper Pati',icon:'🐾',desc:'5 bölge · 20 bölüm · boss · gamepad',re:/__arena_super_pati__/i},
 kuleZipla:{name:'Kule Zıpla',icon:'🌀',desc:'Kuleyi döndür, boşluktan düş',re:/__arena_kz_never__/i},
 renkYolu:{name:'Renk Yolu',icon:'🟩',desc:'Noktayı yıldıza bağla, her kare dolsun',re:/__arena_ry_never__/i},
 kartParti:{name:'Kart Partisi',icon:'🃏',desc:'Rengi ya da sayıyı eşle, kartlarını bitir',re:/__arena_kp_never__/i},

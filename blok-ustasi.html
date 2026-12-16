@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#050817"><title>Tetris Pro</title><style>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#050817"><title>Blok Ustası</title><style>
 *{box-sizing:border-box;margin:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#04061a;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button{font-family:inherit;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -102,7 +102,7 @@ input.ad{width:100%;padding:calc(var(--u)*2.6);border-radius:12px;border:2px sol
  <!-- ANA MENÜ -->
  <section class="sayfa" id="ana">
   <div class="ustSira"><div class="sol"><button class="yb" id="cikis" aria-label="ARENA'ya dön" data-svg="geri"></button><button class="yb" id="profilB" aria-label="Profil" data-svg="profil"></button></div><button class="yb" id="ayarB" aria-label="Ayarlar" data-svg="ayar"></button></div>
-  <div class="logoKutu"><canvas id="logoKup"></canvas><div class="baslik"><span class="t1">TETRİS</span><span class="t2">PRO</span></div></div>
+  <div class="logoKutu"><canvas id="logoKup"></canvas><div class="baslik"><span class="t1">BLOK</span><span class="t2">USTASI</span></div></div>
   <div id="modlar"></div>
   <div id="altMenu">
    <button class="tile" data-git="rekorlar"><i data-svg="rekor"></i><span>Rekorlar</span></button>
@@ -114,7 +114,7 @@ input.ad{width:100%;padding:calc(var(--u)*2.6);border-radius:12px;border:2px sol
  </section>
  <!-- OYUN EKRANI -->
  <section class="sayfa gizli" id="oyun">
-  <div class="oUst"><button class="yb" id="geri" aria-label="Geri" data-svg="geri"></button><div class="baslik"><span class="t1">TETRİS</span><span class="t2">PRO</span></div><button class="yb" id="dur" aria-label="Duraklat" data-svg="dur"></button></div>
+  <div class="oUst"><button class="yb" id="geri" aria-label="Geri" data-svg="geri"></button><div class="baslik"><span class="t1">BLOK</span><span class="t2">USTASI</span></div><button class="yb" id="dur" aria-label="Duraklat" data-svg="dur"></button></div>
   <div class="cam" id="ist">
    <div><i data-svg="kupaK"></i><div><div class="et">SKOR</div><div class="dg" id="dSkor">0</div></div></div>
    <div><i data-svg="tBlok"></i><div><div class="et">SATIR</div><div class="dg" id="dSatir">0</div></div></div>
@@ -162,23 +162,23 @@ const SVG={
 document.querySelectorAll('[data-svg]').forEach(e=>{e.innerHTML=SVG[e.dataset.svg]||''});
 
 /* ================= Oyun verisi ================= */
-const COLS=10,ROWS=22,GIZLI=2;
-const SEKIL={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1],[0,0,0]],S:[[0,1,1],[1,1,0],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]]};
+const COLS=9,ROWS=20,GIZLI=2,GOR=ROWS-GIZLI;// 9×18 tahta
+const SEKIL={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1],[0,0,0]],S:[[0,1,1],[1,1,0],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]],K:[[1,0],[1,1]],U:[[0,0,0],[1,1,1],[0,0,0]]};// K: köşe, U: üçlü çubuk
 const K_JLSTZ={'01':[[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],'10':[[0,0],[1,0],[1,1],[0,-2],[1,-2]],'12':[[0,0],[1,0],[1,1],[0,-2],[1,-2]],'21':[[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],'23':[[0,0],[1,0],[1,-1],[0,2],[1,2]],'32':[[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],'30':[[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],'03':[[0,0],[1,0],[1,-1],[0,2],[1,2]]};
 const K_I={'01':[[0,0],[-2,0],[1,0],[-2,1],[1,-2]],'10':[[0,0],[2,0],[-1,0],[2,-1],[-1,2]],'12':[[0,0],[-1,0],[2,0],[-1,-2],[2,1]],'21':[[0,0],[1,0],[-2,0],[1,2],[-2,-1]],'23':[[0,0],[2,0],[-1,0],[2,-1],[-1,2]],'32':[[0,0],[-2,0],[1,0],[-2,1],[1,-2]],'30':[[0,0],[1,0],[-2,0],[1,2],[-2,-1]],'03':[[0,0],[-1,0],[2,0],[-1,-2],[2,1]]};
 function dondur(m){const n=m.length,r=[];for(let y=0;y<n;y++){r.push([]);for(let x=0;x<n;x++)r[y].push(m[n-1-x][y])}return r}
 const DONUS={};for(const k in SEKIL){DONUS[k]=[SEKIL[k]];for(let i=1;i<4;i++)DONUS[k].push(dondur(DONUS[k][i-1]))}
 const TEMALAR={
- neon:{ad:'Neon',fiyat:0,renk:{I:'#22e4ff',O:'#ffd21f',T:'#b44dff',S:'#35e04f',Z:'#ff3048',J:'#2f6dff',L:'#ff8a1c'}},
- klasik:{ad:'Klasik',fiyat:0,renk:{I:'#3ec7e8',O:'#f2d03a',T:'#a05ad8',S:'#58c24a',Z:'#e5463c',J:'#3f63d6',L:'#ec8c2c'}},
- pastel:{ad:'Pastel',fiyat:300,renk:{I:'#8ee8f5',O:'#ffe58f',T:'#d2a8ff',S:'#9ef0a8',Z:'#ff9fae',J:'#9db8ff',L:'#ffc08f'}},
- lav:{ad:'Lav',fiyat:600,renk:{I:'#ffb347',O:'#fff06a',T:'#ff4d8d',S:'#ff7a1a',Z:'#ff1f3d',J:'#c2185b',L:'#ff9e00'}},
- buz:{ad:'Buz',fiyat:900,renk:{I:'#e8fbff',O:'#b8f0ff',T:'#7fd6ff',S:'#5ab8ff',Z:'#a8c8ff',J:'#3d8bff',L:'#cfe3ff'}},
- altin:{ad:'Altın',fiyat:1500,renk:{I:'#ffe27a',O:'#ffc83a',T:'#e8a820',S:'#f5d16b',Z:'#d18a10',J:'#b8860b',L:'#ffd95a'}}
+ neon:{ad:'Neon',fiyat:0,renk:{I:'#ff7a3d',O:'#2fd6b0',T:'#ffc93a',S:'#ff5fa8',Z:'#6f8bff',J:'#b6e04a',L:'#b67aff',K:'#5fd0ff',U:'#ff5a5a'}},
+ klasik:{ad:'Klasik',fiyat:0,renk:{I:'#c8643c',O:'#4a9a86',T:'#d8b04a',S:'#b8587e',Z:'#5f74b8',J:'#8aa84a',L:'#8864a8',K:'#6aa6bc',U:'#b84a48'}},
+ pastel:{ad:'Pastel',fiyat:300,renk:{I:'#8ee8f5',O:'#ffe58f',T:'#d2a8ff',S:'#9ef0a8',Z:'#ff9fae',J:'#9db8ff',L:'#ffc08f',K:'#c8f0e0',U:'#f6c8e8'}},
+ lav:{ad:'Lav',fiyat:600,renk:{I:'#ffb347',O:'#fff06a',T:'#ff4d8d',S:'#ff7a1a',Z:'#ff1f3d',J:'#c2185b',L:'#ff9e00',K:'#ffd08a',U:'#e0403a'}},
+ buz:{ad:'Buz',fiyat:900,renk:{I:'#e8fbff',O:'#b8f0ff',T:'#7fd6ff',S:'#5ab8ff',Z:'#a8c8ff',J:'#3d8bff',L:'#cfe3ff',K:'#8fb0ff',U:'#dff4f4'}},
+ altin:{ad:'Altın',fiyat:1500,renk:{I:'#ffe27a',O:'#ffc83a',T:'#e8a820',S:'#f5d16b',Z:'#d18a10',J:'#b8860b',L:'#ffd95a',K:'#fff0b0',U:'#a87408'}}
 };
 let RENK=TEMALAR.neon.renk;
 const MODLAR={
- klasik:{ad:'KLASİK OYUN',acik:'Sonsuz Tetris Deneyimi',renk:'#ff9d1a',ik:'oyna',parca:'J',pr:'#2f9bff'},
+ klasik:{ad:'KLASİK OYUN',acik:'9 Parça, Sonsuz Oyun',renk:'#ff9d1a',ik:'oyna',parca:'J',pr:'#2f9bff'},
  maraton:{ad:'MARATON',acik:'150 Satır - Skor Rekoru',renk:'#c44dff',ik:'kupaM',parca:'T',pr:'#ff4de0'},
  sprint:{ad:'SPRİNT 40',acik:'40 Satır - Zamana Karşı',renk:'#3d8bff',ik:'simsek',parca:'L',pr:'#ff9d1a'},
  ultra:{ad:'ULTRA 2 DK',acik:'2 Dakikada En Yüksek Skor',renk:'#ff2d5a',ik:'kronometre',parca:'S',pr:'#35e04f'},
@@ -201,7 +201,7 @@ function torbaCek(){if(!torba.length){torba=Object.keys(SEKIL);for(let i=torba.l
 function siraDoldur(){while(sira.length<6)sira.push(torbaCek())}
 function hucreler(p,r,x,y){const m=DONUS[p.t][r===undefined?p.r:r],l=[];for(let j=0;j<m.length;j++)for(let i=0;i<m.length;i++)if(m[j][i])l.push([(x===undefined?p.x:x)+i,(y===undefined?p.y:y)+j]);return l}
 function bos(p,r,x,y){for(const [cx,cy] of hucreler(p,r,x,y)){if(cx<0||cx>=COLS||cy>=ROWS)return false;if(cy>=0&&alan[cy][cx])return false}return true}
-function dogur(t){const p={t:t,r:0,x:t==='O'?4:3,y:0};if(!bos(p)){parca=p;tepe();return}parca=p;if(bos(p,0,p.x,p.y+1))p.y++;dusmeSay=0;kilitSay=0;kilitReset=0;sonDonus=false;isaret++}
+function dogur(t){const p={t:t,r:0,x:t==='O'||t==='K'?4:3,y:0};if(!bos(p)){parca=p;tepe();return}parca=p;if(bos(p,0,p.x,p.y+1))p.y++;dusmeSay=0;kilitSay=0;kilitReset=0;sonDonus=false;isaret++}
 function sonraki(){siraDoldur();dogur(sira.shift());siraDoldur();tutuldu=false;isaret++}
 function yercekimi(){const L=mod==='rahat'?1:Math.min(seviye,20);return Math.pow(.8-(L-1)*.007,L-1)*1000}
 function sifirla(){alan=yeniAlan();torba=[];sira=[];tutulan=null;tutuldu=false;skor=0;satir=0;seviye=mod==='maraton'||mod==='klasik'?baslaSeviye:1;kombo=-1;b2b=false;bitti=false;duraklat=false;sure=0;temizleniyor=null;parcaciklar=[];yazilar=[];istat={tetris:0,tspin:0,maxKombo:0,kusursuz:0,temizlik:0};siraDoldur();sonraki();isaret++}
@@ -223,9 +223,9 @@ function kilitle(){const ts=tspinMi();let gizliTam=true;for(const [cx,cy] of huc
  puanla(dolu.length,ts);parca=null;isaret++;
  if(dolu.length){temizleniyor={satirlar:dolu,t:0};for(const y of dolu)for(let x=0;x<COLS;x++)for(let k=0;k<2;k++)parcacik(x+.5,y+.5,RENK[alan[y][x]]||'#fff',3)}else sonraki()}
 function puanla(n,ts){const L=seviye;let p=0,ad='',zor=false;
- if(ts){p=ts===2?[400,800,1200,1600][n]:[100,200,400][Math.min(n,2)];ad=(ts===2?'T-SPIN':'T-SPIN MINI')+(n?' '+['','SINGLE','DOUBLE','TRIPLE'][n]:'');zor=n>0;if(n)istat.tspin++}
- else if(n){p=[0,100,300,500,800][n];ad=['','','DOUBLE','TRIPLE','TETRIS!'][n];zor=n===4;if(n===4)istat.tetris++}
- if(n){if(zor&&b2b){p*=1.5;ad='B2B '+ad}b2b=zor?true:(n?false:b2b);kombo++;if(kombo>0){p+=50*kombo;yazi(kombo+' KOMBO','#7fd0ff');istat.maxKombo=Math.max(istat.maxKombo,kombo)}}else kombo=-1;
+ if(ts){p=ts===2?[400,800,1200,1600][n]:[100,200,400][Math.min(n,2)];ad=(ts===2?'SON DÖNÜŞ':'MİNİ DÖNÜŞ')+(n?' '+['','TEKLİ','İKİLİ','ÜÇLÜ'][n]:'');zor=n>0;if(n)istat.tspin++}
+ else if(n){p=[0,100,300,500,800][n];ad=['','','İKİLİ','ÜÇLÜ','DÖRTLÜ!'][n];zor=n===4;if(n===4)istat.tetris++}
+ if(n){if(zor&&b2b){p*=1.5;ad='ART ARDA '+ad}b2b=zor?true:(n?false:b2b);kombo++;if(kombo>0){p+=50*kombo;yazi(kombo+' KOMBO','#7fd0ff');istat.maxKombo=Math.max(istat.maxKombo,kombo)}}else kombo=-1;
  skor+=Math.round(p*L);if(ad)yazi(ad,ts?'#d99bff':n===4?'#ffd21f':'#fff');
  if(n){satir+=n;ses(n===4?880:520+n*80,n===4?.35:.18,'triangle',.1);titre(n===4?80:30);if(n===4||ts)sallan=6;
   if(mod==='maraton'||mod==='klasik'){const yeni=Math.floor(satir/10)+baslaSeviye;if(yeni>seviye){seviye=yeni;yazi('SEVİYE '+seviye,'#3fe05a');ses(990,.3,'sine',.08)}}
@@ -245,8 +245,8 @@ function saatK(ms){const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String
 /* ================= Profil, başarım, günlük görev ================= */
 const BASARIM=[
  {id:'ilk',ad:'İlk Adım',acik:'İlk oyununu bitir',odul:50,k:s=>P.oyun>=1},
- {id:'tetris1',ad:'Tetris!',acik:'Tek hamlede 4 satır temizle',odul:100,k:s=>P.tetris>=1},
- {id:'tspin1',ad:'Döner Usta',acik:'Bir T-Spin satırı yap',odul:150,k:s=>P.tspin>=1},
+ {id:'tetris1',ad:'Dörtlü!',acik:'Tek hamlede 4 satır temizle',odul:100,k:s=>P.tetris>=1},
+ {id:'tspin1',ad:'Döner Usta',acik:'Son anda döndürerek satır temizle',odul:150,k:s=>P.tspin>=1},
  {id:'kombo5',ad:'Zincir',acik:'5 kombo yap',odul:150,k:s=>s&&s.maxKombo>=5},
  {id:'kusursuz',ad:'Kusursuz',acik:'Tahtayı tamamen temizle',odul:300,k:s=>s&&s.kusursuz>0},
  {id:'satir100',ad:'Yüz Satır',acik:'Toplam 100 satır temizle',odul:100,k:s=>P.toplamSatir>=100},
@@ -260,10 +260,10 @@ const BASARIM=[
 const GOREV_HAVUZ=[
  {id:'satir',ad:'Bugün {n} satır temizle',n:[20,40,60],odul:[60,100,150]},
  {id:'oyun',ad:'Bugün {n} oyun oyna',n:[2,3,5],odul:[40,60,90]},
- {id:'tetris',ad:'Bugün {n} Tetris yap',n:[1,2,3],odul:[80,130,180]},
+ {id:'tetris',ad:'Bugün {n} dörtlü satır yap',n:[1,2,3],odul:[80,130,180]},
  {id:'skor',ad:'Bir oyunda {n} skor yap',n:[3000,6000,10000],odul:[60,100,160]},
  {id:'sprint',ad:'Sprint 40\'ı bitir',n:[1],odul:[120]},
- {id:'tspin',ad:'Bugün {n} T-Spin yap',n:[1,2],odul:[120,180]},
+ {id:'tspin',ad:'Bugün {n} son dönüş yap',n:[1,2],odul:[120,180]},
  {id:'kombo',ad:'Bir oyunda {n} kombo yap',n:[3,4],odul:[80,120]}
 ];
 function bugun(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
@@ -330,8 +330,8 @@ function arkaCiz(){const W=innerWidth,Hh=innerHeight;arka.width=W*dpr;arka.heigh
  kumeCiz(c,sx-k*.3,Hh+k*.3,k*1.1,[[0,1],[1,1],[2,1],[0,2],[1,2],[3,1],[0,0],[1,0],[2,0],[3,0],[4,0]],['#22c8ff','#ffb21a','#ff3048','#2f6dff','#ff9d1a'],.95);
  kumeCiz(c,sx+s-k*4.6,Hh+k*.3,k*1.1,[[3,1],[2,1],[3,2],[2,2],[3,3],[0,0],[1,0],[2,0],[3,0],[1,1]],['#ff3b8a','#b44dff','#2f6dff','#ff9d1a'],.95)}
 function logoCiz(){const cv=$('logoKup');const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;cv.width=r.width*dpr;cv.height=r.height*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
- const s=Math.min(r.width/4.2,r.height/3.4);const ox=(r.width-s*3.6)/2,oy=r.height-s*.15-s;
- kumeCiz(c,ox,oy,s,[[0,0],[1,0],[1,1],[2,1],[0,1],[2,2],[3,2]],['#ff3b5c','#ff5a1f','#b44dff','#3d8bff','#ff2d9a','#22c8ff','#22c8ff'])}
+ const s=Math.min(r.width/5,r.height/3.5),ox=(r.width-s*5)/2,oy=r.height-s*3.2;
+ [[2,0,'#ffc93a'],[1,1,'#ff5fa8'],[2,1,'#ffc93a'],[3,1,'#5fd0ff'],[0,2,'#b67aff'],[1,2,'#ff5fa8'],[2,2,'#2fd6b0'],[3,2,'#5fd0ff'],[4,2,'#ff7a3d']].forEach(q=>blokCiz(c,ox+q[0]*s,oy+q[1]*s,s,q[2]))}
 function miniParca(cv,t,renk){const r=cv.getBoundingClientRect();if(!r.width)return;cv.width=r.width*dpr;cv.height=r.height*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
  const m=SEKIL[t].filter(row=>row.some(Boolean));const w=m[0].length;const s=Math.min(r.width/(w+.4),r.height/(m.length+.4));const ox=(r.width-w*s)/2,oy=(r.height-m.length*s)/2;
  const sp=sprite(renk,s);for(let j=0;j<m.length;j++)for(let i=0;i<w;i++)if(m[j][i])c.drawImage(sp.cv,ox+i*s-sp.pad,oy+j*s-sp.pad,sp.boy,sp.boy)}
@@ -340,23 +340,22 @@ function modKartCiz(){document.querySelectorAll('.kart canvas').forEach(cv=>{con
 /* ---- Blok sprite önbelleği (her renk bir kez çizilir) ---- */
 const SPR={};
 function sprite(renk,s){s=Math.max(4,Math.round(s));const key=renk+s+'_'+dpr;if(SPR[key])return SPR[key];const pad=Math.ceil(s*.22),boy=s+pad*2,cv=document.createElement('canvas');cv.width=Math.ceil(boy*dpr);cv.height=Math.ceil(boy*dpr);const c=cv.getContext('2d');c.scale(dpr,dpr);
- const x=pad,y=pad,b=Math.max(2,s*.14);
- c.shadowColor=renk;c.shadowBlur=s*.32;c.fillStyle=renk;c.fillRect(x+1,y+1,s-2,s-2);c.shadowBlur=0;
- // eğimli kenarlar (3B görünüm)
- c.fillStyle=hex(renk,95);c.beginPath();c.moveTo(x+1,y+1);c.lineTo(x+s-1,y+1);c.lineTo(x+s-1-b,y+1+b);c.lineTo(x+1+b,y+1+b);c.closePath();c.fill();
- c.fillStyle=hex(renk,45);c.beginPath();c.moveTo(x+1,y+1);c.lineTo(x+1+b,y+1+b);c.lineTo(x+1+b,y+s-1-b);c.lineTo(x+1,y+s-1);c.closePath();c.fill();
- c.fillStyle=hex(renk,-55);c.beginPath();c.moveTo(x+s-1,y+1);c.lineTo(x+s-1,y+s-1);c.lineTo(x+s-1-b,y+s-1-b);c.lineTo(x+s-1-b,y+1+b);c.closePath();c.fill();
- c.fillStyle=hex(renk,-85);c.beginPath();c.moveTo(x+1,y+s-1);c.lineTo(x+s-1,y+s-1);c.lineTo(x+s-1-b,y+s-1-b);c.lineTo(x+1+b,y+s-1-b);c.closePath();c.fill();
- const g=c.createLinearGradient(x,y+b,x,y+s-b);g.addColorStop(0,hex(renk,40));g.addColorStop(1,hex(renk,-20));c.fillStyle=g;c.fillRect(x+1+b,y+1+b,s-2-2*b,s-2-2*b);
- c.fillStyle='rgba(255,255,255,.28)';c.fillRect(x+1+b,y+1+b,s-2-2*b,Math.max(1,s*.12));
- c.strokeStyle=hex(renk,130);c.lineWidth=Math.max(1,s*.05);c.strokeRect(x+1.5,y+1.5,s-3,s-3);
+ // sekizgen kesim mücevher taşı
+ const m=s*.06,q=s*.26,X=pad+m,Y=pad+m,L=s-2*m,ic=s*.25,iq=s*.1,ix=pad+ic,iy=pad+ic,IL=s-2*ic;
+ const d=[[X+q,Y],[X+L-q,Y],[X+L,Y+q],[X+L,Y+L-q],[X+L-q,Y+L],[X+q,Y+L],[X,Y+L-q],[X,Y+q]],t=[[ix+iq,iy],[ix+IL-iq,iy],[ix+IL,iy+iq],[ix+IL,iy+IL-iq],[ix+IL-iq,iy+IL],[ix+iq,iy+IL],[ix,iy+IL-iq],[ix,iy+iq]];
+ const cok=(l)=>{c.beginPath();l.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath()};
+ c.shadowColor=renk;c.shadowBlur=s*.22;c.fillStyle=renk;cok(d);c.fill();c.shadowBlur=0;
+ [95,30,-25,-55,-85,-45,5,60].forEach((k,i)=>{const j=(i+1)%8;c.fillStyle=hex(renk,k);cok([d[i],d[j],t[j],t[i]]);c.fill()});
+ const g=c.createLinearGradient(ix,iy,ix+IL,iy+IL);g.addColorStop(0,hex(renk,75));g.addColorStop(.5,hex(renk,15));g.addColorStop(1,hex(renk,-30));c.fillStyle=g;cok(t);c.fill();
+ c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.ellipse(ix+IL*.28,iy+IL*.26,s*.07,s*.04,-.7,0,7);c.fill();
+ c.strokeStyle=hex(renk,110);c.lineWidth=Math.max(.6,s*.03);cok(d);c.stroke();
  SPR[key]={cv,pad,boy};return SPR[key]}
 function blokCiz(c,x,y,s,renk,alfa,w){const sp=sprite(renk,s),k=w?w/s:1;if(alfa!=null)c.globalAlpha=alfa;c.drawImage(sp.cv,x-sp.pad*k,y-sp.pad,sp.boy*k,sp.boy);if(alfa!=null)c.globalAlpha=1}
 
 /* ---- Tahta ---- */
 let H=24,CW=24,BX=0,BY=0,BW=240,BHh=480,izgara=null;
 function tahtaBoyut(){const k=$('tahtaKutu');if($('oyun').classList.contains('gizli'))return;const r=k.getBoundingClientRect();if(r.width<10||r.height<10)return;
- const cer=Math.max(6,U*2.2);H=Math.max(8,Math.floor((r.height-cer*2)/20));CW=Math.floor((r.width-cer*2)/COLS);if(CW<H)H=Math.max(8,CW);CW=Math.max(H,Math.min(CW,Math.floor(H*1.45)));BW=CW*COLS;BHh=H*20;
+ const cer=Math.max(6,U*2.2);H=Math.max(8,Math.floor((r.height-cer*2)/GOR));CW=Math.floor((r.width-cer*2)/COLS);if(CW<H)H=Math.max(8,CW);CW=Math.max(H,Math.min(CW,Math.floor(H*1.12)));BW=CW*COLS;BHh=H*GOR;
  const w=BW+cer*2,h=BHh+cer*2;tahta.style.width=w+'px';tahta.style.height=h+'px';tahta.width=Math.round(w*dpr);tahta.height=Math.round(h*dpr);BX=cer;BY=cer;
  // statik ızgara ve çerçeve önceden çizilir
  izgara=document.createElement('canvas');izgara.width=tahta.width;izgara.height=tahta.height;const c=izgara.getContext('2d');c.scale(dpr,dpr);
@@ -364,8 +363,8 @@ function tahtaBoyut(){const k=$('tahtaKutu');if($('oyun').classList.contains('gi
  c.shadowColor='#3aa8ff';c.shadowBlur=cer*1.6;yol(BX-cer*.55,BY-cer*.55,BW+cer*1.1,BHh+cer*1.1,R);c.strokeStyle='#5fc4ff';c.lineWidth=Math.max(2,U*.9);c.stroke();c.shadowBlur=0;
  const ig=c.createLinearGradient(0,BY,0,BY+BHh);ig.addColorStop(0,'#050818');ig.addColorStop(1,'#070b24');c.fillStyle=ig;yol(BX-cer*.4,BY-cer*.4,BW+cer*.8,BHh+cer*.8,R*.8);c.fill();
  c.strokeStyle='#bfe8ff';c.lineWidth=1;yol(BX-cer*.55,BY-cer*.55,BW+cer*1.1,BHh+cer*1.1,R);c.stroke();
- c.strokeStyle='rgba(110,140,255,.16)';c.lineWidth=1;c.beginPath();for(let i=0;i<=COLS;i++){c.moveTo(BX+i*CW+.5,BY);c.lineTo(BX+i*CW+.5,BY+BHh)}for(let j=0;j<=20;j++){c.moveTo(BX,BY+j*H+.5);c.lineTo(BX+BW,BY+j*H+.5)}c.stroke();
- c.fillStyle='rgba(120,160,255,.10)';for(let i=0;i<=COLS;i++)for(let j=0;j<=20;j++)c.fillRect(BX+i*CW-1,BY+j*H-1,2,2)}
+ c.strokeStyle='rgba(110,140,255,.16)';c.lineWidth=1;c.beginPath();for(let i=0;i<=COLS;i++){c.moveTo(BX+i*CW+.5,BY);c.lineTo(BX+i*CW+.5,BY+BHh)}for(let j=0;j<=GOR;j++){c.moveTo(BX,BY+j*H+.5);c.lineTo(BX+BW,BY+j*H+.5)}c.stroke();
+ c.fillStyle='rgba(120,160,255,.10)';for(let i=0;i<=COLS;i++)for(let j=0;j<=GOR;j++)c.fillRect(BX+i*CW-1,BY+j*H-1,2,2)}
 function ciz(){const c=tctx;c.setTransform(dpr,0,0,dpr,0,0);const w=tahta.width/dpr,h=tahta.height/dpr;c.clearRect(0,0,w,h);if(!alan||!izgara)return;
  let sx=0,sy=0;if(sallan>0){sx=(Math.random()-.5)*sallan;sy=(Math.random()-.5)*sallan;sallan*=.85;if(sallan<.3)sallan=0}
  c.save();c.translate(sx,sy);c.drawImage(izgara,0,0,w,h);
@@ -473,10 +472,10 @@ function panelGoster(tur,arg){panel.innerHTML='';katman.classList.remove('gizli'
  if(tur==='seviye'){el('h2','',MODLAR[mod].ad);el('p','','Başlangıç seviyesini seç');[1,5,10,15].forEach(s=>pb('Seviye '+s+'<small>'+(s===1?'Rahat':s===5?'Orta':s===10?'Hızlı':'Uzman')+'</small>',()=>{baslaSeviye=s;baslat()}));pb('Geri',panelKapat,'alt')}
  else if(tur==='duraklat'){el('h2','','Duraklatıldı');pb('Devam et',devam,'altin');pb('Yeniden başla',baslat);pb('Ayarlar',()=>panelGoster('ayar',{don:'duraklat'}));pb('Ana menü',anaMenu,'alt')}
  else if(tur==='son'){el('h2','',arg.kazandi?(mod==='sprint'?'Tamamlandı!':mod==='maraton'?'Maraton tamam!':'Süre doldu!'):'Oyun bitti');
-  el('p','',(mod==='sprint'&&arg.kazandi?'Süre: <b>'+saat(sure)+'</b>':'Skor: <b>'+skor.toLocaleString('tr-TR')+'</b>')+'<br>Satır: '+satir+' · Seviye: '+seviye+'<br>Tetris: '+istat.tetris+' · T-Spin: '+istat.tspin+' · En uzun kombo: '+Math.max(0,istat.maxKombo)+'<br>Kazanılan: '+jetonH(arg.kaz.jeton)+(arg.yeniRekor?'<br><b style="color:#ffd21f">🏆 YENİ REKOR!</b>':'')+(arg.kaz.yeni.length?'<br><b style="color:#7fe6ff">Başarım: '+arg.kaz.yeni.join(', ')+'</b>':''));
+  el('p','',(mod==='sprint'&&arg.kazandi?'Süre: <b>'+saat(sure)+'</b>':'Skor: <b>'+skor.toLocaleString('tr-TR')+'</b>')+'<br>Satır: '+satir+' · Seviye: '+seviye+'<br>Dörtlü: '+istat.tetris+' · Son dönüş: '+istat.tspin+' · En uzun kombo: '+Math.max(0,istat.maxKombo)+'<br>Kazanılan: '+jetonH(arg.kaz.jeton)+(arg.yeniRekor?'<br><b style="color:#ffd21f">🏆 YENİ REKOR!</b>':'')+(arg.kaz.yeni.length?'<br><b style="color:#7fe6ff">Başarım: '+arg.kaz.yeni.join(', ')+'</b>':''));
   pb('Tekrar oyna',baslat,'altin');pb('Ana menü',anaMenu,'alt')}
  else if(tur==='rekorlar'){el('h2','','Rekorlar');for(const k in MODLAR){const v=k==='sprint'?(r.sprint?saat(r.sprint):'—'):(r[k]?r[k].toLocaleString('tr-TR'):'—');el('div','sat','<b>'+MODLAR[k].ad+'</b><span class="sag">'+v+'</span>')}
-  el('div','sat','<b>Toplam oyun</b><span class="sag">'+P.oyun+'</span>');el('div','sat','<b>Toplam satır</b><span class="sag">'+P.toplamSatir.toLocaleString('tr-TR')+'</span>');el('div','sat','<b>Tetris / T-Spin</b><span class="sag">'+P.tetris+' / '+P.tspin+'</span>');pb('Kapat',panelKapat,'alt')}
+  el('div','sat','<b>Toplam oyun</b><span class="sag">'+P.oyun+'</span>');el('div','sat','<b>Toplam satır</b><span class="sag">'+P.toplamSatir.toLocaleString('tr-TR')+'</span>');el('div','sat','<b>Dörtlü / Son dönüş</b><span class="sag">'+P.tetris+' / '+P.tspin+'</span>');pb('Kapat',panelKapat,'alt')}
  else if(tur==='basarim'){el('h2','','Başarımlar');const say=BASARIM.filter(b=>P.basarim[b.id]).length;el('p','',say+' / '+BASARIM.length+' açıldı · '+jetonH(P.jeton));
   for(const b of BASARIM){const d=P.basarim[b.id];const s=el('div','sat'+(d?' tam':''),'<div><b>'+(d?'🏆 ':'🔒 ')+b.ad+'</b><i>'+b.acik+'</i></div>');const sag=document.createElement('div');sag.className='sag';
    if(d&&!d.al){const x=document.createElement('button');x.className='mini-b yesil';x.innerHTML='Al 🪙 '+b.odul;x.addEventListener('click',()=>{d.al=true;P.jeton+=b.odul;kaydet();noktalar();ses(880,.2,'triangle',.08);panelGoster('basarim')});sag.appendChild(x)}else sag.innerHTML=d?'✓':'🪙 '+b.odul;s.appendChild(sag)}pb('Kapat',panelKapat,'alt')}
@@ -495,7 +494,7 @@ function panelGoster(tur,arg){panel.innerHTML='';katman.classList.remove('gizli'
   ac('ses','Ses efektleri');ac('titresim','Titreşim');ac('hayalet','Hayalet parça');
   const hz=[[220,60,'Yavaş'],[160,45,'Normal'],[110,30,'Hızlı']];const cur=hz.findIndex(h=>h[0]===a.das);pb('Basılı tutma hızı<small>'+(hz[cur<0?1:cur][2])+'</small>',()=>{const n=hz[((cur<0?1:cur)+1)%3];a.das=n[0];a.arr=n[1];kaydet();panelGoster('ayar',arg)});
   pb('Nasıl oynanır?',()=>panelGoster('nasil',arg));pb(arg&&arg.don==='duraklat'?'Geri':'Kapat',()=>{if(arg&&arg.don==='duraklat')panelGoster('duraklat');else panelKapat()},'alt')}
- else if(tur==='nasil'){el('h2','','Nasıl oynanır?');el('p','','◀ ▶ hareket (basılı tut: kayar), ▼ yavaş düşür, HIZLI DÜŞÜR anında indirir, ⟲ ⟳ döndür, TUT parçayı saklar.<br><br>Tahtaya dokun: döndür · yana kaydır: hareket · hızlı aşağı kaydır: düşür · yukarı kaydır: tut.<br><br>Oyun kolu: D-pad/sol analog yön, A döndür, B ters döndür, aşağı hızlı iner, Y hızlı düşür, X/LB/RB tut, Start duraklat. Kol bağlanınca ekran düğmeleri gizlenir.<br><br>7\'li torba, 5 parça önizleme, hayalet parça, SRS duvar tekmeleri, T-Spin, Back-to-Back, kombo ve kusursuz temizlik bonusu.');pb('Tamam',()=>panelGoster('ayar',arg))}
+ else if(tur==='nasil'){el('h2','','Nasıl oynanır?');el('p','','◀ ▶ hareket (basılı tut: kayar), ▼ yavaş düşür, HIZLI DÜŞÜR anında indirir, ⟲ ⟳ döndür, TUT parçayı saklar.<br><br>Tahtaya dokun: döndür · yana kaydır: hareket · hızlı aşağı kaydır: düşür · yukarı kaydır: tut.<br><br>Oyun kolu: D-pad/sol analog yön, A döndür, B ters döndür, aşağı hızlı iner, Y hızlı düşür, X/LB/RB tut, Start duraklat. Kol bağlanınca ekran düğmeleri gizlenir.<br><br>Torbada 9 farklı parça var: dörtlülere ek olarak küçük köşe ve üçlü çubuk. Tahta 9×18. Sıradaki 5 parça görünür; dörtlü satır, son anda döndürme, art arda zincir, kombo ve kusursuz temizlik bonusu.');pb('Tamam',()=>panelGoster('ayar',arg))}
  if(kolVar)setTimeout(()=>odakKaydir(0),30)}
 function panelKapat(){katman.classList.add('gizli');panel.innerHTML='';odakTemizle();if(sayfa==='ana'){modlariKur();modKartCiz();noktalar()}if(kolVar)setTimeout(()=>odakKaydir(0),30)}
 function baslat(){katman.classList.add('gizli');panel.innerHTML='';sifirla();basladi=true;sonZaman=0;tus.sol=tus.sag=tus.asagi=false;if(sayfa!=='oyun')sayfaGoster('oyun');onizIsaret=-1}
@@ -514,6 +513,6 @@ document.addEventListener('pointerdown',()=>{if(document.querySelector('.odak')&
 // başlangıç
 modlariKur();gunluk();yerlesim();sifirla();sayfaGoster('ana');requestAnimationFrame(dongu);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>yerlesim());
-window.__tetris={durum:()=>({skor,satir,seviye,parca,alan,sira,tutulan,mod,bitti,sayfa,kolVar,H,CW}),eylem,baslat,mod:m=>{mod=m},set:(o)=>{if(o.alan)alan=o.alan;if(o.parca)parca=o.parca;if(o.mod)mod=o.mod},anaMenu,panelGoster};
+window.__blok={durum:()=>({skor,satir,seviye,parca,alan,sira,tutulan,mod,bitti,sayfa,kolVar,H,CW}),eylem,baslat,mod:m=>{mod=m},set:(o)=>{if(o.alan)alan=o.alan;if(o.parca)parca=o.parca;if(o.mod)mod=o.mod},anaMenu,panelGoster};
 })();
 </script></body></html>

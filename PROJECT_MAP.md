@@ -149,3 +149,8 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
   (APK güncelleyicisi ve izinleri çıkar, hedef API 36, `window.ARENA_PLAY=true`).
 - `ARENA_PLAY` açıkken: Güncelle → Play sayfası; ödeme (`window.cemberSatinAl`) bağlanana kadar altın/Premium satışı gizli.
 - Hesap silme: `hesap.js` → `hesabiSil()`. `database_rules.json` içindeki `hesap/$uid` silme kuralı Firebase konsolunda yayımlanmalıdır.
+
+## Özgün görünüm — 17 Aralık 2026 (marka riski)
+- Süper Pati: kahraman eflatun gezgin kedi (gözlük, atkı, çanta); boru yerine kütük tünel, tuğla yerine sandık, bayrak/kale yerine fener ve çadır. Şapka/tulum geri eklenmemeli.
+- `blok-ustasi.html` (eski tetris-pro.html): ad "Blok Ustası", 9×18 tahta, 9 parça, mücevher taş. İç kimlik `tetrisPro` ve kayıt anahtarları eski rekorlar için korundu; "Tetris" adı kullanılmamalı.
+- Oyun Salonu sırası: Okey, 101, Tavla, Batak. Poker kaldırıldı.
