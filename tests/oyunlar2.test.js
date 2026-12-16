@@ -23,6 +23,9 @@ test("Türk daması: son sıraya varan dama olur, dama uzun gider", () => {
   assert.strictEqual(nb[4], "W");
   assert.ok(K.TD.hamleler(nb, "w").some(m => m.yol[1] === 7 * 8 + 4));
   const st = K.TD.yeni(); assert.ok(K.TD.bot(st, "b", 3));
+  assert.strictEqual(st.filter(p => p === "w").length, 12); assert.strictEqual(st.filter(p => p === "b").length, 12);
+  assert.strictEqual(st[1], "b"); assert.strictEqual(st[0], "."); assert.strictEqual(st[56], "w");
+  assert.ok(K.TD.hamleler(st, "w").length > 0);
 });
 test("Satranç: açılışta 20 hamle, aptal matı tanır, rok", () => {
   let s = K.SZ.yeni();

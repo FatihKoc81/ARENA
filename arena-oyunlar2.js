@@ -9,7 +9,8 @@
   // ================================================================== TÜRK DAMASI
   // tahta: 64 hücre, '.', 'w' beyaz taş, 'b' siyah taş, 'W'/'B' dama. Beyaz aşağıdan yukarı (satır azalır).
   var TD = {
-    yeni: function () { var b = []; for (var i = 0; i < 64; i++) { var r = i >> 3; b.push(r === 1 || r === 2 ? "b" : r === 5 || r === 6 ? "w" : "."); } return b; },
+    // sahip 2026-12-16 "Taşlar görseldeki gibi dizilsin": 12'şer taş, koyu karelerde, ilk üç / son üç sıra
+    yeni: function () { var b = []; for (var i = 0; i < 64; i++) { var r = i >> 3, k = (r + (i & 7)) % 2 === 1; b.push(k && r <= 2 ? "b" : k && r >= 5 ? "w" : "."); } return b; },
     renk: function (p) { return p === "w" || p === "W" ? "w" : p === "b" || p === "B" ? "b" : ""; },
     // bir taraf için tüm yasal hamleler: [{yol:[başlangıç, ..., bitiş], al:[alınan hücreler]}]; alma zorunlu ve en çok alan seçilir
     hamleler: function (b, taraf) {
