@@ -5,14 +5,19 @@ const ana=document.getElementById('ana'),title=document.querySelector('body>h1')
 if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
 {id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','hizliKarar','genelKultur','passaparola','rotasyon','wordScramble','islem'],planned:[]},
-{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','colorSort','matchTriple','colorHunt','colorMemory'],planned:[]},
-{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','ticTacToe','kelime','miniSudoku','game2048','blokbulmaca','okbulmaca','blokKaydir','yapboz','matBulmaca','halkalar','solitaire','memory','mathSprint'],planned:[]},
+{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','colorSort','matchTriple','colorHunt','colorMemory','kuleZipla','renkYolu','bilardo'],planned:[]},
+{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','ticTacToe','kelime','miniSudoku','game2048','blokbulmaca','okbulmaca','blokKaydir','yapboz','matBulmaca','halkalar','solitaire','memory','mathSprint','mangala','kartParti'],planned:[]},
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla, Batak ve Poker masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','poker','checkers'],planned:[]},
 ];
 const defs={
 tankBattleCity:{name:'Tank Savaşı',icon:'🛡️',desc:'Üssünü koru, tankları vur · 2 kişi online',re:/__arena_tank_battle_city__/i},
 tetrisPro:{name:'Tetris Pro',icon:'🧱',desc:'Gelişmiş klasik: T-Spin, tut, 5 mod',re:/__arena_tetris_pro__/i},
 superPati:{name:'Süper Pati',icon:'🐾',desc:'5 dünya · 20 bölüm · boss · gamepad',re:/__arena_super_pati__/i},
+kuleZipla:{name:'Kule Zıpla',icon:'🌀',desc:'Kuleyi döndür, boşluktan düş',re:/__arena_kz_never__/i},
+renkYolu:{name:'Renk Yolu',icon:'🟩',desc:'Noktayı yıldıza bağla, her kare dolsun',re:/__arena_ry_never__/i},
+kartParti:{name:'Kart Partisi',icon:'🃏',desc:'Rengi ya da sayıyı eşle, kartlarını bitir',re:/__arena_kp_never__/i},
+bilardo:{name:'Bilardo',icon:'🎱',desc:'8 top bilardo, bota karşı',re:/__arena_bl_never__/i},
+mangala:{name:'Mangala',icon:'🥚',desc:'Türk mangalası, bota karşı',re:/__arena_mg_never__/i},
 okey:{name:'Okey',icon:'🀄',desc:'Dört kişilik masada taşlarını diz, botlara karşı oyna',re:/__arena_okey_never__/i},
 yuzbir:{name:'101',icon:'🎴',desc:'Gerçek 101 masasında per aç, rakiplerle yarış',re:/__arena_101_never__/i},
 batak:{name:'Batak',icon:'♠️',desc:'İhaleni al, elleri topla',re:/__arena_batak_never__/i},
