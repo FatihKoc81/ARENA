@@ -79,7 +79,9 @@ function show(title,body,actions){mount();ensureCss();root.hidden=false;root.inn
 function clearMode(){if(root)root.classList.remove('at-batak','at-okey','at-okey2','at-poker','at-poker2','at-world');}
 function openMini(id){dunyadan=true;try{if(window.ArenaMiniOyunlar&&window.ArenaMiniOyunlar.varMi(id)){root.hidden=true;unlockOrientation();window.ArenaMiniOyunlar.ac(id);return;}}catch(_){}soonMsg(id);}
 function soonMsg(name){let t=root&&root.querySelector('#at-world-toast');if(!t)return;t.textContent=(name||'Bu oyun')+' yakında eklenecek.';t.classList.add('on');clearTimeout(soonMsg._t);soonMsg._t=setTimeout(()=>t.classList.remove('on'),2200);}
-function lobby(){lockLandscape();g=null;mount();ensureCss();clearMode();root.classList.add('at-world');
+/* Sahip 2026-12-16: Oyun Dünyası ekranı kaldırıldı; lobi çağrısı ana sayfaya döner. */
+function lobby(){closeModal();}
+function lobbyEski(){lockLandscape();g=null;mount();ensureCss();clearMode();root.classList.add('at-world');
 lobbyCss();
 const altin=(()=>{try{return window.Ekonomi&&Ekonomi.altin?Number(Ekonomi.altin()).toLocaleString('tr-TR'):'0';}catch(_){return '0';}})();
 const canli=!!window.ArenaCanliSalon;
@@ -336,7 +338,6 @@ function compareRanks(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){let x=
 function reveal(){if(!g||g.kind!=='poker'||g.shown)return;g.shown=true;let rs=g.p.map(p=>best(p.h,g.board)),bestRank=rs[0],winners=[0];for(let i=1;i<4;i++){let cmp=compareRanks(rs[i],bestRank);if(cmp>0){bestRank=rs[i];winners=[i]}else if(cmp===0)winners.push(i)}let share=Math.floor(g.pot/winners.length);winners.forEach(i=>g.p[i].chips+=share);if(winners.includes(0)&&window.Puan)Puan.ekle('poker');pokerChips=g.p.map(p=>p.chips);$('#at-board').innerHTML=g.board.map(c=>'<span class="at-card '+('♥♦'.includes(c.s)?'red':'')+'">'+c.r+c.s+'</span>').join('');let label=['Yüksek Kart','Çift','Döper','Üçlü','Kent','Floş','Full','Kare',bestRank[1]===14?'Floş Royal':'Floş'][bestRank[0]];$('#at-result').textContent=(winners.length>1?'Berabere: '+winners.map(i=>g.p[i].name).join(', '):g.p[winners[0]].name+' kazandı')+' · '+label+' · Kişi başı +'+share+' fiş';$('#at-status').textContent='El tamamlandı. Fişler sonraki elde korunur.';root.querySelector('.at-actions').innerHTML='<button class="at-btn primary" data-at="start" data-game="poker">Yeni El</button>';}
 function fold(){if(!g||g.kind!=='poker'||g.shown)return;g.p[1].chips+=g.pot;pokerChips=g.p.map(p=>p.chips);$('#at-status').textContent='Pas geçtin. Bot 1 potu aldı. Fişlerin korundu.';root.querySelector('.at-actions').innerHTML='<button class="at-btn primary" data-at="start" data-game="poker">Yeni El</button>';}
 
-document.addEventListener('click',function(e){try{const c=e.target.closest&&e.target.closest('[data-category="masa"]');if(!c)return;e.preventDefault();e.stopImmediatePropagation();lobby();}catch(_){}},true);
 window.ArenaMasaOyunlari={ac:id=>start(id),lobby,close:closeModal};
 /* Sahip 2026-12-03: hangi masa oyununda geri basılırsa Oyun Dünyası açılır */
 /* Sahip 2026-12-15 "Oyun masası asla dik ekran olmasın": masa ekranlarından biri görünürken yatay kilit sürekli korunur. */
@@ -344,7 +345,7 @@ window.ArenaMasaOyunlari={ac:id=>start(id),lobby,close:closeModal};
  function gor(el){if(!el||el.hidden||el.hasAttribute('hidden'))return false;const c=getComputedStyle(el);return c.display!=='none'&&c.visibility!=='hidden'&&el.getClientRects().length>0;}
  window.ArenaMasaAcik=function(){return IDS.some(id=>gor(document.getElementById(id)));};
  let son=false;setInterval(()=>{const a=window.ArenaMasaAcik();if(a&&(!son||innerHeight>innerWidth))lockLandscape();son=a;},500);})();
-window.ArenaDunyayaDon=function(){if(!dunyadan)return false;dunyadan=false;try{lobby();return true;}catch(_){return false;}};
+window.ArenaDunyayaDon=function(){dunyadan=false;return false;};
 /* Android geri tuşu, ESC ve tarayıcı geri hareketi oyun katmanını kapatır. */
 (function(){if(window.__arenaMasaBackBound)return;window.__arenaMasaBackBound=true;const visible=()=>!!(root&&!root.hidden);window.addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='Backspace')&&visible()){e.preventDefault();closeModal();}},true);window.addEventListener('popstate',()=>{if(visible())closeModal();});try{const C=window.Capacitor;let A=C&&C.Plugins&&C.Plugins.App;if(!A&&C&&typeof C.registerPlugin==='function')A=C.registerPlugin('App');if(A&&typeof A.addListener==='function')A.addListener('backButton',()=>{if(visible())closeModal();});}catch(_){}})();
 })();

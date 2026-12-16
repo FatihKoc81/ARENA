@@ -142,7 +142,7 @@
     nesil++; sureDurdur(); var tur = g && g.tur; g = null; kok.hidden = true; kilidiAc(); pencere(null); try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (_) {}
     try { window.dispatchEvent(new CustomEvent("arena:game-close", { detail: { id: tur } })); } catch (_) {}
   }
-  function lobiyeDon() { if (ON) { onCik(); return; } nesil++; sureDurdur(); g = null; if (kok) kok.hidden = true; pencere(null); try { ESKI.lobby(); } catch (_) { kapat(); } }
+  function lobiyeDon() { if (ON) { onCik(); return; } nesil++; sureDurdur(); g = null; if (kok) kok.hidden = true; pencere(null); kapat(); }
   function yakinda(ad) { durum(ad + " bu masada henüz yok; yakında eklenecek."); }
   function tikla(e) {
     if (Date.now() < bkYut) { bkYut = 0; return; }
@@ -2047,7 +2047,7 @@
 
   window.ArenaMasaOyunlari = {
     ac: function (id) { if (OYUNLAR.indexOf(id) >= 0) return ac2(id); return ESKI.ac(id); },
-    lobby: function () { if (acik()) { nesil++; sureDurdur(); g = null; kok.hidden = true; } return ESKI.lobby(); },
+    lobby: function () { if (acik()) kapat(); return ESKI.lobby(); },
     close: function () { if (acik()) kapat(); return ESKI.close(); }
   };
   document.addEventListener("click", function (e) {

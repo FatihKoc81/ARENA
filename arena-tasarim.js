@@ -157,8 +157,7 @@ function oyna(id){try{localStorage.setItem('azSonOyun',id);}catch(_){}H.launchGa
 function sonOyun(){var id='milyoner';try{id=localStorage.getItem('azSonOyun')||id;}catch(_){}if(!H.defs[id])id='milyoner';return id;}
 function kategoriyeKaydir(){var g=root.querySelector('.az-kategori');if(g)window.scrollTo({top:Math.max(0,g.getBoundingClientRect().top+window.scrollY-12),behavior:azHareket?'auto':'smooth'});}
 function kategori(id){
- if(id==='masa'&&window.ArenaMasaOyunlari&&typeof window.ArenaMasaOyunlari.lobby==='function'){try{window.ArenaMasaOyunlari.lobby();return;}catch(_){}}
- H.category(id,true);window.scrollTo(0,0);
+  H.category(id,true);window.scrollTo(0,0);
 }
 function eylem(k){
  if(k==='menu'){if(typeof window.arenaOpenMenu==='function')window.arenaOpenMenu();return;}
