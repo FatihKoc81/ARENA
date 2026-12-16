@@ -1484,6 +1484,8 @@ html.pp-keyboard-open body.ppOyunda #ppOyun{transform:scale(var(--pp-s,.78))!imp
 html.pp-keyboard-open body.ppOyunda #ppHarfler{margin:0 auto calc(6px + 250px * (var(--pp-hs,1) - 1))!important;transform:scale(var(--pp-hs,1))!important;transform-origin:top center!important;height:250px!important}
 html.pp-keyboard-open body.ppOyunda #ppSoru{font-size:15px!important;line-height:1.2!important;margin:2px 0 6px!important;min-height:calc(2.4em + 16px)!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important}
 html.pp-keyboard-open body.ppOyunda #pp.ppK{position:fixed!important;top:calc(58px + env(safe-area-inset-top) + 6px)!important;left:6px!important;right:6px!important;width:auto!important;margin:0!important;transform:none!important}
+/* sahip 2026-12-16: kart her harfte klavyeye değsin (A'da değip B'de yukarı kalkıyordu): yükseklik içerikten değil ekrandan */
+html.pp-keyboard-open body.ppOyunda #pp.ppK{box-sizing:border-box!important;height:calc(var(--pp-visual-height, 620px) - 58px - env(safe-area-inset-top) - 12px)!important;max-height:none!important}
 html.pp-keyboard-open body.ppOyunda #ppCevap{min-height:42px!important;padding:7px!important}
 html.pp-keyboard-open body.ppOyunda #ppGeriBildirim{height:24px!important;min-height:24px!important;line-height:24px!important;overflow:hidden!important;margin-top:2px!important}
 html.pp-keyboard-open body.ppOyunda .ppSatir{gap:7px!important}
@@ -1571,7 +1573,7 @@ html.pp-keyboard-open body.ppOyunda .ppSatir .btn{margin-top:3px!important;paddi
   const hesapla = vh => {
     const hr = $("ppHarfler");
     hr.style.transform = ""; hr.style.marginBottom = ""; sec.style.marginTop = "";
-    const asan = sec.offsetHeight + 58 + 10 - vh; // 58px = üst başlık payı, 10px = kart altı boşluk
+    const asan = Math.max(sec.offsetHeight, sec.scrollHeight) + 58 + 10 - vh; // kart yüksekliği sabit (klavyeye değer): taşma scrollHeight ile // 58px = üst başlık payı, 10px = kart altı boşluk
     olcek = asan > 0 ? Math.max(0.55, (250 - asan) / 250) : 1;
     marj = 8 - 250 * (1 - olcek);
     uygula();

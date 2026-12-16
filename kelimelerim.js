@@ -197,9 +197,10 @@
   function kilitle() {
     const ac = !ekran.classList.contains("hidden");
     document.documentElement.classList.toggle("is-kilit", ac);
-    if (ac) { window.scrollTo(0, 0); yerlestir(); }
+    if (ac) { window.scrollTo(0, 0); yerlestir(); requestAnimationFrame(yerlestir); setTimeout(yerlestir, 250); } // sahip 2026-12-16: ana sayfa gizlenmeden ölçülünce kart 300 px kalıyor, işlem düğmeleri görünmüyordu
   }
   new MutationObserver(kilitle).observe(ekran, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(yerlestir).observe(ana, { attributes: true, attributeFilter: ["class", "hidden", "style"] });
   window.addEventListener("resize", yerlestir);
   window.addEventListener("scroll", () => { if (!ekran.classList.contains("hidden") && window.scrollY) window.scrollTo(0, 0); });
   document.addEventListener("touchmove", e => {

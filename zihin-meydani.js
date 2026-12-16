@@ -9,10 +9,8 @@
 
   var KARTLAR = [
     { id: "milyoner", ad: "Milyoner", alt: "Genel kültür ve bilgi yarışması", resim: "milyoner", renk: "mor" },
-    { id: "diniMilyoner", ad: "Dini İmtihan", alt: "Dini bilgilerle bilgi yarışması", resim: "dini", renk: "yesil" },
     { id: "hizliKarar", ad: "Hızlı Karar", alt: "Sınırlı sürede doğru cevabı bul", resim: "hizli", renk: "kizil" },
-    { id: "genelKultur", ad: "Genel Kültür", alt: "Tüm konulardan seçme sorular", resim: "genel", renk: "erguvan" },
-    { id: "bilgiDuellosu", ad: "Bilgi Düellosu", alt: "Rakibinle bilgini karşılaştır", resim: "duello", renk: "lacivert" }
+    { id: "genelKultur", ad: "Genel Kültür", alt: "Tüm konulardan seçme sorular", resim: "genel", renk: "erguvan" }
   ];
 
 

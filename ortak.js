@@ -577,6 +577,9 @@ window.altSatir = function () {
     try { if (window.ArenaOda && window.ArenaOda.geri && window.ArenaOda.geri()) return true; } catch (e) {}
     // 101 Okey masası (okey101.js): önce açık pencere, sonra masadan çıkış
     try { if (window.ArenaOkey101 && window.ArenaOkey101.geri && window.ArenaOkey101.geri()) return true; } catch (e) {}
+    // sahip 2026-12-16 (Raf Eşleştir, Tank): katman oyunlar düğme aramadan doğrudan kapanır
+    try { if ((document.getElementById("arenaTankLayer") || document.getElementById("arenaIframeLayer")) && window.ArenaTankBattleCity) { window.ArenaTankBattleCity.kapat(); return true; } } catch (e) {}
+    try { const a2 = document.getElementById("ao2"); if (a2 && getComputedStyle(a2).display !== "none" && window.ArenaMiniOyunlar && window.ArenaMiniOyunlar.kapat) { window.ArenaMiniOyunlar.kapat(); if (getComputedStyle(a2).display === "none") return true; } } catch (e) {}
     // Dini İmtihan tam ekran katmanı: ☰ (ana sayfa) düğmesiyle kapanır
     const dm = document.querySelector("#arenaDiniMillion.open");
     if (dm) { const b = dm.querySelector('[data-dm="home"]'); if (b) { b.click(); return true; } dm.classList.remove("open"); return true; }

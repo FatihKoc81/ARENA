@@ -34,7 +34,7 @@ Bu akış, dosya bazında tam bağımlılık incelemesiyle ayrıca doğrulanmal�
   Hızlı Karar (8 sn / 3 can) ve Genel Kültür (Kolay/Orta/Zor, 10 soru). Sorular `sorular.js` bankasından.
   Bilgi Düellosu kartı `Arena.meydanOku()` eşleşmesini açar.
 - `sesli-yarisma.js` (`window.ArenaSesli`): sesli soru/şık okuma ve sesle cevap; Milyoner (`index.html`) ve
-  Dini İmtihan (`dini-milyoner.js`) kullanır. Testleri: `tests/sesli-yarisma.test.js`.
+  (Dini İmtihan 2026-12-16 kaldırıldı). Testleri: `tests/sesli-yarisma.test.js`.
   27 Kasım 2026: dinleme önce Whisper ile yapılır (mikrofon kaydı, gürültüye göre ayarlı sessizlik algılama, kısık ses
   yükseltme → `worker.js` `POST /stt` → Workers AI `@cf/openai/whisper-large-v3-turbo`, şıklar ön bilgi; telefon
   eşleştiremezse `POST /sec` → `@cf/meta/llama-3.1-8b-instruct-fast` şıkkı seçer). Ücretsiz Workers AI günlük kotası;

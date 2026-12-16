@@ -4,7 +4,7 @@
 const ana=document.getElementById('ana'),title=document.querySelector('body>h1');
 if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
-{id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','diniMilyoner','hizliKarar','genelKultur','bilgiDuellosu','passaparola','rotasyon','wordScramble','islem'],planned:[]},
+{id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','hizliKarar','genelKultur','passaparola','rotasyon','wordScramble','islem'],planned:[]},
 {id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','colorSort','matchTriple','colorHunt','colorMemory'],planned:[]},
 {id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','ticTacToe','kelime','miniSudoku','game2048','blokbulmaca','okbulmaca','blokKaydir','yapboz','matBulmaca','halkalar','solitaire','memory','mathSprint'],planned:[]},
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla, Batak ve Poker masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','poker','checkers'],planned:[]},
@@ -18,7 +18,6 @@ yuzbir:{name:'101',icon:'🎴',desc:'Gerçek 101 masasında per aç, rakiplerle 
 batak:{name:'Batak',icon:'♠️',desc:'İhaleni al, elleri topla',re:/__arena_batak_never__/i},
 poker:{name:'Poker',icon:'🃏',desc:'Texas Hold’em masasına otur',re:/__arena_poker_never__/i},
 milyoner:{name:'Millionaire',icon:'🏆',desc:'Büyük ödül için soruları doğru cevapla',re:/milyoner|oyuna başla/i},
-diniMilyoner:{name:'Dini İmtihan',icon:'🕌',desc:'İslam dini üzerine 15 soruluk bilgi yarışması',re:/__arena_dini_milyoner__/i},
 passaparola:{name:'LexiLoop',icon:'🔤',desc:'Harf harf cevapla, süreye karşı yarış',re:/pass.?aparola|lexiloop/i},
 kelime:{name:'Harf Alayım',icon:'⚔️',desc:'Harfleri aç, kelimeleri bul ve zamana karşı yarış',re:/kelime oyunu|lexiduel/i},
 rotasyon:{name:'Harf Rotası',icon:'🧩',desc:'Harfleri birleştir, kelimeleri keşfet',re:/rotasyon/i},
@@ -29,7 +28,6 @@ snake:{name:'Neon Yılan',icon:'🐍',desc:'Yemleri topla, büyü, duvarlara ça
 checkers:{name:'Dama',icon:'⚫',desc:'Türk daması: taşlar düz ve yana gider',re:/__arena_checkers__/i},
 hizliKarar:{name:'Hızlı Karar',icon:'⏱️',desc:'Sınırlı sürede doğru cevabı bul',re:/__arena_hizli_karar__/i},
 genelKultur:{name:'Genel Kültür',icon:'🌍',desc:'Tüm konulardan seçme sorular',re:/__arena_genel_kultur__/i},
-bilgiDuellosu:{name:'Bilgi Düellosu',icon:'⚔️',desc:'Rakibinle bilgini karşılaştır',re:/__arena_bilgi_duellosu__/i},
 canliSalon:{name:'Canlı Salon · Tavla',icon:'🎙️',desc:'Arkadaşlarınla farklı şehirlerden sesli, çevrimiçi tavla',re:/__arena_canli_salon__/i},
 miniSudoku:{name:'Sudoku Pro',icon:'🔢',desc:'1–9 rakamlarıyla klasik Sudoku çöz',re:/__arena_extra_sudoku__/i},
 nonogram:{name:'Piksel Bulmaca',icon:'🧩',desc:'Satır ve sütun ipuçlarıyla resmi çöz',re:/__arena_nonogram__/i},
@@ -436,7 +434,7 @@ window.addEventListener('arena:home',goHome);
 window.arenaAnaSayfa=goHome;
 // Sahip 2026-12-13: telefon yan dönünce ana sayfa / kategori sayfası da dönüyordu. Ana sayfa dikeye kilitli;
 // oyun açıkken serbest (masa oyunları kendi yatay kilidini koyar, onlara dokunulmaz).
-(function(){const MASA=['okey','yuzbir','batak','poker','canliSalon','tankBattleCity'];let sonOyun='';
+(function(){const MASA=['okey','yuzbir','batak','poker','canliSalon','tankBattleCity','superPati'];let sonOyun='';
  function ek(){try{const C=window.Capacitor;if(!C)return null;let p=C.Plugins&&C.Plugins.ScreenOrientation;if(!p&&typeof C.registerPlugin==='function')p=C.registerPlugin('ScreenOrientation');return p||null;}catch(_){return null;}}
  function dikey(){const p=ek();try{if(p&&p.lock){p.lock({orientation:'portrait'}).catch(()=>{});return;}}catch(_){}try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('portrait').catch(()=>{});}catch(_){}}
  function serbest(){const p=ek();try{if(p&&p.unlock){p.unlock().catch(()=>{});return;}}catch(_){}try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(_){}}
