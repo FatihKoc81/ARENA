@@ -196,7 +196,7 @@ var IZ_3D=['ballSort','batak','bilgiDuellosu','blokKaydir','blokbulmaca','canliS
 var IZ_REF={yuzbir:1,okey:1,blokKaydir:1,genelKultur:1,passaparola:1,rotasyon:1,wordScramble:1,islem:1,tankBattleCity:1,superPati:1,ticTacToe:1,blokbulmaca:1,okbulmaca:1,solitaire:1,mathSprint:1,batak:1,checkers:1,satranc:1,yapboz:1,game2048:1,hizliKarar:1,colorMemory:1,colorHunt:1,milyoner:1,canliSalon:1,miniSudoku:1,tetrisPro:1,halkalar:1,colorSort:1,memory:1,matchTriple:1,snake:1,matBulmaca:1,poker:1};
 var IZ_RENK=['mor','kirmizi','turuncu','kirmizi','kirmizi','mavi','mor','camgobegi','mor','turuncu','mor','camgobegi','mor','camgobegi','mor','kirmizi','camgobegi','mor','turuncu','mor'];
 function izResim(id){
- if(IZ_REF[id])return {src:'assets/kart-ref/'+id+'.webp?v=2',cls:'ref'};/* sahip 2026-12-16: kendi ana sayfa görselinden */
+ if(IZ_REF[id])return {src:'assets/kart-ref/'+id+'.webp?v=3',cls:'ref'};/* sahip 2026-12-16: kendi ana sayfa görselinden */
  if(IZ_3D.indexOf(id)>=0)return {src:'assets/kart3d/'+id+'.webp?v=3',cls:'uc'};
  if(IZ_SVG.indexOf(id)>=0)return {src:'assets/game-art/oyun-'+id+'.svg',cls:'svg'};
  var k=H.cats.filter(function(c){return c.games.indexOf(id)>=0;})[0];return {src:'assets/game-art/'+(IZ_KAT[k&&k.id]||'knowledge')+'.svg',cls:'svg'};
