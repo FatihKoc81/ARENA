@@ -43,6 +43,7 @@
     var st = document.createElement("style"); st.id = "szpCss";
     st.textContent = [
       "#szp{position:fixed;inset:0;overscroll-behavior:none;z-index:100140;display:flex;flex-direction:column;align-items:center;overflow-y:auto;overflow-x:hidden;color:#fff;font-family:system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(ellipse at 50% 100%,#5a2a06 0%,#1a0d05 26%,#04060c 52%),#04060c;-webkit-tap-highlight-color:transparent;user-select:none;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}",
+      "#szp [data-a=s]{touch-action:none}#szp .sz-tut>.tas{opacity:.25}#szp .sz-hdf{box-shadow:inset 0 0 0 4px #ffd34d!important}#szp .sz-ucan{position:fixed;left:0;top:0;z-index:50;pointer-events:none;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-62%) scale(1.25)}",
       "#szp *{box-sizing:border-box}#szp button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}",
       "#szp .ust{position:relative;width:100%;max-width:560px;aspect-ratio:1080/395;flex:none;background:url(" + A + "baslik.webp) center/100% 100% no-repeat;width:min(100%,calc((100dvh - env(safe-area-inset-bottom)) * .49))}",
       "#szp .ust::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:28%;background:linear-gradient(#04060c00,#04060c)}",
@@ -259,10 +260,43 @@
     s.sec = SZ.taraf(s.st.b[i]) === sira ? i : -1; ciz();
   }
 
+  // sahip 2026-12-16 "Satrançta da (tutup sürükleme)": taş parmakla tutulup gideceği kareye bırakılır; dokunarak oynama sürer.
+  var sur = null, surYut = 0;
+  function kare(x, y) { var el = document.elementFromPoint(x, y), c = el && el.closest && el.closest('[data-a="s"]'); return c && root && root.contains(c) ? c : null; }
+  document.addEventListener("pointerdown", function (e) {
+    if (!root || !root.contains(e.target) || !s || s.bitti || s.pan) return;
+    var c = e.target.closest('[data-a="s"]'); if (!c || !c.querySelector(".tas")) return;
+    sur = { i: Number(c.dataset.i), x: e.clientX, y: e.clientY, html: c.querySelector(".tas").outerHTML, w: c.getBoundingClientRect().width, el: null, hed: null, pid: e.pointerId };
+  }, true);
+  document.addEventListener("pointermove", function (e) {
+    var d = sur; if (!d || e.pointerId !== d.pid) return;
+    if (!d.el) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+      var c0 = root.querySelector('[data-a="s"][data-i="' + d.i + '"]'); if (!c0) { sur = null; return; }
+      if (s.sec !== d.i) olay({ target: c0 });
+      if (!s || s.sec !== d.i) { sur = null; return; }
+      var f = document.createElement("div"); f.className = "sz-ucan"; f.innerHTML = d.html; f.style.width = f.style.height = d.w + "px"; root.appendChild(f); d.el = f;
+      var k = root.querySelector('[data-a="s"][data-i="' + d.i + '"]'); if (k) k.classList.add("sz-tut");
+    }
+    e.preventDefault();
+    d.el.style.left = e.clientX + "px"; d.el.style.top = e.clientY + "px";
+    var h = kare(e.clientX, e.clientY);
+    if (h !== d.hed) { if (d.hed) d.hed.classList.remove("sz-hdf"); d.hed = h; if (h && Number(h.dataset.i) !== d.i) h.classList.add("sz-hdf"); }
+  }, { passive: false });
+  function birak(e) {
+    var d = sur; if (!d || e.pointerId !== d.pid) return; sur = null; if (!d.el) return;
+    d.el.remove(); surYut = Date.now();
+    var h = e.type === "pointerup" ? kare(e.clientX, e.clientY) : null;
+    if (h && Number(h.dataset.i) !== d.i && s && s.sec === d.i) olay({ target: h });
+    else { var k = root.querySelector(".sz-tut"); if (k) k.classList.remove("sz-tut"); if (d.hed) d.hed.classList.remove("sz-hdf"); }
+  }
+  document.addEventListener("pointerup", birak);
+  document.addEventListener("pointercancel", birak);
+
   // ---------------------------------------------------------------- aç / kapat
   function ac() {
     css();
-    if (!root) { root = document.createElement("div"); root.id = "szp"; document.body.appendChild(root); root.addEventListener("click", olay); }
+    if (!root) { root = document.createElement("div"); root.id = "szp"; document.body.appendChild(root); root.addEventListener("click", function (e) { if (Date.now() - surYut < 400) return; olay(e); }); }
     root.style.display = "flex"; s = null; yeni("bot"); ciz();
     try { W.dispatchEvent(new CustomEvent("arena:game-start", { detail: { id: "satranc" } })); } catch (e) {}
     return true;

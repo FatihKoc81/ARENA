@@ -434,7 +434,9 @@
       "#ao2 .dm-pbt{padding:12px;border-radius:14px;border:0;background:linear-gradient(180deg,#3a2410,#1e1006);box-shadow:inset 0 0 0 2px #b8862a;font-weight:900}",
       "#ao2 .dm-pbt.kapa{background:linear-gradient(180deg,#e83a30,#8a0c10);box-shadow:inset 0 0 0 2px #f6c54a}",
       "@media (min-aspect-ratio:1/1){#ao2.dama{--bw:min(52vw,calc(100dvh - 80px),620px);display:grid!important;grid-template-columns:minmax(0,1fr) var(--bw);grid-template-rows:auto auto auto auto auto auto 1fr;column-gap:3vw;justify-items:center;align-content:start;padding:0 3vw}#ao2.dama>*{grid-column:1}#ao2 .dm-ust{grid-column:1/3;max-width:none;padding-bottom:4px}#ao2 .dm-cerceve{grid-column:2;grid-row:2/8;align-self:start}#ao2 .dm-vs{width:100%;max-width:420px}#ao2 .dm-ad{font-size:min(9vw,15vh,80px)}#ao2 .dm-tac{width:min(10vw,15vh,90px)}#ao2 .dm-bas{margin-top:-40px}#ao2 .dm-alt-bar{width:100%;margin-top:6px;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}#ao2 .dm-defne{left:calc(50% - min(26vw,200px))}#ao2 .dm-defne.sag{right:calc(50% - min(26vw,200px))}#ao2 .dm-btn.yeni{font-size:min(2.6vw,22px)}#ao2 .dm-btn.yan,#ao2 .dm-btn.yeni{min-height:64px}}",
-      "#ao2 .kalp{color:#ff4a5c;font-size:22px;letter-spacing:2px}"
+      "#ao2 .kalp{color:#ff4a5c;font-size:22px;letter-spacing:2px}",
+      "#ao2 [data-a=d],#ao2 [data-a=s]{touch-action:none}#ao2 .ao-tut>*{opacity:.25}#ao2 .ao-hedef{box-shadow:inset 0 0 0 4px #ffd34d!important}",
+      "#ao2 .ao-ucan{position:fixed;left:0;top:0;z-index:100300;pointer-events:none;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-62%) scale(1.18);filter:drop-shadow(0 8px 8px #0008)}#ao2 .ao-ucan>*{width:100%;height:100%;display:flex;align-items:center;justify-content:center}"
     ].join("\n");
     document.head.appendChild(st);
   }
@@ -453,7 +455,44 @@
     var b = BILGI[id];
     root.innerHTML = '<div class="h"><button class="geri" data-a="kapat" aria-label="Geri">←</button><div><b>' + b.ad + "</b><small>" + b.alt + '</small></div><span></span></div><div class="g">' + govde + "</div>";
   }
+  // sahip 2026-12-16 "Damada taşları tutup sürükleme olsun. Satrançta da.": taş parmakla tutulup gideceği kareye bırakılır.
+  // Dokun-dokun yöntemi de çalışmaya devam eder (sürükleme aynı EYLEM'i iki kez çağırır: önce seç, sonra hedef).
+  var tsur = null, tsurYut = 0;
+  function tasHucre(x, y) { var el = document.elementFromPoint(x, y), c = el && el.closest && el.closest('[data-a="d"],[data-a="s"]'); return c && root.contains(c) ? c : null; }
+  function tasBas(e) {
+    if ((id !== "checkers" && id !== "satranc") || !s || s.bitti) return;
+    var c = e.target.closest('[data-a="d"],[data-a="s"]'); if (!c || !root.contains(c) || !c.firstElementChild) return;
+    tsur = { a: c.dataset.a, i: Number(c.dataset.i), x: e.clientX, y: e.clientY, html: c.innerHTML, w: c.getBoundingClientRect().width, el: null, hed: null, pid: e.pointerId };
+  }
+  function tasTasi(e) {
+    var d = tsur; if (!d || e.pointerId !== d.pid) return;
+    if (!d.el) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+      EYLEM[id](d.a, d.i);
+      if (!s || s.sec !== d.i) { tsur = null; return; }
+      var f = document.createElement("div"); f.className = "ao-ucan " + (id === "checkers" ? "dama-u" : "sz-u"); f.innerHTML = d.html;
+      f.style.width = f.style.height = d.w + "px"; root.appendChild(f); d.el = f;
+      var kay = root.querySelector('[data-a="' + d.a + '"][data-i="' + d.i + '"]'); if (kay) kay.classList.add("ao-tut");
+    }
+    e.preventDefault();
+    d.el.style.left = e.clientX + "px"; d.el.style.top = e.clientY + "px";
+    var h = tasHucre(e.clientX, e.clientY);
+    if (h !== d.hed) { if (d.hed) d.hed.classList.remove("ao-hedef"); d.hed = h; if (h && Number(h.dataset.i) !== d.i) h.classList.add("ao-hedef"); }
+  }
+  function tasBirak(e) {
+    var d = tsur; if (!d || (e && e.pointerId !== d.pid)) return; tsur = null;
+    if (!d.el) return;
+    d.el.remove(); tsurYut = Date.now();
+    var h = e && e.type === "pointerup" ? tasHucre(e.clientX, e.clientY) : null, j = h ? Number(h.dataset.i) : -1;
+    if (h && j !== d.i && s && s.sec === d.i) { EYLEM[id](d.a, j); }
+    if (s && s.sec === d.i) { var kay = root && root.querySelector('[data-a="' + d.a + '"][data-i="' + d.i + '"]'); if (kay) kay.classList.remove("ao-tut"); if (d.hed) d.hed.classList.remove("ao-hedef"); }
+  }
+  document.addEventListener("pointerdown", function (e) { if (root && root.contains(e.target)) tasBas(e); }, true);
+  document.addEventListener("pointermove", tasTasi, { passive: false });
+  document.addEventListener("pointerup", tasBirak);
+  document.addEventListener("pointercancel", tasBirak);
   function tik(e) {
+    if (Date.now() - tsurYut < 400) return;
     var t = e.target.closest("[data-a]"); if (!t || !root.contains(t)) return;
     var a = t.dataset.a, i = Number(t.dataset.i);
     if (a === "kapat") { kapat(); return; }
