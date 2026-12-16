@@ -187,7 +187,7 @@ if(window.Puan&&typeof window.Puan.degisti==='function'){try{window.Puan.degisti
 
 
 /* Sahip 2026-12-15 yeni tasarım: kategoriler yok; profil şeridinin altında 4×5 neon oyun kutuları, oklar ve noktalarla yan sayfalar. */
-var IZ_SIRA=['milyoner','yuzbir','okey','canliSalon','poker','miniSudoku','tetrisPro','halkalar','colorMemory','blokKaydir','yapboz','game2048','colorHunt','satranc','matBulmaca','hizliKarar','snake','colorSort','matchTriple','memory'];
+var IZ_SIRA=['bilardo','mangala','kartParti','snake','tetrisPro','miniSudoku','ticTacToe','okbulmaca','milyoner','colorSort','matchTriple','canliSalon','satranc','checkers','superPati','tankBattleCity','batak','poker','okey','yuzbir'];
 var IZ_AD={milyoner:'Milyoner',yuzbir:'101 Okey',canliSalon:'Tavla',miniSudoku:'Sudoku',matBulmaca:'Sayı Bulmaca',game2048:'Sayı Birleştir',diniMilyoner:'Dini İmtihan',ticTacToe:'SOS',passaparola:'LexiLoop'};
 var IZ_ONE={milyoner:1,yuzbir:2,canliSalon:3,okey:4,miniSudoku:5,poker:6};
 var IZ_KAT={bilgi:'knowledge',kart:'colors',strateji:'logic',masa:'table'};
