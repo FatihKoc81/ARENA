@@ -298,6 +298,26 @@
       "#ao2 .tas{width:82%;height:82%;border-radius:50%;box-shadow:inset 0 -5px 0 #0004,inset 0 0 0 5px #ffffff22,0 3px 6px #0007;display:grid;place-items:center;font-size:clamp(14px,5vw,22px)}#ao2 .tas.w{background:radial-gradient(circle at 40% 35%,#fff6dc,#e2c48d)}#ao2 .tas.b{background:radial-gradient(circle at 40% 35%,#8a4b26,#4a210c);color:#ffd34d}",
       "#ao2 .tas.w::before,#ao2 .tas.b::before{content:'';position:absolute;width:44%;height:44%;border-radius:50%;border:3px solid #0002}",
       "#ao2 .tash{font-size:clamp(26px,9.5vw,44px);line-height:1}#ao2 .tash.w{color:#fff;text-shadow:0 0 2px #000,0 2px 3px #000a}#ao2 .tash.b{color:#1a1a1a;text-shadow:0 0 2px #fff8}",
+      // solitaire (yatay, 2026-12-16)
+      "#ao2:has(.sl2){padding:0}#ao2 .sl2{position:fixed;inset:0;display:flex;flex-direction:column;background:radial-gradient(ellipse 80% 70% at 50% 45%,#1e7a4a 0%,#0f5a34 55%,#073a22 100%);color:#fff;padding:0 calc(env(safe-area-inset-right) + 8px) 8px calc(env(safe-area-inset-left) + 8px);overflow:hidden}",
+      "#ao2 .sl2::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(45deg,#ffffff05 0 2px,#0000 2px 5px),radial-gradient(ellipse at 50% 50%,#0000 60%,#0006 100%)}",
+      "#ao2 .sl2-ust{position:relative;height:44px;flex:none;display:flex;align-items:center;gap:8px;min-width:0}#ao2 .sl2-ad{font-size:18px;font-weight:950;color:#ffd75e;text-shadow:0 2px 0 #0006;white-space:nowrap}",
+      "#ao2 .sl2-btn{height:34px;min-width:38px;padding:0 10px;border-radius:11px;border:1.5px solid #ffffff55;background:#0b3d24cc;color:#fff;font-weight:900;font-size:15px;white-space:nowrap}#ao2 .sl2-yeni{background:linear-gradient(180deg,#ffd35a,#e39a14);border-color:#ffe9a8;color:#3a2200}",
+      "#ao2 .sl2-cip{padding:5px 11px;border-radius:999px;background:#00000040;border:1px solid #ffffff30;font-size:13px;font-weight:700;white-space:nowrap}#ao2 .sl2-cip b{color:#ffd75e}",
+      "#ao2 .sl2-msg{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:700;color:#e8ffef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "#ao2 .sl2-masa{position:relative;flex:1;min-height:0;display:flex;justify-content:center;gap:calc(var(--gap) * 2);padding-top:8px}",
+      "#ao2 .sl2-sol,#ao2 .sl2-sag{display:grid;gap:var(--gap);align-content:start}#ao2 .sl2-sag{grid-template-columns:repeat(2,var(--cw))}#ao2 .sl2-tab{display:grid;grid-template-columns:repeat(7,var(--cw));gap:var(--gap)}#ao2 .sl2-sut{position:relative}",
+      "#ao2 .sl2-yer{position:relative;width:var(--cw);height:var(--ch)}#ao2 .sl2-yer small{position:absolute;right:-4px;bottom:-4px;padding:1px 6px;border-radius:9px;background:#000a;font-size:11px;font-weight:800}",
+      "#ao2 .sl2-bos{width:var(--cw);height:var(--ch);border-radius:calc(var(--cw) * .1);border:2px solid #ffffff38;background:#00000026;box-shadow:inset 0 0 12px #0004;display:grid;place-items:center;color:#ffffff55;font-size:calc(var(--cw) * .42);font-weight:900;padding:0}#ao2 .sl2-temel.r{color:#ff8a8a88}#ao2 .sl2-don{font-size:calc(var(--cw) * .5);color:#ffffffaa}",
+      "#ao2 .sk{position:relative;display:block;width:var(--cw);height:var(--ch);padding:0;border-radius:calc(var(--cw) * .1);border:1px solid #c9c2b0;background:linear-gradient(160deg,#ffffff 0%,#fbf8f0 60%,#efe9da 100%);color:#16181d;box-shadow:0 1px 0 #fff inset,0 2px 5px #0006,0 0 0 .5px #0003;overflow:hidden;font-family:Georgia,'Times New Roman',serif;transition:transform .12s}",
+      "#ao2 .sl2-sut .sk{position:absolute;left:0}#ao2 .sk:active{transform:translateY(-2px)}#ao2 .sk.r{color:#d01f2e}",
+      "#ao2 .sk-k{position:absolute;left:calc(var(--cw) * .06);top:calc(var(--cw) * .05);display:flex;flex-direction:column;align-items:center;line-height:.95;font-weight:700}#ao2 .sk-k b{font-size:var(--fs);font-weight:800;letter-spacing:-.04em}#ao2 .sk-k i{font-style:normal;font-size:calc(var(--fs) * .82)}",
+      "#ao2 .sk-alt{left:auto;top:auto;right:calc(var(--cw) * .06);bottom:calc(var(--cw) * .05);transform:rotate(180deg)}",
+      "#ao2 .sk-orta,#ao2 .sk-as{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:calc(var(--cw) * .52);line-height:1}#ao2 .sk-as{font-size:calc(var(--cw) * .72);filter:drop-shadow(0 1px 0 #0002)}",
+      "#ao2 .sk-resim{position:absolute;left:22%;right:22%;top:17%;bottom:17%;border-radius:calc(var(--cw) * .05);border:1.5px solid currentColor;background:linear-gradient(180deg,#fff4d6,#f2d88f 50%,#e8c36a);box-shadow:inset 0 0 0 2px #fff8;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;overflow:hidden}",
+      "#ao2 .sk-resim b{font-size:calc(var(--cw) * .3)}#ao2 .sk-resim em{font-style:normal;font-size:calc(var(--cw) * .3);color:#4a3410}#ao2 .sk-resim u{text-decoration:none;font-size:calc(var(--cw) * .2)}",
+      "#ao2 .sk-arka{border:2px solid #f6f1e4;background:#fbf8f0;padding:calc(var(--cw) * .05)}#ao2 .sk-arka i{position:absolute;inset:calc(var(--cw) * .06);border-radius:calc(var(--cw) * .06);background:radial-gradient(circle at 50% 50%,#ffd75e 0 7%,#b8860b 8% 10%,#0000 11%),repeating-linear-gradient(45deg,#ffffff18 0 2px,#0000 2px 6px),repeating-linear-gradient(-45deg,#ffffff18 0 2px,#0000 2px 6px),linear-gradient(160deg,#c8263a,#7a0f1e);box-shadow:inset 0 0 0 2px #ffd75e88}",
+      "#ao2 .sl2-sut .sk-arka{box-shadow:0 1px 3px #0007}",
       // solitaire
       "#ao2 .sol{width:min(98vw,460px);display:flex;flex-direction:column;gap:10px}#ao2 .sol .ust,#ao2 .sol .alt{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}",
       "#ao2 .kart{position:relative;aspect-ratio:5/7;border-radius:7px;border:1px solid #0003;background:#fff;color:#111;font-weight:900;font-size:clamp(11px,3.6vw,16px);padding:2px 3px;text-align:left;line-height:1;box-shadow:0 2px 4px #0005}",
@@ -572,22 +592,50 @@
   };
 
   // ---------------------------------------------------------------- Solitaire arayüzü
-  function kartH(k, ek) { if (!k.a) return '<button class="kart kapali" ' + (ek || "") + "></button>"; return '<button class="kart' + (k.s === 1 || k.s === 2 ? " r" : "") + '" ' + (ek || "") + ">" + DEG[k.v - 1] + RENK[k.s] + "<i>" + RENK[k.s] + "</i></button>"; }
-  function slYeni() { s = { st: SL.yeni(), gecmis: [], msg: "Karta dokun: uygun yere kendisi gider." }; }
+  // sahip 2026-12-16 "yatay ekran olsun, kağıtlar daha güzel olsun": yatay düzen (solda deste, ortada 7 sütun,
+  // sağda 4 temel), boyutlar ekrana göre JS ile hesaplanır; kartlar köşe değeri + ortada büyük simge, resimli kartlar çerçeveli.
+  var SLY = ["", "", "", "", "", "", "", "", "", "", "♞", "♛", "♚"];
+  function kartH(k, ek) {
+    if (!k.a) return '<button class="sk sk-arka" ' + (ek || "") + '><i></i></button>';
+    var r = RENK[k.s], d = DEG[k.v - 1], rs = k.s === 1 || k.s === 2 ? " r" : "";
+    var orta = k.v > 10 ? '<span class="sk-resim"><b>' + d + '</b><em>' + SLY[k.v - 1] + '</em><u>' + r + '</u></span>' : k.v === 1 ? '<span class="sk-as">' + r + '</span>' : '<span class="sk-orta">' + r + '</span>';
+    return '<button class="sk' + rs + '" ' + (ek || "") + '><span class="sk-k"><b>' + d + '</b><i>' + r + '</i></span>' + orta + '<span class="sk-k sk-alt"><b>' + d + '</b><i>' + r + '</i></span></button>';
+  }
+  function slYeni() { s = { st: SL.yeni(), gecmis: [], msg: "Karta dokun: uygun yere kendisi gider." }; slYatay(); }
   function slKayit() { s.gecmis.push(JSON.stringify(s.st)); if (s.gecmis.length > 60) s.gecmis.shift(); }
+  function slYonEk() { try { var C = W.Capacitor; if (!C) return null; var p = C.Plugins && C.Plugins.ScreenOrientation; if (!p && typeof C.registerPlugin === "function") p = C.registerPlugin("ScreenOrientation"); return p || null; } catch (e) { return null; } }
+  function slYatay() { var p = slYonEk(); try { if (p && p.lock) { p.lock({ orientation: "landscape" }).catch(function () {}); return; } } catch (e) {} try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (e) {} }
+  var slBoyT = 0;
+  W.addEventListener("resize", function () { if (id !== "solitaire" || !s || !s.st) return; clearTimeout(slBoyT); slBoyT = setTimeout(function () { if (id === "solitaire" && s && s.st) slCiz(); }, 120); });
   function slCiz() {
-    var st = s.st, h = '<div class="ao-bar"><span><em class="lxi">🔁</em>Hamle: ' + st.hamle + '</span><span><em class="lxi">🗂️</em>Temel: ' + st.temel.reduce(function (t, x) { return t + x.length; }, 0) + '/52</span></div><div class="sol"><div class="ust">';
-    for (var t = 0; t < 4; t++) { var tt = st.temel[t]; h += tt.length ? kartH(tt[tt.length - 1], 'data-a="temel" data-i="' + t + '"') : '<div class="yuva">' + RENK[t] + "</div>"; }
-    h += "<span></span>" + (st.acik.length ? kartH(st.acik[st.acik.length - 1], 'data-a="acik"') : '<div class="yuva"></div>');
-    h += st.deste.length ? '<button class="kart kapali" data-a="cek"></button>' : '<button class="yuva" data-a="cek">↻</button>';
-    h += '</div><div class="alt">';
-    var kw = "((min(98vw,460px) - 24px) / 7)";
+    var st = s.st, vw = W.innerWidth, vh = W.innerHeight;
+    var ust = 44, pad = 8, gap = Math.max(5, Math.round(vw * 0.008));
+    var alanH = vh - ust - pad * 2;
+    // 10 kart genişliği: 1 deste sütunu + 7 sütun + 2 temel sütunu
+    var cw = Math.floor(Math.min((vw - pad * 2 - 40 - gap * 11) / 10, (alanH - gap) / 2.8, 150));
+    if (vh > vw) cw = Math.floor(Math.min((vw - pad * 2 - gap * 9) / 10, 90));
+    var ch = Math.round(cw * 1.4), fs = Math.max(11, Math.round(cw * 0.25));
+    var temel = st.temel.reduce(function (t, x) { return t + x.length; }, 0);
+    var h = '<div class="sl2" style="--cw:' + cw + "px;--ch:" + ch + "px;--fs:" + fs + "px;--gap:" + gap + 'px">';
+    h += '<div class="sl2-ust"><button class="sl2-btn" data-a="kapat" aria-label="Geri">←</button><b class="sl2-ad">♠ Solitaire</b><span class="sl2-cip">Hamle <b>' + st.hamle + '</b></span><span class="sl2-cip">Temel <b>' + temel + "/52</b></span><span class=\"sl2-msg\">" + (s.msg || "") + '</span><button class="sl2-btn sl2-gen" data-a="geri">↶ Geri al</button><button class="sl2-btn sl2-gen sl2-yeni" data-a="yeni">▶ Yeni oyun</button></div>';
+    h += '<div class="sl2-masa"><div class="sl2-sol">';
+    h += st.deste.length ? '<div class="sl2-yer">' + kartH({ a: 0 }, 'data-a="cek"') + '<small>' + st.deste.length + "</small></div>" : '<button class="sl2-bos sl2-don" data-a="cek">↻</button>';
+    h += st.acik.length ? kartH(st.acik[st.acik.length - 1], 'data-a="acik"') : '<div class="sl2-bos"></div>';
+    h += '</div><div class="sl2-tab">';
+    var kalan = alanH - ch;
     st.tab.forEach(function (sut, c) {
+      var kap = 0, ac = 0; sut.forEach(function (k) { if (k.a) ac++; else kap++; });
+      var dk = Math.round(cw * 0.12), da = Math.round(cw * 0.34);
+      var top = kap * dk + Math.max(0, ac - 1) * da;
+      if (top > kalan && ac > 1) da = Math.max(Math.round(fs * 1.05), Math.floor((kalan - kap * dk) / (ac - 1)));
       var y = 0, ic = "";
-      sut.forEach(function (k, i) { ic += kartH(k, 'data-a="tab" data-i="' + c + '" data-k="' + i + '" style="top:' + y + 'px"'); y += k.a ? 26 : 9; });
-      h += '<div class="sut" style="height:calc(' + kw + " * 1.4 + " + y + 'px)">' + (sut.length ? ic : '<button class="yuva" style="width:100%"></button>') + "</div>";
+      sut.forEach(function (k, i) { ic += kartH(k, 'data-a="tab" data-i="' + c + '" data-k="' + i + '" style="top:' + y + 'px;z-index:' + (i + 1) + '"'); y += k.a ? da : dk; });
+      h += '<div class="sl2-sut">' + (sut.length ? ic : '<button class="sl2-bos" data-a="tab" data-i="' + c + '" data-k="0">K</button>') + "</div>";
     });
-    ciz(h + '</div></div><div class="ao-msg lx-bilgi">' + s.msg + '</div><div class="ao-sec"><button data-a="geri"><span class="lx-oynat">↶</span>Geri al</button><button class="lx-altin" data-a="yeni"><span class="lx-oynat">▶</span>Yeni oyun</button></div>');
+    h += '</div><div class="sl2-sag">';
+    for (var t = 0; t < 4; t++) { var tt = st.temel[t]; h += tt.length ? kartH(tt[tt.length - 1], 'data-a="temel" data-i="' + t + '"') : '<div class="sl2-bos sl2-temel' + (t === 1 || t === 2 ? " r" : "") + '">' + RENK[t] + "</div>"; }
+    h += "</div></div></div>";
+    root.innerHTML = h;
   }
   EYLEM.solitaire = function (a, i, el) {
     if (a === "yeni") { slYeni(); slCiz(); return; }
