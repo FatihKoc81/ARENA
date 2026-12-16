@@ -203,8 +203,10 @@ var IZ_ONE={milyoner:1,yuzbir:2,canliSalon:3,okey:4,miniSudoku:5,poker:6};
 var IZ_KAT={bilgi:'knowledge',kart:'colors',strateji:'logic',masa:'table'};
 var IZ_SVG=['ballSort','batak','blokbulmaca','canliSalon','carJam','checkers','colorHunt','colorMemory','colorSort','connectFour','game2048','halkalar','islem','kelime','kumblok','liquidSort','matchTriple','mathSprint','memory','minesweeper','miniSudoku','nonogram','okbulmaca','okey','passaparola','poker','reflexTap','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','wordle','yuzbir'];
 var IZ_3D=['ballSort','batak','bilgiDuellosu','blokKaydir','blokbulmaca','canliSalon','carJam','checkers','colorHunt','colorMemory','colorSort','diniMilyoner','game2048','genelKultur','halkalar','hizliKarar','islem','kelime','kumblok','liquidSort','matBulmaca','matchTriple','mathSprint','memory','milyoner','miniSudoku','okbulmaca','okey','passaparola','poker','reflexTap','renkBlok','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','yapboz','yuzbir'];
+var IZ_REF={yuzbir:1,okey:1,blokKaydir:1};
 var IZ_RENK=['mor','kirmizi','turuncu','kirmizi','kirmizi','mavi','mor','camgobegi','mor','turuncu','mor','camgobegi','mor','camgobegi','mor','kirmizi','camgobegi','mor','turuncu','mor'];
 function izResim(id){
+ if(IZ_REF[id])return {src:'assets/kart-ref/'+id+'.webp?v=1',cls:'ref'};/* sahip 2026-12-16: kendi ana sayfa görselinden */
  if(IZ_3D.indexOf(id)>=0)return {src:'assets/kart3d/'+id+'.webp?v=3',cls:'uc'};
  if(IZ_SVG.indexOf(id)>=0)return {src:'assets/game-art/oyun-'+id+'.svg',cls:'svg'};
  var k=H.cats.filter(function(c){return c.games.indexOf(id)>=0;})[0];return {src:'assets/game-art/'+(IZ_KAT[k&&k.id]||'knowledge')+'.svg',cls:'svg'};
