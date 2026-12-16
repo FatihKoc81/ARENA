@@ -384,7 +384,7 @@
       "#ao2 .dm-serit{margin-top:-4px;padding:6px clamp(16px,6vw,34px);font-weight:900;font-size:clamp(14px,4.4vw,20px);letter-spacing:1px;color:#ffe9a8;background:linear-gradient(180deg,#d02a2a,#8c0c10);border:2px solid #f0bf4a;clip-path:polygon(6% 0,94% 0,100% 50%,94% 100%,6% 100%,0 50%);box-shadow:inset 0 0 10px #0006;text-shadow:0 2px 2px #0008}",
       "#ao2 .dm-defne{position:absolute;top:30px;left:calc(50% - clamp(150px,40vw,220px));width:clamp(44px,12vw,64px);height:auto;filter:drop-shadow(0 0 6px #ffcf5a66)}",
       "#ao2 .dm-defne.sag{left:auto;right:calc(50% - clamp(150px,40vw,220px));transform:scaleX(-1)}",
-      "#ao2 .dm-alt{margin-top:10px;font-weight:700;font-size:clamp(14px,4vw,18px);color:#f3e2b8;text-shadow:0 2px 4px #000}",
+      "#ao2 .dm-alt{margin-top:10px;white-space:nowrap;text-align:left;font-weight:700;font-size:clamp(14px,4vw,18px);color:#f3e2b8;text-shadow:0 2px 4px #000}",
       "#ao2 .dm-cizgi{width:min(70vw,320px);height:2px;margin:6px 0 8px;background:linear-gradient(90deg,transparent,#e8b23e,transparent);position:relative}",
       "#ao2 .dm-cizgi i{position:absolute;left:50%;top:-5px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);border:2px solid #e8b23e;background:#2a1a0a}",
       "#ao2 .dm-vs{display:flex;align-items:center;justify-content:center;gap:8px;width:var(--bw);margin-bottom:10px}",
@@ -503,7 +503,7 @@
   var DZ = ["", "Kolay", "Orta", "Zor"], DZD = [0, 1, 3, 5];
   function dmOku(k, v) { try { var x = localStorage.getItem(k); return x == null ? v : JSON.parse(x); } catch (e) { return v; } }
   function dmYaz(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function damaYeni() { s = { b: TD.yeni(), sira: "w", sec: -1, son: [], bitti: false, gec: [], zor: dmOku("arena_dama_zor", 2), ipucu: dmOku("arena_dama_ipucu", true), pen: "", msg: "Sen beyazsın. Alma zorunlu, en çok alan hamle seçilir." }; }
+  function damaYeni() { s = { b: TD.yeni(), sira: "w", sec: -1, son: [], bitti: false, gec: [], zor: dmOku("arena_dama_zor", 2), ipucu: dmOku("arena_dama_ipucu", true), pen: "", msg: "Sıra sende." }; }
   function damaBitir(kazandi) {
     s.bitti = true; s.msg = kazandi ? "🏆 Kazandın!" : "Bot kazandı.";
     var st = dmOku("arena_dama_stat", { o: 0, k: 0, y: 0 }); st.o++; if (kazandi) st.k++; else st.y++; dmYaz("arena_dama_stat", st);
@@ -535,7 +535,7 @@
     var h = DM_SAHNE + '<div class="dm-ust"><button class="dm-okt" data-a="kapat" aria-label="Geri">' + DM_IK.geri + '</button><span></span>' +
       '<button class="dm-okt" data-a="pen" data-i="1" aria-label="İstatistik">' + DM_IK.stat + '</button><button class="dm-okt" data-a="pen" data-i="2" aria-label="Kurallar">' + DM_IK.soru + '</button><button class="dm-okt" data-a="pen" data-i="3" aria-label="Ayarlar">' + DM_IK.ayar + "</button></div>" +
       '<div class="dm-bas">' + dmDefne(0) + dmDefne(1) + '<svg class="dm-tac" viewBox="0 0 100 52"><defs><linearGradient id="dmTc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c2"/><stop offset=".55" stop-color="#f0b43a"/><stop offset="1" stop-color="#9a6010"/></linearGradient></defs><path d="M10 44 4 14l22 16L50 4l24 26 22-16-6 30z" fill="url(#dmTc)" stroke="#6b3e06" stroke-width="1.5"/><rect x="10" y="42" width="80" height="8" rx="2" fill="url(#dmTc)" stroke="#6b3e06" stroke-width="1.5"/><circle cx="50" cy="4" r="4" fill="#fff3b0"/><circle cx="4" cy="14" r="3.5" fill="#fff3b0"/><circle cx="96" cy="14" r="3.5" fill="#fff3b0"/><path d="m50 24 6 8-6 8-6-8z" fill="#e3242b"/><circle cx="28" cy="36" r="3" fill="#2f7bff"/><circle cx="72" cy="36" r="3" fill="#2f7bff"/></svg>' +
-      '<div class="dm-ad">DAMA</div><div class="dm-serit">☪ TÜRK DAMASI ☪</div></div><div class="dm-alt">Taşlar düz ve yana gider.</div><div class="dm-cizgi"><i></i></div>' +
+      '<div class="dm-ad">DAMA</div><div class="dm-serit">☪ TÜRK DAMASI ☪</div></div><div class="dm-alt">Taşlar düz<br>ve yana gider.</div><div class="dm-cizgi"><i></i></div>' +
       '<div class="dm-vs"><div class="dm-kart sen' + (s.sira === "w" && !s.bitti ? " sira" : "") + '">' + dmTas("w", "kucuk") + "<div><small>Sen</small><b>" + nw + '</b></div></div><b class="dm-vsy">VS</b><div class="dm-kart bot' + (s.sira === "b" && !s.bitti ? " sira" : "") + '">' + dmTas("b", "kucuk") + "<div><small>Bot</small><b>" + nb + "</b></div></div></div>" +
       '<div class="dm-cerceve"><i class="dm-kose k1"></i><i class="dm-kose k2"></i><i class="dm-kose k3"></i><i class="dm-kose k4"></i><i class="dm-elmas e1"></i><i class="dm-elmas e2"></i><i class="dm-elmas e3"></i><i class="dm-elmas e4"></i><div class="dm-tah">';
     for (var i = 0; i < 64; i++) {
