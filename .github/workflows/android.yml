@@ -690,25 +690,6 @@ jobs:
           test -s $RES/mipmap-xxxhdpi/ic_launcher_foreground.png
           ls -l $RES/mipmap-xxxhdpi
 
-      - name: Açılış ekranı ARENA logosu (Capacitor varsayılanı yerine)
-        run: |
-          set -e
-          RES=android/app/src/main/res
-          BG="#04102c"
-          IM=$(command -v magick || command -v convert)
-          if command -v magick >/dev/null; then ID="magick identify"; else ID=identify; fi
-          # Android 11 ve öncesi: tam ekran splash.png (koyu zemin + ortada logo)
-          for f in $(find $RES -path "*drawable*" -name splash.png); do
-            W=$($ID -format %w "$f"); H=$($ID -format %h "$f")
-            L=$(( (W<H?W:H) * 45 / 100 ))
-            $IM -size ${W}x${H} xc:"$BG" \( icon-512.png -resize ${L}x${L} \) -gravity center -composite "$f"
-          done
-          # Android 12+: sistem açılış ekranı zemini koyu (varsayılan beyaz), simge = ARENA logosu
-          ST=$RES/values/styles.xml
-          grep -q 'name="AppTheme.NoActionBarLaunch"' $ST
-          sed -i -E 's|(<style name="AppTheme.NoActionBarLaunch"[^>]*>)|\1<item name="windowSplashScreenBackground">#04102c</item>|' $ST
-          grep -n -A3 NoActionBarLaunch $ST
-
       - name: Sürüm kodunu artır
         # versionCode güncelleme için her derlemede artar (gizli); kullanıcının gördüğü ad 1.0.N (sahip 2026-11-30: "V1.0.0 olarak devam")
         run: |
