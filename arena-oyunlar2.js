@@ -301,7 +301,7 @@
       // solitaire
       "#ao2 .sol{width:min(98vw,460px);display:flex;flex-direction:column;gap:10px}#ao2 .sol .ust,#ao2 .sol .alt{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}",
       "#ao2 .kart{position:relative;aspect-ratio:5/7;border-radius:7px;border:1px solid #0003;background:#fff;color:#111;font-weight:900;font-size:clamp(11px,3.6vw,16px);padding:2px 3px;text-align:left;line-height:1;box-shadow:0 2px 4px #0005}",
-      "#ao2 .kart.r{color:#d0242f}#ao2 .kart i{position:absolute;right:3px;bottom:2px;font-style:normal;font-size:clamp(16px,6vw,26px)}#ao2 .kart.kapali{background:repeating-linear-gradient(45deg,#2a56b8 0 5px,#1d3f8f 5px 10px);border:2px solid #fff}",
+      "#ao2 .kart:not(.kapali){display:flex;align-items:flex-start;justify-content:flex-start}/* sahip 2026-12-16 \"Solitaire bozuk\": düğme yazıyı dikeyde ortalıyordu, üst üste açık kartların değeri görünmüyordu */#ao2 .kart.r{color:#d0242f}#ao2 .kart i{position:absolute;right:3px;bottom:2px;font-style:normal;font-size:clamp(16px,6vw,26px)}#ao2 .kart.kapali{background:repeating-linear-gradient(45deg,#2a56b8 0 5px,#1d3f8f 5px 10px);border:2px solid #fff}",
       "#ao2 .yuva{aspect-ratio:5/7;border-radius:7px;border:2px dashed #ffffff40;display:grid;place-items:center;color:#ffffff60;font-size:20px;background:none}",
       "#ao2 .sut{position:relative;min-height:calc((min(98vw,460px) - 24px) / 7 * 1.4)}#ao2 .sut .kart{position:absolute;left:0;right:0}",
       // blok
@@ -584,7 +584,7 @@
     var kw = "((min(98vw,460px) - 24px) / 7)";
     st.tab.forEach(function (sut, c) {
       var y = 0, ic = "";
-      sut.forEach(function (k, i) { ic += kartH(k, 'data-a="tab" data-i="' + c + '" data-k="' + i + '" style="top:' + y + 'px"'); y += k.a ? 22 : 9; });
+      sut.forEach(function (k, i) { ic += kartH(k, 'data-a="tab" data-i="' + c + '" data-k="' + i + '" style="top:' + y + 'px"'); y += k.a ? 26 : 9; });
       h += '<div class="sut" style="height:calc(' + kw + " * 1.4 + " + y + 'px)">' + (sut.length ? ic : '<button class="yuva" style="width:100%"></button>') + "</div>";
     });
     ciz(h + '</div></div><div class="ao-msg lx-bilgi">' + s.msg + '</div><div class="ao-sec"><button data-a="geri"><span class="lx-oynat">↶</span>Geri al</button><button class="lx-altin" data-a="yeni"><span class="lx-oynat">▶</span>Yeni oyun</button></div>');

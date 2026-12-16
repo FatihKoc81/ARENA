@@ -68,7 +68,7 @@
     S + " .ao-sec button{white-space:nowrap;font-size:20px!important;padding:0 18px!important}" + S + " .ao-sec{margin-bottom:46px}",
     M + " [data-mg='math-start']," + M + " [data-mg='oda']{width:auto!important;flex:0 0 auto!important;display:inline-flex!important;margin:6px 0 0!important}",
     M + " .mg-main{padding-bottom:50px!important}",
-    M + " .mg-math-pad{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(92%,360px);margin:12px auto}",
+    M + " .mg-math-pad{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px;width:min(92%,360px);margin:12px auto}",
     M + " .mg-math-pad button{height:54px;border-radius:14px;border:2px solid #3b8bff;background:linear-gradient(#123a8e,#0a2463);color:#fff;font-size:24px;font-weight:900;box-shadow:0 0 8px #2f78ff66,inset 0 1px 0 #ffffff33;touch-action:manipulation}",
     M + " .mg-math-pad button.submit{background:linear-gradient(#3ad07a,#178a48);border-color:#9cf0c0}",
     M + " .mg-input{width:min(92%,360px)!important;height:56px;border-radius:16px!important;border:2px solid #f5c24a!important;background:#081f58!important;color:#fff!important;font-size:28px!important;font-weight:900;text-align:center}",
