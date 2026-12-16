@@ -651,6 +651,80 @@ async function handleFriendInvite(input, sender, env, origin) {
 }
 
 // Oyun daveti / isteği: sesli ve titreşimli kanal (arena_davet), bildirime dokununca doğrudan oyuna girilir.
+// ---------------------------------------------------------------- soru bildirimi ve günün yarışması (2026-12-17)
+// Oyuncu hatalı soruyu bildirir: apps/arena/soruBildirim/<soru>/<uid>. İstemci bu düğüme yazamaz ve okuyamaz;
+// kayıtları Firebase konsolundan sahibi okur. Aynı oyuncu aynı soruyu bir kez bildirir (üzerine yazılır),
+// günde en fazla SORU_BILDIR_GUN bildirim.
+const SORU_NEDEN = new Set(["cevap_yanlis", "birden_cok", "yazim", "eski", "diger"]);
+const SORU_BILDIR_GUN = 30;
+const GUN_RE = /^\d{4}-\d{2}-\d{2}$/;
+const SET_RE = /^[a-z0-9]{4,16}$/;
+const GUNLUK_SORU = 10;
+const GUNLUK_MAX_PUAN = GUNLUK_SORU * 200;
+
+function istanbulGun(ms) { return new Date(ms + 3 * 3600 * 1000).toISOString().slice(0, 10); }
+function kisaMetin(v, n) { return String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n); }
+function metinOzeti(t) { let h = 5381; for (const ch of String(t)) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36); }
+
+async function handleSoruBildir(input, me, env, origin) {
+  const neden = String(input.neden || "");
+  if (!SORU_NEDEN.has(neden)) return reply({ error: "Geçersiz neden" }, 400, origin);
+  const metin = kisaMetin(input.metin, 300);
+  if (!metin) return reply({ error: "Soru metni yok" }, 400, origin);
+  const siklar = Array.isArray(input.siklar) ? input.siklar.slice(0, 4).map((x) => kisaMetin(x, 120)) : [];
+  const dogru = Number.isInteger(input.dogru) && input.dogru >= 0 && input.dogru < 4 ? input.dogru : -1;
+  const no = Number.isInteger(input.no) && input.no >= 0 && input.no < 1e6 ? input.no : -1;
+  const oyun = /^[A-Za-z0-9_-]{1,32}$/.test(String(input.oyun || "")) ? String(input.oyun) : "milyoner";
+  const accessToken = await serviceAccessToken(env);
+  const root = "apps/" + APP_NODE + "/";
+  const now = Date.now(), gun = istanbulGun(now);
+  const say = await dbGet(root + "soruBildirimSay/" + me, accessToken).catch(() => null);
+  const n = say && say.gun === gun ? Number(say.n) || 0 : 0;
+  if (n >= SORU_BILDIR_GUN) return reply({ error: "Bugünlük bildirim sınırı doldu" }, 429, origin);
+  const anahtar = "m" + metinOzeti(metin);
+  await dbWrite("PUT", root + "soruBildirim/" + anahtar + "/" + me, { neden, metin, siklar, dogru, no, oyun, t: now }, accessToken);
+  await dbWrite("PUT", root + "soruBildirimSay/" + me, { gun, n: n + 1 }, accessToken);
+  return reply({ ok: true }, 200, origin);
+}
+
+// Günün yarışması: herkes aynı gün aynı 10 soruyu çözer. Skor bir kez yazılır: apps/arena/gunluk/<gün>/<set>/<uid>.
+// set: istemcinin seçtiği soru dizisinin özeti; farklı soru havuzlu sürümler ayrı listede yarışır.
+function gunGecerli(gun, now) { return gun === istanbulGun(now) || gun === istanbulGun(now - 2 * 3600 * 1000); }
+
+async function handleGunlukSkor(input, me, env, origin) {
+  const gun = String(input.gun || ""), set = String(input.set || "");
+  const now = Date.now();
+  if (!GUN_RE.test(gun) || !gunGecerli(gun, now) || !SET_RE.test(set)) return reply({ error: "Geçersiz gün" }, 400, origin);
+  const dogruSay = Number(input.dogru), puan = Number(input.puan), sure = Number(input.sure);
+  if (!Number.isInteger(dogruSay) || dogruSay < 0 || dogruSay > GUNLUK_SORU ||
+      !Number.isInteger(puan) || puan < 0 || puan > GUNLUK_MAX_PUAN || puan > dogruSay * 200 ||
+      !Number.isInteger(sure) || sure < 0 || sure > 3600) return reply({ error: "Geçersiz skor" }, 400, origin);
+  const accessToken = await serviceAccessToken(env);
+  const yol = "apps/" + APP_NODE + "/gunluk/" + gun + "/" + set + "/" + me;
+  const var0 = await dbGet(yol, accessToken).catch(() => null);
+  if (var0) return reply({ ok: true, zaten: true }, 200, origin);
+  await dbWrite("PUT", yol, { ad: plainName(input.ad), puan, dogru: dogruSay, sure, t: now }, accessToken);
+  return reply({ ok: true }, 200, origin);
+}
+
+async function handleGunlukListe(input, me, env, origin) {
+  const gun = String(input.gun || ""), set = String(input.set || "");
+  if (!GUN_RE.test(gun) || !SET_RE.test(set)) return reply({ error: "Geçersiz gün" }, 400, origin);
+  const accessToken = await serviceAccessToken(env);
+  const hepsi = await dbGet("apps/" + APP_NODE + "/gunluk/" + gun + "/" + set, accessToken).catch(() => null);
+  const liste = Object.entries(hepsi && typeof hepsi === "object" ? hepsi : {})
+    .filter(([uid, v]) => UID_RE.test(uid) && v && typeof v === "object")
+    .map(([uid, v]) => ({ uid, ad: plainName(v.ad), puan: Number(v.puan) || 0, sure: Number(v.sure) || 0 }))
+    .sort((a, b) => (b.puan - a.puan) || (a.sure - b.sure));
+  const sira = liste.findIndex((x) => x.uid === me);
+  return reply({
+    ok: true, toplam: liste.length, sira: sira >= 0 ? sira + 1 : 0,
+    ilk: liste.slice(0, 10).map((x) => ({ ad: x.ad, puan: x.puan, sure: x.sure, ben: x.uid === me }))
+  }, 200, origin);
+}
+
+const OZEL_OLAYLAR = new Map([["soru_bildir", handleSoruBildir], ["gunluk_skor", handleGunlukSkor], ["gunluk_liste", handleGunlukListe]]);
+
 const GAME_EVENTS = new Set(["invite", "invite_accepted", "request", "request_accepted", "request_start", "match"]);
 
 async function gameMessage(type, eventId, fromUid, toUid, accessToken) {
@@ -920,6 +994,13 @@ export default {
         const r = await pushToUser(me, "🔔 ARENA bildirim testi", "Bu bildirimi görüyorsan ve ses geldiyse bildirimler çalışıyor.", "push_test", at,
           { data: { eventId: "test" } });
         return reply({ ok: true, devices: r.devices, sent: r.sent, removed: r.removed }, 200, origin);
+      }
+
+      const ozel = OZEL_OLAYLAR.get(String(input.eventType || ""));
+      if (ozel) {
+        if (!env.FIREBASE_SERVICE_ACCOUNT || !env.FIREBASE_API_KEY) return reply({ error: "Worker secrets missing" }, 500, origin);
+        const me = await verifyFirebaseUser(idToken, env);
+        return await ozel(input, me, env, origin);
       }
 
       if (FRIEND_EVENTS.has(String(input.eventType || ""))) {

@@ -1,6 +1,6 @@
 /* İframe içinde açılan ARENA oyunları (Tank Savaşı, Süper Pati, Blok Ustası). Katman açıkken ana penceredeki tuşlar oyuna aktarılır,
    iframe odaklanır; oyunlar kolu hem kendi hem ana pencereden okur (gamepad.js bu sırada bekler). */
-(()=>{'use strict';const OYUN={tankBattleCity:{src:'tank-battlecity.html?v=20261213g',ad:'Tank Savaşı'},superPati:{src:'super-pati.html?v=20261217a',ad:'Süper Pati'},tetrisPro:{src:'blok-ustasi.html?v=20261217a',ad:'Blok Ustası'}};
+(()=>{'use strict';const OYUN={tankBattleCity:{src:'tank-savasi.html?v=20261217a',ad:'Tank Savaşı'},superPati:{src:'super-pati.html?v=20261217a',ad:'Süper Pati'},tetrisPro:{src:'blok-ustasi.html?v=20261217a',ad:'Blok Ustası'}};
 let layer=null,frame=null;
 function ilet(e){if(!frame||!frame.contentWindow||e.arenaIletildi)return;if(frame.contentDocument&&frame.contentDocument.hasFocus&&frame.contentDocument.hasFocus())return;try{frame.contentWindow.postMessage({type:'arena-tus',tip:e.type,key:e.key,code:e.code,keyCode:e.keyCode},'*')}catch(_){}if(/^(Arrow|Enter| )/.test(e.key)||e.key===' ')e.preventDefault()}
 function close(){if(layer){layer.remove();layer=null;frame=null}window.removeEventListener('keydown',ilet,true);window.removeEventListener('keyup',ilet,true);document.documentElement.classList.add('arena-home-fixed');window.dispatchEvent(new Event('arena:game-close'))}

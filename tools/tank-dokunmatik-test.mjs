@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import path from 'node:path';
-const url = 'file://' + path.resolve('tank-battlecity.html');
+const url = 'file://' + path.resolve('tank-savasi.html');
 const bekle = ms => new Promise(r => setTimeout(r, ms));
 let hata = 0; const ok = (k, m) => { console.log((k ? 'GEÇTİ ' : 'KALDI ') + m); if (!k) hata++; };
 const br = await chromium.launch();

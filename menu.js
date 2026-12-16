@@ -4,13 +4,14 @@
 const ana=document.getElementById('ana'),title=document.querySelector('body>h1');
 if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
-{id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','hizliKarar','genelKultur','passaparola','rotasyon','wordScramble','islem'],planned:[]},
+{id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['gununYarismasi','milyoner','hizliKarar','genelKultur','passaparola','rotasyon','wordScramble','islem'],planned:[]},
 {id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','colorSort','matchTriple','colorHunt','colorMemory','kuleZipla','renkYolu','bilardo'],planned:[]},
 {id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','ticTacToe','kelime','miniSudoku','game2048','blokbulmaca','okbulmaca','blokKaydir','yapboz','matBulmaca','halkalar','solitaire','memory','mathSprint','mangala','kartParti'],planned:[]},
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla ve Batak masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','checkers'],planned:[]},
 ];
 const defs={
 tankBattleCity:{name:'Tank Savaşı',icon:'🛡️',desc:'Üssünü koru, tankları vur · 2 kişi online',re:/__arena_tank_battle_city__/i},
+gununYarismasi:{name:'Günün Yarışması',icon:'📅',desc:'Herkese aynı 10 soru, günlük sıralama',re:/__arena_gunun_yarismasi__/i},
 tetrisPro:{name:'Blok Ustası',icon:'💎',desc:'9 parça, mücevher bloklar, 5 mod',re:/__arena_blok_ustasi__/i},
 superPati:{name:'Süper Pati',icon:'🐾',desc:'5 bölge · 20 bölüm · boss · gamepad',re:/__arena_super_pati__/i},
 kuleZipla:{name:'Kule Zıpla',icon:'🌀',desc:'Kuleyi döndür, boşluktan düş',re:/__arena_kz_never__/i},

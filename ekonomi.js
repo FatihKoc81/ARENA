@@ -57,8 +57,10 @@
   function ensure() { if (!ov) { ov = mk("ek-ov"); adEl = mk("ek-ov ek-ad"); } }
 
   // Diyalog: ops = [{t:"metin" | h:"html", c:"gri"|"alt", f:fn}]. Düğmeye basılınca pencere kapanır, sonra f çalışır.
+  var SOR_KILIT = 700;
   function sor(baslik, mesaj, ops) {
     ensure();
+    var acilis = Date.now();
     ov.innerHTML = '<div class="ek-dlg"><h3></h3><div class="ek-msg"></div><div class="ek-o"></div></div>';
     ov.querySelector("h3").textContent = baslik;
     ov.querySelector(".ek-msg").innerHTML = mesaj;
@@ -70,7 +72,9 @@
       var b = document.createElement("button");
       b.className = "ek-opt " + (o.c || "");
       if (o.h) b.innerHTML = o.h; else b.textContent = o.t;
-      b.onclick = function () { ov.classList.remove("show"); o.f(); };
+      // Pencere açıldıktan hemen sonraki dokunuş sayılmaz: cevap şıkkına basan parmak yanlışlıkla
+      // "reklam izle" düğmesine basmasın (geri tuşunun yaptığı programlı tıklama etkilenmez).
+      b.onclick = function (e) { if (e && e.isTrusted && Date.now() - acilis < SOR_KILIT) return; ov.classList.remove("show"); o.f(); };
       kap.appendChild(b);
     });
     ov.classList.add("show");
@@ -90,8 +94,21 @@
 
   // REKLAM: tur "gecis" (ara reklam) veya "odul" (ödüllü). cb(true) = reklam tamamlandı.
   // Gerçek reklam: window.cemberReklam(tur, cb) (APK'daki ads.js). Yoksa ve TEST açıksa 5 sn'lik test ekranı.
+  // Geçiş reklamı sıklık sınırı (2026-12-17, rakip yorumlarındaki ana şikâyet): uygulama açıldıktan sonraki
+  // ilk GECIS_ILK ms içinde ve bir önceki geçiş reklamından sonraki GECIS_ARA ms içinde geçiş reklamı gösterilmez.
+  var GECIS_ILK = 90 * 1000, GECIS_ARA = 3 * 60 * 1000, acilisT = Date.now();
+  function gecisSerbest(simdi) {
+    var son = 0; try { son = parseInt(localStorage.getItem(UYG + "sonGecisReklam"), 10) || 0; } catch (e) {}
+    if (son > simdi) son = 0; // saat geri alındıysa kilitlenmesin
+    return simdi - acilisT >= GECIS_ILK && simdi - son >= GECIS_ARA;
+  }
   function reklam(tur, cb) {
     if (premium && tur === "gecis") { cb(true); return; } // Premium: ara reklam yok
+    if (tur === "gecis") {
+      var simdi = Date.now();
+      if (!gecisSerbest(simdi)) { cb(true); return; }
+      try { localStorage.setItem(UYG + "sonGecisReklam", String(simdi)); } catch (e) {}
+    }
     if (typeof window.cemberReklam === "function") { window.cemberReklam(tur, cb); return; }
     if (!TEST) { cb(tur === "gecis"); return; }
     ensure();
