@@ -2559,14 +2559,14 @@ var st=document.createElement('style');st.id='arenaRuntimeRecovery';st.textConte
    return !!(panel&&panel.classList.contains('is-open'));
  }
  function closeCategory(){
-   if(!categoryIsOpen())return false;
+   if(!categoryIsOpen()||(window.arenaOyunUstte&&window.arenaOyunUstte()))return false;
    const back=document.querySelector('#arenaHubHome [data-category-back]');
    if(back){back.click();return true;}
    return false;
  }
  window.addEventListener('popstate',function(){if(categoryIsOpen())closeCategory();},true);
  document.addEventListener('keydown',function(e){
-   if((e.key==='Escape'||e.key==='Backspace')&&categoryIsOpen()){
+   if((e.key==='Escape'||e.key==='Backspace')&&categoryIsOpen()&&!(window.arenaOyunUstte&&window.arenaOyunUstte())){
      e.preventDefault();e.stopPropagation();closeCategory();
    }
  },true);
@@ -2729,8 +2729,11 @@ var st=document.createElement('style');st.id='arenaRuntimeRecovery';st.textConte
   /* Bir oyun ekranı (Milyoner, Dini İmtihan) kategorinin üstünde açıksa geri tuşu önce oyunu kapatsın; görünmeyen kategori basışı yutmasın. */
   function gameOnTop(){
     const ana=document.getElementById('ana');
-    return !!((ana&&ana.classList.contains('hidden'))||document.querySelector('#arenaDiniMillion.open'));
+    if((ana&&ana.classList.contains('hidden'))||document.querySelector('#arenaDiniMillion.open'))return true;
+    /* sahip 2026-12-16: kategoriden açılan katman oyunlar (Ahşap Blok, Ok Labirenti, Raf Eşleştir, Tank...) ana sayfayı gizlemez; geri tuşu kategoriyi kapatıp oyunu açık bırakıyordu */
+    return ['arenaMiniGames','ao2','arenaIframeLayer','arenaTankLayer','bek','szp','ypz','zmOyun','mbk','kk','agm','cm','o1k','arenaArcade','arenaSalon','arena-table-modal'].some(function(i){const e=document.getElementById(i);if(!e||e.hidden)return false;if(i==='arenaMiniGames'&&!e.classList.contains('open'))return false;const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'&&e.getBoundingClientRect().height>50;});
   }
+  window.arenaOyunUstte=gameOnTop;
   function closeCategory(e){
     if(closingCategory||!categoryOpen()||gameOnTop()) return false;
     if(e){e.preventDefault();e.stopImmediatePropagation();}
