@@ -167,13 +167,18 @@
     sutunaUyar: function (sut, k) { if (!sut.length) return k.v === 13; var u = sut[sut.length - 1]; return u.a && u.v === k.v + 1 && SL.kirmizi(u) !== SL.kirmizi(k); },
     cek: function (st) { if (st.deste.length) { var k = st.deste.pop(); k.a = true; st.acik.push(k); } else { st.deste = st.acik.reverse().map(function (k) { return { s: k.s, v: k.v, a: false }; }); st.acik = []; } st.hamle++; },
     // kaynak: {yer:'acik'} | {yer:'tab', c, i} | {yer:'temel', s}; en iyi hedefe otomatik taşır, olmazsa false
-    tasi: function (st, kay) {
+    // istenen (sürükle-bırak, sahip 2026-12-16): {yer:"temel"} | {yer:"tab", c}; verilirse yalnız oraya taşır
+    tasi: function (st, kay, istenen) {
       var kartlar;
       if (kay.yer === "acik") { if (!st.acik.length) return false; kartlar = [st.acik[st.acik.length - 1]]; }
       else if (kay.yer === "temel") { var tt = st.temel[kay.s]; if (!tt.length) return false; kartlar = [tt[tt.length - 1]]; }
       else { var sut = st.tab[kay.c]; if (!sut[kay.i] || !sut[kay.i].a) return false; kartlar = sut.slice(kay.i); }
       var k0 = kartlar[0], hedef = null;
-      if (kartlar.length === 1 && kay.yer !== "temel" && SL.temeleUyar(st, k0)) hedef = { yer: "temel" };
+      if (istenen) {
+        if (istenen.yer === "temel") { if (kartlar.length === 1 && kay.yer !== "temel" && SL.temeleUyar(st, k0)) hedef = { yer: "temel" }; }
+        else if (istenen.yer === "tab" && st.tab[istenen.c] && !(kay.yer === "tab" && kay.c === istenen.c) && SL.sutunaUyar(st.tab[istenen.c], k0)) hedef = { yer: "tab", c: istenen.c };
+      }
+      else if (kartlar.length === 1 && kay.yer !== "temel" && SL.temeleUyar(st, k0)) hedef = { yer: "temel" };
       else for (var c = 0; c < 7 && !hedef; c++) { if (kay.yer === "tab" && c === kay.c) continue; if (SL.sutunaUyar(st.tab[c], k0) && !(k0.v === 13 && kay.yer === "tab" && kay.i === 0)) hedef = { yer: "tab", c: c }; }
       if (!hedef) return false;
       if (kay.yer === "acik") st.acik.pop(); else if (kay.yer === "temel") st.temel[kay.s].pop(); else { st.tab[kay.c].splice(kay.i); var s2 = st.tab[kay.c]; if (s2.length) s2[s2.length - 1].a = true; }
@@ -318,6 +323,7 @@
       "#ao2 .sk-resim b{font-size:calc(var(--cw) * .3)}#ao2 .sk-resim em{font-style:normal;font-size:calc(var(--cw) * .3);color:#4a3410}#ao2 .sk-resim u{text-decoration:none;font-size:calc(var(--cw) * .2)}",
       "#ao2 .sk-arka{border:2px solid #f6f1e4;background:#fbf8f0;padding:calc(var(--cw) * .05)}#ao2 .sk-arka i{position:absolute;inset:calc(var(--cw) * .06);border-radius:calc(var(--cw) * .06);background:radial-gradient(circle at 50% 50%,#ffd75e 0 7%,#b8860b 8% 10%,#0000 11%),repeating-linear-gradient(45deg,#ffffff18 0 2px,#0000 2px 6px),repeating-linear-gradient(-45deg,#ffffff18 0 2px,#0000 2px 6px),linear-gradient(160deg,#c8263a,#7a0f1e);box-shadow:inset 0 0 0 2px #ffd75e88}",
       "#ao2 .sl2-sut .sk-arka{box-shadow:0 1px 3px #0007}",
+      "#ao2 .sl2 .sk{touch-action:none}#ao2 .sl2-sut{min-height:var(--ch)}#ao2 .sl2-ucan{position:fixed;z-index:50;pointer-events:none;filter:drop-shadow(0 10px 10px #000a)}#ao2 .sl2-ucan .sk{transform:scale(1.04)}",
       // solitaire
       "#ao2 .sol{width:min(98vw,460px);display:flex;flex-direction:column;gap:10px}#ao2 .sol .ust,#ao2 .sol .alt{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}",
       "#ao2 .kart{position:relative;aspect-ratio:5/7;border-radius:7px;border:1px solid #0003;background:#fff;color:#111;font-weight:900;font-size:clamp(11px,3.6vw,16px);padding:2px 3px;text-align:left;line-height:1;box-shadow:0 2px 4px #0005}",
@@ -630,12 +636,61 @@
       if (top > kalan && ac > 1) da = Math.max(Math.round(fs * 1.05), Math.floor((kalan - kap * dk) / (ac - 1)));
       var y = 0, ic = "";
       sut.forEach(function (k, i) { ic += kartH(k, 'data-a="tab" data-i="' + c + '" data-k="' + i + '" style="top:' + y + 'px;z-index:' + (i + 1) + '"'); y += k.a ? da : dk; });
-      h += '<div class="sl2-sut">' + (sut.length ? ic : '<button class="sl2-bos" data-a="tab" data-i="' + c + '" data-k="0">K</button>') + "</div>";
+      h += '<div class="sl2-sut" data-c="' + c + '">' + (sut.length ? ic : '<button class="sl2-bos" data-a="tab" data-i="' + c + '" data-k="0">K</button>') + "</div>";
     });
     h += '</div><div class="sl2-sag">';
     for (var t = 0; t < 4; t++) { var tt = st.temel[t]; h += tt.length ? kartH(tt[tt.length - 1], 'data-a="temel" data-i="' + t + '"') : '<div class="sl2-bos sl2-temel' + (t === 1 || t === 2 ? " r" : "") + '">' + RENK[t] + "</div>"; }
     h += "</div></div></div>";
     root.innerHTML = h;
+    slSurKur();
+  }
+  // Sürükle-bırak (sahip 2026-12-16): açık karta basıp sürükle; parmağın altındaki sütuna ya da temel alanına bırakılır.
+  // Kısa dokunuş eskisi gibi otomatik taşır (click). Sürüklemeden sonra gelen click yutulur.
+  var slSur = null, slYut = 0, slSurVar = false;
+  function slSurKur() {
+    if (slSurVar || !root) return; slSurVar = true;
+    root.addEventListener("pointerdown", function (e) {
+      if (id !== "solitaire" || !s || !s.st || e.button > 0) return;
+      var k = e.target.closest && e.target.closest(".sk"); if (!k || k.classList.contains("sk-arka") || !root.contains(k)) return;
+      var a = k.dataset.a; if (a !== "acik" && a !== "temel" && a !== "tab") return;
+      slSur = { el: k, a: a, i: Number(k.dataset.i), k: Number(k.dataset.k), x: e.clientX, y: e.clientY, pid: e.pointerId, ucan: null };
+    }, true);
+    root.addEventListener("pointermove", function (e) {
+      if (!slSur || e.pointerId !== slSur.pid) return;
+      var dx = e.clientX - slSur.x, dy = e.clientY - slSur.y;
+      if (!slSur.ucan) {
+        if (dx * dx + dy * dy < 64) return;
+        var els = [slSur.el];
+        if (slSur.a === "tab") els = Array.prototype.filter.call(root.querySelectorAll('.sl2-sut[data-c="' + slSur.i + '"] .sk'), function (x) { return Number(x.dataset.k) >= slSur.k; });
+        var r0 = slSur.el.getBoundingClientRect(), u = document.createElement("div");
+        u.className = "sl2-ucan"; u.style.left = r0.left + "px"; u.style.top = r0.top + "px";
+        els.forEach(function (x) { var r = x.getBoundingClientRect(), c = x.cloneNode(true); c.style.position = "absolute"; c.style.left = "0px"; c.style.top = (r.top - r0.top) + "px"; c.style.zIndex = ""; u.appendChild(c); x.style.visibility = "hidden"; });
+        root.querySelector(".sl2").appendChild(u); slSur.ucan = u; slSur.els = els;
+        try { if (slSur.el.hasPointerCapture && slSur.el.hasPointerCapture(e.pointerId)) slSur.el.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      e.preventDefault();
+      slSur.ucan.style.transform = "translate(" + dx + "px," + dy + "px)";
+    }, { passive: false });
+    function bitir(e) {
+      if (!slSur || e.pointerId !== slSur.pid) return;
+      var d = slSur; slSur = null; if (!d.ucan) return;
+      slYut = Date.now();
+      d.ucan.style.display = "none";
+      var alt = document.elementFromPoint(e.clientX, e.clientY), hedef = null;
+      d.ucan.remove(); d.els.forEach(function (x) { x.style.visibility = ""; });
+      if (e.type === "pointerup" && alt && alt.closest) {
+        var sut = alt.closest(".sl2-sut"), sag = alt.closest(".sl2-sag");
+        if (sut) hedef = { yer: "tab", c: Number(sut.dataset.c) }; else if (sag) hedef = { yer: "temel" };
+      }
+      if (!hedef) return;
+      var kay = d.a === "acik" ? { yer: "acik" } : d.a === "temel" ? { yer: "temel", s: d.i } : { yer: "tab", c: d.i, i: d.k };
+      slKayit();
+      if (SL.tasi(s.st, kay, hedef)) s.msg = SL.bitti(s.st) ? "🏆 Tebrikler! Tüm kartları yerleştirdin." : "";
+      else { s.gecmis.pop(); s.msg = "Buraya konamaz."; }
+      slCiz();
+    }
+    root.addEventListener("pointerup", bitir, true); root.addEventListener("pointercancel", bitir, true);
+    root.addEventListener("click", function (e) { if (id === "solitaire" && Date.now() - slYut < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
   EYLEM.solitaire = function (a, i, el) {
     if (a === "yeni") { slYeni(); slCiz(); return; }
