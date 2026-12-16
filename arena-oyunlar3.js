@@ -450,7 +450,9 @@
       document.getElementById("ao2").appendChild(f); rfSur.ucan = f; rfSur.el.classList.add("tasindi"); rf.sec = null;
       document.querySelectorAll("#ao2 .urun.sec").forEach(function (x) { x.classList.remove("sec"); });
     }
-    rfSur.ucan.style.left = e.clientX + "px"; rfSur.ucan.style.top = e.clientY + "px";
+    // sahip 2026-12-16 videosu: telefonda uçan ürün parmaktan kayık/görünmez kalıyordu (kapsayıcı fixed konumu kaydırıyor); ilk karede ölçülüp düzeltilir
+    if (rfSur.dx == null) { rfSur.ucan.style.left = e.clientX + "px"; rfSur.ucan.style.top = e.clientY + "px"; var rb = rfSur.ucan.getBoundingClientRect(); rfSur.dx = e.clientX - (rb.left + rb.width / 2); rfSur.dy = (e.clientY - rb.height * 0.2) - (rb.top + rb.height / 2); }
+    rfSur.ucan.style.left = (e.clientX + rfSur.dx) + "px"; rfSur.ucan.style.top = (e.clientY + rfSur.dy) + "px";
     document.querySelectorAll("#ao2 .raf.hedef").forEach(function (x) { x.classList.remove("hedef"); });
     var alt = document.elementFromPoint(e.clientX, e.clientY), raf = alt && alt.closest && alt.closest("#ao2 .raf");
     if (raf && Number(raf.dataset.raf) !== rfSur.r && !rf.raflar[Number(raf.dataset.raf)].kapali && rf.raflar[Number(raf.dataset.raf)].on.indexOf(null) >= 0) raf.classList.add("hedef");
