@@ -595,6 +595,8 @@ window.altSatir = function () {
     try { if (window.Ekonomi && window.Ekonomi.geriKapat && window.Ekonomi.geriKapat()) return true; } catch (e) {}
     // Oyun Odası (oyun-odasi.js): davet afişi ya da oda katmanı açıksa önce o kapanır
     try { if (window.ArenaOda && window.ArenaOda.geri && window.ArenaOda.geri()) return true; } catch (e) {}
+    // Oyun giriş ekranı (oyun-giris.js)
+    try { if (window.ArenaOyunGiris && window.ArenaOyunGiris.geri && window.ArenaOyunGiris.geri()) return true; } catch (e) {}
     // Oyun Salonu lobisi (salon-lobi.js): önce açık panel, sonra ana sayfa
     try { if (window.ArenaSalonLobi && window.ArenaSalonLobi.geri && window.ArenaSalonLobi.geri()) return true; } catch (e) {}
     // 101 Okey masası (okey101.js): önce açık pencere, sonra masadan çıkış

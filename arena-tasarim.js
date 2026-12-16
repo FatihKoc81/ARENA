@@ -149,7 +149,7 @@ var one=root.querySelector('#azOne');
 function dondur(yon){if(yon>0)one.appendChild(one.firstElementChild);else one.insertBefore(one.lastElementChild,one.firstElementChild);}
 
 function eveDon(){var p=panel();if(p&&p.classList.contains('is-open'))H.restoreCategories();H.goHome();}
-function oyna(id){try{localStorage.setItem('azSonOyun',id);}catch(_){}H.launchGame(id);}
+function oyna(id){try{localStorage.setItem('azSonOyun',id);}catch(_){}if(window.ArenaOyunGiris&&ArenaOyunGiris.var(id)&&ArenaOyunGiris.ac(id))return;/* sahip 2026-12-16: oyun giriş ekranı */H.launchGame(id);}
 function sonOyun(){var id='milyoner';try{id=localStorage.getItem('azSonOyun')||id;}catch(_){}if(!H.defs[id])id='milyoner';return id;}
 function eylem(k){
  if(k==='menu'){if(typeof window.arenaOpenMenu==='function')window.arenaOpenMenu();return;}
