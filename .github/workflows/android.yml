@@ -602,7 +602,7 @@ jobs:
           let a=fs.readFileSync(main,'utf8');
           if(!a.includes('arenaTamEkran')){
             if(!a.includes('super.onCreate(savedInstanceState);')) throw new Error('MainActivity onCreate bulunamadı');
-            a=a.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);\n        arenaTamEkranKur();');
+            a=a.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);\n        arenaTamEkranKur();\n        try { getBridge().getWebView().getSettings().setTextZoom(100); } catch (Exception e) {}');
             const m=`
               // Tam ekran: içerik durum çubuğu, çentik ve gezinme çubuğunun altına uzanır; çubuklar gizlenir,
               // kenardan kaydırınca geçici olarak görünür. Klavye açılınca WebView klavyenin üstünde kalır.

@@ -42,12 +42,12 @@
     if (document.getElementById("szpCss")) return;
     var st = document.createElement("style"); st.id = "szpCss";
     st.textContent = [
-      "#szp{position:fixed;inset:0;z-index:100140;display:flex;flex-direction:column;align-items:center;overflow-y:auto;overflow-x:hidden;color:#fff;font-family:system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(ellipse at 50% 100%,#5a2a06 0%,#1a0d05 26%,#04060c 52%),#04060c;-webkit-tap-highlight-color:transparent;user-select:none;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}",
+      "#szp{position:fixed;inset:0;overscroll-behavior:none;z-index:100140;display:flex;flex-direction:column;align-items:center;overflow-y:auto;overflow-x:hidden;color:#fff;font-family:system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(ellipse at 50% 100%,#5a2a06 0%,#1a0d05 26%,#04060c 52%),#04060c;-webkit-tap-highlight-color:transparent;user-select:none;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}",
       "#szp *{box-sizing:border-box}#szp button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}",
-      "#szp .ust{position:relative;width:100%;max-width:560px;aspect-ratio:1080/395;flex:none;background:url(" + A + "baslik.webp) center/100% 100% no-repeat;margin-top:env(safe-area-inset-top)}",
+      "#szp .ust{position:relative;width:100%;max-width:560px;aspect-ratio:1080/395;flex:none;background:url(" + A + "baslik.webp) center/100% 100% no-repeat;width:min(100%,calc((100dvh - env(safe-area-inset-bottom)) * .49))}",
       "#szp .ust::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:28%;background:linear-gradient(#04060c00,#04060c)}",
-      "#szp .ust button{position:absolute;top:3%;width:10.5%;aspect-ratio:1;border:0;border-radius:50%;background:none;z-index:2}#szp .ust .geri{left:2.8%}#szp .ust .ayr{right:2.8%}",
-      "#szp .yap{width:100%;max-width:520px;padding:0 3.5vw;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,16px);position:relative}",
+      "#szp .ust button{position:absolute;top:calc(3% + env(safe-area-inset-top) * .6);width:10.5%;aspect-ratio:1;border:0;border-radius:50%;background:none;z-index:2}#szp .ust .geri{left:2.8%}#szp .ust .ayr{right:2.8%}",
+      "#szp .yap{width:min(100%,calc((100dvh - env(safe-area-inset-bottom)) * .49));max-width:520px;padding:0 3.5vw;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,16px);position:relative}",
       // ortak altın düğme
       "#szp .ad{border:1.5px solid #c98a2c;background:linear-gradient(180deg,#1b1209,#070504);box-shadow:0 0 10px #ff8a0044,inset 0 1px 0 #ffd27a33,inset 0 -6px 12px #0008;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;color:#fff4e0;text-shadow:0 1px 2px #000}",
       "#szp .ad svg{width:1.45em;height:1.45em;flex:none}#szp .ad:active{transform:scale(.97)}",
