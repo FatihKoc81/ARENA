@@ -183,3 +183,6 @@ html.az-nav #azNav{display:block}
 .az-oyunk[data-az-oyun="blokKaydir"] .az-ok-res.ref img{object-position:50% 35%}
 .az-oyunk[data-az-oyun="yuzbir"] .az-ok-res.ref img,.az-oyunk[data-az-oyun="okey"] .az-ok-res.ref img{object-position:50% 90%}
 .az-oyunk .az-ok-res.ref.tam{bottom:0!important}.az-oyunk .az-ok-res.ref.tam img{object-fit:contain!important;object-position:50% 50%!important;transform:scale(.96);transform-origin:50% 50%}.az-oyunk[data-az-oyun="snake"]>span{display:none!important}
+
+/* sahip 2026-12-16: hazır kart görselleri (çerçeve + yazı görselin içinde) kutuyu tam kaplar */
+#azHome .az-oyunk.az-tam{background:transparent!important;border:0!important;box-shadow:none!important}#azHome .az-oyunk.az-tam::before,#azHome .az-oyunk.az-tam::after{display:none!important}#azHome .az-oyunk.az-tam>span{display:none!important}#azHome .az-oyunk.az-tam .az-ok-res.ref.tam img{inset:0!important;width:100%!important;height:100%!important;border-radius:0!important;transform:scale(1.1)!important}
