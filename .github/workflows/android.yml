@@ -423,6 +423,32 @@ jobs:
           // ölçülür: ~165 Hz altı erkek. Sonuç cihazda saklanır; ilk açılışta bir kez ölçülür.
           @CapacitorPlugin(name = "ArenaSes")
           public class ArenaSesPlugin extends Plugin {
+            // Google girişi hata 10 (DEVELOPER_ERROR) tanısı: kurulu uygulamanın imza SHA-1'i ve nereden kurulduğu.
+            @PluginMethod
+            public void imzaBilgisi(PluginCall call) {
+              try {
+                Context c = getContext();
+                android.content.pm.PackageManager pm = c.getPackageManager();
+                String pkg = c.getPackageName();
+                android.content.pm.Signature[] imzalar;
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                  imzalar = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo.getApkContentsSigners();
+                } else {
+                  imzalar = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNATURES).signatures;
+                }
+                StringBuilder sb = new StringBuilder();
+                for (android.content.pm.Signature im : imzalar) {
+                  byte[] d = java.security.MessageDigest.getInstance("SHA-1").digest(im.toByteArray());
+                  if (sb.length() > 0) sb.append(" , ");
+                  for (int i = 0; i < d.length; i++) { if (i > 0) sb.append(':'); sb.append(String.format(Locale.ROOT, "%02X", d[i])); }
+                }
+                String kaynak;
+                if (android.os.Build.VERSION.SDK_INT >= 30) kaynak = pm.getInstallSourceInfo(pkg).getInstallingPackageName();
+                else kaynak = pm.getInstallerPackageName(pkg);
+                call.resolve(new JSObject().put("sha1", sb.toString()).put("kaynak", kaynak == null ? "" : kaynak));
+              } catch (Exception e) { call.reject("İmza okunamadı: " + e.getMessage()); }
+            }
+
             private TextToSpeech tts;
             private volatile boolean hazir = false, baslatildi = false;
             private final List<PluginCall> bekleyen = new ArrayList<>();
