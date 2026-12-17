@@ -194,10 +194,10 @@ var IZ_KAT={bilgi:'knowledge',kart:'colors',strateji:'logic',masa:'table'};
 var IZ_SVG=['kuleZipla','renkYolu','kartParti','bilardo','mangala','ballSort','batak','blokbulmaca','canliSalon','carJam','checkers','colorHunt','colorMemory','colorSort','connectFour','game2048','halkalar','islem','kelime','kumblok','liquidSort','matchTriple','mathSprint','memory','minesweeper','miniSudoku','nonogram','okbulmaca','okey','passaparola','reflexTap','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','wordle','yuzbir'];
 var IZ_3D=['ballSort','batak','bilgiDuellosu','blokKaydir','blokbulmaca','canliSalon','carJam','checkers','colorHunt','colorMemory','colorSort','diniMilyoner','game2048','genelKultur','halkalar','hizliKarar','islem','kelime','kumblok','liquidSort','matBulmaca','matchTriple','mathSprint','memory','milyoner','miniSudoku','okbulmaca','okey','passaparola','reflexTap','renkBlok','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','yapboz','yuzbir'];
 var IZ_REF={yuzbir:1,okey:1,blokKaydir:1,genelKultur:1,passaparola:1,rotasyon:1,wordScramble:1,islem:1,tankBattleCity:1,superPati:1,ticTacToe:1,blokbulmaca:1,okbulmaca:1,solitaire:1,mathSprint:1,batak:1,checkers:1,satranc:1,yapboz:1,game2048:1,hizliKarar:1,colorMemory:1,colorHunt:1,milyoner:1,canliSalon:1,miniSudoku:1,tetrisPro:1,halkalar:1,colorSort:1,memory:1,matchTriple:1,snake:1,matBulmaca:1};
-var IZ_TAM={bilardo:1,mangala:1,kartParti:1,kuleZipla:1,renkYolu:1};
+var IZ_TAM={bilardo:1,mangala:1,kartParti:1,gununYarismasi:1,tetrisPro:1,kuleZipla:1,renkYolu:1};
 var IZ_RENK=['mor','kirmizi','turuncu','kirmizi','kirmizi','mavi','mor','camgobegi','mor','turuncu','mor','camgobegi','mor','camgobegi','mor','kirmizi','camgobegi','mor','turuncu','mor'];
 function izResim(id){
- if(IZ_TAM[id])return {src:'assets/kart-ref/'+id+'.webp?v=6',cls:'ref tam'};/* sahip 2026-12-16: yazısı görselin içinde olan hazır kartlar */
+ if(IZ_TAM[id])return {src:'assets/kart-ref/'+id+'.webp?v=8',cls:'ref tam'};/* sahip 2026-12-16: yazısı görselin içinde olan hazır kartlar */
  if(IZ_REF[id])return {src:'assets/kart-ref/'+id+'.webp?v=7',cls:id==='snake'?'ref tam':'ref'};/* sahip 2026-12-16: kendi ana sayfa görselinden */
  if(IZ_3D.indexOf(id)>=0)return {src:'assets/kart3d/'+id+'.webp?v=5',cls:'uc'};
  if(IZ_SVG.indexOf(id)>=0)return {src:'assets/game-art/oyun-'+id+'.svg',cls:'svg'};
