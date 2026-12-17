@@ -824,6 +824,7 @@ jobs:
           java -jar bundletool.jar dump manifest --bundle="Arena-$SURUM.aab" > play-manifest.xml
           grep -E "versionCode|uses-sdk|targetSdk|minSdk|uses-permission" play-manifest.xml
           grep -q 'targetSdkVersion="36"' play-manifest.xml
+          grep -q 'minSdkVersion="24"' play-manifest.xml || { echo "HATA: Play için minSdkVersion 24 olmalı"; exit 1; }
           if grep -qE "REQUEST_INSTALL_PACKAGES|ArenaInstall|ArenaUpdate|debuggable=.true" play-manifest.xml; then echo "HATA: Play'de yasak izin/bileşen kaldı"; exit 1; fi
           unzip -p "Arena-$SURUM.aab" base/assets/public/index.html | grep -q "ARENA_PLAY=true"
           echo "Yerel kitaplıklar:"; unzip -l "Arena-$SURUM.aab" | grep "\.so$" || echo "yok"

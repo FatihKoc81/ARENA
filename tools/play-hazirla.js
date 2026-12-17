@@ -30,6 +30,8 @@ degis(MF, /<application/, '<application android:enableOnBackInvokedCallback="fal
 
 // 3) Android 16 (API 36) ve onu destekleyen derleme araçları
 degis("android/variables.gradle", /compileSdkVersion = \d+/, "compileSdkVersion = 36");
+// Play otomatik koruma (automatic protection) en az API 24 ister; APK sürümü 23'te kalır
+degis("android/variables.gradle", /minSdkVersion = \d+/, "minSdkVersion = 24");
 degis("android/variables.gradle", /targetSdkVersion = \d+/, "targetSdkVersion = 36");
 degis("android/build.gradle", /com\.android\.tools\.build:gradle:[\d.]+/, "com.android.tools.build:gradle:8.9.1");
 degis("android/gradle/wrapper/gradle-wrapper.properties", /gradle-[\d.]+-(all|bin)\.zip/, "gradle-8.11.1-bin.zip");
