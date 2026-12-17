@@ -15,6 +15,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "869287234944-qhpqn3erl21sfl53ffmmv2edc6qasc6o.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fatihkoc.arena.mobile",
+            "certificate_hash": "9ed394b0d853093d94ba65727b8764975c878541"
+          }
+        },
+        {
           "client_id": "869287234944-g1m9c1tt19a564ausn6jocuermhb9k66.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
