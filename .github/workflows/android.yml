@@ -836,3 +836,16 @@ jobs:
           name: Arena-Play-AAB
           path: Arena-*.aab
           if-no-files-found: error
+
+      # Telefondan oturum açmadan, ZIP'siz indirilebilsin diye AAB ayrıca ön sürüm (prerelease) olarak yayımlanır.
+      # make_latest: false — uygulama içi güncelleyici releases/latest/Arena.apk'yi okur; bu sürüm onu etkilemez.
+      - name: AAB'yi Play ön sürümüne koy
+        if: ${{ inputs.play }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: play-v${{ env.SURUM }}
+          name: ARENA Play AAB v${{ env.SURUM }}
+          body: "Google Play için imzalı AAB (upload key). versionCode=${{ github.run_number }}, versionName=${{ env.SURUM }}"
+          files: Arena-*.aab
+          prerelease: true
+          make_latest: false
