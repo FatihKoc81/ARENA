@@ -168,3 +168,9 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
 - TURN: `worker.js` `POST /turn` (Firebase oturumu gerekir). `TURN_KEY_ID` + `TURN_KEY_API_TOKEN` (Cloudflare) ya da
   `TURN_URLS`/`TURN_USERNAME`/`TURN_CREDENTIAL` yoksa boş liste → yalnız STUN. Android hoparlör yönlendirmesi: `ArenaSes.iletisim`.
 - Testler: `tests/sesli-sohbet.test.js`, `tests/worker-turn.test.js`. Gerçek iki cihazda denenmedi.
+
+## Ana ekran görsel güncellemesi — 18 Aralık 2026
+- Sahibinin 18 Aralık tasarım görselinden: yeni üst afiş `assets/tasarim/hero2.webp` (şövalye + taç logo; zildeki kırmızı nokta silindi, canlı `#azRozet` kullanılır)
+  ve ilk sayfadaki 20 oyunun kutu resimleri `assets/tasarim/kutu-<oyunId>.webp` (görseldeki çerçeve içinden kesildi).
+- `arena-tasarim.js`: `IZ_RENK_ID` (kutu başına neon rengi), `IZ_KUTU`, ad şeridi `.az-etiket` (koyu hap, canlı yazı, taşarsa `izSigdir` küçültür; Günün Yarışması iki satır), Yılan → "Yılan Oyunu".
+- Diğer oyunlar (2. sayfa) eski resimleriyle aynı hap şeridini kullanır.

@@ -186,3 +186,23 @@ html.az-nav #azNav{display:block}
 
 /* sahip 2026-12-16: hazır kart görselleri (çerçeve + yazı görselin içinde) kutuyu tam kaplar */
 #azHome .az-oyunk.az-tam{background:transparent!important;border:0!important;box-shadow:none!important}#azHome .az-oyunk.az-tam::before,#azHome .az-oyunk.az-tam::after{display:none!important}#azHome .az-oyunk.az-tam>span{display:none!important}#azHome .az-oyunk.az-tam .az-ok-res.ref.tam img{inset:0!important;width:100%!important;height:100%!important;border-radius:0!important;transform:scale(1.1)!important}
+
+/* Sahip 2026-12-18 tasarımı: yeni üst afiş (hero2), neon kutularda koyu hap şeklinde canlı ad şeridi, kutu başına renk. */
+#azHome .az-hs-menu{left:calc(26*var(--ux));top:max(0px,calc(330*var(--u) - 307*var(--ux)));width:calc(106*var(--ux));height:calc(77*var(--ux))}
+#azHome .az-hs-bell{left:calc(850*var(--ux));top:max(0px,calc(330*var(--u) - 307*var(--ux)));width:calc(95*var(--ux));height:calc(77*var(--ux))}
+#azHome .az-hs-gear{left:calc(962*var(--ux));top:max(0px,calc(330*var(--u) - 307*var(--ux)));width:calc(95*var(--ux));height:calc(77*var(--ux))}
+#azHome .az-rozet{right:calc(6*var(--ux));top:calc(-4*var(--u))}
+#azHome .k-yesil{--k:#7dff2a}#azHome .k-pembe{--k:#e04bff}#azHome .k-mavi{--k:#2a8cff}
+#azHome .az-ok-res.ref{bottom:0!important}
+#azHome .az-ok-res.ref img{inset:calc(6*var(--u))!important;width:calc(100% - 12*var(--u))!important;height:calc(100% - 12*var(--u))!important;border-radius:calc(22*var(--u))!important;object-fit:cover!important}
+#azHome .az-ok-res.ref.kutu img{object-position:50% 50%!important;transform:none!important}
+#azHome .az-oyunk>span.az-etiket{left:3.5%;right:3.5%;bottom:3.5%;height:25%;min-height:0;box-sizing:border-box;padding:0 calc(10*var(--u));
+ display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:999px;
+ background:linear-gradient(180deg,#241c40 0%,#0d0a20 55%,#07061a 100%);
+ border:calc(3*var(--u)) solid color-mix(in srgb,var(--k) 45%,#ffe7a8);
+ box-shadow:0 0 calc(12*var(--u)) color-mix(in srgb,var(--k) 70%,transparent),inset 0 calc(2*var(--u)) 0 #ffffff26,0 calc(4*var(--u)) calc(8*var(--u)) #000a;
+ text-shadow:0 calc(2*var(--u)) calc(3*var(--u)) #000;letter-spacing:0}
+#azHome .az-oyunk>span.az-etiket>b{display:block;white-space:nowrap;font:700 calc(40*var(--u))/1.05 "Roboto Condensed","sans-serif-condensed","Arial Narrow","Helvetica Neue",system-ui,sans-serif;
+ letter-spacing:calc(-.4*var(--u));color:#fff;text-align:center}
+#azHome .az-oyunk>span.az-etiket.iki{height:33%;bottom:3%;border-radius:calc(44*var(--u))}
+#azHome .az-oyunk>span.az-etiket.iki>b{white-space:normal;font-size:calc(34*var(--u));line-height:1}
