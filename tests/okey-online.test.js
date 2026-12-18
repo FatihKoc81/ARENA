@@ -34,3 +34,11 @@ assert.strictEqual(U(S3, { tip: "bitir", k: 1, id: S3.el[1][0] }), null, "bitmem
 assert.ok(U(S, { tip: "koltuk", k: 2, uid: "c", ad: "C", eski: "" }), "boş koltuğa oturma");
 assert.strictEqual(U(S, { tip: "koltuk", k: 1, uid: "c", ad: "C", eski: "" }), null, "dolu koltuk alınamaz");
 console.log("okey-online: 40 el oynandı,", biten, "el bitirildi — tamam");
+// bot doldurma kuralı (sahip 2026-12-18): 1 oyuncu 30 sn → 3 bot, 2 oyuncu 10 sn → 2 bot, 3 oyuncu 30 sn → 1 bot, 4 oyuncu hemen
+const BP = M._botPlani;
+assert.strictEqual(BP(0, 4), null, "kimse oturmadan bot gelmez");
+assert.deepStrictEqual(JSON.parse(JSON.stringify(BP(1, 4))), { sn: 30, bot: 3 });
+assert.deepStrictEqual(JSON.parse(JSON.stringify(BP(2, 4))), { sn: 10, bot: 2 });
+assert.deepStrictEqual(JSON.parse(JSON.stringify(BP(3, 4))), { sn: 30, bot: 1 });
+assert.deepStrictEqual(JSON.parse(JSON.stringify(BP(4, 4))), { sn: 0, bot: 0 });
+console.log("okey-online: bot doldurma kuralı — tamam");

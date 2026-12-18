@@ -641,6 +641,8 @@
     else if (a === "ilan") katil(b.dataset.kod);
     else if (a === "lobi") lobi();
     else if (a === "baslat") oyunBaslat();
+    else if (a === "otur") koltukOtur(+b.dataset.k);
+    else if (a === "sesli") { var SS = window.ArenaSesliSohbet; if (SS && SS.acikMi && SS.acikMi()) toast("Sesli sohbet açık: sağdaki 🎙️ düğmesi"); else if (SS) { modalKapat(true); SS.ac(); } }
     else if (a === "paylas") { if (window.ArenaArkadas && C.oda) window.ArenaArkadas.paylas(C.oda.kod, "101 Okey"); }
     else if (a === "odacik") { odadanCik(); lobi(); }
     else if (a === "kapat") kapat();
@@ -817,10 +819,8 @@
         var oturum = (uyeler[C.uid] && uyeler[C.uid].oturum) || kodUret() + kodUret();
         return ref.child("uye/" + C.uid).set(uyeKaydi(oturum)).then(function () {
           ref.child("bilgi/" + C.uid).set({ altin: altin(), sv: seviye(), puan: puanim() }).catch(function () {});
-          var ko = v.koltuk || {}, p = Promise.resolve();
-          var otur = [0, 1, 2, 3].some(function (i) { return ko[i] === C.uid; });
-          if (!otur && v.durum === "bekliyor") { var bos = [0, 1, 2, 3].filter(function (i) { return !ko[i]; })[0]; if (bos != null) p = ref.child("koltuk/" + bos).transaction(function (c) { return c ? undefined : C.uid; }).catch(function () {}); }
-          return p.then(function () { odaGir(kod, oturum); });
+          // sahip 2026-12-18: gelen oyuncu kendiliğinden oturtulmaz; boş koltukta "Otur"a dokunur
+          odaGir(kod, oturum);
         });
       });
     }).catch(function (e) { toast("Katılamadın: " + ((e && e.message) || "bağlantı"), "err"); });
@@ -853,6 +853,7 @@
       if (sira[0] === C.uid) { var eski = v.kur; O.ref.child("kur").transaction(function (c) { return c === eski ? C.uid : undefined; }).catch(function () {}); }
     }
     var hostOldu = v.kur === C.uid && !O.host; O.host = v.kur === C.uid;
+    if (O.host && v.durum === "bekliyor" && !v.g) botPlanla(v); else { clearTimeout(C.bekT); C.bekT = null; }
     if (O.host) {
       if (!O.actDinle) { O.actDinle = true; var ar = O.ref.child("act"); var acb = ar.on("child_added", islemGeldi); C.dinle.push(function () { ar.off("child_added", acb); }); }
       kurucuBakim(v);
@@ -913,23 +914,57 @@
   function odaPaneli() {
     if (!C.oda) { lobi(); return; }
     var v = C.oda.v || {}, uye = v.uye || {}, ko = v.koltuk || {}, host = C.oda.host, oyunda = !!v.g;
+    var oturdum = [0, 1, 2, 3].some(function (i) { return ko[i] === C.uid; });
     var sts = [0, 1, 2, 3].map(function (i) {
       var u = ko[i], x = u && uye[u];
       var ic = x ? (x.foto && /^https:\/\//.test(x.foto) ? '<i class="o1-av" style="background-image:url(\'' + esc(x.foto) + '\')"></i>' : '<i class="o1-av" style="background:' + renkAd(x.ad) + '">' + esc(String(x.ad || "?").charAt(0)) + "</i>") : '<i class="o1-av">' + silhouette() + "</i>";
-      return '<div class="o1-seat">' + ic + "<span>" + (x ? esc(x.ad) + (u === v.kur ? " 👑" : "") + (u === C.uid ? " (sen)" : "") : "Boş · bot oynar") + "</span></div>";
+      return '<div class="o1-seat">' + ic + "<span>" + (x ? esc(x.ad) + (u === v.kur ? " 👑" : "") + (u === C.uid ? " (sen)" : "") : "Boş koltuk") + "</span>" +
+        (!x && !oyunda && !oturdum ? '<button class="o1-pb y" data-o="otur" data-k="' + i + '" style="margin-top:4px;padding:6px 14px">🪑 Otur</button>' : "") + "</div>";
     }).join("");
     var izleyen = Object.keys(uye).filter(function (u) { return [0, 1, 2, 3].every(function (i) { return ko[i] !== u; }); });
     var h = '<button class="o1-x" data-o="x" aria-label="Kapat">✕</button><h2>101 Okey · Online oda</h2><div class="o1-kod">' + esc(C.oda.kod) + "</div>" +
       '<p class="o1-mute">Kodu arkadaşına gönder; ARENA\'da Kodla Katıl\'a yazsın ya da bağlantıya dokunsun.</p>' +
-      '<div class="o1-seats">' + sts + "</div>" + (izleyen.length ? '<p class="o1-mute">Bekleyen: ' + izleyen.map(function (u) { return esc(uye[u].ad); }).join(", ") + " (sıradaki elde oturur)</p>" : "") +
-      '<div class="o1-acts" style="margin-top:10px"><button class="o1-pb" data-o="paylas">📤 Kodu paylaş</button>' + (host && !oyunda ? '<button class="o1-pb y" data-o="baslat">▶ Başlat</button>' : "") + '<button class="o1-pb r" data-o="odacik">Çık</button></div>' +
-      (!host && !oyunda ? '<p class="o1-mute">Kurucunun başlatması bekleniyor…</p>' : "") +
+      '<div class="o1-seats">' + sts + "</div>" + (izleyen.length ? '<p class="o1-mute">Bekleyen: ' + izleyen.map(function (u) { return esc(uye[u].ad); }).join(", ") + (oyunda ? " (sıradaki elde oturur)" : " (henüz oturmadı)") + "</p>" : "") + (!oyunda ? '<p class="o1-mute" data-o1botsay></p>' : "") +
+      '<div class="o1-acts" style="margin-top:10px"><button class="o1-pb" data-o="paylas">📤 Kodu paylaş</button>' + (window.ArenaSesliSohbet ? '<button class="o1-pb" data-o="sesli">🎙️ Sesli sohbet</button>' : "") + (host && !oyunda ? '<button class="o1-pb y" data-o="baslat">▶ Hemen başlat</button>' : "") + '<button class="o1-pb r" data-o="odacik">Çık</button></div>' +
+      (!oyunda ? '<p class="o1-mute">' + (oturdum ? "Oyuncu gelmezse boş koltuklara bot oturur." : "Oynamak için boş bir koltukta Otur'a dokun.") + "</p>" : "") +
       (window.ArenaArkadas && !oyunda ? '<div style="margin-top:10px">' + window.ArenaArkadas.kutu(C.oda.kod, false) + "</div>" : "");
     var acik = C.modal && C.modal.tur === "oda";
-    if (acik) { C.modal.m.innerHTML = h; return; }
-    modalAc(h, null, "oda", !oyunda);
+    if (acik) C.modal.m.innerHTML = h; else modalAc(h, null, "oda", !oyunda);
+    botSayacYaz(); if (!C.sayacT) C.sayacT = setInterval(botSayacYaz, 1000);
   }
-  function odaTemizle() { C.dinle.forEach(function (f) { try { f(); } catch (e) {} }); C.dinle = []; clearTimeout(C.botT); clearTimeout(C.sonrakiT); C.oda = null; sonIlan = ""; try { if (/^#oda=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+  /* bot doldurma (sahip 2026-12-18): 1 oyuncu 30 sn → 3 bot, 2 oyuncu 10 sn → 2 bot, 3 oyuncu 30 sn → 1 bot, 4 oyuncu hemen.
+     Oturan sayısı değişince süre baştan başlar; kurucu tutar: oda/<KOD>/bz = { n, t } */
+  var BOT_BEKLE = { 1: 30, 2: 10, 3: 30 };
+  function oturanSay(v) { var uye = v.uye || {}, ko = v.koltuk || {}, n = 0; for (var i = 0; i < 4; i++) if (ko[i] && uye[ko[i]]) n++; return n; }
+  function botPlanla(v) {
+    var n = oturanSay(v);
+    if (!n) { clearTimeout(C.bekT); C.bekT = null; C.bekPlan = ""; return; }
+    if (n >= 4) { clearTimeout(C.bekT); C.bekT = null; oyunBaslat(); return; }
+    var bz = v.bz, t = bz && bz.n === n && typeof bz.t === "number" ? bz.t : 0;
+    if (!t) { t = Date.now() + BOT_BEKLE[n] * 1000; C.oda.ref.child("bz").set({ n: n, t: t }).catch(function () {}); }
+    if (C.bekPlan === C.oda.kod + ":" + n + ":" + t) return;
+    C.bekPlan = C.oda.kod + ":" + n + ":" + t; clearTimeout(C.bekT);
+    var O = C.oda;
+    C.bekT = setTimeout(function () { if (C.oda !== O || !O.host || !O.v || O.v.g || oturanSay(O.v) !== n) return; oyunBaslat(); }, Math.max(0, t - Date.now()));
+  }
+  function botSayacYaz() {
+    var el = kok && kok.querySelector("[data-o1botsay]");
+    if (!el || !C.oda || !C.oda.v) { if (!el && C.sayacT) { clearInterval(C.sayacT); C.sayacT = 0; } return; }
+    var v = C.oda.v, n = oturanSay(v), bz = v.bz, m = "";
+    if (n && n < 4) { var kalan = bz && bz.n === n && typeof bz.t === "number" ? Math.ceil((bz.t - Date.now()) / 1000) : BOT_BEKLE[n]; m = kalan > 0 ? "⏳ Oyuncu gelmezse " + kalan + " sn sonra " + (4 - n) + " bot oturur." : "🤖 Botlar oturuyor…"; }
+    if (el.textContent !== m) el.textContent = m;
+  }
+  function koltukOtur(k) {
+    if (!C.oda || !C.oda.v || !(k >= 0 && k < 4)) return;
+    var v = C.oda.v, ko = v.koltuk || {}, uye = v.uye || {}, eski = ko[k] || null;
+    if (v.g) { toast("Sıradaki elde oturursun"); return; }
+    if ([0, 1, 2, 3].some(function (i) { return ko[i] === C.uid; })) return;
+    if (eski && uye[eski]) { toast("Bu koltuk dolu", "err"); return; }
+    C.oda.ref.child("koltuk/" + k).transaction(function (c) { return c && c !== eski ? undefined : C.uid; })
+      .then(function (r) { if (!r || !r.committed) toast("Bu koltuğa başkası oturdu", "err"); })
+      .catch(function () { toast("Oturulamadı, tekrar dene", "err"); });
+  }
+  function odaTemizle() { C.dinle.forEach(function (f) { try { f(); } catch (e) {} }); C.dinle = []; clearTimeout(C.botT); clearTimeout(C.sonrakiT); clearTimeout(C.bekT); C.bekT = null; C.bekPlan = ""; C.oda = null; sonIlan = ""; try { if (/^#oda=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   function odadanCik() {
     var O = C.oda; if (!O) return;
     var v = O.v || {}, uye = v.uye || {}, kalan = Object.keys(uye).filter(function (k) { return k !== C.uid; }), ref = O.ref, kod = O.kod;
