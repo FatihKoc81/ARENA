@@ -119,3 +119,13 @@ test("ON.bilardo: açılış vuruşu, geçersiz vuruş ve sıra", () => {
   // aynı vuruş aynı sonucu verir (iki cihaz aynı fiziği hesaplar)
   assert.deepStrictEqual(B.hamle(st, 0, { dx: 0, dy: -1, p: 0.8 }).top, y.top);
 });
+
+test("BLF: tam güçte vuruş sert ve hızlı, güç arttıkça hız artar", () => {
+  const { BLF } = require("../arena-oyunlar4.js");
+  assert.ok(BLF.hiz(1) >= 2800, "tam güç en az 2800 birim/sn");
+  assert.ok(BLF.hiz(0.05) < BLF.hiz(0.5) && BLF.hiz(0.5) < BLF.hiz(1));
+  const st = require("../arena-oyunlar4.js").ON.bilardo.yeni();
+  const r = BLF.vur(st.top, 0, -1, 1, 0, 0);
+  assert.ok(r.v.ilk != null, "açılışta beyaz topa değer");
+});
+
