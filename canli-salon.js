@@ -462,6 +462,7 @@
     var ref = kok.child("oda/" + kod);
     oda = { kod: kod, ref: ref, veri: null, oturum: oturum, mesajlar: [], dinle: [], sonMesajT: Date.now() - 1000, gelen: {} };
     ref.child("uye/" + uid).onDisconnect().remove();
+    if (window.ArenaSesliSohbet) { window.ArenaSesliSohbet.gir(ref, kod, oturum, uid); oda.dinle.push(function () { window.ArenaSesliSohbet.cik(kod); }); }
     var cb = ref.on("value", function (s) {
       var v = s.val();
       if (!oda || oda.kod !== kod) return;

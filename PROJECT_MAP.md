@@ -158,3 +158,13 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
 - `soru-bildir.js`: Trilyoner'de "⚑ soruyu bildir"; Worker `soru_bildir` → Firebase `apps/arena/soruBildirim/<metin özeti>/<uid>` (yalnız konsoldan okunur).
 - `gunun-yarismasi.js`: Günün Yarışması (herkese aynı 10 soru, havuzun ilk 3500 sorusundan, İstanbul tarihine göre). Worker `gunluk_skor` / `gunluk_liste` → `apps/arena/gunluk/<gün>/<set>/<uid>`.
 - `ekonomi.js` reklam(): geçiş reklamı açılıştan 90 sn sonra ve en az 3 dakikada bir; Ekonomi.sor düğmeleri açıldıktan sonra 700 ms dokunuşa kapalı.
+
+## Sesli sohbet — tüm çevrimiçi odalar — 18 Aralık 2026
+- `sesli-sohbet.js` (`window.ArenaSesliSohbet`): Oyun Odası (tüm oyunlar, yarış modu dahil), Canlı Salon tavla, 101 Okey ve
+  Okey/Batak/Poker masaları odaya girince `gir(ref, kod, oturum)`, çıkınca `cik(kod)` çağırır (her modülün `dinle` listesi).
+- Girişte sorulur; APK'da ödüllü reklam izlenince açılır (Premium ve web'de reklamsız). Reklam yüklenemezse yine açılır, yarıda kapatılırsa açılmaz.
+  Aynı odaya oturum içinde dönünce tekrar sorulmaz. Sağ kenarda 🎙️ düğmesi: mikrofon, diğerlerini sustur, sesten çık.
+- WebRTC mesh (en fazla 6). Firebase: `oda/<KOD>/ses/<uid> = {o, m, ad}`, sinyal `oda/<KOD>/sig/<alıcı>/<gönderen>`.
+- TURN: `worker.js` `POST /turn` (Firebase oturumu gerekir). `TURN_KEY_ID` + `TURN_KEY_API_TOKEN` (Cloudflare) ya da
+  `TURN_URLS`/`TURN_USERNAME`/`TURN_CREDENTIAL` yoksa boş liste → yalnız STUN. Android hoparlör yönlendirmesi: `ArenaSes.iletisim`.
+- Testler: `tests/sesli-sohbet.test.js`, `tests/worker-turn.test.js`. Gerçek iki cihazda denenmedi.

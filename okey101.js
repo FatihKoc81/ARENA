@@ -840,6 +840,7 @@
       uyeRef.child("oturum").once("value").then(function (x) { if (C.oda && C.oda.kod === kod && !x.exists()) uyeRef.set(uyeKaydi(oturum)).catch(function () {}); }).catch(function () {});
     });
     C.dinle.push(function () { C.db.ref(".info/connected").off("value", bcb); });
+    if (window.ArenaSesliSohbet) { window.ArenaSesliSohbet.gir(ref, kod, oturum); C.dinle.push(function () { window.ArenaSesliSohbet.cik(kod); }); }
     try { location.hash = "oda=" + kod; } catch (e) {}
   }
   function odaDegisti(v) {

@@ -382,6 +382,7 @@
       }).catch(function () {});
     });
     oda.dinle.push(function () { db.ref(".info/connected").off("value", bcb); try { uyeRef.onDisconnect().cancel(); } catch (e) {} });
+    if (window.ArenaSesliSohbet) { window.ArenaSesliSohbet.gir(ref, kod, oturum); oda.dinle.push(function () { window.ArenaSesliSohbet.cik(kod); }); }
   }
   function odaTemizle() {
     if (!oda) return;

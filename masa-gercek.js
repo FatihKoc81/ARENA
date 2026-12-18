@@ -1709,6 +1709,7 @@
       uyeRef.child("oturum").once("value").then(function (x) { if (ON && ON.kod === kod && !x.exists()) uyeRef.set({ ad: onAdim(), foto: "", t: firebase.database.ServerValue.TIMESTAMP, oturum: oturum }).catch(function () {}); }).catch(function () {});
     });
     ON.dinle.push(function () { onDb.ref(".info/connected").off("value", bcb); try { uyeRef.onDisconnect().cancel(); } catch (_) {} });
+    if (window.ArenaSesliSohbet) { window.ArenaSesliSohbet.gir(ref, kod, oturum, onUid); ON.dinle.push(function () { window.ArenaSesliSohbet.cik(kod); }); }
   }
   function onCik(sessiz) {
     var o = ON; if (!o) return; ON = null;

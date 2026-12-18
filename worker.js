@@ -938,6 +938,34 @@ async function handleTestci(request, env, origin) {
   return reply({ sayi: await testciSayisi(at), yeni }, 200, origin);
 }
 
+// Sesli sohbet (tüm oda oyunları) için kısa ömürlü TURN (aktarım sunucusu) bilgileri. Sağlayıcı Worker gizli
+// değişkenleriyle seçilir; hiçbiri yoksa boş liste döner ve uygulama yalnız STUN ile doğrudan bağlanır (ücretsiz).
+//  1) Cloudflare Realtime TURN: TURN_KEY_ID + TURN_KEY_API_TOKEN
+//  2) Sabit bilgiler (ör. ExpressTURN): TURN_URLS (virgülle), TURN_USERNAME, TURN_CREDENTIAL
+async function handleTurn(request, env, origin) {
+  const auth = request.headers.get("Authorization") || "";
+  const idToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!idToken) return reply({ error: "Missing Firebase token" }, 401, origin);
+  try { await verifyFirebaseUser(idToken, env); } catch (e) { return reply({ error: "Unauthorized" }, 401, origin); }
+  if (env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN) {
+    try {
+      const r = await fetch("https://rtc.live.cloudflare.com/v1/turn/keys/" + encodeURIComponent(env.TURN_KEY_ID) + "/credentials/generate-ice-servers", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + env.TURN_KEY_API_TOKEN, "Content-Type": "application/json" },
+        body: JSON.stringify({ ttl: 10800 })
+      });
+      const d = await r.json().catch(() => ({}));
+      const list = Array.isArray(d.iceServers) ? d.iceServers : (d.iceServers ? [d.iceServers] : []);
+      if (r.ok && list.length) return reply({ iceServers: list, configured: true, provider: "cloudflare" }, 200, origin);
+    } catch (e) {}
+  }
+  if (env.TURN_URLS && env.TURN_USERNAME && env.TURN_CREDENTIAL) {
+    const urls = String(env.TURN_URLS).split(",").map(x => x.trim()).filter(Boolean);
+    return reply({ iceServers: [{ urls, username: env.TURN_USERNAME, credential: env.TURN_CREDENTIAL }], configured: true, provider: "static" }, 200, origin);
+  }
+  return reply({ iceServers: [], configured: false }, 200, origin);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -990,6 +1018,11 @@ export default {
     if ((request.method === "GET" || request.method === "POST") && url.pathname === "/testci") {
       if (origin && !ALLOWED_ORIGINS.has(origin)) return reply({ error: "Origin not allowed" }, 403, origin);
       try { return await handleTestci(request, env, origin); } catch (e) { return reply({ error: "testci_failed" }, 502, origin); }
+    }
+
+    if (request.method === "POST" && url.pathname === "/turn") {
+      if (origin && !ALLOWED_ORIGINS.has(origin)) return reply({ error: "Origin not allowed" }, 403, origin);
+      return await handleTurn(request, env, origin);
     }
 
     if (request.method !== "POST" || url.pathname !== "/send") {
