@@ -135,6 +135,8 @@
     try { localStorage.setItem(UYG + "arenaElmas", elmas); } catch (e) {}
     try { window.dispatchEvent(new CustomEvent("arena:elmas", { detail: { elmas: elmas } })); } catch (e) {}
   }
+  var BOZ_ELMAS = 5, BOZ_ALTIN = 250; // salon-lobi.js Kasa ile aynı kur
+  function bozdur() { if (elmas < BOZ_ELMAS) return false; elmasEkle(-BOZ_ELMAS); ekle(BOZ_ALTIN); return true; }
   function ekle(n) {
     altin = Math.max(0, altin + n);
     try { localStorage.setItem(UYG + "cemberAltin", altin); } catch (e) {}
@@ -149,6 +151,10 @@
     var ops = [{ t: "📺 Reklam izle  +" + ODUL_ALTIN + " 🪙", f: function () {
       reklam("odul", function (ok) { if (ok) ekle(ODUL_ALTIN); dukkan(geri, ok ? "+" + ODUL_ALTIN + " 🪙 kazandın" : ""); });
     } }];
+    // Elmas bozdurma (Kasa ile aynı kur): satın alma kapalıyken de market dolu ve işe yarar olsun
+    ops.push({ t: "💎 " + BOZ_ELMAS + " elmas → 🪙 " + BOZ_ALTIN + " altın", c: elmas >= BOZ_ELMAS ? "" : "gri", f: function () {
+      var r = bozdur(); dukkan(geri, r ? "+" + BOZ_ALTIN + " 🪙 eklendi" : "Yeterli elmas yok (💎 " + elmas + "/" + BOZ_ELMAS + ")");
+    } });
     if (satisAcik()) URUNLER.forEach(function (u) {
       ops.push({ t: u.t + " · " + u.f, f: function () { satinAl(u, function () { ekle(u.n); dukkan(geri, "+" + u.n + " 🪙 eklendi"); }); } });
     });
@@ -159,7 +165,7 @@
       });
     } });
     ops.push({ t: "Kapat", c: "gri", f: function () { if (geri) geri(); } });
-    sor(satisAcik() ? "Altın Al 🪙" : "Altın Kazan 🪙", (not ? "<b>" + not + "</b><br>" : "") + "Bakiyen: 🪙 " + altin + (premium ? "<br>👑 Premium: ara reklam yok" : satisAcik() ? "<br>👑 Premium ile ara reklamsız oyna" : ""), ops);
+    sor("Market 🏪", (not ? "<b>" + not + "</b><br>" : "") + "Bakiyen: 🪙 " + altin + " · 💎 " + elmas + (premium ? "<br>👑 Premium: ara reklam yok" : satisAcik() ? "<br>👑 Premium ile ara reklamsız oyna" : ""), ops);
   }
 
   // Alt çubuk: kullanıcı adı, altın, (isteğe bağlı) üçüncü bilgi. cls "in": kart içi (boşluksuz)
@@ -236,10 +242,10 @@
   window.Ekonomi = {
     UYG: UYG, reklam: reklam, sor: sor, sorKapat: sorKapat, geriKapat: geriKapat, kapat: kapat, dukkan: dukkan, ekle: ekle,
     ad: function () { return kullanici; }, adAyarla: adAyarla,
-    altin: function () { return altin; }, elmas: function () { return elmas; }, elmasEkle: elmasEkle, premium: function () { return premium; }, bar: bar, dock: dock, barYaz: barYaz
+    altin: function () { return altin; }, elmas: function () { return elmas; }, elmasEkle: elmasEkle, bozdur: bozdur, premium: function () { return premium; }, bar: bar, dock: dock, barYaz: barYaz
   };
 
   // hesap.js (e-posta hesabı + benzersiz kullanıcı adı) sayfa yüklenince, arena.js'den SONRA eklenir
-  function hesapYukle() { var sc = document.createElement("script"); sc.src = "hesap.js?v=20261217-onay"; document.head.appendChild(sc); }
+  function hesapYukle() { var sc = document.createElement("script"); sc.src = "hesap.js?v=20261218-reklam"; document.head.appendChild(sc); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hesapYukle); else hesapYukle();
 })();

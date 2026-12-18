@@ -408,6 +408,7 @@
     h += '<input class="hs-in" id="hs-a" maxlength="18" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="' + (kayit && kayit.ad ? "Yeni kullanıcı adı" : "Kullanıcı adı seç") + '">' +
       '<button class="hs-bt" data-hs="ad-kaydet">Adı Kaydet</button>';
     return h + '<button class="hs-bt gri" data-hs="cikis">Çıkış yap</button>' +
+      (window.arenaReklamDurum ? '<div class="hs-k">📺 Reklam durumu: ' + esc(window.arenaReklamDurum()) + '</div>' : '') +
       (window.arenaReklamOnayi ? '<button class="hs-bt gri" data-hs="reklam-onay">Reklam gizlilik seçenekleri</button>' : '') +
       '<button class="hs-bt kirmizi" data-hs="hesap-sil">Hesabımı kalıcı olarak sil</button>' +
       '<div class="hs-k"><a href="https://arenagame.com.tr/gizlilik.html" target="_blank" rel="noopener" style="color:#8fc6ff">Gizlilik Politikası</a></div>';

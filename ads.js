@@ -11,6 +11,31 @@
   var ID_GECIS = "ca-app-pub-8747781588851121/1750454459"; // gerçek geçiş reklamı birimi
   // ===================
 
+  // AdMob hata kodları (LoadAdError.getCode). Kullanıcıya ve ayarlara anlaşılır neden yazılır.
+  var KOD = {
+    0: "AdMob iç hatası",
+    1: "geçersiz istek: reklam birimi bu uygulama kimliğine ait değil ya da kimlik yanlış",
+    2: "internet bağlantısı yok",
+    3: "AdMob bu uygulamaya şu an reklam göndermiyor (stok yok / uygulama AdMob'da onay bekliyor)",
+    8: "uygulama kimliği (APPLICATION_ID) geçersiz",
+    9: "aracılık ağlarında reklam yok"
+  };
+  function hataAcikla(e) {
+    if (e == null) return "";
+    if (typeof e !== "object") return String(e).slice(0, 120);
+    var kod = typeof e.code === "number" ? e.code : (/^\d+$/.test(String(e.code || "")) ? Number(e.code) : null);
+    var m = String(e.message || e.errorMessage || "").trim();
+    if (kod !== null) return (KOD[kod] || m || "bilinmeyen hata") + " (kod " + kod + (m && KOD[kod] ? ", " + m : "") + ")";
+    return (m || String(e.code || "bilinmeyen hata")).slice(0, 120);
+  }
+  // Eklenti 6.x olay adları (eski "onInterstitialAd..." adları hiç tetiklenmiyordu: geçiş reklamı kapanınca oyun beklemede kalıyordu).
+  var OLAY = {
+    odul: { yuklendi: "onRewardedVideoAdLoaded", odul: "onRewardedVideoAdReward", kapandi: "onRewardedVideoAdDismissed", yuklenemedi: "onRewardedVideoAdFailedToLoad", gosterilemedi: "onRewardedVideoAdFailedToShow" },
+    gecis: { yuklendi: "interstitialAdLoaded", kapandi: "interstitialAdDismissed", yuklenemedi: "interstitialAdFailedToLoad", gosterilemedi: "interstitialAdFailedToShow" }
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = { hataAcikla: hataAcikla, OLAY: OLAY, KOD: KOD };
+  if (typeof window === "undefined") return;
+
   var C = window.Capacitor;
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return; // tarayıcıda sahte deneme reklamı kalır
 
@@ -23,21 +48,20 @@
   window.__adHata = AdMob ? "" : ("AdMob eklentisi yok " + hata);
 
   var sonHataBildirimi = 0;
-  function bildir(m) {
-    // Ad network 403/no-fill is not a gameplay error. Show one quiet, short notice
-    // at most once per 30 seconds instead of stacking blocking-looking messages.
+  function bildir(m, hep) {
+    // Geçiş reklamı hatası en fazla 30 sn'de bir; oyuncunun bastığı ödüllü reklamda neden her seferinde yazılır.
     var now = Date.now();
-    if (now - sonHataBildirimi < 30000) return;
+    if (!hep && now - sonHataBildirimi < 30000) return;
     sonHataBildirimi = now;
     try {
       var old = document.getElementById("arenaAdUnavailableNotice");
       if (old) old.remove();
       var t = document.createElement("div");
       t.id = "arenaAdUnavailableNotice";
-      t.textContent = "Reklam şu anda kullanılamıyor. Oyuna devam edebilirsiniz.";
+      t.textContent = m || "Reklam şu anda kullanılamıyor. Oyuna devam edebilirsiniz.";
       t.style.cssText = "position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483000;max-width:88vw;background:rgba(25,38,65,.96);border:1px solid #527bb0;color:#fff;border-radius:12px;padding:9px 13px;font:600 12px system-ui,sans-serif;text-align:center;pointer-events:none";
       document.body.appendChild(t);
-      setTimeout(function () { t.remove(); }, 2200);
+      setTimeout(function () { t.remove(); }, hep ? 6000 : 2200);
     } catch (e) {}
   }
 
@@ -54,9 +78,21 @@
   }
 
   function hataYaz(e) {
-    var m = (e && (e.message || e.errorMessage || e.code)) || String(e);
-    window.__adHata = String(m).slice(0, 80);
+    var m = hataAcikla(e) || "bilinmeyen hata";
+    // Önce gelen kodlu olay (FailedToLoad) daha bilgilidir; ardından gelen kodsuz reddi onu silmesin.
+    if (window.__adHata && /\(kod /.test(window.__adHata) && !/\(kod /.test(m)) return;
+    window.__adHata = m.slice(0, 160);
+    try { localStorage.setItem("arenaReklamSonHata", JSON.stringify({ t: Date.now(), m: window.__adHata })); } catch (x) {}
   }
+  // Ayarlar ekranı için: son reklam durumu (hesap.js gösterir)
+  window.arenaReklamDurum = function () {
+    if (!AdMob) return "AdMob eklentisi bu sürümde yok";
+    var v = null; try { v = JSON.parse(localStorage.getItem("arenaReklamSonHata") || "null"); } catch (x) {}
+    var ok = 0; try { ok = Number(localStorage.getItem("arenaReklamSonBasari")) || 0; } catch (x) {}
+    if (v && v.t > ok) return "Son reklam gelmedi: " + v.m;
+    if (ok) return "Son reklam gösterildi ✓";
+    return "Henüz reklam denenmedi";
+  };
 
   // Avrupa (AB/EEA, Birleşik Krallık, İsviçre) kullanıcıları için Google UMP onay penceresi.
   // Pencere yalnızca gerekli olduğu ülkelerde ve AdMob panelinde "Gizlilik ve mesajlaşma > GDPR" mesajı
@@ -110,30 +146,31 @@
       clearTimeout(zamanAsimi);
       yukleGoster(false);
       if (dl) dl.temizle();
-      if (!ok && window.__adHata) bildir("Reklam açılamadı: " + window.__adHata);
+      if (!ok && window.__adHata) bildir("Reklam gelmedi: " + window.__adHata, odul);
       bitti(ok);
     }
     yukleGoster(true);
     zamanAsimi = setTimeout(function () { if (!window.__adHata) window.__adHata = "zaman aşımı"; son(false); }, 25000);
 
     baslat().then(function () {
-      var olaylar = {};
-      if (odul) {
-        olaylar.onRewardedVideoAdReward = function () { kazandi = true; };
-        olaylar.onRewardedVideoAdDismissed = function () { son(kazandi); };
-        olaylar.onRewardedVideoAdFailedToLoad = function (e) { hataYaz(e); son(false); };
-        olaylar.onRewardedVideoAdFailedToShow = function (e) { hataYaz(e); son(false); };
-      } else {
-        olaylar.onInterstitialAdDismissed = function () { son(true); };
-        olaylar.onInterstitialAdFailedToLoad = function (e) { hataYaz(e); son(false); };
-        olaylar.onInterstitialAdFailedToShow = function (e) { hataYaz(e); son(false); };
-      }
+      var o = OLAY[odul ? "odul" : "gecis"], olaylar = {};
+      if (odul) olaylar[o.odul] = function () { kazandi = true; };
+      olaylar[o.kapandi] = function () { son(odul ? kazandi : true); };
+      olaylar[o.yuklenemedi] = function (e) { hataYaz(e); }; // red de gelir; tekrar deneme kararını o verir
+      olaylar[o.gosterilemedi] = function (e) { hataYaz(e); son(false); };
       dl = dinle(olaylar);
       var id = odul ? (TEST ? ID_ODUL_TEST : ID_ODUL) : (TEST ? ID_GECIS_TEST : ID_GECIS);
-      return dl.hazir.then(function () {
-        return odul ? AdMob.prepareRewardVideoAd({ adId: id }) : AdMob.prepareInterstitial({ adId: id });
+      function yukle() { return odul ? AdMob.prepareRewardVideoAd({ adId: id, isTesting: TEST }) : AdMob.prepareInterstitial({ adId: id, isTesting: TEST }); }
+      return dl.hazir.then(yukle).catch(function (e) {
+        // Stok yok / ağ: bir kez 2 sn sonra yeniden dene (ilk istekte sık görülür)
+        hataYaz(e);
+        if (bitisti || !/kod (2|3|9)\b/.test(window.__adHata || "")) throw e;
+        return new Promise(function (r) { setTimeout(r, 2000); }).then(function () { if (bitisti) throw e; window.__adHata = ""; return yukle(); });
       }).then(function () {
+        if (bitisti) return;
         clearTimeout(zamanAsimi); yukleGoster(false); // reklam yüklendi, gösterim süresi sınırsız
+        window.__adHata = "";
+        try { localStorage.setItem("arenaReklamSonBasari", String(Date.now())); } catch (x) {}
         return odul ? AdMob.showRewardVideoAd() : AdMob.showInterstitial();
       });
     }).catch(function (e) { hataYaz(e); son(false); });
