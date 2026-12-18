@@ -79,6 +79,15 @@
     }));
   }
   function fmt(n) { return (n || 0).toLocaleString("tr-TR"); }
+  // Hesaplı (Google vb.) oyuncu mu? Misafir kuralı gereği yalnız "Oyuncu"/"OyuncuNNNN" adı alabilir.
+  function benHesapli() { try { var u = firebase.auth().currentUser; return !!(u && !u.isAnonymous); } catch (e) { return false; } }
+  function hesapli(x) { return x.uid === uid ? benHesapli() : (x.g === true || adGecerli(x.ad)); }
+  // Puanı yüksek olan önde; puan eşitse hesapla girenler misafirlerin önünde (sahip 2026-12-18).
+  function siraDiz(a, alan) {
+    return a.map(function (x, i) { return { x: x, i: i, h: hesapli(x) ? 1 : 0 }; }).sort(function (p, q) {
+      return ((q.x[alan] || 0) - (p.x[alan] || 0)) || (q.h - p.h) || (p.i - q.i);
+    }).map(function (o) { return o.x; });
+  }
   function simdi() { return Date.now() + offset; }
   function ts() { return firebase.database.ServerValue.TIMESTAMP; }
   function ana() { var h = document.querySelector("h1"); if (h) h.click(); }
@@ -239,7 +248,7 @@
     if (!kok || !uid) return;
     clearTimeout(yazT);
     yazT = setTimeout(function () {
-      var o = { ad: adim(), puan: Puan.toplam(), eller: Puan.eller(), t: ts() };
+      var o = { ad: adim(), puan: Puan.toplam(), eller: Puan.eller(), g: benHesapli(), t: ts() };
       if (tpYuklendi) { o.tp = L.tp; o.tz = L.tz; o.lig = L.lig; }   // sunucudaki değer okunmadan sıfırla ezme
       var ref = kok.child("users/" + uid);
       ref.update(o).catch(function () {
@@ -319,14 +328,14 @@
     // turnuva puanı sıralaması (ilk 100)
     kok.child("users").orderByChild("tp").limitToLast(100).on("value", function (s) {
       var a = [];
-      s.forEach(function (c) { var v = c.val() || {}; if ((v.tp || 0) > 0) a.push({ uid: c.key, ad: v.ad || "Oyuncu", tp: v.tp || 0, lig: v.lig | 0 }); });
-      a.reverse(); siraTp = a; siraTpYuklendi = true; siraTpHata = ""; yenile();
+      s.forEach(function (c) { var v = c.val() || {}; if ((v.tp || 0) > 0) a.push({ uid: c.key, ad: v.ad || "Oyuncu", tp: v.tp || 0, lig: v.lig | 0, g: v.g === true }); });
+      a.reverse(); siraTp = siraDiz(a, "tp"); siraTpYuklendi = true; siraTpHata = ""; yenile();
     }, function (err) { siraTpYuklendi = true; siraTpHata = err && err.message || "Turnuva sıralaması okunamadı"; console.warn("ARENA turnuva sıralaması:", err); yenile(); });
     // Genel sıralama (ilk 100, gerçek zamanlı). Hata halinde sonsuz yükleniyor yerine açıklama göster.
     kok.child("users").orderByChild("puan").limitToLast(100).on("value", function (s) {
       var a = [];
-      s.forEach(function (c) { var v = c.val() || {}; a.push({ uid: c.key, ad: v.ad || "Oyuncu", puan: v.puan || 0, lig: v.lig | 0 }); });
-      a.reverse(); sira = a; siraYuklendi = true; siraHata = ""; siraHesapla();
+      s.forEach(function (c) { var v = c.val() || {}; a.push({ uid: c.key, ad: v.ad || "Oyuncu", puan: v.puan || 0, lig: v.lig | 0, g: v.g === true }); });
+      a.reverse(); sira = siraDiz(a, "puan"); siraYuklendi = true; siraHata = ""; siraHesapla();
     }, function (err) { siraYuklendi = true; siraHata = err && err.message || "Genel sıralama okunamadı"; console.warn("ARENA genel sıralama:", err); yenile(); });
     setTimeout(function () {
       if (!siraYuklendi) { siraYuklendi = true; siraHata = "Sunucudan sıralama yanıtı alınamadı. Firebase veritabanı kurallarını kontrol edin."; yenile(); }
@@ -363,12 +372,12 @@
     var dinlenenHafta = L.hafta, dinlenenLig = L.lig, dinlenenGrup = L.grup;
     ligRef.on("value", function (s) {
       var a = [];
-      s.forEach(function (c) { var v = c.val() || {}; if ((v.p || 0) > 0) a.push({ uid: c.key, ad: v.ad || "Oyuncu", p: v.p }); });
+      s.forEach(function (c) { var v = c.val() || {}; if ((v.p || 0) > 0) a.push({ uid: c.key, ad: v.ad || "Oyuncu", p: v.p, g: v.g === true }); });
       a.reverse();
       ligIsimleriniTamamla(a, dinlenenHafta, dinlenenLig, dinlenenGrup).then(function (son) {
         // Önceki lig/hafta dinleyicisinin geç gelen sonucu yeni ekranı ezmesin.
         if (L.hafta !== dinlenenHafta || L.lig !== dinlenenLig || L.grup !== dinlenenGrup) return;
-        ligGrup = son; yenile();
+        ligGrup = siraDiz(son, "p"); yenile();
       });
     });
   }
@@ -390,7 +399,7 @@
   function ligYaz() {
     if (!kok || !uid || L.hp <= 0) return;
     grupBul().then(function () {
-      if (L.grup >= 0) kok.child("ligPuan/" + L.hafta + "/" + L.lig + "/" + L.grup + "/" + uid).set({ ad: adim(), p: L.hp });
+      if (L.grup >= 0) kok.child("ligPuan/" + L.hafta + "/" + L.lig + "/" + L.grup + "/" + uid).set({ ad: adim(), p: L.hp, g: benHesapli() });
     });
   }
   function tpEkle(n) {
