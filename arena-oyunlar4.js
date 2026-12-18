@@ -361,15 +361,24 @@
       "#ao2 .kp-el{display:flex;justify-content:center;padding:14px 4px 0;overflow-x:auto;min-height:104px}#ao2 .kp-el .kp-k+.kp-k{margin-left:-24px}#ao2 .kp-el .kp-k.uy{transform:translateY(-12px)}#ao2 .kp-el .kp-k.sall{animation:kpSal .3s}@keyframes kpSal{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}",
       "#ao2 .kp-msg{text-align:center;font-weight:900;min-height:22px;color:#ffe7a8}#ao2 .kp-cek{margin:6px auto 0;display:block;padding:8px 26px;border-radius:12px;border:0;background:#2fae4f;font-weight:950;box-shadow:0 3px 0 #1b6e30}",
       "#ao2 .kp-sec{position:absolute;inset:0;z-index:4;background:#0009;display:flex;align-items:center;justify-content:center}#ao2 .kp-sec div{width:200px;height:200px;border-radius:50%;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;border:5px solid #fff;box-shadow:0 0 30px #000}#ao2 .kp-sec button{border:0}",
-      // Mangala
-      "#ao2 .mg{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(#f3967a,#f08667)}#ao2 .mg.bot{background:linear-gradient(#6fb3db,#5aa4d2)}",
-      "#ao2 .mg-skor{display:flex;align-items:center;gap:10px;padding:6px 16px;border-radius:12px;background:#3d3f4bdd;font-weight:950}#ao2 .mg-skor .s{color:#ff6b6b}#ao2 .mg-skor .b{color:#4fc3ff}",
-      "#ao2 .mg-tah{width:min(70vw,calc((100dvh - 250px) * .4),330px);padding:4% 5%;border-radius:28px;background:#ffc27a;border:5px solid #2d2416;box-shadow:0 8px 0 #0002;display:flex;flex-direction:column;gap:3%}",
-      "#ao2 .mg-haz{height:clamp(40px,8vh,62px);border-radius:999px;border:4px solid #2d2416;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;padding:4px 18px;font-weight:950}#ao2 .mg-haz.bot{background:#ef5350}#ao2 .mg-haz.sen{background:#26c6f0}",
-      "#ao2 .mg-sat{display:grid;grid-template-columns:1fr 26px 26px 1fr;align-items:center;gap:4px}#ao2 .mg-sat em{font-style:normal;font-weight:950;color:#a0622a;text-align:center;font-size:15px}",
-      "#ao2 .mg-kuyu{aspect-ratio:1;border-radius:50%;border:4px solid #2d2416;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center;gap:2px;padding:10%;position:relative}#ao2 .mg-kuyu.sen{background:#26c6f0}#ao2 .mg-kuyu.bot{background:#ef5350}",
-      "#ao2 .mg-kuyu.oy{box-shadow:0 0 0 4px #fff,0 0 14px #fff}#ao2 .mg-kuyu.son{animation:mgSon .6s}@keyframes mgSon{50%{transform:scale(1.12)}}#ao2 .mg-kuyu:disabled{opacity:1}",
-      "#ao2 .mg-tas{width:22%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffeed0 60%,#c9a46e);border:1.5px solid #2d2416}#ao2 .mg-haz .mg-tas{width:12px}#ao2 .mg-msg{font-weight:950;color:#fff;text-shadow:0 2px 0 #0003;min-height:22px;text-align:center}"
+      // Mangala (sahip 2026-12-18 görseli "birebir böyle olsun": assets/mangala/zemin.webp 1870x841, taşlar/yazılar üstüne çizilir)
+      "#ao2.mgx{background:#0a0b12 url(assets/mangala/zemin.webp) center/cover;overflow:hidden;padding:0}#ao2.mgx::before{content:\"\";position:absolute;inset:0;background:inherit;filter:blur(18px) brightness(.5);transform:scale(1.1)}",
+      "#ao2.mgx .h{display:none}#ao2.mgx .g{position:relative;padding:0;overflow:hidden;justify-content:center;align-items:center}",
+      "#ao2 .mgx-k{--w:min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)),calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 2.2235));position:relative;width:var(--w);aspect-ratio:1870/841;flex:none;background:url(assets/mangala/zemin.webp) 0 0/100% 100%;container-type:inline-size;font-family:Georgia,\"Times New Roman\",serif;color:#fff}",
+      "#ao2 .mgx-k>*{position:absolute}#ao2 .mgx-h{border:0;padding:0;background:transparent;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}#ao2 .mgx-h:active{background:#ffffff22;box-shadow:0 0 0 2px #ffd34d88}",
+      "#ao2 .mgx-ad{display:flex;align-items:center;justify-content:center;font:700 2.2cqw/1 Georgia,\"Times New Roman\",serif;letter-spacing:.03em;text-shadow:0 .16cqw .22cqw #000,0 0 .12cqw #000;white-space:nowrap;overflow:hidden;pointer-events:none}#ao2 .mgx-ad.uz{font-size:1.45cqw;letter-spacing:0}",
+      "#ao2 .mgx-say{display:flex;align-items:center;justify-content:center;font:700 2.95cqw/1 Georgia,\"Times New Roman\",serif;color:#f6b52a;background:linear-gradient(180deg,#fff0a6 10%,#f7c13a 50%,#c47806 90%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .14cqw .1cqw #000c);pointer-events:none}",
+      "#ao2 .mgx-isik{pointer-events:none;border-radius:1.3cqw;opacity:0;transition:opacity .25s}#ao2 .mgx-isik.sira{opacity:1;animation:mgxIsik 1.6s ease-in-out infinite;box-shadow:0 0 1.3cqw #ffd34dcc,inset 0 0 .9cqw #ffd34d66}@keyframes mgxIsik{50%{opacity:.4}}",
+      "#ao2 .mgx-s1{display:flex;align-items:center;justify-content:center;font:700 2.05cqw/1 Georgia,\"Times New Roman\",serif;color:#f7ead0;text-shadow:0 .14cqw .2cqw #000;white-space:nowrap;pointer-events:none}",
+      "#ao2 .mgx-s2{display:flex;align-items:center;justify-content:center;font:400 1.62cqw/1.1 Georgia,\"Times New Roman\",serif;color:#f4efe6;text-align:center;text-shadow:0 .12cqw .2cqw #000;white-space:nowrap;overflow:hidden;pointer-events:none}",
+      "#ao2 .mgx-q{border:0;padding:0;margin:0;background:transparent;border-radius:50%;-webkit-tap-highlight-color:transparent;transition:box-shadow .2s}#ao2 .mgx-q.oy{cursor:pointer;animation:mgxOy 1.5s ease-in-out infinite}@keyframes mgxOy{50%{box-shadow:0 0 0 .18cqw #ffd34dcc,0 0 1.2cqw #ffd34d99}}",
+      "#ao2 .mgx-q.son{animation:mgxSon .7s}@keyframes mgxSon{40%{box-shadow:0 0 0 .2cqw #fff8,0 0 1.6cqw #ffe9a8}}#ao2 .mgx-q:active.oy{filter:brightness(1.25)}#ao2 .mgx-q:disabled{opacity:1;cursor:default}",
+      "#ao2 .mgx-t{position:absolute;width:var(--s);aspect-ratio:1/.9;margin:calc(var(--s) * -.45) 0 0 calc(var(--s) * -.5);border-radius:50%;background:radial-gradient(ellipse at 36% 28%,#fffdf8 0 9%,#f7e2cf 26%,#e8bf9e 62%,#b98560 92%);box-shadow:0 .14cqw .22cqw #0009,inset -.12cqw -.18cqw .3cqw #8a5a3a66;pointer-events:none}",
+      "#ao2 .mgx-n{position:absolute;left:50%;transform:translate(-50%,-50%);min-width:1.7cqw;padding:.12cqw .4cqw;border-radius:.8cqw;background:#1b0f06e6;border:.1cqw solid #d9a441;color:#ffd56a;font:800 .95cqw/1 system-ui,Roboto,sans-serif;text-align:center;pointer-events:none}",
+      "#ao2 .mgx-hz{pointer-events:none}#ao2 .mgx-hz i{position:absolute}#ao2 .mgx-hn{top:-.6cqw}",
+      "#ao2 .mgx-pen{left:31%;top:36%;width:38%;height:38%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;padding:1.2cqw;box-sizing:border-box;border-radius:1.4cqw;background:linear-gradient(180deg,#0d1a33f2,#060c1cf2);border:.2cqw solid #d9a441;box-shadow:0 0 0 .12cqw #5a3a0a,0 1cqw 3cqw #000c;text-align:center;z-index:3}",
+      "#ao2 .mgx-pen b{font:700 2.3cqw/1.1 Georgia,\"Times New Roman\",serif;color:#ffd56a;text-shadow:0 .14cqw 0 #5a3000}#ao2 .mgx-pen p{margin:0;font:400 1.2cqw/1.35 Georgia,\"Times New Roman\",serif;color:#f1eadc}",
+      "#ao2 .mgx-pen .ds{display:flex;gap:1cqw;flex-wrap:wrap;justify-content:center}#ao2 .mgx-btn{padding:.7cqw 1.6cqw;border-radius:.9cqw;border:.12cqw solid #ffe9a8;background:linear-gradient(180deg,#ffd35a,#e39a14);color:#3a2200;font:800 1.25cqw/1 system-ui,Roboto,sans-serif;box-shadow:0 .25cqw 0 #8a5a00}#ao2 .mgx-btn.gri{background:#1c2c52;color:#fff;border-color:#6b8cc7;box-shadow:0 .25cqw 0 #0a1430}"
     ].join("\n");
     document.head.appendChild(st);
   })();
@@ -905,17 +914,60 @@
   // ================================================================== MANGALA arayüzü
   var mg = null;
   function mgYeni() { mg = { b: MG.yeni(), sira: 0, son: -1, bitti: false, msg: "Sıra sende: mavi kuyulardan birine dokun.", skor: oku("arena_mg_skor", [0, 0]) }; }
-  function mgTaslar(n, maks) { var h = ""; for (var i = 0; i < Math.min(n, maks); i++) h += '<i class="mg-tas"></i>'; return h; }
-  function mgCiz() {
-    var b = mg.b, uy = mg.sira === 0 && !mg.bitti, h = '<div class="mg' + (mg.sira === 1 && !mg.bitti ? " bot" : "") + '"><div class="mg-skor"><span class="s">' + (mg.ad ? mg.ad[0] : "SEN") + " " + mg.skor[0] + '</span><span>VS</span><span class="b">' + (mg.ad ? mg.ad[1] : "BOT") + " " + mg.skor[1] + "</span></div>";
-    h += '<div class="mg-tah"><div class="mg-haz bot">' + mgTaslar(b[13], 30) + (b[13] > 30 ? " " + b[13] : "") + "</div>";
-    for (var r = 0; r < 6; r++) {
-      var s = r, k = 12 - r;
-      h += '<div class="mg-sat"><button class="mg-kuyu sen' + (uy && b[s] ? " oy" : "") + (mg.son === s ? " son" : "") + '" data-a="mg" data-i="' + s + '"' + (uy && b[s] ? "" : " disabled") + ">" + mgTaslar(b[s], 12) + "</button><em>" + b[s] + "</em><em>" + b[k] + '</em><div class="mg-kuyu bot' + (mg.son === k ? " son" : "") + '">' + mgTaslar(b[k], 12) + "</div></div>";
+  // Ekran: sahibin görseli (assets/mangala/zemin.webp, 1870x841) üstüne, görselin koordinatlarına göre yerleşir.
+  // Üst sıra (kırmızı) soldan sağa bot kuyuları 12…7, alt sıra (mavi) oyuncu kuyuları 0…5; sağ hazine oyuncunun (6), sol hazine botun (13).
+  function mgK(x, y, w, h) { return "left:" + (x / 18.7).toFixed(3) + "%;top:" + (y / 8.41).toFixed(3) + "%;width:" + (w / 18.7).toFixed(3) + "%;height:" + (h / 8.41).toFixed(3) + "%"; }
+  var MGU = [586, 725, 865, 1010, 1148, 1287], MGA = [557, 710, 861, 1015, 1166, 1319];
+  function mgTaslar(n, ust) {
+    var g = Math.min(n, 20); if (!g) return "";
+    var s = g <= 4 ? 2.05 : g <= 6 ? 1.8 : g <= 9 ? 1.6 : g <= 12 ? 1.4 : 1.2, kol = g <= 4 ? 2 : g <= 9 ? 3 : g <= 12 ? 4 : 5, sat = Math.ceil(g / kol), h = "";
+    for (var i = 0; i < g; i++) {
+      var r = Math.floor(i / kol), c = i % kol, bu = r === sat - 1 ? g - r * kol : kol;
+      var x = (c - (bu - 1) / 2) * s * 0.98 + ((i * 37) % 5 - 2) * 0.04, y = (r - (sat - 1) / 2) * s * 0.78 + ((i * 53) % 5 - 2) * 0.03;
+      h += '<i class="mgx-t" style="--s:' + s + "cqw;left:calc(50% + " + x.toFixed(2) + "cqw);top:calc(" + (ust ? 58 : 60) + "% + " + y.toFixed(2) + 'cqw)"></i>';
     }
-    h += '<div class="mg-haz sen">' + mgTaslar(b[6], 30) + (b[6] > 30 ? " " + b[6] : "") + '</div></div><div class="mg-msg">' + (mg.on ? "" : "Sen " + b[6] + " – " + b[13] + " Bot · ") + mg.msg + "</div>" + (mg.bitti ? (mg.on ? onSonButon() : '<button class="o4-btn" data-a="mgYeni">Yeni oyun</button>') : "") + "</div>";
-    A.ciz(h); var g = govde(); if (g) g.classList.add("o4");
+    return h;
   }
+  function mgHazine(n, sag) {
+    var g = Math.min(n, 40), h = "";
+    for (var i = 0; i < g; i++) {
+      // alttan yukarı dolar; hazine çukuru eğik: soldakinin üstü sağa, sağdakinin üstü sola kayık
+      var r = Math.floor(i / 4), c = i % 4, u = (r + 0.5) / 10, orta = sag ? 59 - u * 26 : 39 + u * 24;
+      var x = orta + (c - 1.5) * (sag ? 16.6 : 15.5) + ((i * 29) % 3 - 1) * 0.8;
+      h += '<i class="mgx-t" style="--s:1.2cqw;left:' + x.toFixed(1) + "%;top:" + (92 - u * 84).toFixed(1) + '%"></i>';
+    }
+    return h + (n ? '<span class="mgx-n mgx-hn">' + n + "</span>" : "");
+  }
+  function mgPen() {
+    if (mg.pen === "kural") return '<div class="mgx-pen"><b>Mangala</b><p>Kendi mavi kuyularından birine dokun; taşlar sağa doğru birer birer dağıtılır.<br>Son taş hazinene düşerse yine sen oynarsın. Son taş rakibin kuyusunu çift yaparsa o taşlar senin olur.<br>Bir taraf boşalınca oyun biter; hazinesinde en çok taş olan kazanır.</p><div class="ds"><button class="mgx-btn" data-a="mgPen">Tamam</button></div></div>';
+    if (mg.pen === "ayar") return '<div class="mgx-pen"><b>Ayarlar</b><div class="ds">' + (mg.on ? '<button class="mgx-btn" data-a="onOda">Odaya dön</button>' : '<button class="mgx-btn" data-a="mgYeni">Yeni oyun</button>') + '<button class="mgx-btn gri" data-a="mgPen">Kapat</button></div></div>';
+    if (mg.bitti) return '<div class="mgx-pen"><b>' + mg.msg + "</b><p>Hazineler: " + mg.b[6] + " – " + mg.b[13] + "</p>" + (mg.on ? onSonButon() : '<div class="ds"><button class="mgx-btn" data-a="mgYeni">Yeni oyun</button></div>') + "</div>";
+    return "";
+  }
+  function mgCiz() {
+    var b = mg.b, uy = mg.sira === 0 && !mg.bitti, ad0 = mg.ad ? mg.ad[0] : "SEN", ad1 = mg.ad ? mg.ad[1] : "BOT";
+    var h = '<div class="mgx-k">' +
+      '<button class="mgx-h" style="' + mgK(40, 12, 96, 94) + '" data-a="kapat" aria-label="Geri"></button>' +
+      '<button class="mgx-h" style="' + mgK(1636, 12, 92, 92) + '" data-a="mgPen" data-i="1" aria-label="Kurallar"></button>' +
+      '<button class="mgx-h" style="' + mgK(1741, 12, 92, 92) + '" data-a="mgPen" data-i="2" aria-label="Ayarlar"></button>' +
+      '<i class="mgx-isik' + (uy ? " sira" : "") + '" style="' + mgK(492, 212, 360, 78) + '"></i>' +
+      '<i class="mgx-isik' + (mg.sira === 1 && !mg.bitti ? " sira" : "") + '" style="' + mgK(1012, 212, 360, 78) + '"></i>' +
+      '<b class="mgx-ad' + (ad0.length > 6 ? " uz" : "") + '" style="' + mgK(622, 226, 128, 48) + '">' + ad0 + "</b>" +
+      '<b class="mgx-say" style="' + mgK(752, 222, 78, 56) + '">' + mg.skor[0] + "</b>" +
+      '<b class="mgx-ad' + (ad1.length > 6 ? " uz" : "") + '" style="' + mgK(1140, 226, 132, 48) + '">' + ad1 + "</b>" +
+      '<b class="mgx-say" style="' + mgK(1272, 222, 78, 56) + '">' + mg.skor[1] + "</b>";
+    for (var r = 0; r < 6; r++) {
+      var k = 12 - r, s = r;
+      h += '<div class="mgx-q' + (mg.son === k ? " son" : "") + '" style="' + mgK(MGU[r] - 62, 349, 124, 72) + '">' + mgTaslar(b[k], 1) + (b[k] ? '<span class="mgx-n" style="top:0">' + b[k] + "</span>" : "") + "</div>";
+      h += '<button class="mgx-q' + (uy && b[s] ? " oy" : "") + (mg.son === s ? " son" : "") + '" style="' + mgK(MGA[r] - 68, 478, 136, 86) + '" data-a="mg" data-i="' + s + '"' + (uy && b[s] ? "" : " disabled") + ' aria-label="Kuyu ' + (s + 1) + ", " + b[s] + ' taş">' + mgTaslar(b[s], 0) + (b[s] ? '<span class="mgx-n" style="top:100%">' + b[s] + "</span>" : "") + "</button>";
+    }
+    h += '<div class="mgx-hz" style="' + mgK(345, 368, 145, 180) + '">' + mgHazine(b[13], 0) + "</div>";
+    h += '<div class="mgx-hz" style="' + mgK(1385, 368, 135, 180) + '">' + mgHazine(b[6], 1) + "</div>";
+    h += '<b class="mgx-s1" style="' + mgK(800, 697, 266, 44) + '">' + (mg.on && ad0 !== "SEN" ? ad0 : "Sen") + " " + b[6] + " – " + b[13] + " " + (mg.on ? ad1 : "Bot") + "</b>";
+    h += '<span class="mgx-s2" style="' + mgK(640, 750, 590, 50) + '">' + mg.msg + "</span>" + mgPen() + "</div>";
+    A.ciz(h); var g = govde(); if (g) g.classList.add("o4"); var rk = kok(); if (rk) rk.classList.add("mgx");
+  }
+  function mgYatay(yon) { try { var C = W.Capacitor, p = C && C.Plugins && C.Plugins.ScreenOrientation; if (!p && C && typeof C.registerPlugin === "function") p = C.registerPlugin("ScreenOrientation"); if (p && p.lock) { p.lock({ orientation: yon }).catch(function () {}); return; } } catch (e) {} try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock(yon).catch(function () {}); } catch (e) {} }
   function mgOyna(kuyu, o) {
     var r = MG.oyna(mg.b, kuyu, o); mg.b = r.b; mg.son = r.son;
     if (r.bitti) {
@@ -924,7 +976,7 @@
       mg.msg = k === 0 ? "🏆 Kazandın!" : k === 1 ? "Bot kazandı." : "Berabere."; mgCiz(); return;
     }
     mg.sira = r.tekrar ? o : 1 - o;
-    mg.msg = r.tekrar ? (o ? "Bot tekrar oynuyor…" : "Son taş hazineye düştü: yine sen oyna!") : mg.sira === 0 ? "Sıra sende." : "Bot düşünüyor…";
+    mg.msg = r.tekrar ? (o ? "Bot tekrar oynuyor…" : "Son taş hazineye düştü: yine sen oyna!") : mg.sira === 0 ? "Sıra sende: mavi kuyulardan birine dokun." : "Bot düşünüyor…";
     mgCiz();
     if (mg.sira === 1) setTimeout(function () { if (aktif("mangala") && !mg.bitti && mg.sira === 1) mgOyna(MG.bot(mg.b, 5), 1); }, 900);
   }
@@ -936,10 +988,11 @@
     else if (sirada && bk >= 0) msg = yine ? "Son taş hazineye düştü: yine sen oyna!" : "Sıra sende: mavi kuyulardan birine dokun.";
     else msg = esc(kisa(onAd(st.sira), 16)) + (yine ? " yine oynuyor…" : " oynuyor…");
     mg = { b: b, sira: sirada && bk >= 0 ? 0 : 1, son: st.son >= 0 ? (ben ? (st.son + 7) % 14 : st.son) : -1, bitti: st.kz !== -1, msg: msg, skor: [b[6], b[13]],
-      ad: [bk < 0 ? esc(kisa(onAd(0), 10)) : "SEN", esc(kisa(onAd(1 - ben), 10))], on: true };
+      ad: [bk < 0 ? esc(kisa(onAd(0), 10)) : "SEN", esc(kisa(onAd(1 - ben), 10))], on: true, pen: mg && mg.on ? mg.pen : null };
     mgCiz();
   }
-  A.ekle("mangala", { ad: "Mangala", alt: "Taşları dağıt, hazinende en çok taşı topla" }, function () { if (onAcilis("mangala")) { mgOnCiz(); return; } mgYeni(); mgCiz(); }, function (a, i) {
+  A.ekle("mangala", { ad: "Mangala", alt: "Taşları dağıt, hazinende en çok taşı topla" }, function () { mgYatay("landscape"); if (onAcilis("mangala")) { mgOnCiz(); return; } mgYeni(); mgCiz(); }, function (a, i) {
+    if (a === "mgPen") { if (mg) { mg.pen = i === 1 ? "kural" : i === 2 ? "ayar" : null; if (onAktif("mangala")) mgOnCiz(); else mgCiz(); } return; }
     if (onOrtak(a)) return;
     if (onAktif("mangala")) {
       var st = onl.st, bk = onl.b.benK;
@@ -989,7 +1042,7 @@
     },
     acik: function () { return !!(onl && onAktif(onl.oyun)); },
     // Maç sürerken oyun ekranını gizle (oda ekranı görünsün); ac() ile yeniden açılır
-    gizle: function () { if (onl && onAktif(onl.oyun)) { onl.ekran = false; if (W.ArenaMiniOyunlar) W.ArenaMiniOyunlar.kapat(); } },
+    gizle: function () { if (onl && onAktif(onl.oyun)) { onl.ekran = false; if (onl.oyun === "mangala") mgYatay("portrait"); if (W.ArenaMiniOyunlar) W.ArenaMiniOyunlar.kapat(); } },
     kapat: function () { var o = onl; onl = null; if (o && aktif(o.oyun) && o.ekran && W.ArenaMiniOyunlar) W.ArenaMiniOyunlar.kapat(); }
   };
 
