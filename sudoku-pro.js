@@ -273,6 +273,12 @@
     setTimeout(function () { if (u.parentNode) u.parentNode.removeChild(u); }, 1050);
   }
 
+  /* Kazanınca genel ARENA puanı + günlük seri (zafer ekranı genel zafer algısının taradığı sınıflarda değil, bu yüzden doğrudan bildirilir). */
+  function zaferPuani() {
+    var kat = Math.max(1, Motor.ZORLUKLAR.indexOf(st.zorluk) + 1);
+    try { if (global.Puan) global.Puan.ekle("miniSudoku", kat); } catch (e) {}
+    try { if (global.ArenaSeri) global.ArenaSeri.kazandi("miniSudoku"); } catch (e) {}
+  }
   function puanSay() {
     var hedef = st.puan, bas = ui.gosterilenPuan, t0 = performance.now();
     if (hedef === bas) return;
@@ -293,7 +299,7 @@
       else if (o.tur === "rakamBitti") {
         var v = o.v; gec.push(function () { var t = el.querySelector('[data-sd=rakam][data-n="' + v + '"]'); if (t) { t.classList.remove("yok"); t.style.visibility = "visible"; t.innerHTML = ""; t.style.background = "transparent"; ucanYazi(t, "+" + o.puan); setTimeout(function () { t.style.visibility = ""; }, 1050); } });
         if (ui.rakamOnce && ui.secRakam === v) ui.secRakam = sonrakiRakam(v);
-      } else if (o.tur === "kazandi") { ses("win"); yaz(LS.seviye, Number(oku(LS.seviye, 1)) + 1); }
+      } else if (o.tur === "kazandi") { ses("win"); yaz(LS.seviye, Number(oku(LS.seviye, 1)) + 1); zaferPuani(); }
       else if (o.tur === "kaybetti") ses("lose");
     });
     ciz(); gec.forEach(function (f) { f(); }); puanSay();

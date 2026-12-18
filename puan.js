@@ -21,11 +21,12 @@
     hizliKarar:  { ad: "Hızlı Karar",      el: 10,  kat: 1.0 },  // el = doğru cevap
     genelKultur: { ad: "Genel Kültür",     el: 10,  kat: 1.0 },  // el = doğru cevap
     matBulmaca:  { ad: "Matematik Bulmaca", el: 20, kat: 1.0 },  // el = çözülen bulmaca × zorluk (1-4)
+    miniSudoku:  { ad: "Sudoku Pro",       el: 25,  kat: 1.0 },  // el = çözülen sudoku × zorluk (Kolay 1 … Uzman 4)
     zafer:       { ad: "Diğer Oyun Zaferleri", el: 20, kat: 1.0 }, // kendi puanı olmayan oyunlarda kazanılan oyun/bölüm
     katilim:     { ad: "Oynanan El",       el: 5,   kat: 1.0 }   // masa oyunlarında kaybedilen ama oynanan el
   };
   // Kendi puanını Puan.ekle ile veren oyunlar: genel zafer algısı bunlara ayrıca puan vermez.
-  var KENDI = { okey: 1, yuzbir: 1, batak: 1, poker: 1, milyoner: 1, passaparola: 1, kelime: 1, islem: 1, matBulmaca: 1, hizliKarar: 1, genelKultur: 1, duello: 1, turnuva: 1 };
+  var KENDI = { okey: 1, yuzbir: 1, batak: 1, poker: 1, milyoner: 1, passaparola: 1, kelime: 1, islem: 1, matBulmaca: 1, miniSudoku: 1, hizliKarar: 1, genelKultur: 1, duello: 1, turnuva: 1 };
   var sonKendiT = 0, sonZafer = {};
 
   var UYG = (window.Ekonomi && window.Ekonomi.UYG) || "";

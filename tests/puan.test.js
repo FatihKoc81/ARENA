@@ -30,3 +30,9 @@ test("puan: sunucudaki büyük el sayısıyla birleşir, dinleyici çağırmaz",
   assert.equal(P.birlestir({ poker: 1 }), false);
   assert.equal(d, 1);
 });
+test("puan: Sudoku Pro zaferi zorlukla çarpılır, genel zafer algısı ikinci kez saymaz", () => {
+  const P = yukle();
+  P.ekle("miniSudoku", 2); assert.equal(P.toplam(), 50);
+  assert.equal(P.zafer("miniSudoku"), false);
+  assert.equal(P.toplam(), 50);
+});
