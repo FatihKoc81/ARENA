@@ -441,7 +441,7 @@ window.addEventListener('arena:home',goHome);
 window.arenaAnaSayfa=goHome;
 // Sahip 2026-12-13: telefon yan dönünce ana sayfa / kategori sayfası da dönüyordu. Ana sayfa dikeye kilitli;
 // oyun açıkken serbest (masa oyunları kendi yatay kilidini koyar, onlara dokunulmaz).
-(function(){const MASA=['okey','yuzbir','batak','canliSalon','tankBattleCity','superPati','solitaire','mangala'];let sonOyun='';
+(function(){const MASA=['okey','yuzbir','batak','canliSalon','tankBattleCity','superPati','solitaire','mangala','bilardo'];let sonOyun='';
  function ek(){try{const C=window.Capacitor;if(!C)return null;let p=C.Plugins&&C.Plugins.ScreenOrientation;if(!p&&typeof C.registerPlugin==='function')p=C.registerPlugin('ScreenOrientation');return p||null;}catch(_){return null;}}
  function dikey(){const p=ek();try{if(p&&p.lock){p.lock({orientation:'portrait'}).catch(()=>{});return;}}catch(_){}try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('portrait').catch(()=>{});}catch(_){}}
  function serbest(){const p=ek();try{if(p&&p.unlock){p.unlock().catch(()=>{});return;}}catch(_){}try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(_){}}
