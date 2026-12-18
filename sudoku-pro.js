@@ -64,7 +64,7 @@
   function kalan(st, v) { var n = 0; for (var i = 0; i < 81; i++) if (st.tahta[i] === v) n++; return 9 - n; }
   function kaydet(st) { st.gecmis.push({ tahta: st.tahta.slice(), notlar: st.notlar.slice() }); if (st.gecmis.length > 200) st.gecmis.shift(); }
 
-  /* Rakam yerleştir. Doğruysa kalır ve puan verir; yanlışsa hata sayılır ve hücre boş kalır (arayüz rakamı kısa süre kırmızı gösterir). */
+  /* Rakam yerleştir. Doğruysa kalır ve puan verir; yanlışsa hata sayılır ve hücre boş kalır (arayüz rakamı kırmızı gösterir; aynı hücreye tekrar dokununca siler). */
   function yerlestir(st, i, v, saniye) {
     var ol = [];
     if (st.bitti || st.verilen[i] || st.tahta[i] === st.cozum[i] || v < 1 || v > 9) return ol;
@@ -287,8 +287,8 @@
     var gec = [];
     olaylar.forEach(function (o) {
       if (o.tur === "yanlis") {
+        // Sahip isteği 2026-12-18: yanlış rakam kırmızı kalır; aynı hücreye tekrar dokununca silinir (yeni hata sayılmaz).
         ui.yanlis = { i: o.i, v: o.v }; ses("wrong"); titret(60);
-        setTimeout(function () { if (ui.yanlis && ui.yanlis.i === o.i) { ui.yanlis = null; ciz(); } }, 750);
       } else if (o.tur === "dogru") { if (o.puan) gec.push(function () { ucanYazi(el.querySelector('[data-sd=hucre][data-i="' + o.i + '"]'), "+" + o.puan); }); ses("correct"); }
       else if (o.tur === "rakamBitti") {
         var v = o.v; gec.push(function () { var t = el.querySelector('[data-sd=rakam][data-n="' + v + '"]'); if (t) { t.classList.remove("yok"); t.style.visibility = "visible"; t.innerHTML = ""; t.style.background = "transparent"; ucanYazi(t, "+" + o.puan); setTimeout(function () { t.style.visibility = ""; }, 1050); } });
@@ -299,8 +299,12 @@
     ciz(); gec.forEach(function (f) { f(); }); puanSay();
   }
 
+  function yanlisSil(i) { if (ui.yanlis && ui.yanlis.i === i) { ui.yanlis = null; ciz(); return true; } return false; }
+
   function rakamGir(i, v) {
     if (i < 0 || st.tahta[i] || st.bitti) return;
+    if (ui.yanlis && ui.yanlis.i === i && ui.yanlis.v === v) { yanlisSil(i); return; }
+    if (ui.yanlis && !ui.kalem) ui.yanlis = null;
     if (ui.kalem) { if (Motor.notDegistir(st, i, v)) ciz(); return; }
     olaylariIsle(Motor.yerlestir(st, i, v, gecen()));
   }
@@ -321,6 +325,7 @@
     if (ui.duraklatildi || st.bitti) return;
     if (a === "rakamOnce") { ui.rakamOnce = !ui.rakamOnce; ui.secRakam = ui.rakamOnce ? (ui.secili >= 0 && st.tahta[ui.secili]) || 0 : 0; ciz(); return; }
     if (a === "hucre") {
+      if (ui.rakamOnce && yanlisSil(i)) { ui.secili = i; return; }
       ui.secili = i;
       if (ui.rakamOnce) { if (st.tahta[i]) ui.secRakam = st.tahta[i]; else if (ui.secRakam) { rakamGir(i, ui.secRakam); return; } }
       ciz(); return;
@@ -331,7 +336,7 @@
       rakamGir(ui.secili, n); return;
     }
     if (a === "geriAl") { if (Motor.geriAl(st)) ciz(); return; }
-    if (a === "sil") { if (Motor.sil(st, ui.secili)) ciz(); return; }
+    if (a === "sil") { if (yanlisSil(ui.secili)) return; if (Motor.sil(st, ui.secili)) ciz(); return; }
     if (a === "kalem") { ui.kalem = !ui.kalem; ciz(); return; }
     if (a === "hizli") { ui.kalem = false; Motor.hizliKalem(st); ciz(); return; }
     if (a === "ipucu") { var r = Motor.ipucu(st, ui.secili); if (r) { ui.secili = r.i; if (ui.rakamOnce) ui.secRakam = st.tahta[r.i]; olaylariIsle(r.olaylar); } return; }
