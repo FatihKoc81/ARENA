@@ -910,6 +910,34 @@ async function handlePick(request, env, origin) {
   return reply({ index: index < secenek.length ? index : -1 }, 200, origin);
 }
 
+
+// Kapalı test sayacı (sahip isteği 2026-12-18): Google Play'den kurulup açılan her Firebase hesabı bir kez yazılır.
+// Play Console'daki "testçi" sayısı API'de yok; bu, uygulamayı Play'den kurup açanların sayısıdır.
+const TESTCI_YOL = "apps/" + APP_NODE + "/testciler";
+async function testciSayisi(accessToken) {
+  const r = await fetch(DATABASE_URL + "/" + TESTCI_YOL + ".json?shallow=true", { headers: { Authorization: "Bearer " + accessToken } });
+  if (!r.ok) throw new Error("Testçi sayısı okunamadı (HTTP " + r.status + ")");
+  const v = await r.json();
+  return v && typeof v === "object" ? Object.keys(v).length : 0;
+}
+async function handleTestci(request, env, origin) {
+  if (!env.FIREBASE_SERVICE_ACCOUNT) return reply({ error: "Worker secrets missing" }, 500, origin);
+  if (request.method === "GET") {
+    const at = await serviceAccessToken(env);
+    return reply({ sayi: await testciSayisi(at) }, 200, origin);
+  }
+  const auth = request.headers.get("Authorization") || "";
+  const idToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!idToken) return reply({ error: "Missing Firebase token" }, 401, origin);
+  let uid;
+  try { uid = await verifyFirebaseUser(idToken, env); } catch (e) { return reply({ error: "Unauthorized" }, 401, origin); }
+  if (!/^[A-Za-z0-9_-]{6,128}$/.test(String(uid || ""))) return reply({ error: "Bad uid" }, 400, origin);
+  const at = await serviceAccessToken(env);
+  let yeni = false;
+  if (!(await dbGet(TESTCI_YOL + "/" + uid, at))) { await dbWrite("PUT", TESTCI_YOL + "/" + uid, { t: Date.now() }, at); yeni = true; }
+  return reply({ sayi: await testciSayisi(at), yeni }, 200, origin);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -957,6 +985,11 @@ export default {
       } catch (e) {
         return reply({ error: "stt_failed" }, 502, origin);
       }
+    }
+
+    if ((request.method === "GET" || request.method === "POST") && url.pathname === "/testci") {
+      if (origin && !ALLOWED_ORIGINS.has(origin)) return reply({ error: "Origin not allowed" }, 403, origin);
+      try { return await handleTestci(request, env, origin); } catch (e) { return reply({ error: "testci_failed" }, 502, origin); }
     }
 
     if (request.method !== "POST" || url.pathname !== "/send") {

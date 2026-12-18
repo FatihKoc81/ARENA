@@ -286,11 +286,13 @@
     ekran = "davetler"; goster(); rozet(0);
     var a = davetListesi();
     yaz("🔔 Bildirimler<small>Oda davetleri ve açık masalar</small>",
+      (window.ArenaTestci ? window.ArenaTestci.kartHtml() : "") +
       '<button class="oo-bt" data-oo="ptest" style="margin-bottom:10px">🔔 Bildirim testi (bu telefona sesli bildirim)</button>' +
       '<div class="oo-kart"><h3>Sana gelen oda davetleri</h3>' + (a.length ? davetHtml(a) : '<div class="oo-bos">Son 6 saatte gelen davet yok.</div>') + "</div>" +
       '<div class="oo-kart"><h3>🌐 Şu an açık masalar</h3><div id="ooIlanlar">' + ilanHtml() + "</div></div>" +
       '<button class="oo-bt" data-oo="lobi">👥 Oda kur / kodla katıl</button>');
     ilanDinle();
+    if (window.ArenaTestci) window.ArenaTestci.yenile();
   }
 
   // ---------------------------------------------------------------- oda kur / katıl / çık
