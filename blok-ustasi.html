@@ -268,7 +268,8 @@ const GOREV_HAVUZ=[
 ];
 function bugun(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function gunluk(){const g=bugun();if(!P.gunluk||P.gunluk.tarih!==g){let s=0;for(const c of g)s=(s*31+c.charCodeAt(0))>>>0;const rnd=()=>{s=(s*1103515245+12345)>>>0;return s/4294967296};const havuz=GOREV_HAVUZ.slice(),l=[];while(l.length<3){const i=rnd()*havuz.length|0,h=havuz.splice(i,1)[0],z=rnd()*h.n.length|0;l.push({id:h.id,ad:h.ad.replace('{n}',h.n[z].toLocaleString('tr-TR')),n:h.n[z],odul:h.odul[z],v:0,al:false})}P.gunluk={tarih:g,l};kaydet()}return P.gunluk}
-function sonucIsle(kazandi){const s={mod,skor,satir,seviye,sure,kazandi,maxKombo:istat.maxKombo,kusursuz:istat.kusursuz};
+function arenaPuan(olay,bonus){try{parent.postMessage({type:'arena-puan',olay,bonus:bonus|0},'*')}catch(e){}}
+function sonucIsle(kazandi){arenaPuan(kazandi?'kazandi':'bitti',satir);const s={mod,skor,satir,seviye,sure,kazandi,maxKombo:istat.maxKombo,kusursuz:istat.kusursuz};
  P.oyun++;P.toplamSatir+=satir;P.toplamSkor+=skor;P.tetris+=istat.tetris;P.tspin+=istat.tspin;const kaz=Math.floor(skor/250)+satir;P.jeton+=kaz;
  const g=gunluk();for(const t of g.l){if(t.id==='satir')t.v+=satir;else if(t.id==='oyun')t.v+=1;else if(t.id==='tetris')t.v+=istat.tetris;else if(t.id==='tspin')t.v+=istat.tspin;else if(t.id==='skor')t.v=Math.max(t.v,skor);else if(t.id==='kombo')t.v=Math.max(t.v,istat.maxKombo);else if(t.id==='sprint'&&mod==='sprint'&&kazandi)t.v+=1}
  const yeni=[];for(const b of BASARIM)if(!P.basarim[b.id]&&b.k(s)){P.basarim[b.id]={t:Date.now(),al:false};yeni.push(b.ad)}

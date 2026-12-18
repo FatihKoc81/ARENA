@@ -70,7 +70,11 @@ function spawnPos(i,n){return n>1?[[(X0+8)*T,24*T],[(X0+16)*T,24*T]][i]:[(X0+8)*
 function yeniOyuncu(i,n){const p=spawnPos(i,n);return{x:p[0],y:p[1],dir:0,speed:1.6,cool:0,lives:3,alive:true,kill:0,kalkan:180,yildiz:0,olu:0,hare:0}}
 function seviyeYukle(){map=haritaKur(level-1);bullets=[];enemies=[];booms=[];bonus=null;left=18;spawnSay=40;dogIdx=0;dusmanNo=0;dondur=0;kurek=0;bitisSay=0;sure=0;gecis=110;players.forEach((p,i)=>{let s=spawnPos(i,players.length);p.x=s[0];p.y=s[1];p.dir=0;p.kalkan=180})}
 const KAYIT='arena_tank_kayit';function kayit(){try{return JSON.parse(localStorage.getItem(KAYIT))||{}}catch(e){return{}}}function kaydet(){if(mod!=='tek')return;try{let k=kayit();k.asama=Math.max(k.asama||1,level);k.rekor=Math.max(k.rekor||0,skor[0]||0);localStorage.setItem(KAYIT,JSON.stringify(k))}catch(e){}}
-let baslaAsama=1;function restart(n){n=n||players.length||1;players=[];for(let i=0;i<n;i++)players.push(yeniOyuncu(i,n));level=Math.max(1,Math.min(levels.length,baslaAsama|0||1));skor=[0,0];over=false;kazandi=false;paused=false;seviyeYukle()}
+let baslaAsama=1;function arenaPuan(olay,bonus){try{parent.postMessage({type:'arena-puan',olay,bonus:bonus|0},'*')}catch(e){}}
+/* ARENA puanı: oyun bitişi ve bölüm geçişi izlenir (tek, kur ve misafir modlarında) */
+let apOver=false,apLevel=0;function arenaPuanIzle(){if(!started){apOver=over;apLevel=level;return}if(over&&!apOver)arenaPuan(kazandi?'kazandi':'bitti',(skor[mod==='misafir'?1:0]||0)/500);else if(!over&&apLevel&&level===apLevel+1)arenaPuan('bolum');apOver=over;apLevel=level}setInterval(arenaPuanIzle,250);
+function restart(n){n=n||players.length||1;players=[];for(let i=0;i<n;i++)players.push(yeniOyuncu(i,n));level=Math.max(1,Math.min(levels.length,baslaAsama|0||1));skor=[0,0];over=false;kazandi=false;paused=false;seviyeYukle()}
+{const _r=restart;restart=function(n){_r(n);apOver=over;apLevel=level}}
 // ---------- çizim (mantık 416x416 birim, tuval Q kat çözünürlükte) ----------
 function tuval(w,h,f){let c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return c}
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}

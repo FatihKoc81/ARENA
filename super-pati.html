@@ -653,9 +653,10 @@ function menuSahneCiz(){const g=mctx,w=mW,h=mH,yatay=w>=h,t=mTema||(mTema=temaOl
  const poz=m.y<0?(m.vy<0?'zipla':'dus'):m.zip>0?'in':'dur';const eski=ctx,ek=kam;ctx=g;kam=0;g.save();g.translate(hx,ayak+m.y);g.scale(S,S);kediCiz({x:-6,y:-24,w:12,h:24,yon:1,guc:1,adim:T*.2},poz);g.restore();ctx=eski;kam=ek}
 // ---------- akış ----------
 function yildizHesap(){const hedef=Math.max(1,Math.ceil(altinToplam*.6));return{yildiz:1+(bolumAltin>=hedef?1:0)+(hasarAldi?0:1),altin:bolumAltin,toplam:altinToplam,hedef,hasarsiz:!hasarAldi}}
-function bolumBitti(){const k=kayit();sonucBilgi=yildizHesap();k.acik=Math.max(k.acik||1,Math.min(TOPLAM,bolum+2));k.rekor=Math.max(k.rekor||0,puan);k.yildiz=k.yildiz||{};k.yildiz[bolum]=Math.max(k.yildiz[bolum]||0,sonucBilgi.yildiz);kaydet(k);durum='sonuc';sonucKare=0}
+function arenaPuan(olay,bonus){try{parent.postMessage({type:'arena-puan',olay,bonus:bonus|0},'*')}catch(e){}}
+function bolumBitti(){arenaPuan('bolum');const k=kayit();sonucBilgi=yildizHesap();k.acik=Math.max(k.acik||1,Math.min(TOPLAM,bolum+2));k.rekor=Math.max(k.rekor||0,puan);k.yildiz=k.yildiz||{};k.yildiz[bolum]=Math.max(k.yildiz[bolum]||0,sonucBilgi.yildiz);kaydet(k);durum='sonuc';sonucKare=0}
 function sonucGec(){if(durum!=='sonuc'||sonucKare<60)return;durum='arada';if(bolum+1>=TOPLAM){liderEkle();durum='menu';menuGoster('kazandi');return}const p=puan;bolumBasla(bolum+1,false);puan=p}
-function oyunBitti(){liderEkle();const k=kayit();k.rekor=Math.max(k.rekor||0,puan);kaydet(k);durum='menu';menuGoster('bitti')}
+function oyunBitti(){arenaPuan('bitti',puan/1000);liderEkle();const k=kayit();k.rekor=Math.max(k.rekor||0,puan);kaydet(k);durum='menu';menuGoster('bitti')}
 function liderEkle(){if(puan<=0)return;const k=kayit();const l=k.lider||[];l.push({ad:(ayar.ad||'PATİ').slice(0,12),puan,bolum:etiket(bolum),t:Date.now()});l.sort((a,b)=>b.puan-a.puan);k.lider=l.slice(0,10);k.rekor=Math.max(k.rekor||0,puan);kaydet(k)}
 function yeniOyun(n){puan=0;altin=0;can=3;oyuncu=null;duraklatildi=false;bolumBasla(n,false)}
 function duraklat(){if(durum!=='oyun'&&durum!=='giris')return;if(menuAcik()){devam();return}duraklatildi=true;menuGoster('duraklat')}

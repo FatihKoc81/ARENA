@@ -20,7 +20,12 @@
     for (var i = 0; i < 7; i++) out.push({ ad: GUN[gunEkle(bas, i).getDay()], tur: i === 6 ? "buyuk" : i === 2 || i === 4 ? "hediye" : "palamut", alindi: i <= idx, bugun: i === idx, odul: ODUL[i] });
     return out;
   }
-  var Kural = { ilerle: ilerle, serit: serit, ODUL: ODUL };
+  // Oyunların zafer yazıları (RED: rakibin zaferi / kayıp yazısı zafer sayılmaz)
+  var ZAFER = /kazand[ıi]n(?! ?m[ıi])|tebrikler|tamamland[ıi]|tamamlad[ıi]n|seviye \d+ tamam|[çc][öo]z[üu]ld[üu]|[çc][öo]zd[üu]n|elini bitirdin|bravo/i;
+  var RED = /bot .*kazand|rakip .*kazand|kazand[ıi](?![\wçğıöşü])|kaybett|yenildin|kazanmak i[çc]in|kazand[ıi]n[ıi]z mı/i;
+  // Kaybedilen/biten oyun: oynanan el olarak puan (sahip 2026-12-18: puan her oyunda artsın)
+  var KAYIP = /oyun bitti|kaybett|yenildin|s[üu]re doldu|hamle kalmad|berabere|game over|elendin|bot .*kazand|rakip .*kazand/i;
+  var Kural = { ilerle: ilerle, serit: serit, ODUL: ODUL, ZAFER: ZAFER, RED: RED, KAYIP: KAYIP };
   if (typeof module !== "undefined" && module.exports) { module.exports = Kural; return; }
   if (!W.document) return;
 
@@ -107,8 +112,6 @@
   W.addEventListener("arena:win", function () { if (oyun && Date.now() - acikT > 3000) kazandi(oyun); });
 
   // Ek zafer algısı: oyunların sonuç / mesaj alanlarındaki kazanma yazıları
-  var ZAFER = /kazand[ıi]n(?! ?m[ıi])|tebrikler|tamamland[ıi]|tamamlad[ıi]n|seviye \d+ tamam|[çc][öo]z[üu]ld[üu]|[çc][öo]zd[üu]n|elini bitirdin|bravo/i;
-  var RED = /bot .*kazand|rakip .*kazand|kazand[ıi]\b|kaybett|yenildin|kazanmak i[çc]in|kazand[ıi]n[ıi]z mı/i;
   var SEC = '[class*="son"],[class*="sonuc"],[class*="msg"],[class*="result"],[class*="status"],[class*="durum"],[class*="big"],[class*="bitti"],[id*="result"],[id*="status"]';
   var sonMetin = "";
   function tara() {
@@ -118,6 +121,7 @@
       var e = els[i]; if (!e.offsetParent && getComputedStyle(e).position !== "fixed") continue;
       var t = (e.textContent || "").trim(); if (!t || t.length > 140) continue;
       if (ZAFER.test(t) && !RED.test(t)) { if (t === sonMetin) return; sonMetin = t; kazandi(oyun); return; }
+      if (KAYIP.test(t)) { if (t === sonMetin) return; sonMetin = t; try { if (W.Puan && W.Puan.oyunSonu) W.Puan.oyunSonu(oyun, "bitti"); } catch (e) {} return; }
     }
     sonMetin = ""; // zafer yazısı kalktı: aynı yazı bir sonraki zaferde yine sayılsın
   }
