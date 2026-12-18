@@ -7,11 +7,11 @@
   var V = "1";
   // bot: bota karşı mod var; solo: tek kişilik; online: gerçek online mod var
   var OYUN = {
-    bilardo: { ad: "Bilardo", arka: "#010e19", tur: "bot", kural: "8 top bilardo, bota karşı.<br>Parmağını beyaz topun arkasına koy, geri çek ve bırak.<br>İlk soktuğun renk (kırmızı ya da mavi) senin grubun olur; önce kendi topuna vurmalısın.<br>Kendi toplarını bitirince siyah 8'i sok. Siyah erken girerse kaybedersin." },
-    mangala: { ad: "Mangala", arka: "#16060d", tur: "bot", kural: "Türk mangalası, bota karşı.<br>Kendi kuyularından birine dokun; taşlar sırayla birer birer dağıtılır.<br>Oyun bitince hazinesinde en çok taş olan kazanır." },
-    kartParti: { ad: "Kart Partisi", arka: "#10051a", tur: "bot", kural: "3 bota karşı kart oyunu.<br>Ortadaki kartın rengini ya da sayısını eşle.<br>+2, +4, yön ve engel kartlarıyla rakiplerini zorla; renk kartı rengi seçtirir.<br>Elindeki kartları ilk bitiren kazanır." },
-    kuleZipla: { ad: "Kule Zıpla", arka: "#060a1c", tur: "solo", kural: "Kuleyi parmağınla sağa sola döndür.<br>Top boşluklardan aşağı düşsün; kırmızı katlara değerse oyun biter.<br>Dibe ulaşınca sonraki seviyeye geçersin." },
-    renkYolu: { ad: "Renk Yolu", arka: "#090816", tur: "solo", kural: "Noktadan başla, parmağınla yol çiz ve yıldıza ulaş.<br>Bölüm, tüm kareler dolduğunda biter." }
+    bilardo: { ad: "Bilardo", arka: "#010e19", tur: "bot", kural: "8 top bilardo: bota karşı ya da online iki kişi.<br>Parmağını beyaz topun arkasına koy, geri çek ve bırak.<br>İlk soktuğun renk (kırmızı ya da mavi) senin grubun olur; önce kendi topuna vurmalısın.<br>Kendi toplarını bitirince siyah 8'i sok. Siyah erken girerse kaybedersin." },
+    mangala: { ad: "Mangala", arka: "#16060d", tur: "bot", kural: "Türk mangalası: bota karşı ya da online iki kişi.<br>Kendi kuyularından birine dokun; taşlar sırayla birer birer dağıtılır.<br>Oyun bitince hazinesinde en çok taş olan kazanır." },
+    kartParti: { ad: "Kart Partisi", arka: "#10051a", tur: "bot", kural: "3 bota karşı ya da online iki kişi.<br>Ortadaki kartın rengini ya da sayısını eşle.<br>+2, +4, yön ve engel kartlarıyla rakiplerini zorla; renk kartı rengi seçtirir.<br>Elindeki kartları ilk bitiren kazanır." },
+    kuleZipla: { ad: "Kule Zıpla", arka: "#060a1c", tur: "solo", kural: "Kuleyi parmağınla sağa sola döndür.<br>Top boşluklardan aşağı düşsün; kırmızı katlara değerse oyun biter.<br>Dibe ulaşınca sonraki seviyeye geçersin.<br>Online: herkes aynı kuleyle aynı anda başlar, en yüksek puan kazanır." },
+    renkYolu: { ad: "Renk Yolu", arka: "#090816", tur: "solo", kural: "Noktadan başla, parmağınla yol çiz ve yıldıza ulaş.<br>Bölüm, tüm kareler dolduğunda biter.<br>Online: herkese aynı bölümler gelir, süre bitince en çok bölüm çözen kazanır." }
   };
   var root = null, sec = null;
 
@@ -66,7 +66,7 @@
     var m1 = t === "solo" ? ["oyna", "Hemen Oyna", IKON.oyna, ""] : ["online", "Online Oyna", IKON.oyna, ""];
     var m2 = t === "solo" ? ["online", "Online Oyna", IKON.kisi, "mavi"] : ["bot", "Bota Karşı", IKON.robot, "mavi"];
     var m3 = ["arkadas", "Arkadaşla Oyna", IKON.grup, "mor"];
-    var yok = function (k) { return t !== "online" && (k === "online" || k === "arkadas"); };
+    var yok = function (k) { return !window.ArenaOda && (k === "online" || k === "arkadas"); };
     var btn = function (m) { return '<button class="og-mod ' + m[3] + '" data-og="' + m[0] + '">' + m[2] + "<span>" + m[1] + "</span>" + (yok(m[0]) ? "<i>YAKINDA</i>" : "") + "</button>"; };
     root.style.setProperty("--og-bg", o.arka);
     root.innerHTML = '<div class="og-ic"><div class="og-afis"><img src="assets/giris/' + sec + ".webp?v=" + V + '" alt="' + o.ad + '" decoding="async">' +
@@ -98,11 +98,11 @@
     if (k === "kural") return pencere("📖 " + OYUN[sec].ad + " · Kurallar", OYUN[sec].kural);
     if (k === "basari") return basarim();
     if (k === "oyna" || k === "bot") return oynaBot();
-    if (k === "online") {
-      return yakinda("Online Oyna");
-    }
-    if (k === "arkadas") {
-      return yakinda("Arkadaşla Oyna");
+    // Online: Oyun Odası lobisi bu oyun seçili açılır (açık masalar + masa kur). Arkadaşla: özel oda kurulur, kodu paylaşılır.
+    if (k === "online" || k === "arkadas") {
+      if (!window.ArenaOda) return yakinda(k === "online" ? "Online Oyna" : "Arkadaşla Oyna");
+      var id = sec;
+      return oyunaGec(function () { if (k === "online") window.ArenaOda.ac(id); else window.ArenaOda.kurKod(id, function () {}, function () {}); });
     }
   }
 

@@ -65,7 +65,11 @@
     var mini = window.ArenaMiniOyunlar;
     return { id: id, ad: d.name || (mini && mini.varMi && mini.varMi(id) ? id : id), ikon: d.icon || "🎮", acik: d.desc || "" };
   }
-  function tip(id) { return K && K.varMi(id) ? "sira" : "yaris"; }
+  // Kendi oyun ekranında oynanan iki kişilik maçlar (arena-oyunlar4.js): Mangala, Kart Partisi, Bilardo
+  function O4() { return window.ArenaOyunlar4 && window.ArenaOyunlar4.online; }
+  function dis(id) { var o = O4(); return !!(o && o.motor && o.motor[id]); }
+  function motor(id) { return dis(id) ? O4().motor[id] : K[id]; }
+  function tip(id) { return (K && K.varMi(id)) || dis(id) ? "sira" : "yaris"; }
   function oyunListesi() {
     var out = [], gor = {};
     (hub().cats || []).forEach(function (c) {
@@ -387,7 +391,8 @@
   function odaTemizle() {
     if (!oda) return;
     oda.dinle.forEach(function (f) { try { f(); } catch (e) {} });
-    oda = null; damaSec = -1;
+    oda = null; damaSec = -1; disSon = "";
+    try { if (O4()) O4().kapat(); } catch (e) {}
     try { localStorage.removeItem("arenaOdaSon"); } catch (e) {}
   }
   function odadanCik(sessiz, bitti) {
@@ -428,6 +433,7 @@
       }
     } else {
       sesKontrol(v);
+      disGuncelle(v);
     }
     if (ekran === "oda" && (acikMi() || !yaris || yaris.bitti)) odaCiz();
   }
@@ -452,12 +458,13 @@
     if (oyun === "connectFour") return k ? "Sarı (ikinci)" : "Kırmızı (ilk)";
     if (oyun === "satranc") return k ? "Siyah (ikinci)" : "Beyaz (ilk)";
     if (oyun === "xox") return k ? "O (ikinci)" : "X (ilk)";
+    if (oyun === "mangala" || oyun === "kartParti" || oyun === "bilardo") return k ? "2. oyuncu" : "1. oyuncu (başlar)";
     return k ? "Siyah (ikinci)" : "Kırmızı (ilk)";
   }
   function kodKarti(v) {
     return '<div class="oo-kart"><div class="oo-etiket">ODA KODU</div><button class="oo-kodkutu" data-oo="paylas" aria-label="Kodu paylaş">' + esc(oda.kod) + "</button>" +
       '<p class="oo-p" style="text-align:center">Arkadaşın ARENA\'da <b>Oyun Odası → Kodla katıl</b> bölümüne bu kodu yazsın ya da gelen bildirime dokunsun.</p>' +
-      '<div class="oo-iki"><button class="oo-bt altin" data-oo="davet">🔔 Herkese davet</button><button class="oo-bt" data-oo="paylas">📤 Kodu paylaş</button></div>' +
+      '<div class="oo-iki"><button class="oo-bt altin" data-oo="davet">🔔 Herkese davet</button><button class="oo-bt" data-oo="paylas">📤 Kodu paylaş</button></div>' + sesDugme() +
       (window.ArenaArkadas ? ArenaArkadas.kutu(oda.kod, false) : "") + "</div>";
   }
   function odaCiz() {
@@ -468,7 +475,7 @@
     var bas = esc(o.ikon + " " + o.ad) + "<small>Oda " + esc(oda.kod) + " · " + uyeSay + " kişi" + (v.acik ? " · açık masa" : " · özel") + "</small>";
     if (v.tip === "sira") {
       var ov = v.oyunVeri, ko = v.koltuk || {}, hazir = ko[0] && ko[1], benK = benimKoltuk(v);
-      if (ov && v.durum === "oyunda" && (ov.kz === -1 || hazir)) { yaz(bas, tahtaHtml(v)); return; }
+      if (ov && v.durum === "oyunda" && (ov.kz === -1 || hazir)) { yaz(bas, dis(v.oyun) ? disHtml(v) : tahtaHtml(v)); return; }
       if (ov && ov.kz !== -1 && ov.terk) h += '<div class="oo-kart"><div class="oo-durum">Rakip masadan ayrıldı' + (ov.kz === benK ? " — maçı sen kazandın 🏆" : "") + ". Yeni rakip bekleniyor.</div></div>";
       h += kodKarti(v);
       h += '<div class="oo-kart"><h3>Oyuncular</h3>' + uyelerHtml(v) +
@@ -501,7 +508,7 @@
   // ---------------------------------------------------------------- sıra tabanlı tahta (XOX / Dörtlü / Dama)
   function oyuncuKutusu(v, k, ov) {
     var u = (v.koltuk || {})[k], ad = u ? uyeAd(v, u) : "Boş", f = u && v.uye && v.uye[u] ? v.uye[u].foto : "";
-    var isaret = v.oyun === "ticTacToe" ? "SOS " + ((k ? ov.s1 : ov.s0) | 0) + " puan" : v.oyun === "satranc" ? (k ? "♚ Siyah" : "♔ Beyaz") : v.oyun === "xox" ? (k ? "O" : "X") : (v.oyun === "connectFour" ? (k ? "🟡" : "🔴") : (k ? "⚫" : "🔴"));
+    var isaret = dis(v.oyun) ? (v.oyun === "mangala" ? (k ? "Üst kuyular" : "Alt kuyular") : v.oyun === "kartParti" ? (ov["e" + k] || "").length / 2 + " kart" : (ov.g && ov.g[k] ? (ov.g[k] === "k" ? "🔴 kırmızılar" : "🔵 maviler") : "renk belli değil")) : v.oyun === "ticTacToe" ? "SOS " + ((k ? ov.s1 : ov.s0) | 0) + " puan" : v.oyun === "satranc" ? (k ? "♚ Siyah" : "♔ Beyaz") : v.oyun === "xox" ? (k ? "O" : "X") : (v.oyun === "connectFour" ? (k ? "🟡" : "🔴") : (k ? "⚫" : "🔴"));
     var sirada = ov.kz === -1 && ov.sira === k;
     return '<div class="oo-oyuncu' + (sirada ? " sira" : "") + '">' + avatar(ad, f) + "<span>" + esc(ad) + (u === uid ? " (sen)" : "") + "<small>" + isaret + (sirada ? " · sırada" : "") + "</small></span></div>";
   }
@@ -562,6 +569,69 @@
       h += '<div style="width:100%;max-width:440px">' + (benK >= 0 ? '<button class="oo-bt altin" data-oo="rovans">🔁 Rövanş (taraflar değişir)</button>' : "") + "</div>";
     }
     h += '<div style="width:100%;max-width:440px"><div class="oo-iki"><button class="oo-bt" data-oo="davet">🔔 Davet</button><button class="oo-bt kirmizi" data-oo="cik">' + (benK >= 0 && ov.kz === -1 ? "Pes et ve çık" : "Odadan çık") + "</button></div></div></div>";
+    return h;
+  }
+  // ---------------------------------------------------------------- oyun ekranında oynanan maçlar
+  var disSon = "";
+  function sesDugme() {
+    return window.ArenaSesliSohbet ? '<button class="oo-bt" data-oo="ses">🎙️ Sesli sohbet</button>' : "";
+  }
+  function disBilgi(v) {
+    var ko = v.koltuk || {};
+    return { benK: benimKoltuk(v), adlar: [ko[0] ? uyeAd(v, ko[0]) : "Boş", ko[1] ? uyeAd(v, ko[1]) : "Boş"] };
+  }
+  function rovansYap(oyun) {
+    damaSec = -1;
+    oda.ref.transaction(function (cur) {
+      if (!cur || !cur.oyunVeri || cur.oyunVeri.kz === -1) return;
+      var ko2 = cur.koltuk || {};
+      if (!ko2[0] || !ko2[1]) return;
+      cur.koltuk = { 0: ko2[1], 1: ko2[0] };
+      cur.oyunVeri = motor(oyun).yeni(); cur.tur = (cur.tur | 0) + 1; cur.durum = "oyunda";
+      return cur;
+    }, function (err, ok) { if (err) toast(hataMetni(err)); else if (!ok) toast("Rövanş için iki oyuncu masada olmalı."); }, false);
+  }
+  var kopru = {
+    hamle: function (m, hata) {
+      var v = oda && oda.v; if (!v || !v.oyunVeri) { if (hata) hata(); return; }
+      var benK = benimKoltuk(v), oyun = v.oyun;
+      if (benK < 0) { if (hata) hata(); return; }
+      oda.ref.child("oyunVeri").transaction(function (cur) {
+        if (!cur) return;
+        var y = motor(oyun).hamle(cur, benK, m);
+        return y || undefined;
+      }, function (err, ok) {
+        if (err) { toast(hataMetni(err)); if (hata) hata(); }
+        else if (!ok) { toast("Hamle geçersiz ya da sıra değişti."); if (hata) hata(); }
+      }, false);
+    },
+    rovans: function () { if (oda && oda.v) rovansYap(oda.v.oyun); },
+    odaya: function () { var o = O4(); if (o) o.gizle(); odaGoster(); }
+  };
+  function disAc() {
+    var v = oda && oda.v, o = O4(); if (!v || !v.oyunVeri || !o) return false;
+    gizle();
+    if (!o.ac(v.oyun, v.oyunVeri, disBilgi(v), kopru)) { odaGoster(); return false; }
+    return true;
+  }
+  function disGuncelle(v) {
+    var o = O4(); if (!o || !dis(v.oyun)) return;
+    var ov = v.oyunVeri;
+    if (!ov || v.durum !== "oyunda") return;
+    var imza = oda.kod + ":" + (v.tur | 0);
+    if (imza !== disSon) { disSon = imza; if (ov.kz === -1) { disAc(); return; } }
+    o.guncelle(v.oyun, ov, disBilgi(v));
+  }
+  function disHtml(v) {
+    var ov = v.oyunVeri, benK = benimKoltuk(v), ko = v.koltuk || {};
+    var h = '<div class="oo-tahta-k"><div class="oo-oyuncular">' + oyuncuKutusu(v, 0, ov) + oyuncuKutusu(v, 1, ov) + "</div>", durum;
+    if (ov.kz === -1) durum = benK < 0 ? "İzliyorsun · " + esc(uyeAd(v, ko[ov.sira])) + " oynuyor" : (ov.sira === benK ? "Sıra sende!" : "Rakibin oynuyor…");
+    else if (ov.kz === 2) durum = "🤝 Berabere";
+    else durum = (ov.kz === benK ? "🏆 Kazandın!" : (benK < 0 ? "🏆 " + esc(uyeAd(v, ko[ov.kz])) + " kazandı" : "😔 Kaybettin")) + (ov.terk ? " (rakip ayrıldı)" : "");
+    h += '<div class="oo-durum">' + durum + "</div>";
+    h += '<div style="width:100%;max-width:440px"><button class="oo-bt yesil" data-oo="disDon">▶ ' + (ov.kz === -1 ? (benK < 0 ? "Maçı izle" : "Oyuna dön") : "Son durumu gör") + "</button>" +
+      (ov.kz !== -1 && benK >= 0 ? '<button class="oo-bt altin" data-oo="rovans">🔁 Rövanş (taraflar değişir)</button>' : "") + sesDugme() +
+      '<div class="oo-iki"><button class="oo-bt" data-oo="davet">🔔 Davet</button><button class="oo-bt kirmizi" data-oo="cik">' + (benK >= 0 && ov.kz === -1 ? "Pes et ve çık" : "Odadan çık") + "</button></div></div></div>";
     return h;
   }
   var sosHarf = "S";
@@ -849,6 +919,8 @@
     if (a === "geri") {
       if (ekran === "oda" && oda) {
         if (yaris && yaris.basladi && !yaris.bitti) { gizle(); return; }        // oyun sürüyor: oyuna dön
+        var vg = oda.v || {};
+        if (dis(vg.oyun) && vg.durum === "oyunda" && vg.oyunVeri && vg.oyunVeri.kz === -1 && disAc()) return;
         if (!oda.cikOnay) { oda.cikOnay = true; toast("Odadan çıkmak için ✕'e tekrar dokun."); var o = oda; setTimeout(function () { if (oda === o) o.cikOnay = false; }, 3000); return; }
         odadanCik(); return;
       }
@@ -871,6 +943,8 @@
     if (a === "davet") { davetGonder(oda.kod); return; }
     if (a === "sure" && v.kur === uid) { oda.ref.child("sure").set(Number(b.dataset.d) || 5).catch(function () {}); return; }
     if (a === "oyunaDon") { gizle(); return; }
+    if (a === "disDon") { disAc(); return; }
+    if (a === "ses") { if (window.ArenaSesliSohbet) window.ArenaSesliSohbet.ac(); return; }
     if (a === "otur") {
       var ko = v.koltuk || {}, bos = !ko[0] ? 0 : (!ko[1] ? 1 : -1);
       if (bos < 0) { toast("Masada boş yer yok."); return; }
@@ -883,23 +957,13 @@
         var k2 = v.koltuk || {};
         if (!(k2[0] && k2[1])) { toast("İki oyuncu gerekli."); return; }
         damaSec = -1;
-        oda.ref.update({ durum: "oyunda", tur: (v.tur | 0) + 1, oyunVeri: K[v.oyun].yeni() }).catch(function (er) { toast(hataMetni(er)); });
+        oda.ref.update({ durum: "oyunda", tur: (v.tur | 0) + 1, oyunVeri: motor(v.oyun).yeni() }).catch(function (er) { toast(hataMetni(er)); });
       } else yarisBaslatIstegi();
       return;
     }
     if (a === "hm") { hamleYap(b.dataset.i); return; }
     if (a === "sosharf") { sosHarf = b.dataset.h === "O" ? "O" : "S"; odaCiz(); return; }
-    if (a === "rovans") {
-      var oyun = v.oyun; damaSec = -1;
-      oda.ref.transaction(function (cur) {
-        if (!cur || !cur.oyunVeri || cur.oyunVeri.kz === -1) return;
-        var ko2 = cur.koltuk || {};
-        if (!ko2[0] || !ko2[1]) return;
-        cur.koltuk = { 0: ko2[1], 1: ko2[0] };
-        cur.oyunVeri = K[oyun].yeni(); cur.tur = (cur.tur | 0) + 1; cur.durum = "oyunda";
-        return cur;
-      }, function (err, ok) { if (err) toast(hataMetni(err)); else if (!ok) toast("Rövanş için iki oyuncu masada olmalı."); }, false);
-    }
+    if (a === "rovans") rovansYap(v.oyun);
   }
 
   function ac(oyun) {
@@ -953,7 +1017,12 @@
   // Android geri tuşu: ortak.js geri işleyicisi önce bunu sorar.
   function geri() {
     if (davetEl) { davetEl.remove(); davetEl = null; return true; }
-    if (!acikMi()) return false;
+    if (!acikMi()) {
+      // Çevrimiçi maç ekranı açıkken geri: oda ekranına dön
+      var o = O4();
+      if (oda && o && o.acik()) { kopru.odaya(); return true; }
+      return false;
+    }
     var b = root.querySelector('[data-oo="geri"]'); if (b) b.click();
     return true;
   }
