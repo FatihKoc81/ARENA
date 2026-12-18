@@ -309,6 +309,9 @@
       if ((v.tp || 0) > L.tp) L.tp = v.tp;
       if ((v.tz || 0) > L.tz) L.tz = v.tz;
       if (!L.hafta && v.lig != null) L.lig = Math.max(0, Math.min(LIG_MAX, v.lig | 0));
+      // Bu cihazdaki el sayıları sunucudakinden azsa (yeniden kurulum, veri silme) önce birleştir:
+      // yoksa kullaniciYaz küçük yerel toplamla sunucudaki puanı ezer.
+      if (Puan.birlestir && Puan.birlestir(v.eller)) sonToplam = Puan.toplam();
     }).catch(function () {}).then(function () {
       tpYuklendi = true; ligKaydet(); kullaniciYaz(true); donemKontrol();
       setInterval(function () { if (ligHazir && L.hafta !== haftaKey()) { ligHazir = false; donemKontrol(); } }, 60000);

@@ -20,8 +20,13 @@
     poker:       { ad: "Poker",            el: 30,  kat: 1.0 },  // el = kazanılan turnuva
     hizliKarar:  { ad: "Hızlı Karar",      el: 10,  kat: 1.0 },  // el = doğru cevap
     genelKultur: { ad: "Genel Kültür",     el: 10,  kat: 1.0 },  // el = doğru cevap
-    matBulmaca:  { ad: "Matematik Bulmaca", el: 20, kat: 1.0 }   // el = çözülen bulmaca × zorluk (1-4)
+    matBulmaca:  { ad: "Matematik Bulmaca", el: 20, kat: 1.0 },  // el = çözülen bulmaca × zorluk (1-4)
+    zafer:       { ad: "Diğer Oyun Zaferleri", el: 20, kat: 1.0 }, // kendi puanı olmayan oyunlarda kazanılan oyun/bölüm
+    katilim:     { ad: "Oynanan El",       el: 5,   kat: 1.0 }   // masa oyunlarında kaybedilen ama oynanan el
   };
+  // Kendi puanını Puan.ekle ile veren oyunlar: genel zafer algısı bunlara ayrıca puan vermez.
+  var KENDI = { okey: 1, yuzbir: 1, batak: 1, poker: 1, milyoner: 1, passaparola: 1, kelime: 1, islem: 1, matBulmaca: 1, hizliKarar: 1, genelKultur: 1, duello: 1, turnuva: 1 };
+  var sonKendiT = 0, sonZafer = {};
 
   var UYG = (window.Ekonomi && window.Ekonomi.UYG) || "";
   var KEY = UYG + "arenaEller";
@@ -47,15 +52,41 @@
     adet = adet == null ? 1 : adet;
     if (!(adet > 0)) return;
     eller[o] = (eller[o] || 0) + adet;
+    if (o !== "zafer" && o !== "katilim") sonKendiT = Date.now();
     ilk = false;
     kaydet();
     if (window.Ekonomi && window.Ekonomi.barYaz) window.Ekonomi.barYaz(); // ana sayfadaki puan kutusu
     dinleyiciler.forEach(function (f) { try { f(o, toplam()); } catch (e) {} });
   }
 
+  // Genel zafer algısından (gunluk-seri.js) gelen kazanma: oyunun kendi puanı yoksa +1 zafer eli.
+  function zafer(id) {
+    var t = Date.now();
+    if (id && KENDI[id]) return false;
+    if (t - sonKendiT < 10000) return false;            // oyun puanını az önce kendisi verdi
+    if (sonZafer[id || ""] && t - sonZafer[id || ""] < 12000) return false; // aynı zafer iki yoldan algılandı
+    sonZafer[id || ""] = t;
+    ekle("zafer");
+    return true;
+  }
+  // Sunucudaki el sayılarıyla birleştir (büyük olan kalır). Dinleyici çağırmaz: lig puanına eklenmez.
+  function birlestir(sv) {
+    if (!sv || typeof sv !== "object") return false;
+    var degisti = false;
+    for (var o in sv) {
+      var v = +sv[o];
+      if (TABLO[o] && v > 0 && v < 1e7 && v > (eller[o] || 0)) { eller[o] = v; degisti = true; }
+    }
+    if (degisti) { ilk = false; kaydet(); if (window.Ekonomi && window.Ekonomi.barYaz) window.Ekonomi.barYaz(); }
+    return degisti;
+  }
+
   window.Puan = {
     tablo: TABLO,
     ekle: ekle,
+    zafer: zafer,
+    katilim: function () { ekle("katilim"); },
+    birlestir: birlestir,
     toplam: toplam,
     oyunPuani: oyunPuani,
     eller: function () { var k = {}; for (var o in eller) k[o] = eller[o]; return k; },

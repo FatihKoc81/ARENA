@@ -543,6 +543,7 @@
     var o = G.over, row = o.row, tot = [0, 1, 2, 3].map(function (i) { return G.scores.reduce(function (a, r) { return a + r[i]; }, 0); });
     var key = G.el + ":" + G.scores.length;
     if (o.w === C.me && C.me >= 0 && C.puanEl !== key) { C.puanEl = key; try { if (window.Puan) window.Puan.ekle("yuzbir"); } catch (e) {} ses("win"); }
+    else if (C.me >= 0 && C.puanEl !== key) { C.puanEl = key; try { if (window.Puan && window.Puan.katilim) window.Puan.katilim(); } catch (e) {} }
     var bas = o.w < 0 ? "Taşlar bitti" : o.w === C.me ? "Tebrikler, eli bitirdin! 🎉" : esc(koltukAd(o.w)) + " eli bitirdi";
     var dugme = yerel() ? '<button class="o1-pb y" data-o="sonraki">Sonraki El</button>' : '<div class="o1-mute">Kurucu yeni eli başlatacak…</div>';
     var h = "<h2>" + bas + "</h2>" + (o.ok ? '<p style="text-align:center">Okey atarak bitti, puanlar 2 kat!</p>' : "") +

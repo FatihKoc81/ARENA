@@ -673,7 +673,7 @@
       alt = "Bitiren −101, açamayan +202, açanlar elindeki taşların toplamı kadar ceza alır.";
     }
     g.sonEl = son;
-    if (kazanan === 0) { ses("kazan"); try { if (window.Puan) window.Puan.ekle(g.tur); } catch (_) {} }
+    if (kazanan === 0) { ses("kazan"); try { if (window.Puan) window.Puan.ekle(g.tur); } catch (_) {} } else { try { if (window.Puan && window.Puan.katilim) window.Puan.katilim(); } catch (_) {} }
     tasCiz();
     var kazElHtml = "";
     if (kazanan > 0 && g.tur === "okey") {
@@ -1010,7 +1010,7 @@
     var son = [0, 1, 2, 3].map(function (p) { if (p === g.alan) return g.aldi[p] >= g.enYuksek ? g.aldi[p] : -g.enYuksek; return g.aldi[p]; });
     son.forEach(function (v, p) { g.toplam[p] += v; }); g.sonEl = son; g.asama = "bitti";
     var tuttu = g.aldi[g.alan] >= g.enYuksek, benKazandi = (g.alan === 0 && tuttu) || (g.alan !== 0 && !tuttu && g.aldi[0] >= 3);
-    if (benKazandi) { ses("kazan"); try { if (window.Puan) window.Puan.ekle("batak"); } catch (_) {} }
+    if (benKazandi) { ses("kazan"); try { if (window.Puan) window.Puan.ekle("batak"); } catch (_) {} } else { try { if (window.Puan && window.Puan.katilim) window.Puan.katilim(); } catch (_) {} }
     var baslik = g.alan === 0 ? (tuttu ? "Tebrikler! İhaleni tutturdun (" + g.aldi[0] + "/" + g.enYuksek + ")" : "İhaleni tutturamadın (" + g.aldi[0] + "/" + g.enYuksek + ")") : ISIM(g.alan) + " ihalesini " + (tuttu ? "tutturdu" : "tutturamadı") + " (" + g.aldi[g.alan] + "/" + g.enYuksek + ")";
     var tab = '<table class="agm-tablo"><tr><th>Oyuncu</th><th>Aldığı</th><th>Bu el</th><th>Toplam</th></tr>' + [0, 1, 2, 3].map(function (p) { return "<tr" + (p === 0 ? ' class="ben"' : "") + "><td>" + esc(p ? ISIM(p) : benimAdim()) + (p === g.alan ? " ★" : "") + "</td><td>" + g.aldi[p] + "</td><td>" + (son[p] > 0 ? "+" : "") + son[p] + "</td><td><b>" + g.toplam[p] + "</b></td></tr>"; }).join("") + "</table>";
     batakCiz(); durum(baslik);
@@ -1246,7 +1246,7 @@
     var adlar = kaz.map(function (i) { return i === 0 ? "Sen" : ISIM(i); }).join(", ");
     if (canli.length > 1) aciklama = EL_AD[dereceler[kaz[0]][0]];
     else aciklama = "rakipler çekildi";
-    if (kaz.indexOf(0) >= 0) { ses("kazan"); try { if (window.Puan) window.Puan.ekle("poker"); } catch (_) {} }
+    if (kaz.indexOf(0) >= 0) { ses("kazan"); try { if (window.Puan) window.Puan.ekle("poker"); } catch (_) {} } else { try { if (window.Puan && window.Puan.katilim) window.Puan.katilim(); } catch (_) {} }
     durum((kaz.indexOf(0) >= 0 ? "Kazandın! " : adlar + " kazandı · ") + aciklama + (kaz.indexOf(0) >= 0 ? " · +" + sayiYaz(kazanilan[0]) + "$" : ""), true);
     var benimEl = g.masa.length >= 3 && !P[0].cekildi ? enIyi(P[0].el.concat(g.masa)) : null;
     await bekle(2200); if (!g || n !== nesil) return;
@@ -1889,13 +1889,13 @@
       var tuttu = S.aldi[S.alan] >= S.enYuksek, kaz = !ON.izle && ((S.alan === ben && tuttu) || (S.alan !== ben && !tuttu && S.aldi[ben] >= 3));
       var adA = lok(S.alan) === 0 && !ON.izle ? "Sen" : g.adL[lok(S.alan)];
       baslik = adA + " ihaleyi " + (tuttu ? "tutturdu" : "tutturamadı") + " (" + S.aldi[S.alan] + "/" + S.enYuksek + ")"; kupa = kaz ? "🏆" : "🃏";
-      if (kaz) { ses("kazan"); try { if (window.Puan) window.Puan.ekle("batak"); } catch (_) {} }
+      if (kaz) { ses("kazan"); try { if (window.Puan) window.Puan.ekle("batak"); } catch (_) {} } else if (!ON.izle) { try { if (window.Puan && window.Puan.katilim) window.Puan.katilim(); } catch (_) {} }
       satir = '<table class="agm-tablo"><tr><th>Oyuncu</th><th>Aldığı</th><th>Bu el</th><th>Toplam</th></tr>' + [0, 1, 2, 3].map(function (lp) { var gp = glo(lp); return "<tr" + (lp === 0 && !ON.izle ? ' class="ben"' : "") + "><td>" + esc(g.adL[lp]) + (gp === S.alan ? " ★" : "") + "</td><td>" + S.aldi[gp] + "</td><td>" + (S.son[gp] > 0 ? "+" : "") + S.son[gp] + "</td><td><b>" + S.top[gp] + "</b></td></tr>"; }).join("") + "</table>";
     } else {
       var kz = S.son.kaz, benKaz = !ON.izle && kz.indexOf(ben) >= 0;
       var adlar = kz.map(function (gp) { return lok(gp) === 0 && !ON.izle ? "Sen" : g.adL[lok(gp)]; }).join(", ");
       baslik = (benKaz ? "Eli kazandın!" : adlar + " kazandı") + " · " + (S.son.el >= 0 ? EL_AD[S.son.el] : "rakipler çekildi"); kupa = benKaz ? "🏆" : "🃏";
-      if (benKaz) { ses("kazan"); try { if (window.Puan) window.Puan.ekle("poker"); } catch (_) {} }
+      if (benKaz) { ses("kazan"); try { if (window.Puan) window.Puan.ekle("poker"); } catch (_) {} } else if (!ON.izle) { try { if (window.Puan && window.Puan.katilim) window.Puan.katilim(); } catch (_) {} }
       satir = '<table class="agm-tablo"><tr><th>Oyuncu</th><th>Bu el</th><th>Fiş</th></tr>' + [0, 1, 2, 3, 4].map(function (lp) { var gp = glo(lp), d = S.son.fark[gp]; return "<tr" + (lp === 0 && !ON.izle ? ' class="ben"' : "") + "><td>" + esc(g.adL[lp]) + "</td><td>" + (d > 0 ? "+" : "") + sayiYaz(d) + "</td><td><b>" + sayiYaz(S.p[gp].fis) + "</b></td></tr>"; }).join("") + '</table><p class="agm-not">Fişler hesaptaki altına bağlı: 1 🪙 = ' + ALTIN_FIS + '$. Kazanç/kayıp el bitince altınına işlenir.</p>';
     }
     durum(baslik, true);
@@ -1954,7 +1954,7 @@
     var kz = S.kaz, lk = kz >= 0 ? lok(kz) : -1, ben = lk === 0 && !ON.izle;
     var baslik = kz < 0 ? "Taşlar bitti · El berabere" : ben ? "Tebrikler, eli bitirdin!" : g.adL[lk] + " eli bitirdi";
     var alt = kz >= 0 ? (S.sekil === "cift" ? "7 çiftle bitirdi." : "Seri ve gruplarla bitirdi.") + (S.okeyAtti ? " Okey atarak bitirdi: çifte puan!" : "") : "";
-    if (ben) { ses("kazan"); try { if (window.Puan) window.Puan.ekle("okey"); } catch (_) {} }
+    if (ben) { ses("kazan"); try { if (window.Puan) window.Puan.ekle("okey"); } catch (_) {} } else if (!ON.izle) { try { if (window.Puan && window.Puan.katilim) window.Puan.katilim(); } catch (_) {} }
     var kazEl = "";
     if (kz >= 0) { var el = S.el[kz].map(idTas), ok = okeyOf(S), gr = S.sekil === "cift" ? C.ciftler(el, ok).pairs : C.coz(el, ok, "cover").sets.map(function (s) { var x = C.gecerli(s, ok); return x ? x.sira : s; }); kazEl = '<div class="agm-kazel">' + gr.map(function (x) { return '<span class="agm-grup">' + x.map(function (t) { return tasHtml(t); }).join("") + "</span>"; }).join("") + "</div>"; }
     var tab = '<table class="agm-tablo"><tr><th>Oyuncu</th><th>Bu el</th><th>Toplam</th></tr>' + [0, 1, 2, 3].map(function (p) { return "<tr" + (p === 0 ? ' class="ben"' : "") + "><td>" + esc(p ? g.adL[p] : (ON.izle ? g.adL[0] : benimAdim())) + "</td><td>" + (g.sonEl && g.sonEl[p] ? "+" + g.sonEl[p] : "—") + "</td><td><b>" + g.toplam[p] + "</b></td></tr>"; }).join("") + "</table>";

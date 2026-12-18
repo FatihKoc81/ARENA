@@ -91,6 +91,8 @@
   var oyun = "", acikT = 0, bekle = 0;
   function kazandi(id) {
     id = id || oyun || "genel";
+    try { if (W.Puan && W.Puan.zafer && id !== "genel") W.Puan.zafer(id); } catch (e) {} // her zafer lig puanına yazılır
+
     var anahtar = "arenaSeri_" + id, yeni = ilerle(oku(anahtar), new Date());
     if (!yeni) return false;
     yaz(anahtar, yeni);
@@ -117,6 +119,7 @@
       var t = (e.textContent || "").trim(); if (!t || t.length > 140) continue;
       if (ZAFER.test(t) && !RED.test(t)) { if (t === sonMetin) return; sonMetin = t; kazandi(oyun); return; }
     }
+    sonMetin = ""; // zafer yazısı kalktı: aynı yazı bir sonraki zaferde yine sayılsın
   }
   var zT = 0;
   function izle() { new MutationObserver(function () { clearTimeout(zT); zT = setTimeout(tara, 250); }).observe(document.body, { childList: true, subtree: true, characterData: true }); }
