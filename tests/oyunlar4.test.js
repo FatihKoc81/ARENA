@@ -115,14 +115,14 @@ test("ON.bilardo: açılış vuruşu, geçersiz vuruş ve sıra", () => {
   assert.ok(y); assert.strictEqual(y.n, 1); assert.ok(y.vur);
   assert.ok(y.top.some((b, i) => b.x !== st.top[i].x || b.y !== st.top[i].y), "toplar hareket etmeli");
   assert.ok(y.sira === 0 || y.sira === 1);
-  y.top.forEach((b) => { assert.ok(b.c || (b.x >= 0 && b.x <= 500 && b.y >= 0 && b.y <= 900), "top masada ya da cepte"); });
+  y.top.forEach((b) => { assert.ok(b.c || (b.x >= 0 && b.x <= 500 && b.y >= 0 && b.y <= 1125), "top masada ya da cepte"); });
   // aynı vuruş aynı sonucu verir (iki cihaz aynı fiziği hesaplar)
   assert.deepStrictEqual(B.hamle(st, 0, { dx: 0, dy: -1, p: 0.8 }).top, y.top);
 });
 
 test("BLF: tam güçte vuruş sert ve hızlı, güç arttıkça hız artar", () => {
   const { BLF } = require("../arena-oyunlar4.js");
-  assert.ok(BLF.hiz(1) >= 2800, "tam güç en az 2800 birim/sn");
+  assert.ok(BLF.hiz(1) >= 3500, "tam güç en az 3500 birim/sn");
   assert.ok(BLF.hiz(0.05) < BLF.hiz(0.5) && BLF.hiz(0.5) < BLF.hiz(1));
   const st = require("../arena-oyunlar4.js").ON.bilardo.yeni();
   const r = BLF.vur(st.top, 0, -1, 1, 0, 0);
