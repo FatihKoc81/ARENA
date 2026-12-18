@@ -615,10 +615,21 @@
     else if (googleAd) { if (E.ad() !== googleAd) E.adAyarla(googleAd); }
     else if (!/^Oyuncu[0-9]{4}$/.test(E.ad())) E.adAyarla("Oyuncu" + (1000 + Math.floor(Math.random() * 9000)));
   }
+  // Sahip isteği 2026-12-18 "altınları 1 milyon yap": yalnız sahibin doğrulanmış hesabında, bu cihazda bir kez
+  // altın 1.000.000'a tamamlanır. Diğer oyuncuların ve testçilerin altını değişmez; sahip sonra harcayabilir.
+  function sahipAltin(u) {
+    var E = window.Ekonomi, ANAHTAR = "arenaSahipAltin1M";
+    if (!sahipMi(u) || !E || !E.altin || !E.ekle) return;
+    try { if (localStorage.getItem(ANAHTAR) === u.uid) return; } catch (e) { return; }
+    var fark = 1000000 - (Number(E.altin()) || 0);
+    if (fark > 0) E.ekle(fark);
+    try { localStorage.setItem(ANAHTAR, u.uid); } catch (e) {}
+  }
   A.onAuthStateChanged(function (u) {
     if (hesapRef) { hesapRef.off(); hesapRef = null; }
     kayit = null;
     if (!u) { render(); return; }
+    sahipAltin(u);
     sayacBaslat(u.uid);
     hesapRef = db.ref("hesap/" + u.uid);
     hesapRef.on("value", function (s) { kayit = s.val(); esitle(); render(); }, noop);
