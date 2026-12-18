@@ -485,6 +485,8 @@
   }
 
   function ac() {
+    // Misafir/oturumsuz: taş kemerli giriş penceresi (auth.js) açılır
+    if ((!A.currentUser || A.currentUser.isAnonymous) && !TELEFON_GIRIS && window.ArenaAuth && window.ArenaAuth.ac) { window.ArenaAuth.ac(); return; }
     if (A.currentUser && A.currentUser.isAnonymous) {
       var hatirlatmaAnahtari = "arena_google_hatirlatma";
       var sonHatirlatma = 0;
