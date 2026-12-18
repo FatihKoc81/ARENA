@@ -149,6 +149,7 @@
     if (Date.now() < bkYut) { bkYut = 0; return; }
     var b = e.target.closest("[data-g]"); if (!b || !kok.contains(b)) return;
     var a = b.dataset.g;
+    if (a === "oto") { otoDegistir(); return; }
     if (onTik(a, b)) return;
     if (a === "kapat") { lobiyeDon(); return; }
     if (a === "geri") { lobiyeDon(); return; }
@@ -848,9 +849,54 @@
       h += '<button class="agm-elk' + (oyna ? (uygun ? " uygun" : " soluk") : "") + (sec ? " secili" : "") + '" data-g="kart" data-id="' + c.id + '" ' + bx([Math.round(x0 + i * lay.adim), lay.elY, lay.cw, lay.ch], "--cw:" + lay.cw + "px;--ch:" + lay.ch + "px;--a:" + aci.toFixed(1) + "deg;--dy:" + dy.toFixed(1) + "px;z-index:" + (10 + i)) + ">" + kartHtml(c) + "</button>";
     });
     h += '<button class="agm-hs agm-oyna' + (oyna && g.secili ? " hazir" : "") + '" data-g="oyna" ' + bx([1560, 680, 285, 115]) + ' aria-label="Oyna"></button>';
+    if (!(g.online && ON && ON.izle)) h += otoBtnHtml();
     h += '<div class="agm-panel" id="agmPanel" style="left:935px;top:300px"></div>';
     masaEl.innerHTML = h;
     sureCiz();
+  }
+  /* Otomatik oynama (sahip 2026-12-18): aç-kapa düğmesi, cihazda hatırlanır. Açıkken ihale, koz ve kartlar bot
+     mantığıyla senin yerine oynanır. Ayrıca düğmeden bağımsız: atılabilecek tek kart (mecburi kart) varsa beklemeden atılır. */
+  var OTO_KEY = "arenaBatakOto", otoT = null, OTO_GECIKME = 700, MECBURI_GECIKME = 650;
+  function otoAcik() { try { return localStorage.getItem(OTO_KEY) === "1"; } catch (_) { return false; } }
+  function otoBtnHtml() { var on = otoAcik(); return '<button class="agm-otobtn' + (on ? " on" : "") + '" data-g="oto" aria-pressed="' + on + '" ' + bx([16, 602, 250, 62]) + ">🤖 Otomatik: <b>" + (on ? "AÇIK" : "KAPALI") + "</b></button>"; }
+  function otoDegistir() {
+    var on = !otoAcik(); try { localStorage.setItem(OTO_KEY, on ? "1" : "0"); } catch (_) {}
+    var b = q('[data-g="oto"]'); if (b) b.outerHTML = otoBtnHtml();
+    durum(on ? "Otomatik oynama açık: ihale, koz ve kartlar senin yerine oynanır." : "Otomatik oynama kapalı: sıra sende olunca sen oynarsın.");
+    ses("kart"); otoKontrol();
+  }
+  function otoKontrol() {
+    clearTimeout(otoT); otoT = null;
+    if (!g || g.tur !== "batak") return;
+    if (g.online) { onOtoKontrol(); return; }
+    if (!batakBekleyen || g.asama === "bitti") return;
+    var benim = g.asama === "koz" ? g.alan === 0 : g.sira === 0; if (!benim) return;
+    var oto = otoAcik(), y = g.asama === "oyun" ? yasal(g.eller[0], g.yer) : [];
+    if (!oto && y.length !== 1) return;
+    var n = nesil, f = batakBekleyen;
+    otoT = setTimeout(function () {
+      otoT = null;
+      if (!g || n !== nesil || batakBekleyen !== f) return;
+      var d, acik = otoAcik();
+      if (g.asama === "ihale") { if (!acik) return; var alt = Math.max(5, g.enYuksek + 1), tahmin = Math.floor(3.2 + guc(g.eller[0]) * 1.25); d = tahmin >= alt ? alt : 0; }
+      else if (g.asama === "koz") { if (!acik) return; d = enIyiKoz(g.eller[0]); }
+      else if (g.asama === "oyun") { var y2 = yasal(g.eller[0], g.yer); if (acik) d = botKart(0); else if (y2.length === 1) d = y2[0]; else return; }
+      else return;
+      batakBekleyen = null; g.secili = null; f(d);
+    }, oto ? OTO_GECIKME : MECBURI_GECIKME);
+  }
+  function onOtoKontrol() {
+    if (!ON || ON.oy !== "batak" || ON.izle || !ON.S) return;
+    var S = ON.S, k = ON.seat; if (S.bitti || S.sira !== k || S.kolt[k] !== onUid) return;
+    var oto = otoAcik(), y = S.asama === "oyun" ? yasal(g.eller[0], g.yerYasal || [], g) : [];
+    if (!oto && y.length !== 1) return;
+    var t0 = S.t, tek = y.length === 1 ? y[0].id : null;
+    otoT = setTimeout(function () {
+      otoT = null;
+      if (!ON || !ON.S || ON.S.t !== t0 || ON.S.sira !== k || ON.S.bitti) return;
+      if (otoAcik()) onHamle({ tip: "oto", k: k, akil: true, t: t0 });
+      else if (tek) onHamle({ tip: "kart", k: k, id: tek, t: t0 });
+    }, oto ? OTO_GECIKME : MECBURI_GECIKME);
   }
   var batakBekleyen = null;
   function batakTik(a, b) {
@@ -919,7 +965,7 @@
       if (p === 0) {
         batakCiz(); ihalePanel(); sureBaslat(0, SURE, function () { if (batakBekleyen) { var f = batakBekleyen; batakBekleyen = null; f(0); } });
         durum("İhale sırası sende" + (g.enYuksek ? ": " + g.enYuksek + " üstü teklif ver ya da pas geç." : ": en az 5 teklif ver ya da pas geç."));
-        teklif = await new Promise(function (r) { batakBekleyen = r; });
+        teklif = await new Promise(function (r) { batakBekleyen = r; otoKontrol(); });
         sureDurdur();
       } else {
         batakCiz(); sureBaslat(p, 1.2); await bekle(700 + Math.random() * 400);
@@ -938,7 +984,7 @@
     if (g.alan === 0) {
       kozPanel(); durum("İhaleyi " + g.enYuksek + " ile aldın. Koz rengini seç.");
       sureBaslat(0, SURE, function () { if (batakBekleyen) { var f = batakBekleyen; batakBekleyen = null; f(enIyiKoz(g.eller[0])); } });
-      g.koz = await new Promise(function (r) { batakBekleyen = r; }); sureDurdur();
+      g.koz = await new Promise(function (r) { batakBekleyen = r; otoKontrol(); }); sureDurdur();
     } else { await bekle(700); g.koz = enIyiKoz(g.eller[g.alan]); balon(g.alan, "Koz " + g.koz); }
     if (!g || n !== nesil) return;
     durum((g.alan === 0 ? "Sen" : ISIM(g.alan)) + " ihaleyi " + g.enYuksek + " ile aldı. Koz " + g.koz + ". İlk eli ihaleyi alan açar.");
@@ -952,7 +998,7 @@
         if (o === 0) {
           sureBaslat(0, SURE, function () { if (batakBekleyen) { var f = batakBekleyen; batakBekleyen = null; var y = yasal(g.eller[0], g.yer); f(y[y.length - 1]); } });
           durum(!g.yer.length ? "Sıra sende: ilk kartı seç ve oyna" + (g.kozKirildi ? "." : " (koz kırılmadan kozla başlanmaz).") : "Sıra sende: parlayan kartlardan birini seç ve oyna.");
-          kart = await new Promise(function (r) { batakBekleyen = r; }); sureDurdur();
+          kart = await new Promise(function (r) { batakBekleyen = r; otoKontrol(); }); sureDurdur();
         } else { sureBaslat(o, 1); await bekle(520 + Math.random() * 380); kart = botKart(o); }
         if (!g || n !== nesil) return;
         await kartOyna(o, kart);
@@ -1269,6 +1315,7 @@
       ".agm-ucan{position:absolute;left:0;top:0;will-change:transform;filter:drop-shadow(0 10px 10px #0009)}.agm-ucan>*{width:100%!important;height:100%!important}",
       ".agm-ucan.surukle{z-index:210}",
       ".agm-hs{position:absolute;padding:0;border:0;background:transparent;border-radius:18px;cursor:pointer;-webkit-tap-highlight-color:transparent}.agm-hs:active{background:#ffffff22}",
+      ".agm-otobtn{position:absolute;z-index:40;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;border:3px solid #8ab0d6;background:linear-gradient(#26324a,#0d1424);color:#dbe8ff;font:800 24px system-ui;cursor:pointer;box-shadow:0 6px 14px #000a;-webkit-tap-highlight-color:transparent}.agm-otobtn b{color:#ff9a9a}.agm-otobtn.on{border-color:#5dff8a;background:linear-gradient(#1f8a45,#0c4a22);color:#fff;box-shadow:0 0 0 4px #5dff8a40,0 6px 14px #000a}.agm-otobtn.on b{color:#c9ffd8}.agm-otobtn:active{transform:scale(.96)}",
       ".agm-yazi{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;line-height:1.05;white-space:nowrap;overflow:hidden}",
       ".agm-yazi.sayi{font:900 34px/1 system-ui;color:#fff;text-shadow:0 2px 3px #000}.agm-yazi.sayi.sol{justify-content:flex-start}",
       ".agm-yazi.isim{font:900 36px/1 system-ui;color:#fff;text-shadow:0 2px 3px #000}",
@@ -1861,6 +1908,7 @@
         ses("kart");
       }
     }
+    if (ON.oy === "batak") otoKontrol();
     clearTimeout(ON.botT);
     if (!host) return;
     if (S.bitti) { var el = S.elNo; ON.botT = setTimeout(function () { if (ON && ON.S && ON.S.bitti && ON.S.elNo === el) onSonraki(); }, 9000); return; }
@@ -2124,5 +2172,5 @@
     if (OYUNLAR.indexOf(id) < 0) return;
     e.preventDefault(); e.stopImmediatePropagation(); ac2(id);
   }, true);
-  window.ArenaGercekMasa = { _botPlani: botPlani, _batak: { uygula: batakUygula, dagit: batakDagit }, _poker: { uygula: pokerUygula, dagit: pokerDagit }, onlineKur: onlineKur, onlineKatil: onlineKatil, online: function () { return ON ? { kod: ON.kod, seat: ON.seat } : null; }, _uygula: uygula, _dagit: dagit, ac: ac2, kapat: kapat, durum: function () { return g; } };
+  window.ArenaGercekMasa = { _botPlani: botPlani, _batak: { uygula: batakUygula, dagit: batakDagit, otoAcik: otoAcik, otoDegistir: otoDegistir, otoKontrol: otoKontrol }, _poker: { uygula: pokerUygula, dagit: pokerDagit }, onlineKur: onlineKur, onlineKatil: onlineKatil, online: function () { return ON ? { kod: ON.kod, seat: ON.seat } : null; }, _uygula: uygula, _dagit: dagit, ac: ac2, kapat: kapat, durum: function () { return g; } };
 })();
