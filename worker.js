@@ -914,17 +914,24 @@ async function handlePick(request, env, origin) {
 // Kapalı test sayacı (sahip isteği 2026-12-18): Google Play'den kurulup açılan her Firebase hesabı bir kez yazılır.
 // Play Console'daki "testçi" sayısı API'de yok; bu, uygulamayı Play'den kurup açanların sayısıdır.
 const TESTCI_YOL = "apps/" + APP_NODE + "/testciler";
-async function testciSayisi(accessToken) {
-  const r = await fetch(DATABASE_URL + "/" + TESTCI_YOL + ".json?shallow=true", { headers: { Authorization: "Bearer " + accessToken } });
-  if (!r.ok) throw new Error("Testçi sayısı okunamadı (HTTP " + r.status + ")");
+async function anahtarSayisi(yol, accessToken) {
+  const r = await fetch(DATABASE_URL + "/" + yol + ".json?shallow=true", { headers: { Authorization: "Bearer " + accessToken } });
+  if (!r.ok) throw new Error("Sayı okunamadı (HTTP " + r.status + ")");
   const v = await r.json();
   return v && typeof v === "object" ? Object.keys(v).length : 0;
+}
+const testciSayisi = at => anahtarSayisi(TESTCI_YOL, at);
+// Zil paneli (sahip isteği 2026-12-18): şu an çevrimiçi (online/{uid}, bağlantı kopunca silinir) ve toplam kullanıcı (users/{uid}).
+async function sayilar(at) {
+  const kok = "apps/" + APP_NODE + "/";
+  const [sayi, online, toplam] = await Promise.all([testciSayisi(at), anahtarSayisi(kok + "online", at), anahtarSayisi(kok + "users", at)]);
+  return { sayi, online, toplam };
 }
 async function handleTestci(request, env, origin) {
   if (!env.FIREBASE_SERVICE_ACCOUNT) return reply({ error: "Worker secrets missing" }, 500, origin);
   if (request.method === "GET") {
     const at = await serviceAccessToken(env);
-    return reply({ sayi: await testciSayisi(at) }, 200, origin);
+    return reply(await sayilar(at), 200, origin);
   }
   const auth = request.headers.get("Authorization") || "";
   const idToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";

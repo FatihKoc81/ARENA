@@ -54,10 +54,10 @@ const istek = (method, tok) => new Request("https://arena-bildirim.example/testc
 
 test("testçi bir kez sayılır, GET sayıyı verir", async () => {
   const w = await workerYukle(), env = ortam();
-  const db = { apps: { arena: { testciler: { eskiHesap1: { t: 1 } } } } };
+  const db = { apps: { arena: { testciler: { eskiHesap1: { t: 1 } }, online: { a1: true, b2: true }, users: { a1: {}, b2: {}, c3: {} } } } };
   const yazilan = sahteSunucu(db);
   let r = await (await w.fetch(istek("GET"), env)).json();
-  assert.strictEqual(r.sayi, 1);
+  assert.deepStrictEqual(r, { sayi: 1, online: 2, toplam: 3 });
   r = await (await w.fetch(istek("POST", "yeniHesap1"), env)).json();
   assert.deepStrictEqual([r.sayi, r.yeni], [2, true]);
   r = await (await w.fetch(istek("POST", "yeniHesap1"), env)).json();
@@ -69,5 +69,5 @@ test("jetonsuz POST reddedilir, boş liste 0 verir", async () => {
   const w = await workerYukle(), env = ortam();
   sahteSunucu({});
   assert.strictEqual((await w.fetch(istek("POST"), env)).status, 401);
-  assert.strictEqual((await (await w.fetch(istek("GET"), env)).json()).sayi, 0);
+  assert.deepStrictEqual(await (await w.fetch(istek("GET"), env)).json(), { sayi: 0, online: 0, toplam: 0 });
 });
