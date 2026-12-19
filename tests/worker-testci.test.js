@@ -1,4 +1,4 @@
-// worker.js /testci: Play'den açan her hesap bir kez sayılır; GET sayıyı verir; jetonsuz POST reddedilir.
+// worker.js /testci: yalnız hesaplı (misafir değil) Play testçisi bir kez sayılır; çevrimiçi yalnız son 3 dk; jetonsuz POST reddedilir.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -38,6 +38,14 @@ function sahteSunucu(db) {
       if (sorgu === "shallow=true" && v && typeof v === "object") return json(Object.fromEntries(Object.keys(v).map(k => [k, true])));
       return json(v);
     }
+    if (opt.method === "PATCH") {
+      const hedef = yol.split("/").reduce((o, k) => (o[k] = o[k] || {}), db);
+      for (const [k, v] of Object.entries(JSON.parse(opt.body))) {
+        const p = k.split("/"), son = p.pop(), o = p.reduce((x, y) => (x[y] = x[y] || {}), hedef);
+        if (v === null) delete o[son]; else o[son] = v;
+      }
+      yazilan.push("PATCH " + yol); return json(null);
+    }
     if (opt.method === "PUT") {
       const parca = yol.split("/"), son = parca.pop();
       parca.reduce((o, k) => (o[k] = o[k] || {}), db)[son] = JSON.parse(opt.body);
@@ -52,17 +60,41 @@ const istek = (method, tok) => new Request("https://arena-bildirim.example/testc
   body: method === "POST" ? "{}" : undefined
 });
 
-test("testçi bir kez sayılır, GET sayıyı verir", async () => {
-  const w = await workerYukle(), env = ortam();
-  const db = { apps: { arena: { testciler: { eskiHesap1: { t: 1 } }, online: { a1: true, b2: true }, users: { a1: {}, b2: {}, c3: {} } } } };
+const jeton = (uid, saglayici) => {
+  const b = o => Buffer.from(JSON.stringify(o)).toString("base64url");
+  return b({ alg: "none" }) + "." + b({ sub: uid, firebase: { sign_in_provider: saglayici } }) + ".x";
+};
+
+test("yalnız hesaplı testçi bir kez sayılır; misafir sayılmaz; eski kayıtlar users/g'den tamamlanır", async () => {
+  const w = await workerYukle(), env = ortam(), simdi = Date.now();
+  const db = { apps: { arena: {
+    testciler: { eskiHesap1: { t: 1 }, eskiMisafir: { t: 1 }, eskiSilik: { t: 1 } },
+    online: { taze01: simdi - 30000, bayat01: simdi - 10 * 60000, cokEski: simdi - 60 * 60000, eskiSurum: true },
+    users: { eskiHesap1: { g: true }, eskiMisafir: { g: false }, c3xxxx: {} } } } };
   const yazilan = sahteSunucu(db);
+  globalThis.fetch = (f => async (url, opt = {}) => {
+    const u = String(url);
+    if (u.startsWith("https://identitytoolkit.googleapis.com/")) {
+      const t = JSON.parse(opt.body).idToken;
+      return new Response(JSON.stringify({ users: [{ localId: JSON.parse(Buffer.from(t.split(".")[1], "base64url")).sub }] }), { status: 200 });
+    }
+    return f(url, opt);
+  })(globalThis.fetch);
   let r = await (await w.fetch(istek("GET"), env)).json();
-  assert.deepStrictEqual(r, { sayi: 1, online: 2, toplam: 3 });
-  r = await (await w.fetch(istek("POST", "yeniHesap1"), env)).json();
-  assert.deepStrictEqual([r.sayi, r.yeni], [2, true]);
-  r = await (await w.fetch(istek("POST", "yeniHesap1"), env)).json();
+  assert.deepStrictEqual(r, { sayi: 1, online: 1, toplam: 3 });
+  assert.deepStrictEqual(Object.keys(db.apps.arena.online).sort(), ["bayat01", "taze01"]);
+  assert.strictEqual(db.apps.arena.testciler.eskiMisafir.g, false);
+  assert.strictEqual(db.apps.arena.testciler.eskiSilik.g, false);  // users kaydı yok: sayılmaz
+  r = await (await w.fetch(istek("POST", jeton("misafir123", "anonymous")), env)).json();
+  assert.deepStrictEqual([r.sayi, r.yeni, r.sayildi], [1, false, false]);
+  assert.strictEqual(db.apps.arena.testciler.misafir123, undefined);
+  r = await (await w.fetch(istek("POST", jeton("yeniHesap1", "google.com")), env)).json();
+  assert.deepStrictEqual([r.sayi, r.yeni, r.sayildi], [2, true, true]);
+  r = await (await w.fetch(istek("POST", jeton("yeniHesap1", "google.com")), env)).json();
   assert.deepStrictEqual([r.sayi, r.yeni], [2, false]);
-  assert.deepStrictEqual(yazilan, ["apps/arena/testciler/yeniHesap1"]);
+  r = await (await w.fetch(istek("POST", jeton("eskiMisafir", "phone")), env)).json();
+  assert.deepStrictEqual([r.sayi, r.yeni], [3, false]);
+  assert.ok(yazilan.includes("apps/arena/testciler/yeniHesap1"));
 });
 
 test("jetonsuz POST reddedilir, boş liste 0 verir", async () => {

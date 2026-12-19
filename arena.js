@@ -299,12 +299,18 @@
     }).catch(function () {});
   }
 
+  var onlineNabiz = null;
   function baglan() {
     // varlık (çevrimiçi göstergesi)
     db.ref(".info/connected").on("value", function (s) {
       if (s.val() !== true) return;
+      // Son görülme zamanı (sahip isteği 2026-12-19): sayaç yalnız son 3 dk'da görüleni sayar; uygulama öne gelince ve 60 sn'de bir tazelenir.
       var r = kok.child("online/" + uid);
-      r.onDisconnect().remove(); r.set(true);
+      r.onDisconnect().remove(); r.set(firebase.database.ServerValue.TIMESTAMP);
+      if (!onlineNabiz) {
+        onlineNabiz = setInterval(function () { if (document.visibilityState !== "hidden") kok.child("online/" + uid).set(firebase.database.ServerValue.TIMESTAMP).catch(function () {}); }, 60000);
+        document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") kok.child("online/" + uid).set(firebase.database.ServerValue.TIMESTAMP).catch(function () {}); });
+      }
       // ÇEVRİMİÇİ SAYACI: tek bir sayı (liste indirmek yerine). Bağlantı koparsa sunucu otomatik 1 azaltır.
       var cv = kok.child("cevrimici");
       cv.onDisconnect().set(firebase.database.ServerValue.increment(-1)).then(function () {

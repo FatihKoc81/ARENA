@@ -1,9 +1,9 @@
 /* Kapalı test sayacı (sahip isteği 2026-12-18): zil (Bildirimler) panelinin başında "X / 12", altında
    şu an çevrimiçi ve toplam kullanıcı sayısı (Worker /testci GET) gösterir.
    Play Console'un testçi sayısı hiçbir API'de yok; burada sayılan, ARENA'yı Google Play'den kurup en az bir kez
-   açan Firebase hesaplarıdır (Worker /testci, her hesap bir kez). APK ya da web sürümü sayılmaz. */
+   açıp hesabıyla (misafir değil) giren Firebase hesaplarıdır (Worker /testci, her hesap bir kez). APK ya da web sürümü sayılmaz. */
 (function (kok) {
-  var URL_ = "https://arena-bildirim.fatihkoc7.workers.dev/testci", HEDEF = 12, ANAHTAR = "arenaTestciUid";
+  var URL_ = "https://arena-bildirim.fatihkoc7.workers.dev/testci", HEDEF = 12, ANAHTAR = "arenaTestciUid2";
   var son = null, onl = null, top = null, kayitta = false, zaman = 0;
 
   function ses() { var c = kok.Capacitor; return c && c.Plugins && c.Plugins.ArenaSes; }
@@ -13,7 +13,7 @@
     return s.imzaBilgisi().then(function (b) { return !!b && b.kaynak === "com.android.vending"; }).catch(function () { return false; });
   }
   function kaydet(u) {
-    if (!u || kayitta) return;
+    if (!u || kayitta || u.isAnonymous) return;  // misafir sayılmaz (her yeniden kurulumda yeni kimlik alıyordu)
     try { if (localStorage.getItem(ANAHTAR) === u.uid) return; } catch (_) {}
     kayitta = true;
     playdenMi().then(function (evet) {
@@ -44,8 +44,8 @@
   function kartHtml() {
     return '<div class="oo-kart" id="arTestciKart"><h3>🧪 Kapalı test</h3>' +
       '<div style="display:flex;align-items:baseline;gap:10px"><b id="arTestciSayi" style="font-size:30px">' + yazi(son) + '</b>' +
-      '<span>Uygulamayı Google Play\'den açan testçi</span></div>' +
-      '<small style="display:block;opacity:.75;margin-top:6px">Testçi uygulamayı Play\'den kurup bir kez açınca sayılır. Play Console\'daki sayıyla birebir aynı olmayabilir.</small></div>' +
+      '<span>Google Play\'den kurup hesabıyla giren testçi</span></div>' +
+      '<small style="display:block;opacity:.75;margin-top:6px">Testçi Play\'den kurup Google ya da telefonla giriş yapınca bir kez sayılır; misafirler sayılmaz. Play Console\'daki sayıyla birebir aynı olmayabilir.</small></div>' +
       '<div class="oo-kart" id="arKullaniciKart"><h3>👥 Oyuncular</h3><div style="display:flex;gap:10px">' +
       '<div style="flex:1;text-align:center"><b id="arOnlineSayi" style="font-size:26px;color:#3ddc6a">' + sayiYaz(onl) + '</b><small style="display:block">🟢 Şu an çevrimiçi</small></div>' +
       '<div style="flex:1;text-align:center"><b id="arToplamSayi" style="font-size:26px">' + sayiYaz(top) + '</b><small style="display:block">Toplam kullanıcı</small></div></div></div>';

@@ -911,21 +911,56 @@ async function handlePick(request, env, origin) {
 }
 
 
-// Kapalı test sayacı (sahip isteği 2026-12-18): Google Play'den kurulup açılan her Firebase hesabı bir kez yazılır.
-// Play Console'daki "testçi" sayısı API'de yok; bu, uygulamayı Play'den kurup açanların sayısıdır.
+// Kapalı test sayacı (sahip isteği 2026-12-18, düzeltme 2026-12-19): Google Play'den kurulup açılan her hesap bir kez yazılır.
+// Play Console'daki "testçi" sayısı API'de yok. Yalnız Google/telefon gibi hesaplı girişler sayılır (g: true);
+// misafir (anonim) hesaplar sayılmaz, çünkü her yeniden kurulumda yeni kimlik alıp aynı kişiyi tekrar sayıyorlardı.
 const TESTCI_YOL = "apps/" + APP_NODE + "/testciler";
+const ONLINE_TAZE_MS = 3 * 60 * 1000;      // istemci 60 sn'de bir zaman damgası yazar; 3 dk'dan eskisi çevrimiçi sayılmaz
+const ONLINE_SIL_MS = 30 * 60 * 1000;      // 30 dk'dan eski kayıtlar (ve eski sürümlerin bıraktığı "true") temizlenir
+const TESTCI_TAMAMLA = 30;                 // bir istekte en çok bu kadar eski kaydın hesap durumu users/{uid}/g'den tamamlanır
 async function anahtarSayisi(yol, accessToken) {
   const r = await fetch(DATABASE_URL + "/" + yol + ".json?shallow=true", { headers: { Authorization: "Bearer " + accessToken } });
   if (!r.ok) throw new Error("Sayı okunamadı (HTTP " + r.status + ")");
   const v = await r.json();
   return v && typeof v === "object" ? Object.keys(v).length : 0;
 }
-const testciSayisi = at => anahtarSayisi(TESTCI_YOL, at);
-// Zil paneli (sahip isteği 2026-12-18): şu an çevrimiçi (online/{uid}, bağlantı kopunca silinir) ve toplam kullanıcı (users/{uid}).
+const nesne = v => (v && typeof v === "object" ? v : {});
+async function testciSayisi(at) {
+  const liste = nesne(await dbGet(TESTCI_YOL, at));
+  const eksik = Object.keys(liste).filter(uid => UID_RE.test(uid) && typeof nesne(liste[uid]).g !== "boolean").slice(0, TESTCI_TAMAMLA);
+  if (eksik.length) {
+    const g = await Promise.all(eksik.map(uid => dbGet("apps/" + APP_NODE + "/users/" + uid + "/g", at).catch(() => undefined)));
+    const yama = {};
+    eksik.forEach((uid, i) => { if (g[i] !== undefined) { const h = g[i] === true; liste[uid] = Object.assign({}, nesne(liste[uid]), { g: h }); yama[uid + "/g"] = h; } });
+    if (Object.keys(yama).length) await dbWrite("PATCH", TESTCI_YOL, yama, at).catch(() => {});
+  }
+  return Object.values(liste).filter(v => nesne(v).g === true).length;
+}
+// Zil paneli: şu an çevrimiçi (online/{uid} = son görülme zamanı, son 3 dk) ve toplam kullanıcı (users/{uid}).
+async function onlineSayisi(at) {
+  const yol = "apps/" + APP_NODE + "/online";
+  const liste = nesne(await dbGet(yol, at)), simdi = Date.now(), sil = {};
+  let n = 0;
+  for (const [uid, v] of Object.entries(liste)) {
+    const t = Number(v);
+    if (typeof v === "number" && t > simdi - ONLINE_TAZE_MS) n++;
+    else if (typeof v !== "number" || t < simdi - ONLINE_SIL_MS) sil[uid] = null;
+  }
+  if (Object.keys(sil).length) await dbWrite("PATCH", yol, sil, at).catch(() => {});
+  return n;
+}
 async function sayilar(at) {
   const kok = "apps/" + APP_NODE + "/";
-  const [sayi, online, toplam] = await Promise.all([testciSayisi(at), anahtarSayisi(kok + "online", at), anahtarSayisi(kok + "users", at)]);
+  const [sayi, online, toplam] = await Promise.all([testciSayisi(at), onlineSayisi(at), anahtarSayisi(kok + "users", at)]);
   return { sayi, online, toplam };
+}
+// Jetondaki giriş türü (doğrulamadan sonra okunur); yoksa users/{uid}/g.
+function jetonSaglayici(idToken) {
+  try {
+    const p = JSON.parse(new TextDecoder().decode(b64urlBytes(String(idToken).split(".")[1])));
+    const s = p && p.firebase && p.firebase.sign_in_provider;
+    return typeof s === "string" ? s : null;
+  } catch (e) { return null; }
 }
 async function handleTestci(request, env, origin) {
   if (!env.FIREBASE_SERVICE_ACCOUNT) return reply({ error: "Worker secrets missing" }, 500, origin);
@@ -938,11 +973,17 @@ async function handleTestci(request, env, origin) {
   if (!idToken) return reply({ error: "Missing Firebase token" }, 401, origin);
   let uid;
   try { uid = await verifyFirebaseUser(idToken, env); } catch (e) { return reply({ error: "Unauthorized" }, 401, origin); }
-  if (!/^[A-Za-z0-9_-]{6,128}$/.test(String(uid || ""))) return reply({ error: "Bad uid" }, 400, origin);
+  if (!UID_RE.test(String(uid || ""))) return reply({ error: "Bad uid" }, 400, origin);
   const at = await serviceAccessToken(env);
+  const saglayici = jetonSaglayici(idToken);
+  const hesapli = saglayici ? saglayici !== "anonymous" : (await dbGet("apps/" + APP_NODE + "/users/" + uid + "/g", at).catch(() => null)) === true;
   let yeni = false;
-  if (!(await dbGet(TESTCI_YOL + "/" + uid, at))) { await dbWrite("PUT", TESTCI_YOL + "/" + uid, { t: Date.now() }, at); yeni = true; }
-  return reply({ sayi: await testciSayisi(at), yeni }, 200, origin);
+  if (hesapli) {
+    const eski = await dbGet(TESTCI_YOL + "/" + uid, at);
+    if (!eski) { await dbWrite("PUT", TESTCI_YOL + "/" + uid, { t: Date.now(), g: true }, at); yeni = true; }
+    else if (nesne(eski).g !== true) await dbWrite("PATCH", TESTCI_YOL + "/" + uid, { g: true }, at);
+  }
+  return reply({ sayi: await testciSayisi(at), yeni, sayildi: hesapli }, 200, origin);
 }
 
 // Sesli sohbet (tüm oda oyunları) için kısa ömürlü TURN (aktarım sunucusu) bilgileri. Sağlayıcı Worker gizli
