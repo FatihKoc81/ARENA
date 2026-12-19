@@ -63,3 +63,38 @@ test("kemer görseli depoda, hesap.js misafiri bu pencereye yönlendirir", () =>
   assert.ok(fs.statSync(path.join(__dirname, "..", "assets", "giris", "kemer.webp")).size > 50000);
   assert.match(fs.readFileSync(path.join(__dirname, "..", "hesap.js"), "utf8"), /isAnonymous\) && !TELEFON_GIRIS && window\.ArenaAuth/);
 });
+
+test("Google girişi sürerken oturum değişince eski hesap kartı görünmez, girişte pencere kapanır", async () => {
+  let dinle, coz;
+  const kul = { isAnonymous: true };
+  const o = ortam(kul);
+  const ctx = o.ctx;
+  ctx.firebase = { apps: [1], auth: () => ({ currentUser: kul, onAuthStateChanged(f) { dinle = f; } }) };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "auth.js"), "utf8"), ctx);
+  ctx.Hesap = { googleGiris: () => new Promise((r) => { coz = r; }) };
+  ctx.ArenaAuth.ac();
+  const k = ctx.document.getElementById("arGirKutu");
+  ctx.document.getElementById("arGoogle").onclick();
+  kul.isAnonymous = false;
+  dinle({ isAnonymous: false });
+  assert.doesNotMatch(k.innerHTML, /ARENA hesabın/, "giriş sürerken hesap kartı çizilmez");
+  assert.ok(k.classList.contains("gk-kutu"));
+  coz(); await new Promise((r) => setImmediate(r));
+  assert.ok(!k.classList.contains("ac"));
+  dinle({ isAnonymous: false });
+  assert.doesNotMatch(k.innerHTML, /ARENA hesabın/);
+});
+
+test("kemer açıkken oturum başka yoldan Google'a geçerse kart yerine pencere kapanır", () => {
+  let dinle;
+  const kul = { isAnonymous: true };
+  const o = ortam(kul);
+  o.ctx.firebase = { apps: [1], auth: () => ({ currentUser: kul, onAuthStateChanged(f) { dinle = f; } }) };
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "auth.js"), "utf8"), o.ctx);
+  o.ctx.ArenaAuth.ac();
+  const k = o.ctx.document.getElementById("arGirKutu");
+  kul.isAnonymous = false;
+  dinle({ isAnonymous: false });
+  assert.ok(!k.classList.contains("ac"));
+  assert.doesNotMatch(k.innerHTML, /ARENA hesabın/);
+});

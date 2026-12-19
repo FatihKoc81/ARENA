@@ -684,7 +684,11 @@ jobs:
                   androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(icerik, (v, insets) -> {
                       int klavye = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
                       v.setPadding(0, 0, 0, klavye);
-                      return insets;
+                      // Çubuklar geçici görünse de (Google hesap seçici, kenardan kaydırma) sayfa yeniden yerleşmez:
+                      // WebView'a durum/gezinme çubuğu boşluğu hep 0 gider, çentik boşluğu korunur.
+                      return new androidx.core.view.WindowInsetsCompat.Builder(insets)
+                          .setInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars(), androidx.core.graphics.Insets.NONE)
+                          .build();
                   });
                   arenaTamEkran();
               }
