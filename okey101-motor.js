@@ -197,7 +197,8 @@
     var b0 = enIyiPerler(h, ok).pts, b1 = enIyiPerler(h.concat([top]), ok).pts;
     return op ? b1 - b0 >= 6 : (b1 >= 101 && b1 - b0 >= 5);
   }
-  function bot(G, s) {
+  // hata: 0..1, zorluk için (sahip 2026-12-19) — bu olasılıkla atılacak taş rastgele seçilir
+  function bot(G, s, hata) {
     var ok = G.okey;
     if (G.phase === "cek") {
       var d = G.disc[(s + 3) % 4], top = d.length ? tas(d[d.length - 1]) : null;
@@ -230,6 +231,7 @@
       var aday = H.filter(function (t) { return !tut[t.id] && !wild(t, ok); }); if (!aday.length) aday = H.filter(function (t) { return !wild(t, ok); }); if (!aday.length) aday = H.slice();
       var puan = function (t) { var e = eff(t, ok), r = 0; aday.forEach(function (o) { if (o === t) return; var f = eff(o, ok), df = Math.abs(f.n - e.n); if (f.c === e.c && df <= 2) r += df === 1 ? 2 : 1; if (f.n === e.n && f.c !== e.c) r += 2; }); return r * 20 - e.n; };
       aday.sort(function (a, b) { return puan(a) - puan(b); }); at = aday[0];
+      if (hata && Math.random() < hata) { var nw = H.filter(function (t) { return !wild(t, ok); }); if (nw.length) at = nw[Math.floor(Math.random() * nw.length)]; }
     }
     acts.push({ a: "at", t: at.id });
     return acts;

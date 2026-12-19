@@ -432,12 +432,15 @@
   // ================================================================== KULE ZIPLA arayüzü
   var kz = null;
   var KZ_SP = 120, KZ_G = 2300, KZ_ZIP = 820, KZ_TOP = 13;
+  // Zorluk (sahip 2026-12-19): zorluk.js; yoksa Orta
+  function ZR(k, a) { return W.ArenaZorluk ? W.ArenaZorluk.k(k, a) : a[1]; }
+  function ZS(k) { return !!(W.ArenaZorluk && W.ArenaZorluk.sapma(k)); }
   function kzYeni(sev) {
     sev = sev || oku("arena_kz_sev", 1);
     if (yrAktif("kuleZipla")) sev = yr.sev || 1;
     var orj = Math.random, kat0;
     if (yrAktif("kuleZipla")) Math.random = yr.rnd;   // yarışta herkese aynı kule
-    try { kat0 = KZ.seviye(sev); } finally { Math.random = orj; }
+    try { kat0 = KZ.seviye(yrAktif("kuleZipla") ? sev : Math.max(1, sev + ZR("kuleZipla", [-2, 0, 2, 4]))); } finally { Math.random = orj; }
     var katlar = kat0.map(function (d, i) { return { y: i * KZ_SP, d: d, kir: 0, iz: [] }; });
     kz = kz || {};
     var t = kz.t;
@@ -565,7 +568,7 @@
   function ryYeni(sev) {
     var yar = yrAktif("renkYolu");
     sev = sev || (yar ? 1 : oku("arena_ry_sev", 1));
-    var b = RY.uret(sev, yar ? yr.rnd : undefined);   // yarışta herkese aynı bölümler, aynı sırayla
+    var b = RY.uret(yar ? sev : Math.max(1, sev + ZR("renkYolu", [-2, 0, 2, 4])), yar ? yr.rnd : undefined);   // yarışta herkese aynı bölümler, aynı sırayla
     ry = { sev: sev, b: b, yol: b.uclar.map(function (u) { return [u[0]]; }), ip: oku("arena_ry_ip", 3), bitti: false, cizen: -1 };
   }
   function ryHucreRenk(h) { for (var k = 0; k < ry.yol.length; k++) if (ry.yol[k].indexOf(h) >= 0) return k; return -1; }
@@ -695,6 +698,7 @@
       if (!aktif("kartParti") || kp.bitti || kp.sira === 0) return;
       var o = kp.sira, el = kp.eller[o], az = kp.eller[kpSonraki(o)].length <= 2;
       var i = KP.bot(el, kpUst(), kp.renk, az);
+      if (i >= 0 && ZS("kartParti")) { var uy = []; el.forEach(function (x, j) { if (KP.uyar(x, kpUst(), kp.renk)) uy.push(j); }); if (uy.length) i = uy[Math.floor(Math.random() * uy.length)]; }
       if (i < 0) { kpCek(o, 1); i = KP.uyar(el[el.length - 1], kpUst(), kp.renk) ? el.length - 1 : -1; if (i < 0) { kp.sira = kpSonraki(o); kp.msg = KP_AD[o] + " kart çekti, pas." + (kp.sira === 0 ? " Sıra sende." : ""); kpCiz(); kpBotSira(); return; } }
       kpOyna(o, i, KP.enCokRenk(el.filter(function (x, j) { return j !== i; })) || "k");
     }, 850);
@@ -1072,7 +1076,7 @@
       });
     });
     if (!en) { var hd = hedefler[0] || bl.top.filter(function (x) { return !x.cep && x.n; })[0]; if (!hd) return; var ax = hd.x - cue.x, ay = hd.y - cue.y, d = Math.hypot(ax, ay); en = { dx: ax / d, dy: ay / d, mes: 700 }; }
-    var sap = (Math.random() - .5) * 0.035, c = Math.cos(sap), s = Math.sin(sap);
+    var sap = (Math.random() - .5) * ZR("bilardo", [0.16, 0.07, 0.035, 0.012]), c = Math.cos(sap), s = Math.sin(sap);
     var dx = en.dx * c - en.dy * s, dy = en.dx * s + en.dy * c, p = Math.max(0.14, Math.min(0.78, en.mes / 2500 + 0.1));
     // nişan yavaşça hedefe döner, isteka geri çekilir, vurur
     var bas = bl.aim || { dx: dx, dy: dy }, a0 = Math.atan2(bas.dy, bas.dx), a1 = Math.atan2(dy, dx), fark = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), t0 = performance.now();
@@ -1514,7 +1518,7 @@
     mg.sira = r.tekrar ? o : 1 - o;
     mg.msg = r.tekrar ? (o ? "Bot tekrar oynuyor…" : "Son taş hazineye düştü: yine sen oyna!") : mg.sira === 0 ? "Sıra sende: mavi kuyulardan birine dokun." : "Bot düşünüyor…";
     mgCiz();
-    if (mg.sira === 1) setTimeout(function () { if (aktif("mangala") && !mg.bitti && !mg.anim && mg.sira === 1) mgOyna(MG.bot(mg.b, 5), 1); }, 700);
+    if (mg.sira === 1) setTimeout(function () { if (aktif("mangala") && !mg.bitti && !mg.anim && mg.sira === 1) var mh = MG.bot(mg.b, ZR("mangala", [1, 3, 5, 7])); if (ZS("mangala")) { var mhs = MG.hamleler(mg.b, 1); if (mhs && mhs.length) mh = mhs[Math.floor(Math.random() * mhs.length)]; } mgOyna(mh, 1); }, 700);
   }
   // Çevrimiçi: tahta her oyuncuya kendi kuyuları altta (mavi) olacak şekilde döndürülür; gösterim göz d → gerçek göz (d + 7) % 14
   function mgOnCiz(once) {

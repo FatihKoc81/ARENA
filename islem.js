@@ -64,7 +64,9 @@ function islemSayilariSec(a) {
 }
 
 function islemOyununuBaslat() {
-    const a = islemSeviyeAyari(islemSeviyeNo);
+    // zorluk (sahip 2026-12-19): seçilen Kolay/Orta/Zor/Çok zor seviye ayarını kaydırır
+    const zk = window.ArenaZorluk ? window.ArenaZorluk.k("islem", [-4, 0, 5, 10]) : 0;
+    const a = islemSeviyeAyari(Math.max(1, islemSeviyeNo + zk));
     let sonuc = null;
     for (let t = 0; t < 200 && !sonuc; t++) {
         verilenSayilar = islemSayilariSec(a);

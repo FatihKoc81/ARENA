@@ -336,7 +336,7 @@
   }
 
   // ---------------------------------------------------------------- oda kur / katıl / çık
-  function odaKur(oyun, acik, cb, hata) {
+  function odaKur(oyun, acik, cb, hata, ek) {
     if (MASA_ON[oyun] && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKur && !cb) { gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKur(acik, oyun); return; }
     baglan().then(function () {
       var deneme = 0;
@@ -348,6 +348,7 @@
           if (cur) return;
           var v = { kur: uid, oyun: oyun, tip: t, acik: !!acik, durum: "bekliyor", t: Date.now(), uye: uye, tur: 0, sure: 5 };
           if (t === "sira") v.koltuk = { 0: uid };
+          if (ek) Object.keys(ek).forEach(function (k) { v[k] = ek[k]; });
           return v;
         }, function (err, ok) {
           if (err || !ok) { if (++deneme < 4 && !err) dene(); else { toast(hataMetni(err)); if (hata) hata(err); } return; }
@@ -461,6 +462,7 @@
   function odaGuncelle() {
     var v = oda.v;
     if (v.acik && v.kur === uid) ilanYaz();
+    hzKontrol(v);
     if (v.tip === "yaris") {
       if (v.durum === "oyunda" && v.oyuncular && v.oyuncular[uid] && (!yaris || yaris.kod !== oda.kod || yaris.tur !== v.tur) && !(yaris && yaris.kapali === oda.kod + ":" + v.tur)) yarisBaslat(v);
       if (yaris && yaris.kod === oda.kod) {
@@ -478,7 +480,9 @@
     var v = oda.v, kisi = Object.keys(v.uye || {}).length;
     var imza = kisi + ":" + v.durum + ":" + (v.tur | 0);
     if (imza === sonIlan) return; sonIlan = imza;
-    kok.child("ilan/" + oda.kod).set({ ad: adim(), foto: fotom(), oyun: v.oyun, kisi: kisi, durum: v.durum || "bekliyor", t: firebase.database.ServerValue.TIMESTAMP }).catch(function () {});
+    var il = { ad: adim(), foto: fotom(), oyun: v.oyun, kisi: kisi, durum: v.durum || "bekliyor", t: firebase.database.ServerValue.TIMESTAMP };
+    if (v.hizli) { il.hizli = true; if (v.p) il.p = v.p; }
+    kok.child("ilan/" + oda.kod).set(il).catch(function () {});
   }
   function uyelerHtml(v) {
     var ko = v.koltuk || {};
@@ -1040,7 +1044,7 @@
     } catch (e) {}
     ciplerEkle();
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", gozle); else gozle();
+  // sahip 2026-12-19: ayrı "Online" seçeneği yok; oyun girişinde Hemen oyna / Oda kur var. (gozle artık çağrılmıyor)
 
   // Bağlantı ile açılış: ...#oda=ABCDE
   function hashBak() {
@@ -1063,10 +1067,83 @@
     return true;
   }
 
+  // ---------------------------------------------------------------- Hemen oyna (sahip 2026-12-19)
+  // Oyun girişindeki "Hemen oyna": profil (oyun puanı, seviye, çip) yakın olan bekleyen oyuncuyla eşleşir. Bulamazsa açık
+  // bir "hızlı" masa kurup bekler; 15 sn içinde kimse gelmezse masayı kapatır ve seçilen zorlukta bot maçı açar.
+  var HZ_SURE = 15000, hz = null;
+  function hzEl() {
+    var el = document.getElementById("ooHizli"); if (el) return el;
+    el = document.createElement("div"); el.id = "ooHizli";
+    el.style.cssText = "position:fixed;inset:0;z-index:2147483200;display:flex;align-items:center;justify-content:center;background:rgba(3,8,22,.88);color:#fff;font-family:system-ui,sans-serif;text-align:center";
+    el.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-hz]"); if (b) hzIptal(); });
+    document.body.appendChild(el); return el;
+  }
+  function hzCiz() {
+    if (!hz) return;
+    var kalan = Math.max(0, Math.ceil((HZ_SURE - (Date.now() - hz.t0)) / 1000)), o = oyunBilgi(hz.oyun), el = hzEl(), sy = el.querySelector(".hz-sn");
+    if (sy) { sy.textContent = kalan; return; }
+    el.innerHTML = '<div style="width:min(86vw,360px);padding:26px 20px;border-radius:22px;background:linear-gradient(180deg,#132650,#0a1530);border:1px solid #2f5aa8;box-shadow:0 12px 40px #000a">' +
+      '<div style="font-size:42px">' + esc(o.ikon) + '</div><h3 style="margin:8px 0 4px;font-size:20px">' + esc(o.ad) + '</h3>' +
+      '<p style="margin:0 0 14px;color:#a9c0ee">Sana yakın seviyede rakip aranıyor…</p>' +
+      '<div class="hz-sn" style="font:900 46px/1 system-ui;color:#ffd34d">' + kalan + '</div><p style="margin:10px 0 16px;color:#8fa6d6;font-size:13px">Rakip bulunamazsa ' + esc(window.ArenaZorluk ? window.ArenaZorluk.ad(window.ArenaZorluk.al(hz.oyun)) : "Orta") + ' botla başlar.</p>' +
+      '<button data-hz="iptal" style="min-width:150px;height:46px;border-radius:999px;border:1px solid #ff6b7a;background:#3a0d18;color:#fff;font:700 16px system-ui">Vazgeç</button></div>';
+  }
+  function hzKapat() { if (hz) { clearInterval(hz.saat); hz = null; } var el = document.getElementById("ooHizli"); if (el) el.remove(); }
+  function hzIptal() { var h = hz; hzKapat(); if (oda && oda.v && oda.v.hizli) odadanCik(true); gizle(); if (h && h.iptal) try { h.iptal(); } catch (e) {} }
+  function hzBot() { var h = hz; hzKapat(); if (oda && oda.v && oda.v.hizli) odadanCik(true); gizle(); if (h && h.bot) setTimeout(function () { try { h.bot(); } catch (e) { console.error("Hemen oyna bot:", e); } }, 60); }
+  function hzAdaylar(snap, oyun) {
+    var a = [], v = snap && snap.val ? snap.val() : snap, bugun = simdi();
+    if (v) Object.keys(v).forEach(function (kod) {
+      var x = v[kod]; if (!x || !x.hizli || x.oyun !== oyun || (x.kisi | 0) !== 1 || (x.durum && x.durum !== "bekliyor")) return;
+      if (bugun - (x.t || 0) > 40000 || (oda && oda.kod === kod)) return;
+      a.push({ kod: kod, p: x.p || null, t: x.t || 0 });
+    });
+    return a;
+  }
+  function hzTara() {
+    if (!hz || hz.tariyor || !kok) return;
+    hz.tariyor = true;
+    kok.child("ilan").orderByChild("t").limitToLast(80).once("value").then(function (s) {
+      if (!hz) return; hz.tariyor = false;
+      var ben = window.ArenaEslesme ? window.ArenaEslesme.profil(hz.oyun) : {};
+      // kendi masamız açıksa yalnız kodu bizimkinden küçük olana geçeriz: iki taraf aynı anda birbirine katılmaya çalışmaz
+      var ad = hzAdaylar(s, hz.oyun).filter(function (x) { return !(oda && oda.v && oda.v.hizli && oda.v.kur === uid) || x.kod < oda.kod; });
+      var sec = window.ArenaEslesme ? window.ArenaEslesme.sec(ad, ben, Date.now() - hz.t0) : ad[0];
+      if (sec) { var k = sec.kod; hz.katiliyor = k; katil(k); return; }
+      if (!oda && !hz.kuruyor) {
+        hz.kuruyor = true;
+        odaKur(hz.oyun, true, function () { if (hz) hz.kuruyor = false; }, function () { if (hz) hzBot(); }, { hizli: true, p: ben });
+      }
+    }).catch(function () { if (hz) hz.tariyor = false; });
+  }
+  function hizli(oyun, bot, iptal) {
+    if (hz) hzKapat();
+    if (oda) odadanCik(true);
+    hz = { oyun: oyun, bot: bot, iptal: iptal, t0: Date.now() };
+    kur(); hzCiz();
+    hz.saat = setInterval(function () {
+      if (!hz) return;
+      if (Date.now() - hz.t0 >= HZ_SURE) { hzBot(); return; }
+      hzCiz();
+      if ((Date.now() - hz.t0) % 3000 < 1000) hzTara();
+    }, 1000);
+    baglan().then(function () { hzTara(); }).catch(function () { toast("Çevrimiçi bağlantı yok; botla başlıyor."); hzBot(); });
+  }
+  // Odada ikinci oyuncu oldu mu: eşleşme tamam; kurucu sıra tabanlı maçı kendisi başlatır
+  function hzKontrol(v) {
+    if (!v || !v.hizli) return;
+    var kisi = Object.keys(v.uye || {}).length;
+    if (hz && kisi >= 2) hzKapat();
+    if (v.tip === "sira" && v.kur === uid && v.durum !== "oyunda" && !v.oyunVeri) {
+      var ko = v.koltuk || {};
+      if (ko[0] && ko[1] && !oda.hzBas) { oda.hzBas = 1; damaSec = -1; oda.ref.update({ durum: "oyunda", tur: (v.tur | 0) + 1, oyunVeri: motor(v.oyun).yeni() }).catch(function () { if (oda) oda.hzBas = 0; }); }
+    }
+  }
+
   window.ArenaOda = {
     ac: ac, kapat: kapat, katil: katil,
     oyunlar: function () { return oyunListesi(); },
-    kurKod: function (oyun, cb, hata) { kur(); odaKur(oyun, false, cb, hata); }, davetGonder: davetGonder, davetGeldi: davetGeldi, davetAc: davetAc,
+    kurKod: function (oyun, cb, hata) { kur(); odaKur(oyun, false, cb, hata); }, hizli: hizli, hizliIptal: hzIptal, davetGonder: davetGonder, davetGeldi: davetGeldi, davetAc: davetAc,
     davetler: function () { kur(); davetlerCiz(); return true; },
     acikMi: acikMi, geri: geri,
     tani: function () { return { kod: oda && oda.kod, ekran: ekran, v: oda && oda.v, yaris: yaris && { oyun: yaris.oyun, tur: yaris.tur, skor: yaris.skor, bitti: yaris.bitti } }; }

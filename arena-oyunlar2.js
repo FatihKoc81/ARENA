@@ -166,7 +166,7 @@
     kirmizi: function (k) { return k.s === 1 || k.s === 2; },
     temeleUyar: function (st, k) { var t = st.temel[k.s]; return t.length ? t[t.length - 1].v === k.v - 1 : k.v === 1; },
     sutunaUyar: function (sut, k) { if (!sut.length) return k.v === 13; var u = sut[sut.length - 1]; return u.a && u.v === k.v + 1 && SL.kirmizi(u) !== SL.kirmizi(k); },
-    cek: function (st) { if (st.deste.length) { var k = st.deste.pop(); k.a = true; st.acik.push(k); } else { st.deste = st.acik.reverse().map(function (k) { return { s: k.s, v: k.v, a: false }; }); st.acik = []; } st.hamle++; },
+    cek: function (st) { if (st.deste.length) { for (var n = st.cekN || 1; n > 0 && st.deste.length; n--) { var k = st.deste.pop(); k.a = true; st.acik.push(k); } } else { if (st.turMax && (st.tur | 0) >= st.turMax) return; st.tur = (st.tur | 0) + 1; st.deste = st.acik.reverse().map(function (k) { return { s: k.s, v: k.v, a: false }; }); st.acik = []; } st.hamle++; },
     // kaynak: {yer:'acik'} | {yer:'tab', c, i} | {yer:'temel', s}; en iyi hedefe otomatik taşır, olmazsa false
     // istenen (sürükle-bırak, sahip 2026-12-16): {yer:"temel"} | {yer:"tab", c}; verilirse yalnız oraya taşır
     tasi: function (st, kay, istenen) {
@@ -273,6 +273,11 @@
   W.ArenaOyunlar2 = Kural;
 
   // ================================================================== ARAYÜZ
+  // Zorluk (sahip 2026-12-19): zorluk.js; yoksa Orta
+  function ZR(k, a) { return W.ArenaZorluk ? W.ArenaZorluk.k(k, a) : a[1]; }
+  function ZS(k) { return !!(W.ArenaZorluk && W.ArenaZorluk.sapma(k)); }
+  // Ahşap Blok: Kolay küçük parçaları, Zor/Çok zor büyük parçaları sık verir
+  function blParca() { var z = ZR("blokbulmaca", [1, 2, 3, 4]), p = BL.parca(); if (z === 2) return p; for (var g = 0; g < 6; g++) { var ok = z === 1 ? p.length <= 3 : p.length >= 4; if (ok || Math.random() > [0, .55, 0, .45, .7][z]) return p; p = BL.parca(); } return p; }
   var old = W.ArenaMiniOyunlar;
   var BILGI = {
     checkers: { ad: "Dama", alt: "Türk daması: taşlar düz ve yana gider." },
@@ -470,7 +475,7 @@
   // ---------------------------------------------------------------- Dama arayüzü (sahip 2026-12-16 "Dama tam olarak böyle olsun. Birebir.")
   // Ekran sahibin görseli (assets/dama/zemin.webp, 841x1870): tahta boş, "Sen/Bot/16" yazıları silinmiş. Üzerine görselin
   // koordinatlarında saydam düğmeler, taşlar (görselden kesilmiş) ve sayılar konur. Kurallar Türk daması (16'şar taş).
-  var DZ = ["", "Kolay", "Orta", "Zor"], DZD = [0, 1, 3, 5];
+  var DZ = ["", "Kolay", "Orta", "Zor", "Çok zor"], DZD = [0, 1, 3, 5, 6];
   function dmOku(k, v) { try { var x = localStorage.getItem(k); return x == null ? v : JSON.parse(x); } catch (e) { return v; } }
   function dmYaz(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function dmAltin(n) { try { if (W.Ekonomi && W.Ekonomi.ekle) W.Ekonomi.ekle(n); } catch (e) {} }
@@ -482,7 +487,7 @@
   function damaYeni(mod) {
     var eski = s && s.b && s.dm ? s : null;
     s = { dm: 1, b: TD.yeni(), sira: "w", sec: -1, son: [], bitti: false, gec: [], mod: mod || (eski && eski.mod !== "tur" ? eski.mod : "bot"),
-      zor: dmOku("arena_dama_zor", 2), ipucu: dmOku("arena_dama_ipucu", true), pen: "", msg: "", tost: 0 };
+      zor: W.ArenaZorluk ? W.ArenaZorluk.al("checkers") : dmOku("arena_dama_zor", 2), ipucu: dmOku("arena_dama_ipucu", true), pen: "", msg: "", tost: 0 };
     if (s.mod === "tur") s.zor = Math.max(1, dmOku("arena_dama_tur", 1));
   }
   function dmBildir(m) { s.msg = m; s.tost = Date.now(); }
@@ -557,7 +562,7 @@
     } else if (s.pen === "3") {
       ic = '<h3>Ayarlar</h3><button class="dm-pbt" data-a="ipucu">Hamle ipuçları: ' + (s.ipucu ? "Açık" : "Kapalı") + '</button><button class="dm-pbt" data-a="geri"' + (s.gec.length && !s.bitti ? "" : " disabled") + ">Son hamleyi geri al</button>";
     } else if (s.pen === "bota") {
-      ic = "<h3>Bota Karşı</h3><p>Seviye seç:</p>" + [1, 2, 3].map(function (z) { return '<button class="dm-pbt' + (z === s.zor && s.mod === "bot" ? " on" : "") + '" data-a="seviye" data-i="' + z + '">' + DZ[z] + "</button>"; }).join("");
+      ic = "<h3>Bota Karşı</h3><p>Seviye seç:</p>" + [1, 2, 3, 4].map(function (z) { return '<button class="dm-pbt' + (z === s.zor && s.mod === "bot" ? " on" : "") + '" data-a="seviye" data-i="' + z + '">' + DZ[z] + "</button>"; }).join("");
     } else if (s.pen === "4") {
       var a = dmOku("arena_dama_tur", 1);
       ic = "<h3>Turnuva</h3><p>Üç botu sırayla yen, 300 altın kazan. Yenilirsen baştan başlarsın.</p><div class=\"dm-tur\">" + [1, 2, 3].map(function (z) { return "<div class=\"" + (z < a ? "ok" : z === a ? "simdi" : "") + "\"><b>" + (z < a ? "✓" : z) + "</b><small>" + DZ[z] + "</small></div>"; }).join("") +
@@ -579,6 +584,7 @@
     setTimeout(function () {
       if (id !== "checkers" || !s || !s.dm || s.bitti || s.sira !== "b" || s.mod === "iki") return;
       var m = TD.bot(s.b, "b", DZD[s.zor] || 3);
+      if (m && s.mod !== "tur" && ZS("checkers")) { var hm = TD.hamleler(s.b, "b"); if (hm.length) m = hm[Math.floor(Math.random() * hm.length)]; }
       if (!m) { damaBitir("w"); damaCiz(); return; }
       s.b = TD.oyna(s.b, m); s.son = m.yol.concat(m.al); s.sira = "w";
       if (!TD.hamleler(s.b, "w").length) damaBitir("b"); else if (m.al.length) dmBildir("Bot " + m.al.length + " taş aldı.");
@@ -598,7 +604,7 @@
       if (k === "iki") { damaYeni("iki"); dmBildir("Aynı cihazda: önce Beyaz oynar."); damaCiz(); return; }
       s.pen = k === "tur" ? "4" : k; damaCiz(); return;
     }
-    if (a === "seviye") { dmYaz("arena_dama_zor", i); damaYeni("bot"); s.zor = i; dmBildir("Bot: " + DZ[i] + "."); damaCiz(); return; }
+    if (a === "seviye") { dmYaz("arena_dama_zor", i); if (W.ArenaZorluk) W.ArenaZorluk.ayarla("checkers", i); damaYeni("bot"); s.zor = i; dmBildir("Bot: " + DZ[i] + "."); damaCiz(); return; }
     if (a === "turbas") { if (s.mod === "tur" && !s.bitti) { s.pen = ""; damaCiz(); return; } damaYeni("tur"); dmBildir("Turnuva · " + DZ[s.zor] + " bot."); damaCiz(); return; }
     if (a === "odul") {
       var tg = DM_GOREV[i], g = dmGor(); if (!tg || g.al[tg.k] || (g[tg.k] || 0) < tg.n) return;
@@ -676,7 +682,7 @@
     var orta = k.v > 10 ? '<span class="sk-resim"><b>' + d + '</b><em>' + SLY[k.v - 1] + '</em><u>' + r + '</u></span>' : k.v === 1 ? '<span class="sk-as">' + r + '</span>' : '<span class="sk-orta">' + r + '</span>';
     return '<button class="sk' + rs + '" ' + (ek || "") + '><span class="sk-k"><b>' + d + '</b><i>' + r + '</i></span>' + orta + '<span class="sk-k sk-alt"><b>' + d + '</b><i>' + r + '</i></span></button>';
   }
-  function slYeni() { s = { st: SL.yeni(), gecmis: [], msg: "Karta dokun: uygun yere kendisi gider." }; slYatay(); }
+  function slYeni() { var st = SL.yeni(), z = ZR("solitaire", [1, 2, 3, 4]); st.cekN = z >= 3 ? 3 : 1; st.turMax = z === 4 ? 3 : 0; if (z === 1) st.tab.forEach(function (c) { c.forEach(function (k) { k.a = true; }); }); s = { st: st, gecmis: [], msg: "Karta dokun: uygun yere kendisi gider." }; slYatay(); }
   function slKayit() { s.gecmis.push(JSON.stringify(s.st)); if (s.gecmis.length > 60) s.gecmis.shift(); }
   function slYonEk() { try { var C = W.Capacitor; if (!C) return null; var p = C.Plugins && C.Plugins.ScreenOrientation; if (!p && typeof C.registerPlugin === "function") p = C.registerPlugin("ScreenOrientation"); return p || null; } catch (e) { return null; } }
   function slYatay() { var p = slYonEk(); try { if (p && p.lock) { p.lock({ orientation: "landscape" }).catch(function () {}); return; } } catch (e) {} try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); } catch (e) {} }
@@ -778,7 +784,7 @@
   // Sahip 2026-12-15 ("böyle olsun, çalışsın"): 10×11 ahşap tahta, parçayı parmakla sürükleyip bırak (dokun-seç-dokun-koy da
   // çalışır), bırakılacak yer gölgeyle görünür, temizlenen sıralar parlar; Puan/Rekor kartları, mor "Yeni Oyun".
   var BW = BL.W, BH = BL.H;
-  function blYeni() { s = { b: Array(BW * BH).fill(0), tep: [BL.parca(), BL.parca(), BL.parca()], sec: 0, puan: 0, rekor: Number(oku("arenaBlokRekor") || 0), bitti: false, sil: [], yeni: [], msg: "" }; }
+  function blYeni() { s = { b: Array(BW * BH).fill(0), tep: [blParca(), blParca(), blParca()], sec: 0, puan: 0, rekor: Number(oku("arenaBlokRekor") || 0), bitti: false, sil: [], yeni: [], msg: "" }; }
   function oku(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function yaz(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function pBoy(p) { var R = 0, C = 0; p.forEach(function (x) { R = Math.max(R, x[0] + 1); C = Math.max(C, x[1] + 1); }); return [R, C]; }
@@ -805,7 +811,7 @@
     var x = BL.koy(s.b, p, r, c, BW, BH); s.b = x.b; s.puan += x.puan; s.tep[j] = null; s.sil = x.sil;
     s.yeni = p.map(function (q) { return (r + q[0]) * BW + c + q[1]; }).filter(function (k) { return x.sil.indexOf(k) < 0; });
     s.msg = x.silinen ? (x.silinen > 1 ? "Kombo! " : "Harika! ") + x.silinen + " sıra temizlendi." : "";
-    if (!s.tep.some(Boolean)) s.tep = [BL.parca(), BL.parca(), BL.parca()];
+    if (!s.tep.some(Boolean)) s.tep = [blParca(), blParca(), blParca()];
     s.sec = s.tep.findIndex(Boolean);
     if (s.puan > s.rekor) { s.rekor = s.puan; yaz("arenaBlokRekor", String(s.puan)); }
     if (!s.tep.some(function (q) { return q && BL.yerVar(s.b, q, BW, BH); })) { s.bitti = true; s.msg = "Yer kalmadı! Puan: " + s.puan; }
@@ -910,7 +916,7 @@
     s.sira = s.sira === "X" ? "O" : "X";
     if (s.iki) { s.msg = "Sıra: " + s.sira; xoCiz(); return; }
     s.msg = "Bot oynuyor…"; xoCiz();
-    setTimeout(function () { if (id !== "xox" || s.bitti) return; s.b[XO.bot(s.b, s.N, s.K, "O")] = "O"; if (!xoBitti()) { s.sira = "X"; s.msg = "Sıra sende."; } xoCiz(); }, 350);
+    setTimeout(function () { if (id !== "xox" || s.bitti) return; var xb = XO.bot(s.b, s.N, s.K, "O"); if (ZS("xox")) { var xbos = []; s.b.forEach(function (v, j) { if (!v) xbos.push(j); }); if (xbos.length) xb = xbos[Math.floor(Math.random() * xbos.length)]; } s.b[xb] = "O"; if (!xoBitti()) { s.sira = "X"; s.msg = "Sıra sende."; } xoCiz(); }, 350);
   };
 
   var AC = {

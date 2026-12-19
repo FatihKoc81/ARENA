@@ -120,9 +120,10 @@
       '<button class="sl-sim" data-sl="zil" aria-label="Bildirimler">' + SVG.zil + '</button><button class="sl-sim" data-sl="ayar" aria-label="Ayarlar">' + SVG.ayar + "</button></div>";
     h += '<div class="sl-orta"><div class="sl-sol"></div>';
     h += '<div class="sl-sag">' +
-      '<button class="sl-mod y" data-sl="bot">' + SVG.robot + "<span><b>Bota Karşı Oyna</b><small>Tek başına, istediğin zorlukta oyna</small></span></button>" +
-      '<button class="sl-mod m" data-sl="kur">' + SVG.grup + "<span><b>Online Oda Kur</b><small>Kendi masanı oluştur, arkadaşlarını davet et</small></span></button>" +
-      '<button class="sl-mod p" data-sl="hizli">' + SVG.kure + "<span><b>Hızlı Oyun</b><small>Uygun rakiplerle hemen oyna</small></span></button>" +
+      // sahip 2026-12-19: "Bota karşı" ayrı seçenek değil; Hemen Oyna rakip bulamazsa 15 sn'de bot oturur, zorluğu buradan
+      '<button class="sl-mod p" data-sl="hizli">' + SVG.kure + "<span><b>Hemen Oyna</b><small>Sana yakın seviyede rakip; 15 sn'de bulunmazsa bot</small></span></button>" +
+      '<button class="sl-mod m" data-sl="kur">' + SVG.grup + "<span><b>Oda Kur</b><small>Kendi masanı oluştur, arkadaşlarını davet et</small></span></button>" +
+      '<button class="sl-mod y" data-sl="zorluk">' + SVG.robot + "<span><b>Zorluk: " + zrAd() + "</b><small>Botların gücü · dokun: Kolay, Orta, Zor, Çok zor</small></span></button>" +
       '<button class="sl-mod a" data-sl="salonlar">' + SVG.grup + "<span><b>Salonlara Katıl</b><small>Açık masaları gör, hemen katıl</small></span></button></div></div>";
     h += '<div class="sl-serit"><button class="sl-ok" data-sl="onceki" aria-label="Önceki">‹</button><div class="sl-oyunlar">' +
       OYUN.map(function (k) { return '<button class="sl-oy' + (k === sec ? " on" : "") + '" data-sl="sec" data-k="' + k + '" aria-label="' + AD[k] + '" style="background-image:url(assets/salon/k-' + k + '.webp)"></button>'; }).join("") +
@@ -180,15 +181,19 @@
     if (v) Object.keys(v).forEach(function (kod) {
       var x = v[kod]; if (!x || x.oyun !== ILAN[k]) return;
       if (Date.now() - (x.t || 0) > 3 * 3600 * 1000) return;
-      a.push({ kod: kod, ad: x.ad || "Oyuncu", kisi: x.kisi | 0, durum: x.durum || "bekliyor", t: x.t || 0 });
+      a.push({ kod: kod, ad: x.ad || "Oyuncu", kisi: x.kisi | 0, durum: x.durum || "bekliyor", t: x.t || 0, p: x.p || null });
     });
     a.sort(function (p, q) { return q.t - p.t; });
     return a;
   }
+  function zrAd() { return window.ArenaZorluk ? window.ArenaZorluk.ad(window.ArenaZorluk.al(sec)) : "Orta"; }
   function hizli(k) {
-    toast("Açık masa aranıyor…");
+    if (k === "canliSalon" && window.ArenaCanliSalon && window.ArenaCanliSalon.hizli) return oyunBaslat(function () { window.ArenaCanliSalon.hizli(); });
+    toast("Sana yakın seviyede masa aranıyor…");
     salonRef().then(function (s) { return s.child("ilan").orderByChild("t").limitToLast(60).once("value"); }).then(function (snap) {
       var bos = uygunIlanlar(k, snap.val()).filter(function (x) { return x.durum === "bekliyor" && x.kisi < KISI[k]; });
+      // önce oyun puanı / seviye / çip yakın olan masa (eslesme.js)
+      if (bos.length && window.ArenaEslesme) { var ben = window.ArenaEslesme.profil(k); bos.sort(function (a, b) { return window.ArenaEslesme.mesafe(ben, a.p) - window.ArenaEslesme.mesafe(ben, b.p) || b.t - a.t; }); }
       if (bos.length) { katil(k, bos[0].kod); return; }
       toast("Açık masa yok, yeni masa kuruluyor…");
       setTimeout(function () { if (root && root.classList.contains("ac")) odaKur(k); }, 900);
@@ -360,6 +365,7 @@
     if (a === "sec") { sec = b.dataset.k; ciz(); return; }
     if (a === "onceki" || a === "sonraki") { var i = OYUN.indexOf(sec); sec = OYUN[(i + (a === "onceki" ? OYUN.length - 1 : 1)) % OYUN.length]; ciz(); return; }
     if (a === "bot") return botla(sec);
+    if (a === "zorluk") { if (window.ArenaZorluk) window.ArenaZorluk.ayarla(sec, window.ArenaZorluk.al(sec) % 4 + 1); var zb = root.querySelector('[data-sl="zorluk"] b'); if (zb) zb.textContent = "Zorluk: " + zrAd(); toast("Bot zorluğu: " + zrAd()); return; }
     if (a === "kur") { panelKapat(); return odaKur(sec); }
     if (a === "hizli") return hizli(sec);
     if (a === "salonlar") return salonlar(sec);

@@ -1379,7 +1379,7 @@
     } else seriNo = Math.abs(Math.floor(seed)) % SERI_SAYISI;
     sorular = seriSorulari(seriNo);
     idx = 0;
-    sure = SURE;
+    sure = Math.round(SURE * (window.ArenaZorluk ? window.ArenaZorluk.k("passaparola", [1.4, 1, 0.75, 0.55]) : 1)); // zorluk (sahip 2026-12-19)
     kilit = false;
     acildi = false;
     clearTimeout(acTimer);

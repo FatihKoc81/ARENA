@@ -153,7 +153,8 @@
     s.msg = "Bot düşünüyor…"; ciz();
     setTimeout(function () {
       if (!s || s.bitti || s.st.s !== "b" || s.mod !== "bot") return;
-      var bm = SZ.bot(s.st, AYAR.zor);
+      var zr = W.ArenaZorluk ? W.ArenaZorluk.al("satranc") : AYAR.zor, tasN = s.st.b.replace(/\./g, "").length, bm = SZ.bot(s.st, zr === 4 && tasN <= 14 ? 4 : [1, 1, 2, 3, 3][zr] || 2);
+      if (bm && zr <= 3 && W.ArenaZorluk && W.ArenaZorluk.sapma("satranc")) { var hm = SZ.hamleler(s.st); if (hm.length) bm = hm[Math.floor(Math.random() * hm.length)]; }
       if (bm) { var al = s.st.b[bm.t] !== "."; s.st = SZ.oyna(s.st, bm); s.son = [bm.f, bm.t]; tik(al); }
       s.msg = "Sıra sende."; sonuc(); if (s.als) alsIpucu(); ciz();
     }, 80);
@@ -195,7 +196,7 @@
   function panel() {
     var p = s.pan, kap = '<button class="tam" data-a="p-kapat">Tamam</button>';
     if (p === "ayr") return "<h3>Ayarlar</h3>" +
-      '<div class="sat"><span>Bot zorluğu</span>' + grp("zor", 0, [[1, "Kolay"], [2, "Orta"], [3, "Zor"]]) + "</div>" +
+      '<div class="sat"><span>Bot zorluğu</span>' + grp("zor", 0, [[1, "Kolay"], [2, "Orta"], [3, "Zor"], [4, "Çok zor"]]) + "</div>" +
       '<div class="sat"><span>Hamle sesi</span>' + grp("ses", 0, [[true, "Açık"], [false, "Kapalı"]]) + "</div>" +
       '<div class="sat"><span>Koordinatlar</span>' + grp("koor", 0, [[true, "Açık"], [false, "Kapalı"]]) + "</div>" + kap;
     if (p === "ist") { var top = IST.g + IST.m + IST.b; return "<h3>İstatistik</h3>" +
@@ -221,7 +222,7 @@
     if (a === "kapat") { kapat(); return; }
     if (a === "p-kapat") { s.pan = ""; ciz(); return; }
     if (a.indexOf("p-") === 0) { s.pan = a.slice(2); ciz(); return; }
-    if (a === "ay") { var k = t.dataset.k, v = t.dataset.v; AYAR[k] = k === "zor" ? Number(v) : v === "true"; yaz("arenaSzAyar", AYAR); ciz(); return; }
+    if (a === "ay") { var k = t.dataset.k, v = t.dataset.v; AYAR[k] = k === "zor" ? Number(v) : v === "true"; if (k === "zor" && W.ArenaZorluk) W.ArenaZorluk.ayarla("satranc", AYAR[k]); yaz("arenaSzAyar", AYAR); ciz(); return; }
     if (a === "m-bot") { yeni("bot"); ciz(); return; }
     if (a === "m-iki") { s.als = false; yeni("iki"); ciz(); return; }
     if (a === "m-cev") { if (W.ArenaOda && W.ArenaOda.ac) { kapat(); W.ArenaOda.ac("satranc"); } else tost("Çevrimiçi oda yüklenemedi."); return; }

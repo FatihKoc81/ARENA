@@ -346,9 +346,11 @@
   var rf = null, rfSaat = 0, rfSur = null;
   function rfSure(sev) { return 40 + 12 * RF.boyut(sev).S; }
   function rfUrun(i) { var x = URUN2[i]; return typeof x === "number" ? urunSvg(x) : '<i class="em">' + x + "</i>"; }
+  // Zorluk (sahip 2026-12-19): zorluk.js; yoksa Orta
+  function ZR(k, a) { return W.ArenaZorluk ? W.ArenaZorluk.k(k, a) : a[1]; }
   function rfYeni(sev) {
     sev = sev || Number(oku("arenaRafSeviye") || 1);
-    rf = { sev: sev, raflar: RF.uret(sev), sec: null, hamle: 0, kalan: rfSure(sev), top: rfSure(sev), kombo: 0, sonEs: 0, son: "", kilit: false, gel: null, one: {} };
+    rf = { sev: sev, raflar: RF.uret(sev), sec: null, hamle: 0, kalan: Math.round(rfSure(sev) * ZR("matchTriple", [1.5, 1, 0.75, 0.55])), top: Math.round(rfSure(sev) * ZR("matchTriple", [1.5, 1, 0.75, 0.55])), kombo: 0, sonEs: 0, son: "", kilit: false, gel: null, one: {} };
     rfZaman();
   }
   function rfZaman() {
@@ -546,14 +548,14 @@
   function hlUret(sev) {
     var hedef = Math.min(40, 2 + sev), en = null, fark = 1e9;
     for (var d = 0; d < 40; d++) {
-      var o = HX.uret(sev, 7), k = { h: o.h.map(function (x) { return x ? { q: x.q, r: x.r, a: x.a, k: x.k } : null; }), yer: o.yer, bag: o.bag };
+      var o = HX.uret(Math.max(1, sev + ZR("halkalar", [-2, 0, 2, 4])), 7), k = { h: o.h.map(function (x) { return x ? { q: x.q, r: x.r, a: x.a, k: x.k } : null; }), yer: o.yer, bag: o.bag };
       if (k.h.some(function (x, j) { return x && HX.serbest(k, j); })) continue;
       var m = 0, c;
       while (HX.kalan(k) && m < 200) { var ip = HX.ipucu(k), i = ip ? ip.i : k.h.findIndex(Boolean); HX.dokun(k, i); m++;
         do { c = 0; k.h.forEach(function (x, j) { if (x && HX.serbest(k, j)) { k.h[j] = null; c++; } }); } while (c); }
       var f = Math.abs(m - hedef); if (f < fark) { fark = f; en = o; } if (f <= 1) break;
     }
-    return en || HX.uret(sev, 7);
+    return en || HX.uret(Math.max(1, sev + ZR("halkalar", [-2, 0, 2, 4])), 7);
   }
   function hlKopya() { return { h: hl.oy.h.map(function (x) { return x ? { q: x.q, r: x.r, a: x.a, k: x.k } : null; }), puan: hl.puan, hamle: hl.hamle }; }
   var HD = 100, HR = 38, BOS = 0.98;

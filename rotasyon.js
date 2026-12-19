@@ -512,7 +512,7 @@ function boyut() {
 
 function startLevel() {
   var L = LEVELS[lvIdx];
-  can = CAN_MAX; EKO.sorKapat();
+  can = canMax(); EKO.sorKapat();
   found = {}; foundB = {}; hintCells = {}; sel = []; drag = false;
   tokmakKapat();
   $("cmOv").classList.remove("show");
@@ -860,11 +860,13 @@ $("gcHome").onclick = function () { kapat(); };
 
 // ===== CAN, ARA REKLAM, HAK DİYALOGLARI (altın / reklam / mağaza / premium: ekonomi.js, tüm oyunlarda ortak) =====
 var EKO = window.Ekonomi;
-var CAN_MAX = 5;          // bir bölümde en fazla kaç yanlış yapılabilir
+var CAN_MAX = 5;          // bir bölümde en fazla kaç yanlış yapılabilir (Orta)
+// zorluk (sahip 2026-12-19): Kolay 7, Orta 5, Zor 3, Çok zor 2 can
+function canMax() { return window.ArenaZorluk ? window.ArenaZorluk.k("rotasyon", [7, 5, 3, 2]) : CAN_MAX; }
 var REKLAM_ARALIK = 10;   // kaç bölümde bir ara reklam
 var ODUL_HAK = 3;         // ampül/tokmak için reklam izleyince kazanılan hak
 var KAYIP_BEDEL = 50;     // kaybedince "Devam et" kaç altın
-var can = CAN_MAX, reklamBekle = false;
+var can = canMax(), reklamBekle = false;
 try { reklamBekle = localStorage.getItem(UYG + "cemberRekBekle") === "1"; } catch (e) {}
 var reklamGoster = EKO.reklam, soruGoster = EKO.sor, altinDukkan = EKO.dukkan, altinEkle = EKO.ekle;
 function reklamIptal() { EKO.kapat(); }
@@ -918,7 +920,7 @@ function kayipSor() {
   var alt = lvIdx > 0;
   soruGoster("Canın bitti! 💔", "Altınla kaldığın yerden devam edebilir ya da " + (alt ? "bir alt bölümden" : "bölümü baştan") + " başlayabilirsin.", [
     { h: '<span class="ek-chip">🪙 ' + KAYIP_BEDEL + '</span>Devam et', f: function () {
-      if (EKO.altin() >= KAYIP_BEDEL) { altinEkle(-KAYIP_BEDEL); can = CAN_MAX; drawBonus(); }
+      if (EKO.altin() >= KAYIP_BEDEL) { altinEkle(-KAYIP_BEDEL); can = canMax(); drawBonus(); }
       else altinDukkan(kayipSor, "Altının yetmiyor");
     } },
     { t: alt ? "⬇️ Bir alt bölümden başla" : "🔄 Bölümü baştan başla", c: "gri", f: altBolum },

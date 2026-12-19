@@ -641,6 +641,8 @@
       if (el.length === 0) { elBitti(p, false); return; }
     }
     var atT = enKotu(el, mod);
+    // Zorluk (sahip 2026-12-19): Kolay/Orta botlar arada rastgele (okey olmayan) taş atar
+    if (window.ArenaZorluk && window.ArenaZorluk.sapma(g.tur)) { var adaylar = el.filter(function (x) { return !(g.okey && x.c === g.okey.c && x.n === g.okey.n); }); if (adaylar.length) atT = adaylar[Math.floor(Math.random() * adaylar.length)]; }
     el.splice(el.indexOf(atT), 1); g.atilan[p].push(atT);
     var from2 = koltukRect(p);
     tasCiz();
@@ -1030,6 +1032,7 @@
     ses("kart");
   }
   function botKart(p, G) {
+    if (!G && p !== 0 && g && window.ArenaZorluk && window.ArenaZorluk.sapma(g.tur)) { var yz = yasal(g.eller[p], g.yer, g); if (yz.length) return yz[Math.floor(Math.random() * yz.length)]; }
     G = G || g;
     var el = G.eller[p], y = yasal(el, G.yer, G), artan = y.slice().sort(function (a, b) { return a.v - b.v; });
     if (!G.yer.length) {
@@ -1510,7 +1513,9 @@
       }
       var el = S.el[k].map(idTas);
       if (h.akil && el.length === 15) for (var j = 0; j < el.length; j++) { if (C.okeyBitti(el.filter(function (_, x) { return x !== j; }), okey)) return uygula(S, { tip: "bitir", k: k, id: el[j].id }); }
-      return uygula(S, { tip: "at", k: k, id: enKotuO(el, okey).id, zaman: h.zaman });
+      var atO = enKotuO(el, okey);
+      if (h.hata && Math.random() < h.hata) { var nw = el.filter(function (x) { return !(x.c === okey.c && x.n === okey.n); }); if (nw.length) atO = nw[Math.floor(Math.random() * nw.length)]; }
+      return uygula(S, { tip: "at", k: k, id: atO.id, zaman: h.zaman });
     }
     return null;
   }
@@ -1557,7 +1562,7 @@
         return batakUygula(S, { tip: "ihale", k: k, n: n });
       }
       if (S.asama === "koz") return batakUygula(S, { tip: "koz", k: k, s: enIyiKoz(G.eller[k]) });
-      var y = yasal(G.eller[k], G.yer, G), c = h.akil ? botKart(k, G) : y[y.length - 1];
+      var y = yasal(G.eller[k], G.yer, G), c = h.akil ? (h.hata && Math.random() < h.hata ? y[Math.floor(Math.random() * y.length)] : botKart(k, G)) : y[y.length - 1];
       return batakUygula(S, { tip: "kart", k: k, id: c.id });
     }
     S.t = onSimdi();
@@ -1775,7 +1780,7 @@
     if (!v.acik) return;
     var kisi = Object.keys(v.uye || {}).length, key = kisi + "|" + v.durum;
     if (ON.ilanKey === key) return; ON.ilanKey = key;
-    salon().child("ilan/" + ON.kod).set({ ad: (v.uye[onUid] && v.uye[onUid].ad) || onAdim(), foto: "", oyun: ON.oy, kisi: kisi, durum: v.durum || "bekliyor", t: firebase.database.ServerValue.TIMESTAMP }).catch(function () {});
+    salon().child("ilan/" + ON.kod).set({ ad: (v.uye[onUid] && v.uye[onUid].ad) || onAdim(), foto: "", oyun: ON.oy, kisi: kisi, durum: v.durum || "bekliyor", t: firebase.database.ServerValue.TIMESTAMP, p: window.ArenaEslesme ? window.ArenaEslesme.profil(ON.oy) : null }).catch(function () {});
   }
 
   /* ---------- durumdan masayı kur ---------- */
@@ -1813,7 +1818,7 @@
     clearTimeout(ON.botT);
     if (host && !S.bitti) {
       var k = S.sira, insan = uyeVar(v, S.kolt[k]), t0 = S.t;
-      if (!insan) ON.botT = setTimeout(function () { onHamle({ tip: "oto", k: k, akil: true, t: t0, zaman: onSimdi() }); }, 1100 + Math.random() * 600);
+      if (!insan) ON.botT = setTimeout(function () { onHamle({ tip: "oto", k: k, akil: true, t: t0, zaman: onSimdi(), hata: window.ArenaZorluk ? window.ArenaZorluk.hata(ON.oy) : 0 }); }, 1100 + Math.random() * 600);
       else ON.botT = setTimeout(function () { onHamle({ tip: "oto", k: k, akil: false, t: t0, zaman: onSimdi() }); }, Math.max(600, onSure * 1000 - (onSimdi() - t0) + 2500));
     }
   }
@@ -2055,7 +2060,7 @@
   /* ---------- koltuk ve bot doldurma (sahip 2026-12-18) ----------
      Masada 1 oyuncu: 30 sn kimse gelmezse 3 bot · 2 oyuncu: 10 sn sonra 2 bot · 3 oyuncu: 30 sn sonra 1 bot · 4 oyuncu: hemen başlar.
      Oturan sayısı değişince süre baştan başlar. Süreyi kurucu tutar; oda/<KOD>/bz = { n: oturan, t: bitiş (sunucu saati) }. */
-  var BOT_BEKLE = { 1: 30, 2: 10, 3: 30 };
+  var BOT_BEKLE = { 1: 15, 2: 10, 3: 30 }; // sahip 2026-12-19: tek oyuncu 15 sn içinde rakip bulamazsa botlar oturur
   function botPlani(n, kol) { kol = kol || 4; if (!(n >= 1)) return null; if (n >= kol) return { sn: 0, bot: 0 }; return { sn: BOT_BEKLE[Math.min(n, 3)] || 30, bot: kol - n }; }
   function oturanSay(v) { var ko = v.koltuk || {}, n = 0; for (var i = 0; i < ON.n; i++) if (uyeVar(v, ko[i])) n++; return n; }
   function oturuyorMu(v) { var ko = v.koltuk || {}; for (var i = 0; i < ON.n; i++) if (ko[i] === onUid) return true; return false; }

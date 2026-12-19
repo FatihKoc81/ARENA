@@ -122,7 +122,7 @@
     okYeni();
   }
   function okYeni() {
-    var o = aktif; o.can = 3; o.bitti = false; o.odak = -1;
+    var o = aktif; o.can = o.canMax = window.ArenaZorluk ? window.ArenaZorluk.k("okbulmaca", [5, 3, 2, 1]) : 3; o.bitti = false; o.odak = -1;
     var b = okBoyut(o.sev); o.C = b[0]; o.R = b[1];
     o.oklar = okUret(o.C, o.R, o.sev * 7919 + 13);
     o.dolu = new Int16Array(o.C * o.R).fill(-1); o.oklar.forEach(function (ok, i) { ok.forEach(function (q) { o.dolu[q] = i; }); });
@@ -146,7 +146,7 @@
   }
   function okUst() {
     var o = aktif;
-    root.querySelector(".kalpler").innerHTML = "♥".repeat(o.can) + "<i>" + "♥".repeat(3 - o.can) + "</i>";
+    root.querySelector(".kalpler").innerHTML = "♥".repeat(Math.max(0, o.can)) + "<i>" + "♥".repeat(Math.max(0, (o.canMax || 3) - o.can)) + "</i>";
     root.querySelector(".ilerle b").style.width = (100 * (o.toplam - o.kalan) / Math.max(1, o.toplam)) + "%";
     var iz = root.querySelector(".izgara"); if (iz) iz.classList.toggle("on", o.izgara);
   }

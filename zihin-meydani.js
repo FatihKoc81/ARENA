@@ -182,13 +182,15 @@
     if (!soruBankasi().length) return false;
     root.classList.add("ac");
     if (id === "hizliKarar") hizliBaslat();
+    else if (window.ArenaZorluk) genelBaslat(window.ArenaZorluk.al("genelKultur") - 1); // zorluk giriş ekranında seçildi (sahip 2026-12-19)
     else genelSecim();
     return true;
   }
 
   // Hızlı Karar: 8 sn, 3 can
+  function ZR(k, a) { return window.ArenaZorluk ? window.ArenaZorluk.k(k, a) : a[1]; }
   function hizliBaslat() {
-    oyun = { tur: "hizliKarar", baslik: "Hızlı Karar", resim: "hizli", sorular: soruSec(120, 0, 9, true), i: 0, puan: 0, can: 3, sure: 8000 };
+    oyun = { tur: "hizliKarar", baslik: "Hızlı Karar", resim: "hizli", sorular: soruSec(120, 0, 9, true), i: 0, puan: 0, can: ZR("hizliKarar", [5, 3, 2, 1]), canMax: ZR("hizliKarar", [5, 3, 2, 1]), sure: ZR("hizliKarar", [11000, 8000, 6000, 4500]) };
     soruGoster();
   }
   // Genel Kültür: zorluk seçimi
@@ -201,7 +203,7 @@
       '<button class="zq-buton" data-zq="zorluk" data-z="2">👑 Zor</button></div>';
   }
   function genelBaslat(z) {
-    var araliklar = [[0, 4], [5, 9], [10, 14]], a = araliklar[z] || araliklar[0];
+    var araliklar = [[0, 4], [5, 9], [10, 14], [12, 14]], a = araliklar[z] || araliklar[0];
     oyun = { tur: "genelKultur", baslik: "Genel Kültür", resim: "genel", sorular: soruSec(10, a[0], a[1]), i: 0, puan: 0, can: -1, sure: 0, z: z };
     soruGoster();
   }
@@ -212,7 +214,7 @@
     if (o.i >= o.sorular.length || o.can === 0) { bitir(); return; }
     var q = o.sorular[o.i], harf = ["A", "B", "C", "D"];
     var cip = o.tur === "hizliKarar"
-      ? '<span class="zq-cip">' + "❤️".repeat(o.can) + "🖤".repeat(3 - o.can) + '</span><span class="zq-cip">⭐ ' + o.puan + '</span><span class="zq-cip">🏆 ' + enIyi("hizliKarar") + "</span>"
+      ? '<span class="zq-cip">' + "❤️".repeat(o.can) + "🖤".repeat(Math.max(0, (o.canMax || 3) - o.can)) + '</span><span class="zq-cip">⭐ ' + o.puan + '</span><span class="zq-cip">🏆 ' + enIyi("hizliKarar") + "</span>"
       : '<span class="zq-cip">Soru ' + (o.i + 1) + " / " + o.sorular.length + '</span><span class="zq-cip">✅ ' + o.puan + "</span>";
     root.innerHTML = ust(o.baslik) + '<div class="zq-res" style="background-image:url(assets/zihin/' + o.resim + '.webp)"></div>' +
       '<div class="zq-bar">' + cip + "</div>" + (o.sure ? '<div class="zq-sure"><i id="zqSure"></i></div>' : "") +

@@ -174,3 +174,16 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
   ve ilk sayfadaki 20 oyunun kutu resimleri `assets/tasarim/kutu-<oyunId>.webp` (görseldeki çerçeve içinden kesildi).
 - `arena-tasarim.js`: `IZ_RENK_ID` (kutu başına neon rengi), `IZ_KUTU`, ad şeridi `.az-etiket` (koyu hap, canlı yazı, taşarsa `izSigdir` küçültür; Günün Yarışması iki satır), Yılan → "Yılan Oyunu".
 - Diğer oyunlar (2. sayfa) eski resimleriyle aynı hap şeridini kullanır.
+
+## Zorluk seviyeleri + Hemen Oyna / Oda Kur — 19 Aralık 2026
+- `zorluk.js` (`window.ArenaZorluk`): oyun başına Kolay/Orta/Zor/Çok zor (`arenaZorluk_<id>`, varsayılan Orta; Sudoku ve Matematik Bulmaca kendi anahtarlarıyla eşlenir).
+  Oyunlar `k(id,[...])` ile süre/hız/can/boyut, `sapma(id)`/`hata(id)` ile botun rastgele hamle olasılığını (Kolay %45 … Çok zor %0) okur.
+  Bot gücü: Satranç (derinlik), Dama, XOX, SOS, Dörtlü, Mangala (derinlik 1/3/5/7), Kart Partisi, Bilardo (nişan sapması), Tavla, Okey, 101, Batak (çevrimiçi masada kurucunun seçimi).
+- `oyun-giris.js`: masa oyunları (Okey, 101, Tavla, Batak — Oyun Salonu lobisi), Günün Yarışması ve Trilyoner dışındaki bütün oyunlar bu girişten açılır
+  (afişi olmayanlarda `assets/kart-ref/<id>.webp`). Üstte zorluk, altında yalnız **Hemen Oyna** ve **Oda Kur** (+ kodla katıl). Kategori kartlarındaki "👥 Online" kaldırıldı.
+- `eslesme.js` (`window.ArenaEslesme`): profil `{o: bu oyundaki puan, s: seviye, c: altın}`; ilanlara `p` olarak yazılır, en yakın profil seçilir
+  (ilk 5 sn yakın, 10 sn'ye kadar orta, sonra herkes). Bu oyundaki puan `Puan.oyunSonu` sayacı (`arenaOyunPuan`) + Puan tablosu.
+- `oyun-odasi.js` `ArenaOda.hizli(oyun, bot, iptal)`: sıra tabanlı oyunlarda (XOX, SOS, Dörtlü, Dama, Satranç, Mangala, Kart Partisi, Bilardo) yakın rakip arar,
+  yoksa `hizli:true` açık oda kurar; ikinci oyuncu gelince kurucu maçı başlatır; 15 sn'de kimse yoksa oda kapanır, seçilen zorlukta bot maçı açılır.
+  Tavla: `ArenaCanliSalon.hizli()` aynı mantık. Okey/101/Batak: Hemen Oyna yakın masaya katılır ya da açık masa kurar; tek oyuncu 15 sn sonra botlarla başlar (`BOT_BEKLE[1]=15`).
+- Testi: `tests/zorluk-eslesme.test.js`. Gerçek iki cihazda / telefonda denenmedi.

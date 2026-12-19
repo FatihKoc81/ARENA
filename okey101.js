@@ -480,7 +480,7 @@
     C.botT = setTimeout(function botAdim() {
       if (!C.G || C.G.seq !== seq || C.G.over || !yerel()) return;
       if (C.mod === "bot" && C.modal) { C.botT = setTimeout(botAdim, 400); return; }
-      var acts = M.bot(C.G, s);
+      var acts = M.bot(C.G, s, window.ArenaZorluk ? window.ArenaZorluk.hata("yuzbir") : 0);
       for (var i = 0; i < acts.length; i++) { var e = M.uygula(C.G, s, acts[i]); if (e) { M.uygula(C.G, s, M.otomatik(C.G, s)); break; } if (C.G.over || C.G.turn !== s) break; }
       yayinla();
     }, G.phase === "cek" ? 700 + Math.random() * 500 : 600);
@@ -895,7 +895,7 @@
   function ilanYaz(v) {
     var kisi = Object.keys(v.uye || {}).length, imza = C.oda.kod + ":" + kisi + ":" + v.durum;
     if (imza === sonIlan) return; sonIlan = imza;
-    C.salon.child("ilan/" + C.oda.kod).set({ ad: adim(), foto: fotom(), oyun: OYUN, kisi: kisi, durum: v.durum || "bekliyor", t: firebase.database.ServerValue.TIMESTAMP }).catch(function () {});
+    C.salon.child("ilan/" + C.oda.kod).set({ ad: adim(), foto: fotom(), oyun: OYUN, kisi: kisi, durum: v.durum || "bekliyor", t: firebase.database.ServerValue.TIMESTAMP, p: window.ArenaEslesme ? window.ArenaEslesme.profil("yuzbir") : null }).catch(function () {});
   }
   // yeni elde: boş/bot koltuklara bekleyen üyeleri oturt
   function koltukYenile() {
@@ -935,7 +935,7 @@
   }
   /* bot doldurma (sahip 2026-12-18): 1 oyuncu 30 sn → 3 bot, 2 oyuncu 10 sn → 2 bot, 3 oyuncu 30 sn → 1 bot, 4 oyuncu hemen.
      Oturan sayısı değişince süre baştan başlar; kurucu tutar: oda/<KOD>/bz = { n, t } */
-  var BOT_BEKLE = { 1: 30, 2: 10, 3: 30 };
+  var BOT_BEKLE = { 1: 15, 2: 10, 3: 30 }; // sahip 2026-12-19: tek oyuncu 15 sn içinde rakip bulamazsa botlar oturur
   function oturanSay(v) { var uye = v.uye || {}, ko = v.koltuk || {}, n = 0; for (var i = 0; i < 4; i++) if (ko[i] && uye[ko[i]]) n++; return n; }
   function botPlanla(v) {
     var n = oturanSay(v);

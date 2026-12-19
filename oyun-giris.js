@@ -1,6 +1,10 @@
 /* Oyun giriş ekranı (sahip 2026-12-16: Bilardo, Mangala, Kart Partisi, Kule Zıpla, Renk Yolu için tasarım görseli, "Bunları uygula").
    Üstte oyunun sahibin görselinden kesilmiş afişi (geri + ayarlar görselin içinde, üstlerine görünmez düğme), altta üç mod düğmesi ve
-   Sıralama / Kurallar / Başarımlar. Düğmeler yalnız gerçekten var olan modları çalıştırır; online modu olmayan oyunlarda "Yakında". */
+   Sıralama / Kurallar / Başarımlar. Düğmeler yalnız gerçekten var olan modları çalıştırır; online modu olmayan oyunlarda "Yakında".
+   Sahip 2026-12-19: bütün oyunlar bu girişten açılır. Afişi olmayan oyunlarda kart resmi + ad. Modlar yalnız iki:
+   "Hemen Oyna" (iki kişilik oyunlarda yakın seviyeli gerçek rakip arar, 15 sn'de bulamazsa seçilen zorlukta bot; tek kişilik
+   oyunlarda doğrudan başlar) ve "Oda Kur" (kodlu oda, arkadaş daveti). Ayrı "Bota Karşı" / "Online" seçeneği yok.
+   Üstte Kolay / Orta / Zor / Çok zor seçimi (zorluk.js). Masa oyunları (Okey, 101, Tavla, Batak) kendi salon lobisini kullanır. */
 (function () {
   "use strict";
   if (window.ArenaOyunGiris) return;
@@ -13,7 +17,16 @@
     kuleZipla: { ad: "Kule Zıpla", arka: "#060a1c", tur: "solo", kural: "Kuleyi parmağınla sağa sola döndür.<br>Top boşluklardan aşağı düşsün; kırmızı katlara değerse oyun biter.<br>Dibe ulaşınca sonraki seviyeye geçersin.<br>Online: herkes aynı kuleyle aynı anda başlar, en yüksek puan kazanır." },
     renkYolu: { ad: "Renk Yolu", arka: "#090816", tur: "solo", kural: "Noktadan başla, parmağınla yol çiz ve yıldıza ulaş.<br>Bölüm, tüm kareler dolduğunda biter.<br>Online: herkese aynı bölümler gelir, süre bitince en çok bölüm çözen kazanır." }
   };
-  var root = null, sec = null;
+  // Kendi girişi olan ya da tek ekranlı oyunlar bu ekranı kullanmaz
+  var HARIC = { okey: 1, yuzbir: 1, batak: 1, canliSalon: 1, gununYarismasi: 1, milyoner: 1, bilgiDuellosu: 1 };
+  // Gerçek iki kişilik (sıra tabanlı) maçı olan oyunlar: Hemen Oyna rakip arar
+  var RAKIP = { ticTacToe: 1, xox: 1, connectFour: 1, checkers: 1, satranc: 1, mangala: 1, kartParti: 1, bilardo: 1 };
+  var root = null, sec = null, kodAcik = false;
+  function bilgi(id) {
+    var o = OYUN[id]; if (o) return o;
+    var d = (H().defs || {})[id]; if (!d) return null;
+    return { ad: d.name, ikon: d.icon || "🎮", arka: "#0a0f24", tur: RAKIP[id] ? "rakip" : "solo", kural: d.desc || "", genel: true };
+  }
 
   function H() { return window.ArenaHub || {}; }
   function oku(k, v) { try { var x = localStorage.getItem(k); return x == null ? v : JSON.parse(x); } catch (e) { return v; } }
@@ -21,7 +34,7 @@
     if (window.Ekonomi && window.Ekonomi.sor) window.Ekonomi.sor(baslik, mesaj, [{ t: "Tamam", c: "gri", f: function () {} }]);
     else alert(baslik + "\n\n" + String(mesaj).replace(/<br>/g, "\n").replace(/<[^>]+>/g, ""));
   }
-  function yakinda(n) { pencere(n, "Bu oyunda bu mod henüz yok; sonraki geliştirme aşamasında açılacak.<br>Şimdilik " + (OYUN[sec].tur === "solo" ? "tek başına" : "bota karşı") + " oynayabilirsin."); }
+  function yakinda(n) { pencere(n, "Bu oyunda bu mod henüz yok; sonraki geliştirme aşamasında açılacak.<br>Şimdilik tek başına oynayabilirsin."); }
 
   var IKON = {
     oyna: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="#fff"/></svg>',
@@ -57,29 +70,47 @@
       "#ogEkran .og-kareler{display:flex;justify-content:center;gap:min(5vw,24px);width:100%}" +
       "#ogEkran .og-kare{width:min(23vw,104px);aspect-ratio:1/.86;border-radius:min(3.6vw,16px);border:1px solid #ffffff2a;background:linear-gradient(180deg,#232338,#11111f);box-shadow:0 4px 12px #0008,inset 0 1px 0 #ffffff22;color:#fff;" +
       "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(1.4vw,6px);font:600 min(3vw,13px)/1 system-ui;padding:0}" +
-      "#ogEkran .og-kare svg{width:min(8vw,36px);height:min(8vw,36px)}";
+      "#ogEkran .og-kare svg{width:min(8vw,36px);height:min(8vw,36px)}" +
+      "#ogEkran .og-genel{position:relative;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 16px 6px;text-align:center}" +
+      "#ogEkran .og-genel .og-resim{width:min(46vw,210px);aspect-ratio:1;border-radius:28px;background:#ffffff10 center/cover no-repeat;box-shadow:0 0 0 2px #ffffff22,0 10px 30px #000a;display:flex;align-items:center;justify-content:center;font-size:min(22vw,100px)}" +
+      "#ogEkran .og-genel h2{margin:14px 0 4px;font:900 min(7vw,30px)/1.1 system-ui,sans-serif;text-shadow:0 2px 10px #000}" +
+      "#ogEkran .og-genel p{margin:0;color:#b9c8ea;font-size:min(3.6vw,15px)}" +
+      "#ogEkran .og-gerib{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 10px);width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0008;color:#fff;font:700 22px/1 system-ui}" +
+      "#ogEkran .zr-sec{display:flex;gap:6px;width:min(92%,420px);padding:5px;border-radius:999px;background:#0009;border:1px solid #ffffff26}" +
+      "#ogEkran .zr-b{flex:1;min-width:0;height:min(9.5vw,40px);border-radius:999px;border:0;background:transparent;color:#cfd8f0;font:800 min(3.3vw,14px)/1 system-ui;white-space:nowrap}" +
+      "#ogEkran .zr-b.on.z1{background:#1f9d4a;color:#fff}#ogEkran .zr-b.on.z2{background:#d69a12;color:#fff}#ogEkran .zr-b.on.z3{background:#d8452f;color:#fff}#ogEkran .zr-b.on.z4{background:#8a2be2;color:#fff}" +
+      "#ogEkran .og-zr-baslik{font:700 min(3.2vw,13px)/1 system-ui;color:#cfd8f0;letter-spacing:.5px;margin-bottom:6px;text-align:center}" +
+      "#ogEkran .og-kod{border:0;background:none;color:#9fc3ff;font:700 min(3.6vw,15px)/1 system-ui;text-decoration:underline;padding:6px}" +
+      "#ogEkran .og-kodk{display:flex;gap:8px;width:72%;max-width:380px}#ogEkran .og-kodk input{flex:1;min-width:0;height:44px;border-radius:14px;border:1px solid #ffffff44;background:#0009;color:#fff;font:800 20px/1 system-ui;text-align:center;letter-spacing:4px;text-transform:uppercase}" +
+      "#ogEkran .og-kodk button{height:44px;padding:0 16px;border-radius:14px;border:0;background:#2f8dff;color:#fff;font:800 15px system-ui}";
     document.head.appendChild(s);
   }
 
   function ciz() {
-    var o = OYUN[sec], t = o.tur;
-    var m1 = t === "solo" ? ["oyna", "Hemen Oyna", IKON.oyna, ""] : ["online", "Online Oyna", IKON.oyna, ""];
-    var m2 = t === "solo" ? ["online", "Online Oyna", IKON.kisi, "mavi"] : ["bot", "Bota Karşı", IKON.robot, "mavi"];
-    var m3 = ["arkadas", "Arkadaşla Oyna", IKON.grup, "mor"];
-    var yok = function (k) { return !window.ArenaOda && (k === "online" || k === "arkadas"); };
-    var btn = function (m) { return '<button class="og-mod ' + m[3] + '" data-og="' + m[0] + '">' + m[2] + "<span>" + m[1] + "</span>" + (yok(m[0]) ? "<i>YAKINDA</i>" : "") + "</button>"; };
+    var o = bilgi(sec);
+    var btn = function (m) { return '<button class="og-mod ' + m[3] + '" data-og="' + m[0] + '">' + m[2] + "<span>" + m[1] + "</span>" + (m[0] === "kur" && !window.ArenaOda ? "<i>YAKINDA</i>" : "") + "</button>"; };
+    var zr = window.ArenaZorluk && window.ArenaZorluk.var(sec) ? '<div><div class="og-zr-baslik">ZORLUK</div>' + window.ArenaZorluk.html(sec) + "</div>" : "";
+    var kod = kodAcik ? '<div class="og-kodk"><input id="ogKod" maxlength="5" placeholder="KOD" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-og="katil">Katıl</button></div>' : '<button class="og-kod" data-og="kod">🔑 Kodla odaya katıl</button>';
+    var ust = o.genel
+      ? '<div class="og-genel"><button class="og-gerib" data-og="geri" aria-label="Geri">←</button><div class="og-resim" id="ogResim" style="background-image:url(assets/kart-ref/' + sec + '.webp)"></div><h2>' + o.ad + "</h2><p>" + o.kural + "</p></div>"
+      : '<div class="og-afis"><img src="assets/giris/' + sec + ".webp?v=" + V + '" alt="' + o.ad + '" decoding="async">' +
+        '<button class="og-gz og-geri" data-og="geri" aria-label="Geri"></button><button class="og-gz og-ayar" data-og="ayar" aria-label="Ayarlar"></button></div>';
     root.style.setProperty("--og-bg", o.arka);
-    root.innerHTML = '<div class="og-ic"><div class="og-afis"><img src="assets/giris/' + sec + ".webp?v=" + V + '" alt="' + o.ad + '" decoding="async">' +
-      '<button class="og-gz og-geri" data-og="geri" aria-label="Geri"></button><button class="og-gz og-ayar" data-og="ayar" aria-label="Ayarlar"></button></div>' +
-      '<div class="og-alt"><div class="og-modlar">' + btn(m1) + btn(m2) + btn(m3) + "</div>" +
+    root.innerHTML = '<div class="og-ic">' + ust +
+      '<div class="og-alt">' + zr + '<div class="og-modlar">' + btn(["oyna", "Hemen Oyna", IKON.oyna, ""]) + btn(["kur", "Oda Kur", IKON.grup, "mor"]) + kod + "</div>" +
       '<div class="og-kareler"><button class="og-kare" data-og="sira">' + IKON.sira + "<span>Sıralama</span></button>" +
       '<button class="og-kare" data-og="kural">' + IKON.kitap + "<span>Kurallar</span></button>" +
       '<button class="og-kare" data-og="basari">' + IKON.kupa + "<span>Başarımlar</span></button></div></div></div>";
+    if (o.genel) { var r = root.querySelector("#ogResim"), im = new Image(); im.onerror = function () { if (r && r.isConnected) { r.style.backgroundImage = "none"; r.textContent = o.ikon; } }; im.src = "assets/kart-ref/" + sec + ".webp"; }
   }
 
   function basarim() {
-    var o = OYUN[sec], s;
-    if (sec === "bilardo" || sec === "mangala") { s = oku(sec === "bilardo" ? "arena_bl_skor" : "arena_mg_skor", [0, 0]); s = "Kazandığın: <b>" + (s[0] | 0) + "</b><br>Botun kazandığı: <b>" + (s[1] | 0) + "</b>"; }
+    var o = bilgi(sec), s;
+    if (o.genel) {
+      var op = window.ArenaEslesme ? window.ArenaEslesme.oyunPuani(sec) : 0;
+      s = "Bu oyundaki puanın: <b>" + op + "</b>" + (window.ArenaZorluk && window.ArenaZorluk.var(sec) ? "<br>Seçili zorluk: <b>" + window.ArenaZorluk.ad(window.ArenaZorluk.al(sec)) + "</b>" : "");
+    }
+    else if (sec === "bilardo" || sec === "mangala") { s = oku(sec === "bilardo" ? "arena_bl_skor" : "arena_mg_skor", [0, 0]); s = "Kazandığın: <b>" + (s[0] | 0) + "</b><br>Botun kazandığı: <b>" + (s[1] | 0) + "</b>"; }
     else if (sec === "kartParti") { s = oku("arena_kp_stat", { o: 0, k: 0 }); s = "Oynanan el: <b>" + (s.o | 0) + "</b><br>Kazandığın: <b>" + (s.k | 0) + "</b>"; }
     else if (sec === "kuleZipla") s = "En yüksek puan: <b>" + (oku("arena_kz_en", 0) | 0) + "</b><br>Ulaştığın seviye: <b>" + (oku("arena_kz_sev", 1) | 0) + "</b>";
     else if (sec === "renkYolu") s = "Ulaştığın seviye: <b>" + (oku("arena_ry_sev", 1) | 0) + "</b>";
@@ -90,30 +121,45 @@
   function oynaBot() {
     var id = sec; oyunaGec(function () { var h = H(); if (h.launchGame) h.launchGame(id); });
   }
-  function eylem(k) {
-    var t = OYUN[sec].tur;
+  function eylem(k, b) {
+    var o = bilgi(sec);
     if (k === "geri") return kapat();
     if (k === "ayar") { var h = H(); if (h.account) h.account(); return; }
     if (k === "sira") { var h2 = H(); if (h2.league) h2.league(); return; }
-    if (k === "kural") return pencere("📖 " + OYUN[sec].ad + " · Kurallar", OYUN[sec].kural);
+    if (k === "kural") return pencere("📖 " + o.ad + " · Kurallar", o.kural);
     if (k === "basari") return basarim();
-    if (k === "oyna" || k === "bot") return oynaBot();
-    // Online: Oyun Odası lobisi bu oyun seçili açılır (açık masalar + masa kur). Arkadaşla: özel oda kurulur, kodu paylaşılır.
-    if (k === "online" || k === "arkadas") {
-      if (!window.ArenaOda) return yakinda(k === "online" ? "Online Oyna" : "Arkadaşla Oyna");
-      var id = sec;
-      return oyunaGec(function () { if (k === "online") window.ArenaOda.ac(id); else window.ArenaOda.kurKod(id, function () {}, function () {}); });
+    if (k === "zr") { if (window.ArenaZorluk) window.ArenaZorluk.ayarla(sec, b.dataset.zr); ciz(); return; }
+    if (k === "kod") { kodAcik = true; ciz(); var i = root.querySelector("#ogKod"); if (i) try { i.focus(); } catch (e) {} return; }
+    if (k === "katil") {
+      var v = (root.querySelector("#ogKod") || {}).value || "";
+      if (!window.ArenaOda) return yakinda("Odaya katıl");
+      if (String(v).replace(/[^A-Za-z0-9]/g, "").length !== 5) return pencere("Oda kodu", "Oda kodu 5 karakter olmalı.");
+      return oyunaGec(function () { window.ArenaOda.katil(v); });
+    }
+    // Hemen Oyna: iki kişilik oyunda yakın seviyeli rakip, 15 sn'de yoksa bot; tek kişilik oyunda doğrudan başlar
+    if (k === "oyna") {
+      if (RAKIP[sec] && window.ArenaOda && window.ArenaOda.hizli) {
+        var id = sec;
+        return oyunaGec(function () { window.ArenaOda.hizli(id, function () { var h = H(); if (h.launchGame) h.launchGame(id); }, function () { ac(id); }); });
+      }
+      return oynaBot();
+    }
+    // Oda Kur: kodlu oda, kodu paylaş / arkadaş davet et
+    if (k === "kur") {
+      if (!window.ArenaOda) return yakinda("Oda Kur");
+      var id2 = sec;
+      return oyunaGec(function () { window.ArenaOda.kurKod(id2, function () {}, function () {}); });
     }
   }
 
   function ac(id) {
-    if (!OYUN[id]) return false;
+    if (!(OYUN[id] || (!HARIC[id] && (H().defs || {})[id]))) return false;
     css();
     if (!root) {
       root = document.createElement("div"); root.id = "ogEkran"; document.body.appendChild(root);
-      root.addEventListener("click", function (e) { var b = e.target.closest("[data-og]"); if (!b || !root.contains(b)) return; e.preventDefault(); eylem(b.dataset.og); });
+      root.addEventListener("click", function (e) { var z = e.target.closest("[data-zr]"); if (z && root.contains(z)) { e.preventDefault(); eylem("zr", z); return; } var b = e.target.closest("[data-og]"); if (!b || !root.contains(b)) return; e.preventDefault(); eylem(b.dataset.og, b); });
     }
-    sec = id; ciz(); root.classList.add("ac");
+    sec = id; kodAcik = false; ciz(); root.classList.add("ac");
     try { window.scrollTo(0, 0); } catch (e) {}
     return true;
   }
@@ -125,5 +171,5 @@
     return true;
   }
   document.addEventListener("anasayfa", function () { if (acik()) kapat(true); });
-  window.ArenaOyunGiris = { ac: ac, acik: acik, var: function (id) { return !!OYUN[id]; }, kapat: function () { return kapat(); }, geri: function () { return kapat(); } };
+  window.ArenaOyunGiris = { ac: ac, acik: acik, var: function (id) { return !!(OYUN[id] || (!HARIC[id] && (H().defs || {})[id])); }, kapat: function () { return kapat(); }, geri: function () { return kapat(); } };
 })();

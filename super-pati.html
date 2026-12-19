@@ -674,7 +674,7 @@ function bolumBitti(){arenaPuan('bolum');const k=kayit();sonucBilgi=yildizHesap(
 function sonucGec(){if(durum!=='sonuc'||sonucKare<60)return;durum='arada';if(bolum+1>=TOPLAM){liderEkle();durum='menu';menuGoster('kazandi');return}const p=puan;bolumBasla(bolum+1,false);puan=p}
 function oyunBitti(){arenaPuan('bitti',puan/1000);liderEkle();const k=kayit();k.rekor=Math.max(k.rekor||0,puan);kaydet(k);durum='menu';menuGoster('bitti')}
 function liderEkle(){if(puan<=0)return;const k=kayit();const l=k.lider||[];l.push({ad:(ayar.ad||'PATİ').slice(0,12),puan,bolum:etiket(bolum),t:Date.now()});l.sort((a,b)=>b.puan-a.puan);k.lider=l.slice(0,10);k.rekor=Math.max(k.rekor||0,puan);kaydet(k)}
-function yeniOyun(n){puan=0;altin=0;can=3;oyuncu=null;duraklatildi=false;bolumBasla(n,false)}
+function yeniOyun(n){puan=0;altin=0;can=[5,3,2,1][(function(){try{var z=parseInt(localStorage.getItem('arenaZorluk_superPati')||'2',10);return z>=1&&z<=4?z:2}catch(e){return 2}})()-1];oyuncu=null;duraklatildi=false;bolumBasla(n,false)}
 function duraklat(){if(durum!=='oyun'&&durum!=='giris')return;if(menuAcik()){devam();return}duraklatildi=true;menuGoster('duraklat')}
 function devam(){duraklatildi=false;menuGizle()}
 function anaMenuyeDon(){if(puan>0&&harita)liderEkle();duraklatildi=false;durum='menu';harita=null;oyuncu=null;menuGoster('ana')}

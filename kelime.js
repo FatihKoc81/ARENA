@@ -3072,7 +3072,7 @@
     harfler = Array.from(liste[k][0].toLocaleUpperCase("tr"));
     acik = harfler.map(() => false);
     hak = HAK;
-    sure = SURE;
+    sure = Math.round(SURE * (window.ArenaZorluk ? window.ArenaZorluk.k("kelime", [1.5, 1, 0.75, 0.5]) : 1)); // zorluk (sahip 2026-12-19)
     kilit = false;
     fb.textContent = "";
     yaz("");

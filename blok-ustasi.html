@@ -203,7 +203,9 @@ function hucreler(p,r,x,y){const m=DONUS[p.t][r===undefined?p.r:r],l=[];for(let 
 function bos(p,r,x,y){for(const [cx,cy] of hucreler(p,r,x,y)){if(cx<0||cx>=COLS||cy>=ROWS)return false;if(cy>=0&&alan[cy][cx])return false}return true}
 function dogur(t){const p={t:t,r:0,x:t==='O'||t==='K'?4:3,y:0};if(!bos(p)){parca=p;tepe();return}parca=p;if(bos(p,0,p.x,p.y+1))p.y++;dusmeSay=0;kilitSay=0;kilitReset=0;sonDonus=false;isaret++}
 function sonraki(){siraDoldur();dogur(sira.shift());siraDoldur();tutuldu=false;isaret++}
-function yercekimi(){const L=mod==='rahat'?1:Math.min(seviye,20);return Math.pow(.8-(L-1)*.007,L-1)*1000}
+/* zorluk (sahip 2026-12-19): ARENA girişinde seçilen Kolay/Orta/Zor/Çok zor düşme hızını değiştirir */
+function zorlukK(){const z=(function(){try{var n=parseInt(localStorage.getItem("arenaZorluk_tetrisPro")||"2",10);return n>=1&&n<=4?n:2}catch(e){return 2}})();return [1.4,1,.72,.52][z-1]}
+function yercekimi(){const L=mod==='rahat'?1:Math.min(seviye,20);return Math.pow(.8-(L-1)*.007,L-1)*1000*(mod==='rahat'?1:zorlukK())}
 function sifirla(){alan=yeniAlan();torba=[];sira=[];tutulan=null;tutuldu=false;skor=0;satir=0;seviye=mod==='maraton'||mod==='klasik'?baslaSeviye:1;kombo=-1;b2b=false;bitti=false;duraklat=false;sure=0;temizleniyor=null;parcaciklar=[];yazilar=[];istat={tetris:0,tspin:0,maxKombo:0,kusursuz:0,temizlik:0};siraDoldur();sonraki();isaret++}
 // Rahat modda tahta dolunca oyun bitmez: tahta temizlenir, devam edilir.
 function tepe(){if(mod==='rahat'){alan=yeniAlan();istat.temizlik++;yazi('TAHTA TEMİZLENDİ','#7fd0ff');ses(300,.3,'sine',.06);const t=parca&&parca.t||sira[0];parca=null;dogur(t);return}oyunBitti(false)}
