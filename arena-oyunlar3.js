@@ -200,23 +200,28 @@
     }
   };
 
-  // ================================================================== HALKALAR · petek (sahip 2026-12-15 ikinci resmi)
+  // ================================================================== HALKALAR · petek (sahip 2026-12-15 ikinci resmi; 2026-12-19 kilit kuralı)
   // Halkalar petek ızgarada (eksenel q,r). Yönler: 0 yukarı, 1 sağ-yukarı, 2 sağ-aşağı, 3 aşağı, 4 sol-aşağı, 5 sol-yukarı.
-  // Komşu iki halka, ikisinin de açıklığı birbirine bakmıyorsa kenetlidir. Dokun: serbestse çıkar, değilse 60° döner.
+  // Sahip 2026-12-19: türün asıl kuralı (kelepçeli açık halkalar). Her kelepçe bir halkaya (sahibi) aittir ve komşu
+  // halkayı (hedef) kavrar. Kelepçesi bir halkayı kavrayan halka DÖNEMEZ. Hedef halka döndürülürken açıklığı kelepçenin
+  // durduğu yere gelince kelepçe halkadan sıyrılır. Hiç kelepçe bağı kalmayan halka tahtadan çıkar.
+  // Örnek (1. seviye): yeşil turuncuyu, kırmızı yeşili kavrar → önce turuncu döner ve çıkar, sonra yeşil, en son kırmızı.
+  // Kelepçe kaydı: { s: sahip, t: hedef, y: hedefin sahibe bakan yönü, u: sahibin hedefe bakan yönü, rel: u - sahip.a, on }
   var HX = {
     YON: [[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]],
     sekil: function (sev, rnd) { // seviyeye göre hücre listesi
       rnd = rnd || Math.random;
-      var R = sev <= 2 ? 1 : sev <= 12 ? 2 : 3, h = [];
+      if (sev <= 1) return [[0, -1], [0, 0], [-1, 1]];
+      var R = sev <= 3 ? 1 : sev <= 12 ? 2 : 3, h = [];
       for (var q = -R; q <= R; q++) for (var r = -R; r <= R; r++) if (Math.abs(q + r) <= R) h.push([q, r]);
-      var at = sev <= 2 ? 0 : R === 2 ? Math.max(0, 9 - sev) : Math.max(4, 16 - sev);
+      var at = sev === 2 ? 3 : sev === 3 ? 1 : R === 2 ? Math.max(0, 9 - sev) : Math.max(4, 16 - sev), alt = sev <= 3 ? 4 : 5;
       // simetrik çıkarma: hücre ve sağ-sol aynası (q,r) ↔ (-q, r+q) birlikte gider, şekil hep dengeli görünür
       for (var k = 0, d = 0; k < at && d < 300; d++) {
         var c = h[Math.floor(rnd() * h.length)];
         if (!c[0] && !c[1]) continue; // merkez kalır
         var ay = [-c[0], c[1] + c[0]];
         var kalan = h.filter(function (x) { return !(x[0] === c[0] && x[1] === c[1]) && !(x[0] === ay[0] && x[1] === ay[1]); });
-        if (kalan.length >= 5 && HX.bagli(kalan)) { k += h.length - kalan.length; h = kalan; }
+        if (kalan.length >= alt && HX.bagli(kalan)) { k += h.length - kalan.length; h = kalan; }
       }
       return h;
     },
@@ -230,44 +235,74 @@
     },
     uret: function (sev, renkSay, rnd) {
       rnd = rnd || Math.random;
-      var hc = HX.sekil(sev, rnd), yer = {};
-      var h = hc.map(function (c, i) { yer[c[0] + "," + c[1]] = i; return { q: c[0], r: c[1], a: Math.floor(rnd() * 6), k: Math.floor(rnd() * renkSay) }; });
-      // Kenetler (sahip 2026-12-16 "Halkalar çalışmıyor"): her komşu çifti değil, rastgele bir ağaç + seviyeyle artan birkaç ek kenet.
-      // Her komşuluk kenetliyken 1. seviye bile ~20 doğru hamle istiyordu.
-      var o = { h: h, yer: yer }, bag = {}, ek = Math.min(12, Math.floor(sev / 2)), kenar = [];
-      h.forEach(function (x, i) { for (var y = 0; y < 3; y++) { var j = yer[(x.q + HX.YON[y][0]) + "," + (x.r + HX.YON[y][1])]; if (j !== undefined) kenar.push([i, y, j]); } });
-      for (var m = kenar.length - 1; m > 0; m--) { var n = Math.floor(rnd() * (m + 1)), t = kenar[m]; kenar[m] = kenar[n]; kenar[n] = t; }
-      var ana = h.map(function (_, i) { return i; }), kok = function (i) { while (ana[i] !== i) i = ana[i] = ana[ana[i]]; return i; };
-      kenar.forEach(function (e) { var a = kok(e[0]), b = kok(e[2]); if (a !== b) { ana[a] = b; e.tree = 1; } else if (ek > 0) { ek--; e.tree = 1; } });
-      kenar.forEach(function (e) { if (e.tree) { bag[e[0] + "," + e[1]] = 1; bag[e[2] + "," + ((e[1] + 3) % 6)] = 1; } });
-      o.bag = bag;
-      // açılışta kendiliğinden serbest halka olmasın
-      for (var d = 0; d < 40; d++) { var sb = h.findIndex(function (_, i) { return HX.serbest(o, i); }); if (sb < 0) break; h[sb].a = (h[sb].a + 1 + Math.floor(rnd() * 5)) % 6; }
-      return o;
-    },
-    komsu: function (o, i, y) { var x = o.h[i]; if (!x || (o.bag && !o.bag[i + "," + y])) return -1; var j = o.yer[(x.q + HX.YON[y][0]) + "," + (x.r + HX.YON[y][1])]; return j === undefined || !o.h[j] ? -1 : j; },
-    takili: function (o, i, y) { var j = HX.komsu(o, i, y); return j >= 0 && o.h[i].a !== y && o.h[j].a !== (y + 3) % 6; },
-    serbest: function (o, i) { if (!o.h[i]) return false; for (var y = 0; y < 6; y++) if (HX.takili(o, i, y)) return false; return true; },
-    dokun: function (o, i) { if (!o.h[i]) return ""; if (HX.serbest(o, i)) { o.h[i] = null; return "cikti"; } o.h[i].a = (o.h[i].a + 1) % 6; return "dondu"; },
-    kalan: function (o) { return o.h.filter(Boolean).length; },
-    // ipucu → { i, a }: önce kendi dönüşüyle serbest kalabilen halka; yoksa tek kenetlendiği komşuyu ona çevir;
-    // yoksa en az kenetli halkanın kenetli bir komşusunu ona çevir (her adım kenet sayısını azaltır, tahta hep biter).
-    ipucu: function (o) {
-      var bir = null, en = null, i, t, y;
-      for (i = 0; i < o.h.length; i++) {
-        if (!o.h[i]) continue;
-        for (t = 0; t < 6; t++) {
-          var H = [];
-          for (y = 0; y < 6; y++) { var j = HX.komsu(o, i, y); if (j >= 0 && t !== y && o.h[j].a !== (y + 3) % 6) H.push([j, (y + 3) % 6]); }
-          if (!H.length) return { i: i, a: t };
-          if (H.length === 1 && !bir) bir = { i: H[0][0], a: H[0][1] };
-          if (!en || H.length < en.n) en = { n: H.length, i: H[0][0], a: H[0][1] };
-        }
+      var hc = HX.sekil(sev, rnd), yer = {}, n = hc.length;
+      var h = hc.map(function (c, i) { yer[c[0] + "," + c[1]] = i; return { q: c[0], r: c[1], a: 0, k: Math.floor(rnd() * renkSay) }; });
+      // renkler: komşu halkalar aynı renk olmasın
+      h.forEach(function (x, i) { for (var d = 0; d < 20; d++) { var ayni = HX.YON.some(function (y) { var j = yer[(x.q + y[0]) + "," + (x.r + y[1])]; return j !== undefined && j < i && h[j].k === x.k; }); if (!ayni) break; x.k = Math.floor(rnd() * renkSay); } });
+      var kl = [], der = h.map(function () { return 0; });
+      if (sev <= 1) { // ekran görüntüsündeki ilk seviye: turuncu üstte, yeşil ortada, kırmızı sol-aşağıda
+        h[0].k = 2; h[0].a = 2; h[1].k = 5; h[1].a = 1; h[2].k = 4; h[2].a = 5;
+        kl = [{ s: 1, t: 0, y: 3, u: 0 }, { s: 2, t: 1, y: 4, u: 1 }];
+      } else {
+        // bağlar: rastgele ağaç + seviyeyle artan birkaç ek bağ; yönleri rastgele sıradan (sıra büyük olan sahip) → döngü yok, her tahta çözülür
+        var sira = karistir(h.map(function (_, i) { return i; }), rnd), rk = []; sira.forEach(function (i, s) { rk[i] = s; });
+        var ek = Math.min(12, Math.floor(sev / 2)), kenar = [];
+        h.forEach(function (x, i) { for (var y = 0; y < 3; y++) { var j = yer[(x.q + HX.YON[y][0]) + "," + (x.r + HX.YON[y][1])]; if (j !== undefined) kenar.push([i, y, j]); } });
+        karistir(kenar, rnd);
+        var ana = h.map(function (_, i) { return i; }), kok = function (i) { while (ana[i] !== i) i = ana[i] = ana[ana[i]]; return i; };
+        kenar.forEach(function (e) {
+          var a = kok(e[0]), b = kok(e[2]), al = a !== b;
+          if (!al && !(ek > 0 && der[e[0]] < 4 && der[e[2]] < 4)) return;
+          if (al) ana[a] = b; else ek--;
+          der[e[0]]++; der[e[2]]++;
+          var s = rk[e[0]] > rk[e[2]] ? e[0] : e[2], t = s === e[0] ? e[2] : e[0], u = s === e[0] ? e[1] : (e[1] + 3) % 6;
+          kl.push({ s: s, t: t, y: (u + 3) % 6, u: u });
+        });
+        // açıklık hiçbir bağın yönüne bakmasın (kelepçe hemen düşmesin, sap halkanın gövdesine otursun)
+        h.forEach(function (x, i) {
+          var dolu = {}; kl.forEach(function (c) { if (c.s === i) dolu[c.u] = 1; if (c.t === i) dolu[c.y] = 1; });
+          var bos = [0, 1, 2, 3, 4, 5].filter(function (y) { return !dolu[y]; });
+          if (bos.length) { x.a = bos[Math.floor(rnd() * bos.length)]; return; }
+          // altı yönü de bağlı (çok seyrek): açıklık bir gelen kelepçeye bakar, o kelepçe baştan açık sayılır
+          var gel = kl.filter(function (c) { return c.t === i; }), c0 = gel[0] || kl.filter(function (c) { return c.s === i; })[0];
+          x.a = c0.t === i ? c0.y : c0.u; if (c0.t === i) c0.bos = 1;
+        });
       }
-      return bir || (en && { i: en.i, a: en.a });
+      kl.forEach(function (c) { c.rel = (c.u - h[c.s].a + 6) % 6; c.on = !c.bos; delete c.bos; });
+      return { h: h, yer: yer, kl: kl };
+    },
+    aktif: function (o, c) { return c.on && !!o.h[c.s] && !!o.h[c.t]; },
+    // kelepçesi bir halkayı kavrayan halka dönemez
+    kilitli: function (o, i) { return !!o.h[i] && o.kl.some(function (c) { return c.s === i && HX.aktif(o, c); }); },
+    serbest: function (o, i) { return !!o.h[i] && !o.kl.some(function (c) { return (c.s === i || c.t === i) && HX.aktif(o, c); }); },
+    // i halkasını adim × 60° döndür (+ saat yönü). Açıklık her ara konumdan geçer; kelepçe yerine gelen açıklık o kelepçeyi bırakır.
+    dondur: function (o, i, adim) {
+      var x = o.h[i]; if (!x || HX.kilitli(o, i)) return -1;
+      var bir = adim < 0 ? -1 : 1, say = 0;
+      for (var n = 0; n < Math.abs(adim); n++) {
+        x.a = (x.a + bir + 6) % 6;
+        o.kl.forEach(function (c) { if (c.t === i && HX.aktif(o, c) && c.y === x.a) { c.on = false; say++; } });
+      }
+      return say;
+    },
+    dokun: function (o, i) { // "cikti" | "dondu" | "kilitli" | ""
+      if (!o.h[i]) return "";
+      if (HX.serbest(o, i)) { o.h[i] = null; return "cikti"; }
+      return HX.dondur(o, i, 1) < 0 ? "kilitli" : "dondu";
+    },
+    kalan: function (o) { return o.h.filter(Boolean).length; },
+    // ipucu → { i, a }: dönebilen (kelepçesi kimseyi kavramayan) ve üstünde kelepçe olan halkayı, saat yönünde en yakın kelepçenin yerine çevir.
+    ipucu: function (o) {
+      var en = null;
+      for (var i = 0; i < o.h.length; i++) {
+        var x = o.h[i]; if (!x) continue;
+        if (HX.serbest(o, i)) return { i: i, a: x.a };
+        if (HX.kilitli(o, i)) continue;
+        o.kl.forEach(function (c) { if (c.t === i && HX.aktif(o, c)) { var d = (c.y - x.a + 6) % 6; if (!en || d < en.d) en = { d: d, i: i, a: c.y }; } });
+      }
+      return en && { i: en.i, a: en.a };
     }
   };
-
   var Kural = { RF: RF, OT: OT, HL: HL, HC: HC, HX: HX, URUN: URUN, URUN2: URUN2 };
   if (typeof module !== "undefined" && module.exports) { module.exports = Kural; return; }
   W.ArenaOyunlar3 = Kural;
@@ -541,23 +576,34 @@
   var hl = null;
   function hlYeni(sev) {
     sev = sev || Number(oku("arenaHalkaSeviye") || 1);
-    hl = { sev: sev, oy: hlUret(sev), puan: 0, hamle: 0, kombo: 0, sonC: 0, bitti: false, gecmis: [], ara: { roket: 3, cekic: sev >= 3 ? 2 : 0 }, ipH: 2, mod: "", ipucu: -1, cikan: [], ayar: false };
+    hl = { sev: sev, oy: hlUret(sev), puan: 0, hamle: 0, kombo: 0, sonC: 0, bitti: false, gecmis: [], ara: { roket: 3, cekic: sev >= 3 ? 2 : 0 }, ipH: 2, mod: "", ipucu: -1, cikan: [], ayar: false, sars: -1, not: "" };
   }
-  // Seviyeye uygun zorluk: birkaç aday tahta üretilir, ipucu + zincirleme çıkışla kaç hamlede bittiği ölçülür,
-  // hedefe en yakını seçilir (sahip 2026-12-16: 1. seviye ~19 hamle istiyordu, "çalışmıyor" sanıldı).
+  function hlKlon(o) { return { h: o.h.map(function (x) { return x ? { q: x.q, r: x.r, a: x.a, k: x.k } : null; }), yer: o.yer, kl: o.kl.map(function (c) { return { s: c.s, t: c.t, y: c.y, u: c.u, rel: c.rel, on: c.on }; }) }; }
+  // ipucuyla çözüm: kaç dokunuş (her dokunuş 60°) sürdüğü
+  function hlCozum(o) {
+    var k = hlKlon(o), m = 0, c;
+    while (HX.kalan(k) && m < 400) {
+      var ip = HX.ipucu(k); if (!ip) return 1e9;
+      while (k.h[ip.i] && k.h[ip.i].a !== ip.a && m < 400) { HX.dondur(k, ip.i, 1); m++; }
+      if (k.h[ip.i] && HX.serbest(k, ip.i)) k.h[ip.i] = null;
+      do { c = 0; k.h.forEach(function (x, j) { if (x && HX.serbest(k, j)) { k.h[j] = null; c++; } }); } while (c);
+    }
+    return HX.kalan(k) ? 1e9 : m;
+  }
+  // Seviyeye uygun zorluk: birkaç aday tahta üretilir, çözüm uzunluğu ölçülür, hedefe en yakını seçilir.
   function hlUret(sev) {
-    var hedef = Math.min(40, 2 + sev), en = null, fark = 1e9;
+    var zs = sev <= 1 ? 1 : Math.max(2, sev + ZR("halkalar", [-2, 0, 2, 4]));
+    if (zs <= 1) return HX.uret(1, 7);
+    var hedef = Math.min(60, 4 + Math.round(sev * 1.6)), en = null, fark = 1e9;
     for (var d = 0; d < 40; d++) {
-      var o = HX.uret(Math.max(1, sev + ZR("halkalar", [-2, 0, 2, 4])), 7), k = { h: o.h.map(function (x) { return x ? { q: x.q, r: x.r, a: x.a, k: x.k } : null; }), yer: o.yer, bag: o.bag };
-      if (k.h.some(function (x, j) { return x && HX.serbest(k, j); })) continue;
-      var m = 0, c;
-      while (HX.kalan(k) && m < 200) { var ip = HX.ipucu(k), i = ip ? ip.i : k.h.findIndex(Boolean); HX.dokun(k, i); m++;
-        do { c = 0; k.h.forEach(function (x, j) { if (x && HX.serbest(k, j)) { k.h[j] = null; c++; } }); } while (c); }
+      var o = HX.uret(zs, 7);
+      if (o.h.some(function (x, j) { return HX.serbest(o, j); })) continue;
+      var m = hlCozum(o); if (m >= 1e9) continue;
       var f = Math.abs(m - hedef); if (f < fark) { fark = f; en = o; } if (f <= 1) break;
     }
-    return en || HX.uret(Math.max(1, sev + ZR("halkalar", [-2, 0, 2, 4])), 7);
+    return en || HX.uret(zs, 7);
   }
-  function hlKopya() { return { h: hl.oy.h.map(function (x) { return x ? { q: x.q, r: x.r, a: x.a, k: x.k } : null; }), puan: hl.puan, hamle: hl.hamle }; }
+  function hlKopya() { return { h: hl.oy.h.map(function (x) { return x ? { q: x.q, r: x.r, a: x.a, k: x.k } : null; }), kl: hl.oy.kl.map(function (c) { return c.on; }), puan: hl.puan, hamle: hl.hamle }; }
   var HD = 100, HR = 38, BOS = 0.98;
   function hlXY(x) { return [0.866 * x.q * HD, (x.r + x.q / 2) * HD]; }
   function hlAci(a) { return (a * 60 - 90) * Math.PI / 180; }
@@ -569,6 +615,12 @@
       '<path d="' + yol + '" fill="none" stroke="' + rk[1] + '" stroke-width="10.5" stroke-linecap="round"' + (ek || "") + '/>' +
       '<path d="' + hlYay(x, y, HR - 2.2, ac + BOS + 0.08, ac - BOS + Math.PI * 2 - 0.08) + '" fill="none" stroke="' + rk[0] + '" stroke-width="3.2" stroke-linecap="round" opacity=".85"/>';
   }
+  // Kelepçe: sahibin renginde kare yuva + sap. (cx,cy) yuvanın merkezi, don derece cinsinden sapın yönü (sahipten yuvaya).
+  function hlKelepce(sx, sy, cx, cy, don, rk, cls) {
+    return '<g class="hx-kl' + (cls || "") + '"><line x1="' + sx.toFixed(1) + '" y1="' + sy.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y2="' + cy.toFixed(1) + '" stroke="' + rk[2] + '" stroke-width="7.5" stroke-linecap="round"/>' +
+      '<line x1="' + sx.toFixed(1) + '" y1="' + sy.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y2="' + cy.toFixed(1) + '" stroke="' + rk[1] + '" stroke-width="4.6" stroke-linecap="round"/>' +
+      '<g transform="translate(' + cx.toFixed(1) + " " + cy.toFixed(1) + ") rotate(" + don.toFixed(1) + ")" + (cls === " bos" ? " scale(.62)" : "") + '"><rect x="-10" y="-10.5" width="20" height="21" rx="4.5" fill="' + rk[1] + '" stroke="' + rk[2] + '" stroke-width="2.2"/><rect x="-6.5" y="-8" width="13" height="5" rx="2.5" fill="' + rk[0] + '" opacity=".75" transform="rotate(90)"/></g></g>';
+  }
   function hlCiz() {
     var o = hl.oy, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, halkalar = "", kenet = "";
     o.h.forEach(function (x) { if (!x) return; var p = hlXY(x); x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
@@ -577,18 +629,22 @@
     var m = HR + 14;
     for (var i = 0; i < o.h.length; i++) {
       var x = o.h[i]; if (!x) continue;
-      var p = hlXY(x);
-      halkalar += '<g data-a="h" data-i="' + i + '" class="hx-h' + (hl.ipucu === i ? " ip" : "") + (hl.mod === "cekic" ? " kir" : "") + '"><circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (HR + 10) + '" fill="transparent"/>' + hlHalka(p[0], p[1], x.a, x.k) + "</g>";
-      for (var y = 1; y <= 3; y++) { // her kenet bir kez (1,2,3 yönleri)
-        if (!HX.takili(o, i, y)) continue;
-        var j = HX.komsu(o, i, y), pj = hlXY(o.h[j]), u = [(pj[0] - p[0]) / HD, (pj[1] - p[1]) / HD];
-        var ax = p[0] + u[0] * HR, ay = p[1] + u[1] * HR, bx = pj[0] - u[0] * HR, by = pj[1] - u[1] * HR, rj = HX_RENK[o.h[j].k], ri = HX_RENK[x.k];
-        var don = (Math.atan2(u[1], u[0]) * 180 / Math.PI).toFixed(1), sec = (i + j) % 2 ? [ax, ay, rj] : [bx, by, ri];
-        kenet += '<line x1="' + ax + '" y1="' + ay + '" x2="' + bx + '" y2="' + by + '" stroke="' + sec[2][2] + '" stroke-width="7" stroke-linecap="round"/>' +
-          '<line x1="' + ax + '" y1="' + ay + '" x2="' + bx + '" y2="' + by + '" stroke="' + sec[2][1] + '" stroke-width="4.5" stroke-linecap="round"/>' +
-          '<g transform="translate(' + sec[0].toFixed(1) + " " + sec[1].toFixed(1) + ") rotate(" + don + ')"><rect x="-8" y="-9" width="16" height="18" rx="3.5" fill="' + sec[2][1] + '" stroke="' + sec[2][2] + '" stroke-width="2"/><rect x="-5" y="-7" width="4" height="14" rx="2" fill="' + sec[2][0] + '" opacity=".7"/></g>';
-      }
+      var p = hlXY(x), bos = "";
+      // bıraktığı kelepçe sahibin halkasında kısa bir tırnak olarak kalır ve halkayla birlikte döner
+      o.kl.forEach(function (c) {
+        if (c.s !== i || HX.aktif(o, c)) return;
+        var ac = hlAci(x.a + c.rel), ux = Math.cos(ac), uy = Math.sin(ac);
+        bos += hlKelepce(p[0] + ux * HR, p[1] + uy * HR, p[0] + ux * (HR + 6), p[1] + uy * (HR + 6), ac * 180 / Math.PI, HX_RENK[x.k], " bos");
+      });
+      halkalar += '<g data-a="h" data-i="' + i + '" class="hx-h' + (hl.ipucu === i ? " ip" : "") + (hl.sars === i ? " sars" : "") + (hl.mod === "cekic" ? " kir" : "") + '"><circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (HR + 10) + '" fill="transparent"/>' + hlHalka(p[0], p[1], x.a, x.k) + bos + "</g>";
     }
+    // kavrayan kelepçeler: sap sahibin halkasından çıkar, yuva hedef halkanın üstüne oturur (hedef dönerken yay yuvanın altından kayar)
+    o.kl.forEach(function (c) {
+      if (!HX.aktif(o, c)) return;
+      var ps = hlXY(o.h[c.s]), pt = hlXY(o.h[c.t]), ac = hlAci(c.u), ux = Math.cos(ac), uy = Math.sin(ac);
+      kenet += hlKelepce(ps[0] + ux * HR, ps[1] + uy * HR, pt[0] - ux * HR, pt[1] - uy * HR, ac * 180 / Math.PI, HX_RENK[o.h[c.s].k], hl.sars === c.s ? " uyar" : "");
+    });
+    hl.sars = -1;
     var cik = "";
     hl.cikan.forEach(function (k) { var p = hlXY(k), ac = hlAci(k.a); cik += '<g class="hx-cik" style="--dx:' + Math.round(Math.cos(ac) * 170) + "px;--dy:" + Math.round(Math.sin(ac) * 170) + 'px">' + hlHalka(p[0], p[1], k.a, k.k) + "</g>"; });
     hl.cikan = [];
@@ -596,7 +652,7 @@
     var ARA = [["roket", "🚀"], ["cekic", "🔨"]];
     var h = '<div class="hx"><div class="hx-ust"><button class="hx-geri" data-a="kapat" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="hx-puan"><small>Seviye ' + hl.sev + '</small>' + hl.puan + '</div><button class="hx-cark" data-a="ayar" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.3 5-2-.4a6.6 6.6 0 0 1-.6 1.5l1.2 1.7-1.7 1.7-1.7-1.2c-.5.3-1 .5-1.5.6l-.4 2h-2.4l-.4-2a6.6 6.6 0 0 1-1.5-.6l-1.7 1.2-1.7-1.7 1.2-1.7c-.3-.5-.5-1-.6-1.5l-2-.4v-2.4l2-.4c.1-.5.3-1 .6-1.5L5.7 7.4l1.7-1.7 1.7 1.2c.5-.3 1-.5 1.5-.6l.4-2h2.4l.4 2c.5.1 1 .3 1.5.6l1.7-1.2 1.7 1.7-1.2 1.7c.3.5.5 1 .6 1.5l2 .4z" fill="currentColor"/></svg></button></div>' +
       (hl.ayar ? '<div class="hx-menu"><button data-a="geriAl">↶ Geri al</button><button data-a="ipucu"' + (hl.ipH ? "" : " disabled") + '>💡 İpucu (' + hl.ipH + ')</button><button data-a="yeni">↻ Baştan</button><button data-a="kapat">✕ Çık</button></div>' : "") +
-      '<div class="hx-not">' + (hl.mod === "cekic" ? "Kırılacak halkaya dokun" : hl.kombo > 1 ? "KOMBO x" + hl.kombo : "") + '</div><div class="hx-alan">' + svg + '</div><div class="hx-ara">' +
+      '<div class="hx-not">' + (hl.mod === "cekic" ? "Kırılacak halkaya dokun" : hl.not ? hl.not : hl.kombo > 1 ? "KOMBO x" + hl.kombo : hl.sev === 1 && !hl.hamle ? "Kelepçesi başka halkayı tutmayan halkayı çevir" : "") + '</div><div class="hx-alan">' + svg + '</div><div class="hx-ara">' +
       ARA.map(function (x) { var n = hl.ara[x[0]]; return '<button class="hx-ab' + (hl.mod === x[0] ? " on" : "") + '" data-a="' + x[0] + '"' + (n ? "" : " disabled") + "><span>" + x[1] + "</span>" + (n ? "<i>" + n + "</i>" : '<i class="kilit"><svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v10H6V10zm2 0h6V8a3 3 0 0 0-6 0z" fill="#fff"/></svg></i>') + "</button>"; }).join("") + "</div>";
     if (hl.bitti) h += '<div class="hx-son"><div><b>Seviye ' + hl.sev + ' tamamlandı!</b><p>Puan: ' + hl.puan + " · " + hl.hamle + ' hamle</p><button data-a="sonraki">Sonraki seviye ›</button></div></div>';
     A.ciz(h + "</div>");
@@ -625,7 +681,9 @@
       "#ao2 .hx-puan{justify-self:center;min-width:clamp(150px,52%,240px);padding:6px 0;text-align:center;border-radius:999px;background:linear-gradient(180deg,#f8dcc0,#f5d3b2);box-shadow:inset 0 2px 4px #c9956a33,0 1px 0 #fff8;font-weight:950;font-size:clamp(30px,9vw,40px);color:#7a3f1c}",
       "#ao2 .hx-cark{justify-self:end;width:clamp(46px,13vw,56px);height:clamp(46px,13vw,56px);display:grid;place-items:center;padding:0;border:0;border-radius:12px;background:linear-gradient(180deg,#fff9f0,#f3e2cb);box-shadow:0 3px 0 #d9b994,0 5px 10px #b07a4a44;color:#8a4a22}#ao2 .hx-cark svg{width:62%;height:62%}",
       "#ao2 .hx-menu{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}#ao2 .hx-menu button{padding:8px 13px;border-radius:12px;border:0;background:#fff7ec;box-shadow:0 3px 0 #d9b994;color:#7a3f1c;font-weight:800}#ao2 .hx-menu button:disabled{opacity:.45}",
-      "#ao2 .hx-not{height:22px;margin-top:6px;font-weight:900;color:#c0582a}",
+      "#ao2 .hx-not{height:22px;margin-top:6px;font-weight:900;color:#c0582a;text-align:center;font-size:clamp(13px,3.8vw,16px)}",
+      "#ao2 .hx-h.sars{animation:hxSars .38s ease-in-out}@keyframes hxSars{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}",
+      "#ao2 .hx-kl.uyar{animation:hxUyar .5s ease-in-out 2}@keyframes hxUyar{50%{filter:brightness(1.5) drop-shadow(0 0 5px #fff)}}#ao2 .hx-kl{pointer-events:none}",
       "#ao2 .hx-alan{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:2vh 0}",
       "#ao2 .hx-tah{width:100%;height:100%;max-width:560px;overflow:visible;touch-action:none}#ao2 .hx-h{cursor:pointer}#ao2 .hx-h.ip{animation:hxIp .7s infinite}#ao2 .hx-h.kir:active{opacity:.6}",
       "#ao2 .hx-cik{animation:hxCik .5s ease-in forwards}@keyframes hxCik{to{transform:translate(var(--dx),var(--dy));opacity:0}}@keyframes hxIp{50%{opacity:.35}}",
@@ -647,32 +705,39 @@
     var g = e.target.closest && e.target.closest("#ao2 .hx-h"); if (!g || !hl || hl.bitti || hl.mod) return;
     var i = Number(g.dataset.i); if (!hl.oy.h[i]) return;
     var m = hlMerkez(g), c = g.querySelector("circle");
-    hlSur = { g: g, i: i, m: m, a0: hlAciF(m, e), d: 0, on: false, cx: c.getAttribute("cx"), cy: c.getAttribute("cy"), x: e.clientX, y: e.clientY };
+    hlSur = { g: g, i: i, m: m, a0: hlAciF(m, e), d: 0, on: false, kil: HX.kilitli(hl.oy, i), cx: c.getAttribute("cx"), cy: c.getAttribute("cy"), x: e.clientX, y: e.clientY };
   }, true);
   document.addEventListener("pointermove", function (e) {
     if (!hlSur) return;
     var d = hlAciF(hlSur.m, e) - hlSur.a0; d = ((d + 540) % 360) - 180;
     hlSur.d = hlSur.top !== undefined ? hlSur.top + (((d - hlSur.son + 540) % 360) - 180) : d; hlSur.top = hlSur.d; hlSur.son = d;
     if (!hlSur.on && (Math.abs(hlSur.d) > 12 || Math.hypot(e.clientX - hlSur.x, e.clientY - hlSur.y) > 14)) hlSur.on = true;
-    if (hlSur.on) { e.preventDefault(); hlSur.g.setAttribute("transform", "rotate(" + hlSur.d.toFixed(1) + " " + hlSur.cx + " " + hlSur.cy + ")"); }
+    // kilitli halka kelepçesine dayanır: yalnız birkaç derece kıpırdar
+    var g = hlSur.kil ? Math.max(-6, Math.min(6, hlSur.d)) : hlSur.d;
+    if (hlSur.on) { e.preventDefault(); hlSur.g.setAttribute("transform", "rotate(" + g.toFixed(1) + " " + hlSur.cx + " " + hlSur.cy + ")"); }
   }, { passive: false, capture: true });
+  function hlKilitUyar(i) { hl.sars = i; hl.not = "Bu halka dönmez: kelepçesi başka halkayı tutuyor"; try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {} }
   function hlBirak() {
     var s = hlSur; hlSur = null; if (!s || !s.on) return;
     hlYut = Date.now() + 400;
     var adim = Math.round(s.d / 60), x = hl.oy.h[s.i];
-    if (!adim || !x) { s.g.removeAttribute("transform"); return; }
+    if (!x) return;
+    hl.not = "";
+    if (s.kil) { s.g.removeAttribute("transform"); hlKilitUyar(s.i); hlCiz(); return; }
+    if (!adim) { s.g.removeAttribute("transform"); return; }
     hl.gecmis.push(hlKopya()); if (hl.gecmis.length > 60) hl.gecmis.shift();
-    x.a = ((x.a + adim) % 6 + 6) % 6; hl.hamle++; hl.ipucu = -1;
+    HX.dondur(hl.oy, s.i, adim); hl.hamle++; hl.ipucu = -1;
     hlZincir(); hlKontrol(); hlCiz();
   }
   document.addEventListener("pointerup", hlBirak, true);
   document.addEventListener("pointercancel", hlBirak, true);
-  A.ekle("halkalar", { ad: "Halkalar", alt: "Dokun: döner. Kenetli değilse çıkar." }, function () { hlYeni(); hlCiz(); }, function (a, i) {
+  A.ekle("halkalar", { ad: "Halkalar", alt: "Halkayı çevir. Kelepçesi başka halkayı tutan halka dönmez." }, function () { hlYeni(); hlCiz(); }, function (a, i) {
     if (a === "ayar") { hl.ayar = !hl.ayar; hlCiz(); return; }
     if (a === "yeni") { hlYeni(hl.sev); hlCiz(); return; }
     if (a === "sonraki") { hlYeni(hl.sev + 1); hlCiz(); return; }
     if (hl.bitti) return;
-    if (a === "geriAl") { var g = hl.gecmis.pop(); if (g) { hl.oy.h = g.h; hl.puan = g.puan; hl.hamle = g.hamle; hl.kombo = 0; } hl.ipucu = -1; hlCiz(); return; }
+    hl.not = "";
+    if (a === "geriAl") { var g = hl.gecmis.pop(); if (g) { hl.oy.h = g.h; g.kl.forEach(function (on, n) { hl.oy.kl[n].on = on; }); hl.puan = g.puan; hl.hamle = g.hamle; hl.kombo = 0; } hl.ipucu = -1; hlCiz(); return; }
     if (a === "cekic") { if (hl.ara.cekic) hl.mod = hl.mod === "cekic" ? "" : "cekic"; hlCiz(); return; }
     if (a === "ipucu") { if (!hl.ipH) return; hl.ipH--; var ip = HX.ipucu(hl.oy); hl.ipucu = ip ? ip.i : -1; hl.ayar = false; hlCiz(); return; }
     if (a === "roket") {
@@ -682,11 +747,12 @@
       hl.ipucu = -1; hlZincir(); hlKontrol(); hlCiz(); return;
     }
     if (a !== "h" || !hl.oy.h[i] || Date.now() < hlYut) return;
+    if (!hl.mod && HX.kilitli(hl.oy, i)) { hlKilitUyar(i); hlCiz(); return; }
     hl.gecmis.push(hlKopya()); if (hl.gecmis.length > 60) hl.gecmis.shift();
     hl.ipucu = -1;
     if (hl.mod === "cekic") { hl.mod = ""; hl.ara.cekic--; hlCikar(i, 20); }
     else if (HX.serbest(hl.oy, i)) { hl.hamle++; hlCikar(i); }
-    else { HX.dokun(hl.oy, i); hl.hamle++; }
+    else { HX.dondur(hl.oy, i, 1); hl.hamle++; }
     hlZincir(); hlKontrol(); hlCiz();
   });
 

@@ -81,16 +81,36 @@ test("Halka Çöz: takılı halka döner, serbest halka çıkar, ipucuyla her ta
     assert.strictEqual(K.HC.kalan(b), 0);
   }
 });
-test("Halkalar petek: kenet, dönüş, ipucuyla her seviye biter", () => {
-  const o = { h: [{ q: 0, r: 0, a: 0, k: 0 }, { q: 0, r: 1, a: 5, k: 1 }], yer: { "0,0": 0, "0,1": 1 } };
-  assert.ok(K.HX.takili(o, 0, 3));
-  assert.strictEqual(K.HX.dokun(o, 1), "dondu"); // açıklık yukarıya (komşuya) döndü
-  assert.strictEqual(K.HX.dokun(o, 1), "cikti");
-  for (let sev = 1; sev <= 30; sev++) {
+test("Halkalar petek: kelepçe tutan halka dönmez; hedef dönünce kelepçe sıyrılır; her seviye biter", () => {
+  // 1. seviye (sahip 2026-12-19 ekran görüntüsü): yeşil turuncuyu, kırmızı yeşili kavrar
+  const o = K.HX.uret(1, 7);
+  const [tur, yes, kir] = [0, 1, 2];
+  assert.ok(K.HX.kilitli(o, kir), "kırmızı dönmemeli");
+  assert.ok(K.HX.kilitli(o, yes), "yeşil dönmemeli");
+  assert.ok(!K.HX.kilitli(o, tur), "turuncu döner");
+  assert.strictEqual(K.HX.dokun(o, kir), "kilitli");
+  assert.strictEqual(o.h[kir].a, 5, "kilitli halkanın açıklığı değişmez");
+  assert.strictEqual(K.HX.dondur(o, tur, 1), 1, "turuncunun açıklığı kelepçeye gelince yeşil bırakılır");
+  assert.ok(K.HX.serbest(o, tur));
+  assert.strictEqual(K.HX.dokun(o, tur), "cikti");
+  assert.ok(!K.HX.kilitli(o, yes) && K.HX.kilitli(o, kir), "sonra yeşil döner, kırmızı hâlâ dönmez");
+  assert.strictEqual(K.HX.dondur(o, yes, 3), 1);
+  assert.strictEqual(K.HX.dokun(o, yes), "cikti");
+  assert.ok(K.HX.serbest(o, kir));
+  assert.strictEqual(K.HX.dokun(o, kir), "cikti");
+  assert.strictEqual(K.HX.kalan(o), 0);
+  for (let sev = 1; sev <= 40; sev++) {
     const b = K.HX.uret(sev, 7);
     assert.ok(K.HX.bagli(b.h.map(x => [x.q, x.r])));
+    b.kl.forEach(c => { if (c.on) { assert.notStrictEqual(b.h[c.t].a, c.y, "kelepçe baştan açıkta durmaz"); assert.notStrictEqual(b.h[c.s].a, c.u); } });
     let adim = 0;
-    while (K.HX.kalan(b) && adim++ < 20000) { const ip = K.HX.ipucu(b); assert.ok(ip); K.HX.dokun(b, ip.i); }
+    while (K.HX.kalan(b) && adim++ < 20000) {
+      const ip = K.HX.ipucu(b); assert.ok(ip, "seviye " + sev + " ipucu");
+      assert.ok(!K.HX.kilitli(b, ip.i));
+      while (b.h[ip.i] && b.h[ip.i].a !== ip.a) assert.notStrictEqual(K.HX.dokun(b, ip.i), "kilitli");
+      if (b.h[ip.i]) K.HX.dokun(b, ip.i);
+      b.h.forEach((x, j) => { if (x && K.HX.serbest(b, j)) b.h[j] = null; });
+    }
     assert.strictEqual(K.HX.kalan(b), 0, "seviye " + sev);
   }
 });
