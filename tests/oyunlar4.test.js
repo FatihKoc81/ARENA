@@ -51,6 +51,19 @@ test("Mangala: dağıtma, hazineye düşünce tekrar, çift alma, boş kuyu", ()
   assert.ok(MG.hamleler(MG.yeni(), 1).includes(MG.bot(MG.yeni(), 3)));
 });
 
+test("Mangala: dağıtma adımları taşları tek tek koyar ve oyna() ile aynı yere varır", () => {
+  [[MG.yeni(), 2, 0], [MG.yeni(), 9, 1], (() => { const b = MG.yeni(); b[4] = 15; return [b, 4, 0]; })(), (() => { const b = MG.yeni(); b[0] = 1; return [b, 0, 0]; })()].forEach(([b, k, o]) => {
+    const a = MG.adimlar(b, k, o), r = MG.oyna(b, k, o);
+    assert.strictEqual(a[0].b[k], 0); assert.strictEqual(a[0].el, b[k]);
+    for (let i = 1; i < a.length; i++) {
+      assert.strictEqual(a[i].b.reduce((x, y) => x + y, 0) - a[i - 1].b.reduce((x, y) => x + y, 0), 1);
+      assert.strictEqual(a[i].el, a[i - 1].el - 1);
+      assert.notStrictEqual(a[i].i, o ? 6 : 13);
+    }
+    assert.strictEqual(a[a.length - 1].el, 0); assert.strictEqual(a[a.length - 1].i, r.son);
+  });
+});
+
 // ---- Çevrimiçi iki kişilik motorlar (Oyun Odası)
 const { ON, kpKod, kartlar } = require("../arena-oyunlar4.js");
 

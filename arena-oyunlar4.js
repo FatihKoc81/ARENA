@@ -119,6 +119,15 @@
       });
       return { b: b, tekrar: tekrar && !bitti, son: i, bitti: bitti };
     },
+    // Dağıtmanın ara karelerini verir (alma hariç): [{ b, i (taşın düştüğü göz, avuçlamada -1), el (elde kalan) }]
+    adimlar: function (b0, kuyu, o) {
+      var b = b0.slice(), t = b[kuyu], rakipH = o ? 6 : 13, i = kuyu, a = [];
+      b[kuyu] = 0; a.push({ b: b.slice(), i: -1, el: t });
+      if (t === 1) { i = (kuyu + 1) % 14; b[i]++; a.push({ b: b.slice(), i: i, el: 0 }); return a; }
+      b[kuyu] = 1; t--; a.push({ b: b.slice(), i: kuyu, el: t });
+      while (t > 0) { i = (i + 1) % 14; if (i === rakipH) continue; b[i]++; t--; a.push({ b: b.slice(), i: i, el: t }); }
+      return a;
+    },
     hamleler: function (b, o) { var a = []; for (var i = o ? 7 : 0, n = i + 6; i < n; i++) if (b[i]) a.push(i); return a; },
     // bot (o=1) için minimax, puan = bot hazinesi − oyuncu hazinesi
     ara: function (b, o, d) {
@@ -399,7 +408,8 @@
       "#ao2 .mgx-q.son{animation:mgxSon .7s}@keyframes mgxSon{40%{box-shadow:0 0 0 .2cqw #fff8,0 0 1.6cqw #ffe9a8}}#ao2 .mgx-q:active.oy{filter:brightness(1.25)}#ao2 .mgx-q:disabled{opacity:1;cursor:default}",
       "#ao2 .mgx-t{position:absolute;width:var(--s);aspect-ratio:1/.9;margin:calc(var(--s) * -.45) 0 0 calc(var(--s) * -.5);border-radius:50%;background:radial-gradient(ellipse at 36% 28%,#fffdf8 0 9%,#f7e2cf 26%,#e8bf9e 62%,#b98560 92%);box-shadow:0 .14cqw .22cqw #0009,inset -.12cqw -.18cqw .3cqw #8a5a3a66;pointer-events:none}",
       "#ao2 .mgx-n{position:absolute;left:50%;transform:translate(-50%,-50%);min-width:1.7cqw;padding:.12cqw .4cqw;border-radius:.8cqw;background:#1b0f06e6;border:.1cqw solid #d9a441;color:#ffd56a;font:800 .95cqw/1 system-ui,Roboto,sans-serif;text-align:center;pointer-events:none}",
-      "#ao2 .mgx-hz{pointer-events:none}#ao2 .mgx-hz i{position:absolute}#ao2 .mgx-hn{top:-.6cqw}",
+      "#ao2 .mgx-q.al{box-shadow:0 0 0 .2cqw #ffd34d,0 0 1.6cqw #ffd34dcc}#ao2 .mgx-q.dus,#ao2 .mgx-hz.dus{box-shadow:0 0 0 .14cqw #fff9,0 0 1.2cqw #ffe9a8aa}#ao2 .dus .mgx-t:last-of-type{animation:mgxDus .26s ease-out}@keyframes mgxDus{0%{transform:translateY(-1.8cqw) scale(1.3);opacity:.2}70%{transform:translateY(.15cqw)}100%{transform:none;opacity:1}}",
+      "#ao2 .mgx-hz{pointer-events:none;border-radius:40%}#ao2 .mgx-hz i{position:absolute}#ao2 .mgx-hn{top:-.6cqw}",
       "#ao2 .mgx-pen{left:31%;top:36%;width:38%;height:38%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;padding:1.2cqw;box-sizing:border-box;border-radius:1.4cqw;background:linear-gradient(180deg,#0d1a33f2,#060c1cf2);border:.2cqw solid #d9a441;box-shadow:0 0 0 .12cqw #5a3a0a,0 1cqw 3cqw #000c;text-align:center;z-index:3}",
       "#ao2 .mgx-pen b{font:700 2.3cqw/1.1 Georgia,\"Times New Roman\",serif;color:#ffd56a;text-shadow:0 .14cqw 0 #5a3000}#ao2 .mgx-pen p{margin:0;font:400 1.2cqw/1.35 Georgia,\"Times New Roman\",serif;color:#f1eadc}",
       "#ao2 .mgx-pen .ds{display:flex;gap:1cqw;flex-wrap:wrap;justify-content:center}#ao2 .mgx-btn{padding:.7cqw 1.6cqw;border-radius:.9cqw;border:.12cqw solid #ffe9a8;background:linear-gradient(180deg,#ffd35a,#e39a14);color:#3a2200;font:800 1.25cqw/1 system-ui,Roboto,sans-serif;box-shadow:0 .25cqw 0 #8a5a00}#ao2 .mgx-btn.gri{background:#1c2c52;color:#fff;border-color:#6b8cc7;box-shadow:0 .25cqw 0 #0a1430}"
@@ -1444,11 +1454,30 @@
   function mgPen() {
     if (mg.pen === "kural") return '<div class="mgx-pen"><b>Mangala</b><p>Kendi mavi kuyularından birine dokun; taşlar sağa doğru birer birer dağıtılır.<br>Son taş hazinene düşerse yine sen oynarsın. Son taş rakibin kuyusunu çift yaparsa o taşlar senin olur.<br>Bir taraf boşalınca oyun biter; hazinesinde en çok taş olan kazanır.</p><div class="ds"><button class="mgx-btn" data-a="mgPen">Tamam</button></div></div>';
     if (mg.pen === "ayar") return '<div class="mgx-pen"><b>Ayarlar</b><div class="ds">' + (mg.on ? '<button class="mgx-btn" data-a="onOda">Odaya dön</button>' : '<button class="mgx-btn" data-a="mgYeni">Yeni oyun</button>') + '<button class="mgx-btn gri" data-a="mgPen">Kapat</button></div></div>';
-    if (mg.bitti) return '<div class="mgx-pen"><b>' + mg.msg + "</b><p>Hazineler: " + mg.b[6] + " – " + mg.b[13] + "</p>" + (mg.on ? onSonButon() : '<div class="ds"><button class="mgx-btn" data-a="mgYeni">Yeni oyun</button></div>') + "</div>";
+    if (mg.bitti && !mg.anim) return '<div class="mgx-pen"><b>' + mg.msg + "</b><p>Hazineler: " + mg.b[6] + " – " + mg.b[13] + "</p>" + (mg.on ? onSonButon() : '<div class="ds"><button class="mgx-btn" data-a="mgYeni">Yeni oyun</button></div>') + "</div>";
     return "";
   }
+  function mgSinif(i) { return mg.anim ? (mg.al === i ? " al" : "") + (mg.dus === i ? " dus" : "") : mg.son === i ? " son" : ""; }
+  // Avuçlanan taşlar yuvalara tek tek konur; oyuncu her taşın düştüğünü görür. Animasyon sürerken dokunuş kapalı.
+  // gos: gerçek tahta → ekrandaki tahta, gi: gerçek göz → ekrandaki göz (çevrimiçide tahta döndürülür)
+  var mgAn = null;
+  function mgAnDur() { if (mgAn) clearTimeout(mgAn.t); mgAn = null; if (mg) mg.anim = false; }
+  function mgDagit(b0, kuyu, o, gos, gi, bitince) {
+    mgAnDur();
+    var ad = MG.adimlar(b0, kuyu, o), n = 0, dt = ad.length > 14 ? 130 : 210, an = mgAn = {};
+    mg.anim = true; mg.al = gi(kuyu); mg.son = -1;
+    (function adim() {
+      if (mgAn !== an) return;
+      if (!aktif("mangala")) { mgAn = null; mg.anim = false; return; }
+      if (n >= ad.length) { mgAn = null; mg.anim = false; bitince(); return; }
+      var f = ad[n++]; mg.b = gos(f.b); mg.dus = f.i < 0 ? -1 : gi(f.i);
+      if (mg.on) mg.skor = [mg.b[6], mg.b[13]];
+      mg.msg = f.el ? "Elde " + f.el + " taş: tek tek dağıtılıyor…" : "Son taş düştü.";
+      mgCiz(); an.t = setTimeout(adim, n === 1 ? 320 : n === ad.length ? 300 : dt);
+    })();
+  }
   function mgCiz() {
-    var b = mg.b, uy = mg.sira === 0 && !mg.bitti, ad0 = mg.ad ? mg.ad[0] : "SEN", ad1 = mg.ad ? mg.ad[1] : "BOT";
+    var b = mg.b, uy = mg.sira === 0 && !mg.bitti && !mg.anim, ad0 = mg.ad ? mg.ad[0] : "SEN", ad1 = mg.ad ? mg.ad[1] : "BOT";
     var h = '<div class="mgx-k">' +
       '<button class="mgx-h" style="' + mgK(40, 12, 96, 94) + '" data-a="kapat" aria-label="Geri"></button>' +
       '<button class="mgx-h" style="' + mgK(1636, 12, 92, 92) + '" data-a="mgPen" data-i="1" aria-label="Kurallar"></button>' +
@@ -1461,18 +1490,22 @@
       '<b class="mgx-say" style="' + mgK(1272, 222, 78, 56) + '">' + mg.skor[1] + "</b>";
     for (var r = 0; r < 6; r++) {
       var k = 12 - r, s = r;
-      h += '<div class="mgx-q' + (mg.son === k ? " son" : "") + '" style="' + mgK(MGU[r] - 62, 349, 124, 72) + '">' + mgTaslar(b[k], 1) + (b[k] ? '<span class="mgx-n" style="top:0">' + b[k] + "</span>" : "") + "</div>";
-      h += '<button class="mgx-q' + (uy && b[s] ? " oy" : "") + (mg.son === s ? " son" : "") + '" style="' + mgK(MGA[r] - 68, 478, 136, 86) + '" data-a="mg" data-i="' + s + '"' + (uy && b[s] ? "" : " disabled") + ' aria-label="Kuyu ' + (s + 1) + ", " + b[s] + ' taş">' + mgTaslar(b[s], 0) + (b[s] ? '<span class="mgx-n" style="top:100%">' + b[s] + "</span>" : "") + "</button>";
+      h += '<div class="mgx-q' + mgSinif(k) + '" style="' + mgK(MGU[r] - 62, 349, 124, 72) + '">' + mgTaslar(b[k], 1) + (b[k] ? '<span class="mgx-n" style="top:0">' + b[k] + "</span>" : "") + "</div>";
+      h += '<button class="mgx-q' + (uy && b[s] ? " oy" : "") + mgSinif(s) + '" style="' + mgK(MGA[r] - 68, 478, 136, 86) + '" data-a="mg" data-i="' + s + '"' + (uy && b[s] ? "" : " disabled") + ' aria-label="Kuyu ' + (s + 1) + ", " + b[s] + ' taş">' + mgTaslar(b[s], 0) + (b[s] ? '<span class="mgx-n" style="top:100%">' + b[s] + "</span>" : "") + "</button>";
     }
-    h += '<div class="mgx-hz" style="' + mgK(345, 368, 145, 180) + '">' + mgHazine(b[13], 0) + "</div>";
-    h += '<div class="mgx-hz" style="' + mgK(1385, 368, 135, 180) + '">' + mgHazine(b[6], 1) + "</div>";
+    h += '<div class="mgx-hz' + mgSinif(13) + '" style="' + mgK(345, 368, 145, 180) + '">' + mgHazine(b[13], 0) + "</div>";
+    h += '<div class="mgx-hz' + mgSinif(6) + '" style="' + mgK(1385, 368, 135, 180) + '">' + mgHazine(b[6], 1) + "</div>";
     h += '<b class="mgx-s1" style="' + mgK(800, 697, 266, 44) + '">' + (mg.on && ad0 !== "SEN" ? ad0 : "Sen") + " " + b[6] + " – " + b[13] + " " + (mg.on ? ad1 : "Bot") + "</b>";
     h += '<span class="mgx-s2" style="' + mgK(640, 750, 590, 50) + '">' + mg.msg + "</span>" + mgPen() + "</div>";
     A.ciz(h); var g = govde(); if (g) g.classList.add("o4"); var rk = kok(); if (rk) rk.classList.add("mgx");
   }
   function mgYatay(yon) { try { var C = W.Capacitor, p = C && C.Plugins && C.Plugins.ScreenOrientation; if (!p && C && typeof C.registerPlugin === "function") p = C.registerPlugin("ScreenOrientation"); if (p && p.lock) { p.lock({ orientation: yon }).catch(function () {}); return; } } catch (e) {} try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock(yon).catch(function () {}); } catch (e) {} }
   function mgOyna(kuyu, o) {
-    var r = MG.oyna(mg.b, kuyu, o); mg.b = r.b; mg.son = r.son;
+    var b0 = mg.b, r = MG.oyna(b0, kuyu, o), bir = function (x) { return x; };
+    mgDagit(b0, kuyu, o, bir, bir, function () { mgSonuc(r, o); });
+  }
+  function mgSonuc(r, o) {
+    mg.b = r.b; mg.son = r.son;
     if (r.bitti) {
       mg.bitti = true; var s = mg.b[6], b = mg.b[13], k = s > b ? 0 : s < b ? 1 : -1;
       if (k >= 0) { mg.skor[k]++; yaz("arena_mg_skor", mg.skor); }
@@ -1481,10 +1514,12 @@
     mg.sira = r.tekrar ? o : 1 - o;
     mg.msg = r.tekrar ? (o ? "Bot tekrar oynuyor…" : "Son taş hazineye düştü: yine sen oyna!") : mg.sira === 0 ? "Sıra sende: mavi kuyulardan birine dokun." : "Bot düşünüyor…";
     mgCiz();
-    if (mg.sira === 1) setTimeout(function () { if (aktif("mangala") && !mg.bitti && mg.sira === 1) mgOyna(MG.bot(mg.b, 5), 1); }, 900);
+    if (mg.sira === 1) setTimeout(function () { if (aktif("mangala") && !mg.bitti && !mg.anim && mg.sira === 1) mgOyna(MG.bot(mg.b, 5), 1); }, 700);
   }
   // Çevrimiçi: tahta her oyuncuya kendi kuyuları altta (mavi) olacak şekilde döndürülür; gösterim göz d → gerçek göz (d + 7) % 14
-  function mgOnCiz() {
+  function mgOnCiz(once) {
+    if (!once && mgAn && mg && mg.on) { mgCiz(); return; }
+    mgAnDur();
     var st = onl.st, bk = onl.b.benK, ben = bk < 0 ? 0 : bk, b0 = st.b.map(function (x) { return Number(x) || 0; });
     var b = ben ? b0.slice(7).concat(b0.slice(0, 7)) : b0, sirada = st.kz === -1 && st.sira === ben, yine = st.t && st.n, msg;
     if (st.kz !== -1) msg = onSonuc(st);
@@ -1492,20 +1527,28 @@
     else msg = esc(kisa(onAd(st.sira), 16)) + (yine ? " yine oynuyor…" : " oynuyor…");
     mg = { b: b, sira: sirada && bk >= 0 ? 0 : 1, son: st.son >= 0 ? (ben ? (st.son + 7) % 14 : st.son) : -1, bitti: st.kz !== -1, msg: msg, skor: [b[6], b[13]],
       ad: [bk < 0 ? esc(kisa(onAd(0), 10)) : "SEN", esc(kisa(onAd(1 - ben), 10))], on: true, pen: mg && mg.on ? mg.pen : null };
+    // Yeni hamle geldiyse (önceki durumdan bir adım ileri) taşların dağılışını göster, sonra son durumu çiz
+    var ob = once && Array.isArray(once.b) && once.b.length === 14 ? once.b.map(function (x) { return Number(x) || 0; }) : null, h = Number(st.h);
+    if (ob && (st.n | 0) === (once.n | 0) + 1 && once.kz === -1 && h >= 0 && h < 14 && ob[h] > 0 && MG.benim(h, once.sira)) {
+      var son = { b: mg.b, son: mg.son, msg: mg.msg, skor: mg.skor };
+      mgDagit(ob, h, once.sira, function (x) { return ben ? x.slice(7).concat(x.slice(0, 7)) : x; }, function (g) { return ben ? (g + 7) % 14 : g; },
+        function () { mg.b = son.b; mg.son = son.son; mg.msg = son.msg; mg.skor = son.skor; mgCiz(); });
+      return;
+    }
     mgCiz();
   }
-  A.ekle("mangala", { ad: "Mangala", alt: "Taşları dağıt, hazinende en çok taşı topla" }, function () { mgYatay("landscape"); if (onAcilis("mangala")) { mgOnCiz(); return; } mgYeni(); mgCiz(); }, function (a, i) {
+  A.ekle("mangala", { ad: "Mangala", alt: "Taşları dağıt, hazinende en çok taşı topla" }, function () { mgYatay("landscape"); mgAnDur(); if (onAcilis("mangala")) { mgOnCiz(); return; } mgYeni(); mgCiz(); }, function (a, i) {
     if (a === "mgPen") { if (mg) { mg.pen = i === 1 ? "kural" : i === 2 ? "ayar" : null; if (onAktif("mangala")) mgOnCiz(); else mgCiz(); } return; }
     if (onOrtak(a)) return;
     if (onAktif("mangala")) {
       var st = onl.st, bk = onl.b.benK;
-      if (a !== "mg" || bk < 0 || st.kz !== -1 || st.sira !== bk) return;
+      if (a !== "mg" || (mg && mg.anim) || bk < 0 || st.kz !== -1 || st.sira !== bk) return;
       var g = bk ? (i + 7) % 14 : i;
       if (Number(st.b[g]) > 0) onl.k.hamle(g);
       return;
     }
-    if (a === "mgYeni") { mgYeni(); mgCiz(); return; }
-    if (a === "mg" && mg.sira === 0 && !mg.bitti && mg.b[i]) mgOyna(i, 0);
+    if (a === "mgYeni") { mgAnDur(); mgYeni(); mgCiz(); return; }
+    if (a === "mg" && mg.sira === 0 && !mg.bitti && !mg.anim && mg.b[i]) mgOyna(i, 0);
   });
 
   // ================================================================== Oyun Odası köprüsü
@@ -1521,7 +1564,7 @@
   }
   function onCiz(once) {
     if (!onl || !onAktif(onl.oyun) || !onl.st) return;
-    if (onl.oyun === "mangala") mgOnCiz();
+    if (onl.oyun === "mangala") mgOnCiz(once);
     else if (onl.oyun === "kartParti") kpOnCiz();
     else if (onl.oyun === "bilardo") blOnGuncelle(onl.st, once);
   }
