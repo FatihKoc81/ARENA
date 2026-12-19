@@ -41,14 +41,14 @@
     el = document.getElementById("arOnlineSayi"); if (el) el.textContent = sayiYaz(onl);
     el = document.getElementById("arToplamSayi"); if (el) el.textContent = sayiYaz(top);
   }
-  function kartHtml() {
-    return '<div class="oo-kart" id="arTestciKart"><h3>🧪 Kapalı test</h3>' +
-      '<div style="display:flex;align-items:baseline;gap:10px"><b id="arTestciSayi" style="font-size:30px">' + yazi(son) + '</b>' +
-      '<span>Google Play\'den kurup hesabıyla giren testçi</span></div>' +
-      '<small style="display:block;opacity:.75;margin-top:6px">Testçi Play\'den kurup Google ya da telefonla giriş yapınca bir kez sayılır; misafirler sayılmaz. Play Console\'daki sayıyla birebir aynı olmayabilir.</small></div>' +
-      '<div class="oo-kart" id="arKullaniciKart"><h3>👥 Oyuncular</h3><div style="display:flex;gap:10px">' +
-      '<div style="flex:1;text-align:center"><b id="arOnlineSayi" style="font-size:26px;color:#3ddc6a">' + sayiYaz(onl) + '</b><small style="display:block">🟢 Şu an çevrimiçi</small></div>' +
-      '<div style="flex:1;text-align:center"><b id="arToplamSayi" style="font-size:26px">' + sayiYaz(top) + '</b><small style="display:block">Toplam kullanıcı</small></div></div></div>';
+  // Bildirimler paneli (sahibin görseli 2026-12-19): yeşil "Oyuncular" ve mor "Toplam kullanıcı" kartları, altında küçük testçi satırı.
+  function kartHtml(grup) {
+    var ik = function (a, b, id) { return typeof grup === "function" ? grup(a, b, id) : ""; };
+    return '<div class="oo-sayilar" id="arKullaniciKart">' +
+      '<div class="oo-sayi yesil">' + ik("#6dff8f", "#12b04a", "arGy") + '<div><span class="e">Oyuncular</span><b id="arOnlineSayi">' + sayiYaz(onl) + '</b><small><i></i>Şu an çevrimiçi</small></div></div>' +
+      '<div class="oo-sayi mor">' + ik("#d8b8ff", "#7d3cf0", "arGm") + '<div><span class="e">Toplam kullanıcı</span><b id="arToplamSayi">' + sayiYaz(top) + '</b></div></div></div>' +
+      '<div class="oo-testci" id="arTestciKart" title="Play\'den kurup Google ya da telefonla giriş yapan testçi; misafirler sayılmaz. Play Console\'daki sayıyla birebir aynı olmayabilir.">' +
+      '<span>🧪 Kapalı test · Play Console\'dan farklı olabilir</span><b id="arTestciSayi">' + yazi(son) + '</b></div>';
   }
   function yenile() {
     sayi().then(guncelle).catch(function () {

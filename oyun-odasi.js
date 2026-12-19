@@ -141,7 +141,34 @@
     ".oo-davet .k{display:block;margin:6px 0 2px;font:900 30px/1 ui-monospace,Menlo,monospace;letter-spacing:8px;color:#ffe08a;text-align:center}.oo-davet .oo-iki .oo-bt{min-height:44px}",
     "@keyframes ooIn{from{transform:translate(-50%,-30px);opacity:0}to{transform:translate(-50%,0);opacity:1}}",
     ".ar-game-card,.zm-kart{position:relative!important}.ar-game-card .oo-cip,.zm-kart .oo-cip,.oo-cip{position:absolute!important;right:8px!important;top:8px!important;left:auto!important;bottom:auto!important;z-index:3!important;display:flex!important;flex:none!important;align-items:center!important;gap:4px!important;width:auto!important;height:26px!important;min-height:0!important;margin:0!important;padding:0 9px!important;border-radius:999px!important;border:1px solid #ffd45e!important;background:rgba(10,20,48,.92)!important;color:#ffe08a!important;font:900 11px/1 system-ui,sans-serif!important;white-space:nowrap!important;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)!important}",
-    "@media (prefers-reduced-motion:reduce){.oo-davet{animation:none}}"
+    "@media (prefers-reduced-motion:reduce){.oo-davet{animation:none}}",
+    // Bildirimler paneli (sahibin görseli 2026-12-19): altın zil, turuncu ışık çizgisi, yeşil/mor sayı kartları, oklu satırlar, mor düğme, alt dalga
+    ".oo-kok.oo-bild{background:radial-gradient(110% 60% at 50% 0%,#123a8c 0%,#08163f 45%,#040b26 100%)}",
+    ".oo-bild .oo-bas{height:auto;min-height:84px;padding:14px 16px 16px;border-bottom:0;background:transparent;position:relative}",
+    ".oo-bild .oo-bas:after{content:'';position:absolute;left:26%;right:22%;bottom:6px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#ffb43c 30%,#ffe39a 50%,#ffb43c 70%,transparent);box-shadow:0 0 12px #ff9d2a}",
+    ".oo-bild .oo-bas h2{display:flex;align-items:center;gap:12px;font:900 26px/1.1 system-ui,sans-serif;white-space:normal}",
+    ".oo-bild .oo-bas small{font:600 15px/1.3 system-ui,sans-serif;color:#cfe0ff;margin-top:3px}",
+    ".oo-bild .oo-zil{flex:none;width:52px;height:52px;filter:drop-shadow(0 4px 10px rgba(255,170,40,.45))}",
+    ".oo-bild .oo-x{width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#1d3c86,#0c1f52);border:2px solid #3c6fd8;box-shadow:0 0 14px rgba(60,120,255,.45);font-size:20px}",
+    ".oo-bild .oo-govde{position:relative;z-index:1}",
+    ".oo-dalga{display:none;position:absolute;left:0;right:0;bottom:0;height:190px;pointer-events:none;z-index:0}.oo-bild .oo-dalga{display:block}",
+    ".oo-sayilar{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}",
+    ".oo-sayi{display:flex;align-items:center;gap:10px;min-height:96px;padding:12px;border-radius:20px;box-sizing:border-box;min-width:0}",
+    ".oo-sayi svg{flex:none;width:46px;height:46px}.oo-sayi div{min-width:0}",
+    ".oo-sayi .e{display:block;font:800 15px/1.2 system-ui,sans-serif;color:#fff}",
+    ".oo-sayi b{display:block;font:900 36px/1.05 system-ui,sans-serif;color:#fff}",
+    ".oo-sayi small{display:flex;align-items:center;gap:5px;font:600 12.5px system-ui,sans-serif;color:#dfe9ff}",
+    ".oo-sayi small i{width:10px;height:10px;border-radius:50%;background:#2ee06a;box-shadow:0 0 6px #2ee06a;flex:none}",
+    ".oo-sayi.yesil{background:linear-gradient(160deg,#0f5a45,#06302c 70%);border:2px solid #2fe0a0;box-shadow:0 0 16px rgba(47,224,160,.35),inset 0 0 18px rgba(47,224,160,.15)}.oo-sayi.yesil b{color:#2ee06a}",
+    ".oo-sayi.mor{background:linear-gradient(160deg,#4a1fa8,#25106a 70%);border:2px solid #b06cff;box-shadow:0 0 16px rgba(176,108,255,.4),inset 0 0 18px rgba(176,108,255,.18)}",
+    ".oo-testci{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-4px 2px 14px;font:600 13px system-ui,sans-serif;color:#9fb6e6}.oo-testci b{color:#ffe08a;font-size:15px}",
+    ".oo-satirkart{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:14px;padding:16px 14px;margin-bottom:14px;border-radius:20px;background:linear-gradient(180deg,#14306e,#0b1d4d);border:2px solid #2f6be0;box-shadow:0 0 14px rgba(47,107,224,.3)}",
+    ".oo-satirkart>svg{grid-row:1/3;width:54px;height:54px}.oo-satirkart>h3{grid-column:2;margin:0;font:800 19px/1.2 system-ui,sans-serif;color:#fff}",
+    ".oo-satirkart>.ok{grid-column:3;grid-row:1/3;font:400 30px/1 system-ui,sans-serif;color:#7fb2ff}",
+    ".oo-satirkart>.ic{grid-column:2;min-width:0}.oo-satirkart>.ic .oo-bos{text-align:left;padding:4px 0 0;color:#a9c0ee;font-size:14.5px}",
+    ".oo-satirkart.tik{cursor:pointer}.oo-satirkart.tik:active{transform:scale(.99)}",
+    ".oo-bild .oo-bt.mor{position:relative;min-height:64px;border-radius:20px;font-size:20px;background:linear-gradient(180deg,#8a4dff,#5b23d6);border:2px solid #c59bff;box-shadow:0 0 18px rgba(150,90,255,.55),0 4px 0 #3a1594}",
+    ".oo-bild .oo-bt.mor svg{position:absolute;left:18px;width:46px;height:40px}.oo-bild .oo-bt.mor .ok{position:absolute;right:20px;font-size:28px;font-weight:400}"
   ].join("\n");
 
   var root = null, govde = null, baslik = null, bar = null;
@@ -151,7 +178,7 @@
     if (root) return;
     stilEkle();
     root = document.createElement("div"); root.className = "oo-kok"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Oyun Odası");
-    root.innerHTML = '<div class="oo-bas"><h2 id="ooBaslik">Oyun Odası</h2><button class="oo-x" data-oo="geri" aria-label="Kapat">✕</button></div><div class="oo-govde" id="ooGovde"></div>';
+    root.innerHTML = '<div class="oo-bas"><h2 id="ooBaslik">Oyun Odası</h2><button class="oo-x" data-oo="geri" aria-label="Kapat">✕</button></div><div class="oo-govde" id="ooGovde"></div>' + (DALGA || "");
     document.body.appendChild(root);
     govde = $("#ooGovde", root); baslik = $("#ooBaslik", root);
     root.addEventListener("click", tikla);
@@ -163,7 +190,7 @@
   function goster() { kur(); root.classList.add("ac"); document.documentElement.classList.add("oo-acik"); }
   function gizle() { if (!root) return; root.classList.remove("ac"); document.documentElement.classList.remove("oo-acik"); }
   function acikMi() { return !!(root && root.classList.contains("ac")); }
-  function yaz(b, html) { kur(); baslik.innerHTML = b; if (govde.dataset.html !== html) { govde.dataset.html = html; govde.innerHTML = html; } }
+  function yaz(b, html) { kur(); root.classList.toggle("oo-bild", ekran === "davetler"); baslik.innerHTML = b; if (govde.dataset.html !== html) { govde.dataset.html = html; govde.innerHTML = html; } }
 
   // ---------------------------------------------------------------- Firebase
   var db = null, kok = null, uid = null, saatFark = 0;
@@ -286,15 +313,24 @@
       return '<button class="oo-satir" data-oo="ilan" data-kod="' + esc(x.kod) + '"><span style="font-size:24px;flex:none">' + esc(o.ikon) + "</span><span><b>" + esc((x.ad ? x.ad + " · " : "") + o.ad) + "</b><small>Kod " + esc(x.kod) + " · " + new Date(x.t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) + '</small></span><span class="oo-sag">Katıl ›</span></button>';
     }).join("");
   }
+  // Bildirimler paneli ikonları (sahibin görseli 2026-12-19, özgün çizim)
+  var IK = {
+    zil: '<svg class="oo-zil" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="ooZg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#ffb51e"/><stop offset="1" stop-color="#d9800a"/></linearGradient></defs><path d="M32 8c-11 0-18 8-18 19v10l-5 8v3h46v-3l-5-8V27C50 16 43 8 32 8z" fill="url(#ooZg)" stroke="#b86a06" stroke-width="1.5"/><path d="M20 26c1-7 5-11 11-12" stroke="#fff6c8" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/><rect x="9" y="45" width="46" height="5" rx="2.5" fill="#e89a14"/><circle cx="32" cy="55" r="5" fill="#f3a91a" stroke="#b86a06"/><circle cx="51" cy="10" r="6" fill="#ff3b30" stroke="#fff" stroke-width="1.5"/></svg>',
+    grup: function (r1, r2, id) { return '<svg viewBox="0 0 64 48" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + r1 + '"/><stop offset="1" stop-color="' + r2 + '"/></linearGradient></defs><g fill="url(#' + id + ')"><circle cx="14" cy="15" r="7"/><path d="M2 40c0-9 5-14 12-14s12 5 12 14z"/><circle cx="50" cy="15" r="7"/><path d="M38 40c0-9 5-14 12-14s12 5 12 14z"/><circle cx="32" cy="12" r="9"/><path d="M16 46c0-12 7-18 16-18s16 6 16 18z"/></g></svg>'; },
+    takvim: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="12" width="50" height="45" rx="8" fill="#e9eef7"/><path d="M7 20a8 8 0 0 1 8-8h34a8 8 0 0 1 8 8v8H7z" fill="#ffb52b"/><rect x="17" y="6" width="5" height="13" rx="2.5" fill="#8a96ad"/><rect x="42" y="6" width="5" height="13" rx="2.5" fill="#8a96ad"/><g fill="#5b6b8c"><rect x="15" y="34" width="9" height="7" rx="1.5"/><rect x="28" y="34" width="9" height="7" rx="1.5"/><rect x="41" y="34" width="9" height="7" rx="1.5"/><rect x="15" y="45" width="9" height="7" rx="1.5"/><rect x="28" y="45" width="9" height="7" rx="1.5"/></g></svg>',
+    kure: '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="ooKg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#7fd8ff"/><stop offset=".6" stop-color="#1e8cf0"/><stop offset="1" stop-color="#0c56b8"/></radialGradient></defs><circle cx="32" cy="32" r="26" fill="url(#ooKg)"/><g fill="none" stroke="#e8f6ff" stroke-width="3"><circle cx="32" cy="32" r="24"/><ellipse cx="32" cy="32" rx="11" ry="24"/><path d="M8 32h48M12 20h40M12 44h40M32 8v48"/></g></svg>',
+    ekle: '<svg viewBox="0 0 60 52" aria-hidden="true"><g fill="#c7a8ff"><circle cx="16" cy="14" r="8"/><path d="M2 42c0-10 6-16 14-16s14 6 14 16z"/></g><g fill="#e2d2ff"><circle cx="32" cy="12" r="9"/><path d="M18 44c0-11 6-17 14-17s14 6 14 17z"/></g><circle cx="44" cy="38" r="12" fill="#6a2fe0" stroke="#fff" stroke-width="2.5"/><path d="M44 31v14M37 38h14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>'
+  };
+  var DALGA = '<svg class="oo-dalga" viewBox="0 0 400 190" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ooDg" x1="0" x2="1"><stop offset="0" stop-color="#1e6bff" stop-opacity=".1"/><stop offset=".5" stop-color="#2f86ff" stop-opacity=".8"/><stop offset="1" stop-color="#1e6bff" stop-opacity=".3"/></linearGradient><linearGradient id="ooDt" x1="0" x2="1"><stop offset="0" stop-color="#ff9d2a" stop-opacity="0"/><stop offset=".55" stop-color="#ffb43c"/><stop offset="1" stop-color="#ffd27a"/></linearGradient></defs>' +
+    '<path d="M0 150C80 120 140 175 220 150S340 90 400 100V190H0z" fill="#0b2a7a" opacity=".55"/><path d="M0 120C90 90 150 160 230 135S350 70 400 80" fill="none" stroke="url(#ooDg)" stroke-width="3"/><path d="M0 165C100 140 170 185 250 150S360 60 400 62" fill="none" stroke="url(#ooDt)" stroke-width="3.5"/><path d="M0 140C110 120 160 170 240 145S350 95 400 90" fill="none" stroke="#5aa8ff" stroke-opacity=".5" stroke-width="1.5"/></svg>';
   function davetlerCiz() {
     ekran = "davetler"; goster(); rozet(0);
     var a = davetListesi();
-    yaz("🔔 Bildirimler<small>Oda davetleri ve açık masalar</small>",
-      (window.ArenaTestci ? window.ArenaTestci.kartHtml() : "") +
-      '<button class="oo-bt" data-oo="ptest" style="margin-bottom:10px">🔔 Bildirim testi (bu telefona sesli bildirim)</button>' +
-      '<div class="oo-kart"><h3>Sana gelen oda davetleri</h3>' + (a.length ? davetHtml(a) : '<div class="oo-bos">Son 6 saatte gelen davet yok.</div>') + "</div>" +
-      '<div class="oo-kart"><h3>🌐 Şu an açık masalar</h3><div id="ooIlanlar">' + ilanHtml() + "</div></div>" +
-      '<button class="oo-bt" data-oo="lobi">👥 Oda kur / kodla katıl</button>');
+    yaz(IK.zil + "<span>Bildirimler<small>Oda davetleri ve açık masalar</small></span>",
+      (window.ArenaTestci ? window.ArenaTestci.kartHtml(IK.grup) : "") +
+      '<div class="oo-satirkart">' + IK.takvim + '<h3>Sana gelen oda davetleri</h3><span class="ok">›</span><div class="ic">' + (a.length ? davetHtml(a) : '<div class="oo-bos">Son 6 saatte gelen davet yok.</div>') + "</div></div>" +
+      '<div class="oo-satirkart tik" data-oo="lobi">' + IK.kure + '<h3>Şu an açık masalar</h3><span class="ok">›</span><div class="ic" id="ooIlanlar">' + ilanHtml() + "</div></div>" +
+      '<button class="oo-bt mor" data-oo="lobi">' + IK.ekle + 'Oda kur / kodla katıl<span class="ok">›</span></button>');
     ilanDinle();
     if (window.ArenaTestci) window.ArenaTestci.yenile();
   }
