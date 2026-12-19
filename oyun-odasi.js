@@ -168,8 +168,73 @@
     ".oo-satirkart>.ic{grid-column:2;min-width:0}.oo-satirkart>.ic .oo-bos{text-align:left;padding:4px 0 0;color:#a9c0ee;font-size:14.5px}",
     ".oo-satirkart.tik{cursor:pointer}.oo-satirkart.tik:active{transform:scale(.99)}",
     ".oo-bild .oo-bt.mor{position:relative;min-height:64px;border-radius:20px;font-size:20px;background:linear-gradient(180deg,#8a4dff,#5b23d6);border:2px solid #c59bff;box-shadow:0 0 18px rgba(150,90,255,.55),0 4px 0 #3a1594}",
-    ".oo-bild .oo-bt.mor svg{position:absolute;left:18px;width:46px;height:40px}.oo-bild .oo-bt.mor .ok{position:absolute;right:20px;font-size:28px;font-weight:400}"
+    ".oo-bild .oo-bt.mor svg{position:absolute;left:18px;width:46px;height:40px}.oo-bild .oo-bt.mor .ok{position:absolute;right:20px;font-size:28px;font-weight:400}",
+    // Oyun Odası lobisi (sahibin görseli 2026-12-19): meşaleli kale başlığı, altın arma, Kodla Katıl kartı, iki sütunlu ışıklı oyun kartları, Tüm Oyunlar düğmesi
+    ".oo-sus{display:none}",
+    ".oo-kok.oo-lobi{background:radial-gradient(120% 70% at 50% 0%,#1b2f55 0%,#0a1633 45%,#050c22 100%)}",
+    ".oo-lobi .oo-bas{position:relative;height:auto;min-height:150px;padding:16px 64px 22px;border-bottom:0;justify-content:center;overflow:hidden;background:radial-gradient(40% 95% at 50% 100%,#0c1c40 0 58%,transparent 60%),linear-gradient(180deg,rgba(6,12,30,0) 55%,#0a1633 100%),repeating-linear-gradient(0deg,transparent 0 26px,rgba(0,0,0,.42) 26px 28px),repeating-linear-gradient(90deg,transparent 0 52px,rgba(0,0,0,.3) 52px 54px),linear-gradient(180deg,#2b3144,#1a2135 70%,#0a1633)}",
+    ".oo-lobi .oo-bas:after{content:'';position:absolute;left:18%;right:18%;bottom:6px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#ffb43c 30%,#ffe39a 50%,#ffb43c 70%,transparent);box-shadow:0 0 12px #ff9d2a}",
+    ".oo-lobi .oo-sus{display:block;position:absolute;inset:0;pointer-events:none}",
+    ".oo-sanc{position:absolute;top:0;width:42px;height:66px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}.oo-sanc.s{left:13%}.oo-sanc.r{right:13%}",
+    ".oo-mesale{position:absolute;top:62px;width:34px;height:60px}.oo-mesale.s{left:2%}.oo-mesale.r{right:2%}",
+    ".oo-mesale:before{content:'';position:absolute;left:4px;right:4px;bottom:0;height:22px;border-radius:3px 3px 6px 6px;background:linear-gradient(180deg,#8a8f9e,#4a4f5e);box-shadow:inset 0 -3px 0 #2a2e3a}",
+    ".oo-mesale:after{content:'';position:absolute;left:-18px;right:-18px;top:-14px;height:64px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,150,40,.45),transparent);animation:ooIsik 2.2s ease-in-out infinite}",
+    ".oo-mesale i{position:absolute;left:0;right:0;top:2px;text-align:center;font-style:normal;font-size:30px;line-height:1;z-index:1;filter:drop-shadow(0 0 8px #ff9a2a);animation:ooAlev 1.1s ease-in-out infinite alternate;transform-origin:50% 100%}",
+    "@keyframes ooAlev{0%{transform:scale(1,1) rotate(-2deg)}50%{transform:scale(.94,1.08) rotate(2deg)}100%{transform:scale(1.04,.95) rotate(-1deg)}}",
+    "@keyframes ooIsik{0%,100%{opacity:.75}50%{opacity:1}}",
+    ".oo-lobi .oo-bas h2{position:relative;flex:none;text-align:center;white-space:normal;overflow:visible;font:900 34px/1.05 system-ui,sans-serif;letter-spacing:.4px;background:linear-gradient(180deg,#fff4bd,#f7c64e 55%,#c98a17);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#f7c64e;filter:drop-shadow(0 3px 2px rgba(0,0,0,.65))}",
+    ".oo-lobi .oo-bas small{font:600 16px/1.3 system-ui,sans-serif;-webkit-text-fill-color:#dbe6ff;color:#dbe6ff;margin-top:4px;letter-spacing:.2px}",
+    ".oo-arma{display:none}.oo-lobi .oo-arma{display:block;width:66px;height:54px;margin:0 auto 4px}.oo-arma svg{width:100%;height:100%;filter:drop-shadow(0 0 10px rgba(255,190,60,.5))}",
+    ".oo-lobi .oo-x{position:absolute;right:12px;top:12px;z-index:2;width:46px;height:46px;border-radius:12px;background:rgba(8,16,38,.75);border:2px solid #c9d6f0;font-size:22px;box-shadow:0 0 10px rgba(0,0,0,.5)}",
+    ".oo-lobi .oo-kart{background:linear-gradient(180deg,rgba(22,46,90,.94),rgba(9,22,52,.94));border:1.5px solid #3f78c8;border-radius:22px;padding:16px 14px;margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(150,210,255,.18),0 0 18px rgba(64,150,255,.28),0 10px 26px rgba(0,0,0,.45)}",
+    ".oo-lobi .oo-kart h3{display:flex;align-items:center;gap:10px;margin:0 0 6px;font:900 24px/1.15 system-ui,sans-serif;color:#ffd45e}",
+    ".oo-anahtar{font-size:28px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}",
+    ".oo-lobi .oo-p{color:#dbe6ff;font-size:15px;margin:0 0 14px}",
+    ".oo-lobi .oo-kodgir{gap:12px;align-items:center}",
+    ".oo-kodcer{flex:1;min-width:0;position:relative;display:flex}.oo-kodcer input{width:100%}",
+    ".oo-lobi .oo-kodcer input{height:60px;border-radius:999px;border:2px solid #6c8fc4;background:linear-gradient(180deg,#081329,#0f2148);font:800 26px/1 system-ui,sans-serif;letter-spacing:12px;padding-left:12px;box-shadow:inset 0 2px 6px rgba(0,0,0,.5),0 0 12px rgba(80,150,255,.2)}",
+    ".oo-lobi .oo-kodcer input::placeholder{color:#a9bbdc;opacity:1}",
+    ".oo-lobi .oo-kodcer:before,.oo-lobi .oo-kodcer:after{content:'';position:absolute;top:19px;bottom:19px;width:2px;border-radius:2px;background:linear-gradient(180deg,transparent,#f6c44c,transparent);pointer-events:none;transition:opacity .2s}",
+    ".oo-lobi .oo-kodcer:before{left:20%}.oo-lobi .oo-kodcer:after{right:20%}",
+    ".oo-lobi .oo-kodcer:focus-within:before,.oo-lobi .oo-kodcer:focus-within:after{opacity:0}",
+    ".oo-lobi .oo-kodgir .oo-bt.altin{height:60px;padding:0 20px;border-radius:18px;gap:10px;font:900 22px system-ui,sans-serif;color:#2a1600;background:linear-gradient(180deg,#ffe88f,#f7b92e 55%,#d98e12);box-shadow:inset 0 0 0 2px #fff1b0,0 4px 0 #8a5d05,0 0 18px rgba(255,190,60,.45)}",
+    ".oo-lobi .oo-kodgir .oo-bt.altin svg{width:34px;height:26px;flex:none}",
+    ".oo-bolum{position:relative;text-align:center;margin:-2px 0 14px}.oo-bolum:before{content:'';position:absolute;left:-6px;right:-6px;top:50%;height:2px;background:linear-gradient(90deg,transparent,#e9b949 25%,#e9b949 75%,transparent)}",
+    ".oo-bolum span{position:relative;display:inline-flex;align-items:center;gap:10px;padding:8px 24px;border:2px solid #e9b949;border-radius:999px;background:linear-gradient(180deg,#16305e,#0b1834);color:#fff;font:900 20px/1.1 system-ui,sans-serif;box-shadow:0 0 14px rgba(255,190,60,.35)}",
+    ".oo-lobi .oo-seckart{padding:16px 12px 14px}",
+    ".oo-lobi .oo-izgara{grid-template-columns:1fr 1fr;gap:10px}",
+    ".oo-lobi .oo-oyun{min-height:78px;padding:10px;gap:10px;border-radius:16px;border:1.5px solid #3a86c0;background:linear-gradient(180deg,#153659,#0b1e3d);box-shadow:inset 0 1px 0 rgba(160,220,255,.16),0 0 10px rgba(60,170,255,.2);font:800 16.5px/1.15 system-ui,sans-serif;transition:transform .12s}",
+    ".oo-lobi .oo-oyun:active{transform:scale(.97)}",
+    ".oo-lobi .oo-oyun b{width:48px;text-align:center;font-size:38px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55))}",
+    ".oo-lobi .oo-oyun span{min-width:0}",
+    ".oo-lobi .oo-oyun small{display:flex;align-items:center;gap:5px;margin-top:6px;color:#d6e2ff;font:600 13.5px system-ui,sans-serif}.oo-oyun small i{font-style:normal;font-size:14px}",
+    ".oo-lobi .oo-oyun.mor{border-color:#9a6cff;background:linear-gradient(180deg,#2b2466,#15173f);box-shadow:inset 0 1px 0 rgba(200,170,255,.2),0 0 12px rgba(150,100,255,.35)}",
+    ".oo-lobi .oo-oyun.turuncu{border-color:#e0923e;box-shadow:inset 0 1px 0 rgba(255,200,140,.2),0 0 12px rgba(255,140,40,.35)}",
+    ".oo-tum{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:64px;margin:4px 0 18px;border-radius:999px;border:2px solid #4f7fc0;background:linear-gradient(180deg,#14305e,#0a1838);color:#fff;font:900 21px system-ui,sans-serif;cursor:pointer;box-shadow:0 -3px 14px rgba(255,190,60,.3),0 0 0 1px rgba(255,200,90,.25) inset,0 6px 18px rgba(0,0,0,.4)}",
+    ".oo-tum:active{transform:scale(.98)}.oo-tum .d{display:inline-flex;color:#f6c44c;font-size:24px}.oo-tum .d svg{width:30px;height:30px}.oo-tum .ok{position:absolute;right:22px;font:400 32px/1 system-ui;color:#d6e2ff}",
+    "@media (max-width:370px){.oo-lobi .oo-bas h2{font-size:28px}.oo-lobi .oo-oyun{font-size:14.5px;padding:9px 8px;gap:7px}.oo-lobi .oo-oyun b{width:38px;font-size:31px}.oo-lobi .oo-oyun small{font-size:12px}.oo-lobi .oo-kart h3{font-size:21px}.oo-lobi .oo-kodgir .oo-bt.altin{padding:0 14px;font-size:19px}.oo-sanc{width:34px;height:54px}}",
+    "@media (prefers-reduced-motion:reduce){.oo-mesale i,.oo-mesale:after{animation:none}}",
+    ""
   ].join("\n");
+  var VITRIN = 18;   // lobide önce gösterilen oyun sayısı; gerisi "Tüm Oyunlar" ile açılır
+  var IKON = { gununYarismasi: "📆", wordScramble: "🔠" };
+  var VURGU = { milyoner: "mor", colorMemory: "mor", renkYolu: "mor", tankBattleCity: "turuncu" };
+  function sancak(id, r1, r2, ic) {
+    return '<svg viewBox="0 0 42 66"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + r1 + '"/><stop offset="1" stop-color="' + r2 + '"/></linearGradient></defs>' +
+      '<rect x="2" y="0" width="38" height="4" rx="2" fill="#d9a537"/><path d="M5 4h32v56l-16-9-16 9z" fill="url(#' + id + ')" stroke="#e7b94a" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 8h24v44l-12-7-12 7z" fill="none" stroke="#e7b94a" stroke-opacity=".45" stroke-width="1"/>' + ic + "</svg>";
+  }
+  var SUS = '<div class="oo-sus" aria-hidden="true">' +
+    '<span class="oo-mesale s"><i>🔥</i></span><span class="oo-mesale r"><i>🔥</i></span>' +
+    '<span class="oo-sanc s">' + sancak("ooSnS", "#2f5fae", "#17336e", '<g fill="#c9d8f5"><circle cx="15" cy="23" r="3.4"/><circle cx="27" cy="23" r="3.4"/><circle cx="21" cy="21" r="4.2"/><path d="M8 37c0-5 3-8 7-8s7 3 7 8zM20 37c0-5 3-8 7-8s7 3 7 8z"/><path d="M13 39c0-6 3.5-9.5 8-9.5s8 3.5 8 9.5z"/></g>') + "</span>" +
+    '<span class="oo-sanc r">' + sancak("ooSnR", "#9a2a2a", "#5a1414", '<g stroke="#e9c873" stroke-width="2.6" stroke-linecap="round"><path d="M12 16l18 20M30 16L12 36"/></g><g stroke="#e9c873" stroke-width="2" stroke-linecap="round"><path d="M10 33l5 5M32 33l-5 5"/></g>') + "</span></div>";
+  var ARMA = '<svg viewBox="0 0 66 54" aria-hidden="true"><defs><linearGradient id="ooAr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".55" stop-color="#f5bd3c"/><stop offset="1" stop-color="#b87a12"/></linearGradient></defs>' +
+    '<g fill="none" stroke="url(#ooAr)" stroke-width="2.4" stroke-linecap="round"><path d="M13 44C5 37 4 22 11 12"/><path d="M53 44c8-7 9-22 2-32"/></g>' +
+    '<g fill="url(#ooAr)"><ellipse cx="8.5" cy="20" rx="2.4" ry="4.2" transform="rotate(-20 8.5 20)"/><ellipse cx="7" cy="29" rx="2.4" ry="4.2" transform="rotate(-5 7 29)"/><ellipse cx="9" cy="38" rx="2.4" ry="4.2" transform="rotate(15 9 38)"/><ellipse cx="57.5" cy="20" rx="2.4" ry="4.2" transform="rotate(20 57.5 20)"/><ellipse cx="59" cy="29" rx="2.4" ry="4.2" transform="rotate(5 59 29)"/><ellipse cx="57" cy="38" rx="2.4" ry="4.2" transform="rotate(-15 57 38)"/></g>' +
+    '<circle cx="33" cy="27" r="19" fill="#1a2547" stroke="url(#ooAr)" stroke-width="2.6"/>' +
+    '<path d="M22 21h22c4 0 6 3 6.6 7l1 6c.5 3.6-3.2 5.4-5.6 3l-4-4H24l-4 4c-2.4 2.4-6.1.6-5.6-3l1-6c.6-4 2.6-7 6.6-7z" fill="url(#ooAr)"/>' +
+    '<g fill="#1a2547"><rect x="22.5" y="25.6" width="7" height="2.4" rx="1"/><rect x="24.8" y="23.3" width="2.4" height="7" rx="1"/><circle cx="40" cy="24.8" r="1.6"/><circle cx="43.4" cy="28" r="1.6"/><circle cx="36.6" cy="28" r="1.6"/><circle cx="40" cy="31.2" r="1.6"/></g></svg>';
+  var IKON_GRUP = '<svg viewBox="0 0 64 48" aria-hidden="true"><g fill="#3a2200"><circle cx="14" cy="15" r="7"/><path d="M2 40c0-9 5-14 12-14s12 5 12 14z"/><circle cx="50" cy="15" r="7"/><path d="M38 40c0-9 5-14 12-14s12 5 12 14z"/><circle cx="32" cy="12" r="9"/><path d="M16 46c0-12 7-18 16-18s16 6 16 18z"/></g></svg>';
+  var KARE = '<svg viewBox="0 0 30 30" aria-hidden="true"><g fill="#f6c44c"><rect x="2" y="2" width="11.5" height="11.5" rx="3"/><rect x="16.5" y="2" width="11.5" height="11.5" rx="3"/><rect x="2" y="16.5" width="11.5" height="11.5" rx="3"/><rect x="16.5" y="16.5" width="11.5" height="11.5" rx="3"/></g></svg>';
 
   var root = null, govde = null, baslik = null, bar = null;
   function stilEkle() { if (document.getElementById("ooStil")) return; var st = document.createElement("style"); st.id = "ooStil"; st.textContent = CSS; document.head.appendChild(st); }
@@ -178,7 +243,7 @@
     if (root) return;
     stilEkle();
     root = document.createElement("div"); root.className = "oo-kok"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Oyun Odası");
-    root.innerHTML = '<div class="oo-bas"><h2 id="ooBaslik">Oyun Odası</h2><button class="oo-x" data-oo="geri" aria-label="Kapat">✕</button></div><div class="oo-govde" id="ooGovde"></div>' + (DALGA || "");
+    root.innerHTML = '<div class="oo-bas">' + SUS + '<h2 id="ooBaslik">Oyun Odası</h2><button class="oo-x" data-oo="geri" aria-label="Kapat">✕</button></div><div class="oo-govde" id="ooGovde"></div>' + (DALGA || "");
     document.body.appendChild(root);
     govde = $("#ooGovde", root); baslik = $("#ooBaslik", root);
     root.addEventListener("click", tikla);
@@ -190,7 +255,7 @@
   function goster() { kur(); root.classList.add("ac"); document.documentElement.classList.add("oo-acik"); }
   function gizle() { if (!root) return; root.classList.remove("ac"); document.documentElement.classList.remove("oo-acik"); }
   function acikMi() { return !!(root && root.classList.contains("ac")); }
-  function yaz(b, html) { kur(); root.classList.toggle("oo-bild", ekran === "davetler"); baslik.innerHTML = b; if (govde.dataset.html !== html) { govde.dataset.html = html; govde.innerHTML = html; } }
+  function yaz(b, html) { kur(); root.classList.toggle("oo-bild", ekran === "davetler"); root.classList.toggle("oo-lobi", ekran === "lobi"); baslik.innerHTML = b; if (govde.dataset.html !== html) { govde.dataset.html = html; govde.innerHTML = html; } }
 
   // ---------------------------------------------------------------- Firebase
   var db = null, kok = null, uid = null, saatFark = 0;
@@ -226,7 +291,7 @@
   }
 
   // ---------------------------------------------------------------- durum
-  var ekran = "lobi", secili = null, ilanRef = null, ilanlar = [];
+  var ekran = "lobi", secili = null, ilanRef = null, ilanlar = [], tumAcik = false;
   var oda = null;        // { kod, ref, v, oturum, dinle:[] }
   var yaris = null;      // aktif yarış oturumu
   var damaSec = -1;
@@ -235,8 +300,8 @@
   function lobiCiz() {
     ekran = "lobi"; goster();
     var h = "";
-    h += '<div class="oo-kart"><h3>🔑 Kodla katıl</h3><p class="oo-p">Arkadaşının söylediği ya da bildirimde gördüğün 5 karakterli oda kodunu yaz.</p>' +
-      '<div class="oo-kodgir"><input id="ooKod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KOD" aria-label="Oda kodu"><button class="oo-bt altin" data-oo="katil">Katıl</button></div></div>';
+    h += '<div class="oo-kart oo-kodkart"><h3><span class="oo-anahtar">🔑</span>Kodla Katıl</h3><p class="oo-p">Arkadaşının söylediği ya da bildirimde gördüğün 5 karakterli oda kodunu yaz.</p>' +
+      '<div class="oo-kodgir"><span class="oo-kodcer"><input id="ooKod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KOD" aria-label="Oda kodu"></span><button class="oo-bt altin" data-oo="katil">' + IKON_GRUP + 'Katıl</button></div></div>';
     if (secili) {
       var o = oyunBilgi(secili), t = tip(secili);
       h += '<div class="oo-kart"><h3>' + esc(o.ikon + " " + o.ad) + "</h3>" +
@@ -246,14 +311,18 @@
         '<button class="oo-bt gri" data-oo="oyunDegis">↺ Başka oyun seç</button></div>';
       h += '<div class="oo-kart"><h3>🌐 Açık masalar</h3><div id="ooIlanlar">' + ilanHtml() + "</div></div>";
     } else {
-      h += '<div class="oo-kart"><h3>🎮 Oyun seç, oda kur</h3><div class="oo-izgara">' + oyunListesi().map(function (o) {
-        return '<button class="oo-oyun" data-oo="sec" data-oyun="' + esc(o.id) + '"><b>' + esc(o.ikon) + "</b><span>" + esc(o.ad) + "<small>" + (tip(o.id) === "sira" ? "Canlı maç" : "Skor yarışı") + "</small></span></button>";
-      }).join("") + '<button class="oo-oyun" data-oo="tavla"><b>🎲</b><span>Tavla<small>Canlı Salon</small></span></button></div></div>';
+      var liste = oyunListesi(), fazla = liste.length > VITRIN;
+      if (fazla && !tumAcik) liste = liste.slice(0, VITRIN);
+      h += '<div class="oo-kart oo-seckart"><div class="oo-bolum"><span>🎮 Oyun Seç, Oda Kur</span></div><div class="oo-izgara">' + liste.map(function (o) {
+        var canli = tip(o.id) === "sira";
+        return '<button class="oo-oyun' + (VURGU[o.id] ? " " + VURGU[o.id] : "") + '" data-oo="sec" data-oyun="' + esc(o.id) + '"><b>' + esc(IKON[o.id] || o.ikon) + "</b><span>" + esc(o.ad) + "<small><i>" + (canli ? "👥" : "🏆") + "</i>" + (canli ? "Canlı maç" : "Skor yarışı") + "</small></span></button>";
+      }).join("") + (!fazla || tumAcik ? '<button class="oo-oyun" data-oo="tavla"><b>🎲</b><span>Tavla<small><i>👥</i>Canlı Salon</small></span></button>' : "") + "</div></div>";
+      if (fazla) h += '<button class="oo-tum" data-oo="tumOyunlar"><span class="d">' + (tumAcik ? "▴" : KARE) + "</span>" + (tumAcik ? "Daha Az Göster" : "Tüm Oyunlar") + '<span class="ok">' + (tumAcik ? "⌃" : "›") + "</span></button>";
       h += '<div class="oo-kart"><h3>🌐 Açık masalar</h3><div id="ooIlanlar">' + ilanHtml() + "</div></div>";
     }
     var gelen = davetListesi();
     if (gelen.length) h += '<div class="oo-kart"><h3>🔔 Sana gelen davetler</h3>' + davetHtml(gelen) + "</div>";
-    yaz("👥 Oyun Odası<small>" + (secili ? esc(oyunBilgi(secili).ad) + " · çok oyunculu" : "Arkadaşlarınla aynı oyunu oyna") + "</small>", h);
+    yaz('<span class="oo-arma">' + ARMA + "</span>Oyun Odası<small>" + (secili ? esc(oyunBilgi(secili).ad) + " · çok oyunculu" : "Arkadaşlarınla aynı oyunu oyna") + "</small>", h);
     ilanDinle();
   }
   function ilanHtml() {
@@ -970,6 +1039,7 @@
     if (a === "sec" && b.dataset.oyun === "yuzbir" && window.ArenaOkey101) { kapat(); window.ArenaOkey101.online(); return; }  // 101'in kendi çevrimiçi masası
     if (a === "sec") { secili = b.dataset.oyun; lobiCiz(); return; }
     if (a === "oyunDegis") { secili = null; lobiCiz(); return; }
+    if (a === "tumOyunlar") { tumAcik = !tumAcik; lobiCiz(); return; }
     if (a === "tavla") { kapat(); if (window.ArenaCanliSalon) window.ArenaCanliSalon.ac(); return; }
     if (a === "ptest") { if (window.Arena && window.Arena.bildirimTesti) { kapat(); window.Arena.bildirimTesti(); } else toast("Önce giriş yap."); return; }
     if (a === "lobi") { secili = null; lobiCiz(); return; }
