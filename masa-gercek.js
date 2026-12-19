@@ -2030,7 +2030,7 @@
     var html = '<div data-onbekle></div><div class="agm-onb"><div class="agm-onb-sol"><h3>🌍 Online ' + ON_OYUN[ON.oy] + ' · Oda kodu</h3><div class="agm-onkodbuyuk">' + esc(ON.kod) + '</div><div class="agm-ark">' + satir + (izleyen ? '<p class="agm-not">' + izleyen + " kişi henüz oturmadı.</p>" : "") + '<p class="agm-not agm-botsay" data-botsay></p>' + "</div></div>" +
       '<div class="agm-onb-sag">' + (window.ArenaArkadas ? ArenaArkadas.kutu(ON.kod, false) : "") +
       '<p class="agm-not">' + (oturdum ? "Kodu paylaş ya da arkadaşına dokun: davet sesli bildirimle gider. Oyuncu gelmezse boş koltuklara bot oturur." : "Oynamak için boş bir koltukta \"Otur\"a dokun.") + '</p>' +
-      '<div class="agm-dugmeler"><button class="agm-btn" data-g="onpaylas">📤 Kodu paylaş</button>' + (window.ArenaSesliSohbet ? '<button class="agm-btn" data-g="onsesli">🎙️ Sesli sohbet</button>' : "") + (host ? '<button class="agm-btn altin" data-g="onbasla">▶ Hemen başlat</button>' : "") + '<button class="agm-btn" data-g="geri">Çık</button></div></div></div>';
+      '<div class="agm-dugmeler"><button class="agm-btn" data-g="onpaylas">📤 Kodu paylaş</button>' + (host ? '<button class="agm-btn altin" data-g="onbasla">▶ Hemen başlat</button>' : "") + '<button class="agm-btn" data-g="geri">Çık</button></div></div></div>';
     if (ON.bekleHtml === html && kok.querySelector("[data-onbekle]")) return;
     ON.bekleHtml = html; pencere(html);
     onBosKoltuklar(v); botSayacYaz();
@@ -2108,8 +2108,7 @@
   function sesliAc() {
     var A = window.ArenaSesliSohbet;
     if (!A) { durum("Sesli sohbet bu sürümde yok."); return; }
-    if (A.acikMi && A.acikMi()) { durum("Sesli sohbet açık: sağdaki 🎙️ düğmesinden mikrofonu yönet.", true); return; }
-    pencere(null); A.ac();
+    pencere(null); A.ac();   // sağdaki sabit 🎙️ ikonuyla aynı: açıksa kapatır, kapalıysa açar
   }
   function onBasla() {
     if (!ON || !ON.v) return;
@@ -2125,7 +2124,7 @@
   function hazirMi(m) { return window.ArenaHazirMesaj ? window.ArenaHazirMesaj.gecerli(m) : HIZLI.indexOf(String(m || "").trim()) >= 0; }
   function sohbet() {
     if (!ON) { durum("Sohbet online masalarda açılır: Ayarlar → Online masa kur."); return; }
-    pencere("<h3>💬 Sohbet</h3><div class=\"agm-dugmeler\" style=\"flex-wrap:wrap\">" + HIZLI.map(function (m, i) { return '<button class="agm-btn" data-g="onmsg" data-i="' + i + '">' + m + "</button>"; }).join("") + '</div><div class="agm-dugmeler">' + (window.ArenaSesliSohbet ? '<button class="agm-btn altin" data-g="onsesli">🎙️ Sesli sohbet</button>' : "") + '<button class="agm-btn" data-g="pkapat">Kapat</button></div>');
+    pencere("<h3>💬 Sohbet</h3><div class=\"agm-dugmeler\" style=\"flex-wrap:wrap\">" + HIZLI.map(function (m, i) { return '<button class="agm-btn" data-g="onmsg" data-i="' + i + '">' + m + "</button>"; }).join("") + '</div><div class="agm-dugmeler"><button class="agm-btn" data-g="pkapat">Kapat</button></div>');
   }
   function mesajGonder(m) { m = String(m || "").trim().slice(0, 120); if (!m || !ON || !hazirMi(m)) return; ON.ref.child("msg").push({ u: onUid, ad: onAdim(), m: m, t: firebase.database.ServerValue.TIMESTAMP }).catch(function () { durum("Mesaj gönderilemedi."); }); pencere(null); }
   function mesajGeldi(m) { if (!g || !g.online || !ON.S || !hazirMi(m && m.m)) return; var gp = ON.S.kolt.indexOf(m.u); balon(gp >= 0 ? lok(gp) : 0, (gp < 0 ? (m.ad || "İzleyici") + ": " : "") + String(m.m || "").slice(0, 60)); if (m.u !== onUid) ses("tas"); }

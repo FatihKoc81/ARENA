@@ -610,7 +610,7 @@
   // ---------------------------------------------------------------- oyun ekranında oynanan maçlar
   var disSon = "";
   function sesDugme() {
-    return window.ArenaSesliSohbet ? '<button class="oo-bt" data-oo="ses">🎙️ Sesli sohbet</button>' : "";
+    return "";   // sesli sohbet artık ekranın sağındaki sabit 🎙️ ikonunda (sahip isteği 2026-12-19)
   }
   function disBilgi(v) {
     var ko = v.koltuk || {};

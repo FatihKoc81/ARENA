@@ -1,9 +1,9 @@
 /* sesli-sohbet.js — ARENA: tüm çevrimiçi odalarda isteğe bağlı sesli sohbet (sahip isteği 2026-12-18).
    Oyun Odası (tüm oyunlar ve yarış modu), Canlı Salon tavla, 101 Okey ve Okey/Batak/Poker masaları odaya girince
    window.ArenaSesliSohbet.gir(odaRef, kod, oturum) çağırır, çıkınca cik(kod).
-   - Odaya girerken sorulur. APK'da sesli katılmak için bir ödüllü reklam izlenir (maliyeti karşılar). Premium ve web'de reklam yok.
-     Reklam yüklenemezse (doldurma yok / ağ) oyuncu suçsuzdur, yine açılır; reklam yarıda kapatılırsa açılmaz.
-     Aynı odaya bu oturumda tekrar girince reklam tekrar istenmez.
+   - Sahip isteği 2026-12-19: ayrı açılan pencere ve reklam şartı yok. Ekranın sağında sabit tek 🎙️ ikonu:
+     dokununca sesli sohbet açılır, tekrar dokununca kapanır; açık/kapalı durumu ikonda görünür.
+     Aynı odaya bu oturumda tekrar girince (önceden açtıysa) kendiliğinden açılır.
    - Ses: oyuncular arasında doğrudan WebRTC (mesh, en fazla MAKS kişi). STUN ücretsizdir; Worker'da TURN anahtarı
      tanımlıysa (/turn) mobil operatör ağlarında da bağlanır.
    - Firebase: oda/<KOD>/ses/<uid> = { o: sesOturumu, m: mikrofon açık mı, ad }  (sesli olanlar)
@@ -86,6 +86,9 @@
       "#arSesBtn.konusuyor{box-shadow:0 0 0 4px #5dffa8aa,0 0 18px #5dffa8}",
       "#arSesBtn b{position:absolute;right:-4px;top:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#ff3b55;color:#fff;font:800 11px/18px system-ui,sans-serif;display:none}",
       "#arSesBtn b.var{display:block}",
+      "#arSesBtn i{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:1px 5px;border-radius:7px;background:#0b1730;border:1px solid #4a6fa8;color:#cfe0ff;font:900 8.5px/12px system-ui,sans-serif;font-style:normal;letter-spacing:.3px;white-space:nowrap}",
+      "#arSesBtn.acik i{border-color:#5dffa8;color:#5dffa8}#arSesBtn.kapali span{opacity:.55;filter:grayscale(.6)}",
+      "#arSesBtn.kapali:after{content:'';position:absolute;width:34px;height:3px;border-radius:2px;background:#ff5a6a;transform:rotate(-45deg);box-shadow:0 0 0 1px #0b1730}",
       "#arSesMenu{position:fixed;right:max(62px,calc(env(safe-area-inset-right) + 62px));top:calc(38% - 20px);z-index:2147482600;display:none;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:#0b1730f5;border:1px solid #33598f;box-shadow:0 10px 28px #000c;min-width:190px;font:700 13px system-ui,sans-serif;color:#fff}",
       "#arSesMenu.ac{display:flex}#arSesMenu small{color:#9fc3ff;font-weight:600;line-height:1.35}",
       "#arSesMenu button,#arSesSoru button{border:1px solid #3d6bb0;border-radius:11px;background:#14284d;color:#fff;font:800 14px system-ui,sans-serif;padding:10px 12px;text-align:left}",
@@ -100,7 +103,7 @@
     if (!btn) {
       btn = document.createElement("button");
       btn.id = "arSesBtn"; btn.type = "button"; btn.setAttribute("aria-label", "Sesli sohbet");
-      btn.innerHTML = '<span>🎙️</span><b></b>';
+      btn.innerHTML = '<span>🎙️</span><b></b><i></i>';
       btn.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); dugmeTik(); });
       document.body.appendChild(btn);
     }
@@ -138,40 +141,24 @@
   }
   function dugmeTik() {
     if (!aktif) return;
-    if (motor) { menuAc(!menu.classList.contains("ac")); return; }
-    soruGoster(true);
+    if (motor) { sesBirak(); try { sessionStorage.removeItem(oturumAnahtar()); } catch (er) {} toast("🔇 Sesli sohbet kapandı"); return; }
+    sesAc(); if (motor) toast("🎙️ Sesli sohbet açık");
   }
   function guncelle() {
     if (!btn) return;
     var sesSay = aktif ? Object.keys(aktif.ses || {}).filter(function (k) { return k !== aktif.uid && aktif.uye && aktif.uye[k]; }).length : 0;
     btn.classList.toggle("acik", !!(motor && motor.mikAcik()));
     btn.classList.toggle("sessiz", !!(motor && !motor.mikAcik()));
+    btn.classList.toggle("kapali", !motor);
     btn.querySelector("span").textContent = motor ? (motor.mikAcik() ? "🎙️" : "🔇") : "🎙️";
     var b = btn.querySelector("b");
     b.textContent = String(sesSay); b.classList.toggle("var", sesSay > 0);
-    btn.title = motor ? "Sesli sohbet açık" : "Sesli sohbete katıl";
+    btn.querySelector("i").textContent = motor ? "AÇIK" : "KAPALI";
+    btn.title = motor ? "Sesli sohbet açık (kapatmak için dokun)" : "Sesli sohbet kapalı (açmak için dokun)";
+    btn.setAttribute("aria-pressed", motor ? "true" : "false");
     if (menu && menu.classList.contains("ac")) menuAc(true);
   }
   function soruKapat() { if (soru) { soru.remove(); soru = null; } }
-  function soruGoster(elle) {
-    if (!aktif || motor) return;
-    soruKapat(); stilKur();
-    var reklamli = yerelMi() && !premiumMu() && typeof window.cemberReklam === "function";
-    var sesSay = Object.keys(aktif.ses || {}).filter(function (k) { return k !== aktif.uid && aktif.uye && aktif.uye[k]; }).length;
-    soru = document.createElement("div"); soru.id = "arSesSoru";
-    soru.innerHTML = "<h4>🎙️ Sesli sohbet</h4><p>Odadaki oyuncularla konuşarak oyna." +
-      (sesSay ? " Şu an " + sesSay + " kişi seste." : "") +
-      (reklamli ? " Açmak için kısa bir reklam izlenir." : "") + "</p>" +
-      '<div class="s"><button class="evet" data-a="evet">' + (reklamli ? "🎬 Reklam izle, sesli katıl" : "🎙️ Sesli katıl") + '</button><button data-a="hayir">Sessiz devam</button></div>';
-    soru.addEventListener("click", function (e) {
-      var b = e.target.closest && e.target.closest("button[data-a]"); if (!b) return;
-      e.preventDefault(); e.stopPropagation();
-      var a = b.getAttribute("data-a"); soruKapat();
-      if (a === "evet") katilIste();
-    });
-    document.body.appendChild(soru);
-    if (!elle) { var s = soru; setTimeout(function () { if (soru === s) soruKapat(); }, 15000); }
-  }
   function oturumAnahtar() { return "arenaSes_" + (aktif ? aktif.kod : ""); }
 
   // ---------------------------------------------------------------- oda yaşam döngüsü
@@ -192,7 +179,6 @@
     arayuzKur();
     var once = false; try { once = sessionStorage.getItem(oturumAnahtar()) === "1"; } catch (e) {}
     if (once) setTimeout(function () { if (aktif === a && !motor) sesAc(); }, 400);
-    else setTimeout(function () { if (aktif === a && !motor) soruGoster(false); }, 900);
   }
   function cik(kod) {
     if (!aktif || (kod && aktif.kod !== kod)) return;
@@ -201,18 +187,7 @@
     aktif = null;
     arayuzKaldir();
   }
-  function katilIste() {
-    if (!aktif || motor) return;
-    var a = aktif;
-    var reklamli = yerelMi() && !premiumMu() && typeof window.cemberReklam === "function";
-    if (!reklamli) { sesAc(); return; }
-    window.__adHata = "";
-    window.cemberReklam("odul", function (izlendi) {
-      if (aktif !== a) return;
-      if (reklamKarari(izlendi, window.__adHata) === "ac") sesAc();
-      else toast("Reklam bitmeden kapatıldı, sesli sohbet açılmadı.");
-    });
-  }
+  function katilIste() { if (aktif && !motor) sesAc(); }   // reklam şartı kaldırıldı (sahip isteği 2026-12-19)
   function sesAc() {
     if (!aktif || motor) return;
     if (typeof RTCPeerConnection === "undefined") { toast("Bu cihaz sesli sohbeti desteklemiyor."); return; }
@@ -417,7 +392,7 @@
   }, true);
 
   window.ArenaSesliSohbet = {
-    gir: gir, cik: cik, ac: function () { soruGoster(true); },
+    gir: gir, cik: cik, ac: function () { dugmeTik(); }, degistir: function () { dugmeTik(); },
     acikMi: function () { return !!motor; },
     tani: function () { return { kod: aktif && aktif.kod, motor: motor ? motor.tani() : null }; },
     _h: H

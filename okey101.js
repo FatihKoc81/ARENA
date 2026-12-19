@@ -926,7 +926,7 @@
     var h = '<button class="o1-x" data-o="x" aria-label="Kapat">✕</button><h2>101 Okey · Online oda</h2><div class="o1-kod">' + esc(C.oda.kod) + "</div>" +
       '<p class="o1-mute">Kodu arkadaşına gönder; ARENA\'da Kodla Katıl\'a yazsın ya da bağlantıya dokunsun.</p>' +
       '<div class="o1-seats">' + sts + "</div>" + (izleyen.length ? '<p class="o1-mute">Bekleyen: ' + izleyen.map(function (u) { return esc(uye[u].ad); }).join(", ") + (oyunda ? " (sıradaki elde oturur)" : " (henüz oturmadı)") + "</p>" : "") + (!oyunda ? '<p class="o1-mute" data-o1botsay></p>' : "") +
-      '<div class="o1-acts" style="margin-top:10px"><button class="o1-pb" data-o="paylas">📤 Kodu paylaş</button>' + (window.ArenaSesliSohbet ? '<button class="o1-pb" data-o="sesli">🎙️ Sesli sohbet</button>' : "") + (host && !oyunda ? '<button class="o1-pb y" data-o="baslat">▶ Hemen başlat</button>' : "") + '<button class="o1-pb r" data-o="odacik">Çık</button></div>' +
+      '<div class="o1-acts" style="margin-top:10px"><button class="o1-pb" data-o="paylas">📤 Kodu paylaş</button>' + (host && !oyunda ? '<button class="o1-pb y" data-o="baslat">▶ Hemen başlat</button>' : "") + '<button class="o1-pb r" data-o="odacik">Çık</button></div>' +
       (!oyunda ? '<p class="o1-mute">' + (oturdum ? "Oyuncu gelmezse boş koltuklara bot oturur." : "Oynamak için boş bir koltukta Otur'a dokun.") + "</p>" : "") +
       (window.ArenaArkadas && !oyunda ? '<div style="margin-top:10px">' + window.ArenaArkadas.kutu(C.oda.kod, false) + "</div>" : "");
     var acik = C.modal && C.modal.tur === "oda";
