@@ -716,7 +716,7 @@
     var g = hlSur.kil ? Math.max(-6, Math.min(6, hlSur.d)) : hlSur.d;
     if (hlSur.on) { e.preventDefault(); hlSur.g.setAttribute("transform", "rotate(" + g.toFixed(1) + " " + hlSur.cx + " " + hlSur.cy + ")"); }
   }, { passive: false, capture: true });
-  function hlKilitUyar(i) { hl.sars = i; hl.not = "Bu halka dönmez: kelepçesi başka halkayı tutuyor"; try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {} }
+  function hlKilitUyar(i) { hl.sars = i; try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {} }
   function hlBirak() {
     var s = hlSur; hlSur = null; if (!s || !s.on) return;
     hlYut = Date.now() + 400;
