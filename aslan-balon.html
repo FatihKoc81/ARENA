@@ -284,6 +284,10 @@ var IK = {
   paylas: svgUrl("<circle cx='72' cy='24' r='12' fill='#2f8bff'/><circle cx='28' cy='50' r='12' fill='#2f8bff'/><circle cx='72' cy='76' r='12' fill='#2f8bff'/><path d='M72 24 L28 50 L72 76' stroke='#2f8bff' stroke-width='7' fill='none'/>", "0 0 100 100"),
   video: svgUrl("<circle cx='50' cy='50' r='42' fill='#e8203a'/><path d='M40 32 L70 50 L40 68Z' fill='#fff'/>", "0 0 100 100")
 };
+function icSvg(u, x, y, w, h) { // veri adresindeki SVG'yi iç içe <svg> olarak yerleştir
+  var t = decodeURIComponent(u.replace(/^data:image\/svg\+xml;charset=utf-8,/, "")), vb = (t.match(/viewBox=['"]([^'"]+)['"]/) || [0, "0 0 100 100"])[1];
+  return "<svg x='" + x + "' y='" + y + "' width='" + w + "' height='" + h + "' viewBox='" + vb + "'>" + t.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + "</svg>";
+}
 function kahramanSvg() {
   // Özgün aslan karakteri: beyaz takım, altın işleme, zincir ve madalyon
   var isleme = "";
@@ -532,7 +536,7 @@ function ucanGuncelle(dt) {
     u.gecilen.forEach(function (p) { var key = p[0] * 16 + p[1]; if (u.yakilan[key]) return; var m = M.merkez(p[0], p[1]); if (Math.hypot(m.x - k.x, m.y - k.y) < 2.2) { u.yakilan[key] = 1; yak.push(p); } });
     if (yak.length) { var s = M.sil(O.g, yak); sonucIsle(s, "alev", k); }
     parcalar.push({ x: px(k.x) + (Math.random() - 0.5) * R, y: py(k.y) + (Math.random() - 0.5) * R, vx: (Math.random() - 0.5) * 0.05, vy: 0.04, r: R * (0.3 + Math.random() * 0.3), renk: Math.random() < 0.5 ? "#ffb21a" : "#ff4a0c", b: simdi, s: 450 });
-    if (u.d >= u.L) { ucan = null; var adet = Object.keys(u.yakilan).length; yaziEkle("FIREBALL x" + adet + "!", W / 2, ustY + U * 30, "#ffb21a", 6); bitisKontrol(); }
+    if (u.d >= u.L) { ucan = null; var adet = Object.keys(u.yakilan).length; yaziEkle("FIREBALL x" + adet + "!", W / 2, cizgiY - U * 26, "#ffb21a", 6); bitisKontrol(); }
     return;
   }
   if (u.d >= u.L) {
@@ -552,7 +556,7 @@ function lazerAt(y) {
   Ses.lazer();
   efekt.push({ tip: "lazer", pts: y.yol, b: simdi, s: 520 });
   var s = M.sil(O.g, y.gecilen);
-  setTimeout(function () { var son = y.yol[y.yol.length - 1]; sonucIsle(s, "lazer", son); yaziEkle("SUPER LASER x" + s.patla.length + "!", W / 2, ustY + U * 30, "#7fe0ff", 6); bitisKontrol(); }, 120);
+  setTimeout(function () { var son = y.yol[y.yol.length - 1]; sonucIsle(s, "lazer", son); yaziEkle("SUPER LASER x" + s.patla.length + "!", W / 2, cizgiY - U * 26, "#7fe0ff", 6); bitisKontrol(); }, 120);
 }
 function sonucIsle(s, tur, nokta) {
   var pat = s.patla.length, dus = s.dus.length, altinSay = 0;
@@ -579,8 +583,8 @@ function sonucIsle(s, tur, nokta) {
     if (O.seri >= 2) Ses.seri(O.seri);
   }
   if (dus >= 3) yaziEkle("CASCADE DROP x" + dus + "!", W / 2, cizgiY - U * 12, "#8cff6a", 5.6);
-  if (tur === "bomba" && pat) yaziEkle("MAGMA BLAST x" + pat + "!", W / 2, ustY + U * 30, "#ff9a2a", 6);
-  if (tur === "prizma" && pat) yaziEkle("PRISM BLAST x" + pat + "!", W / 2, ustY + U * 30, "#e0a0ff", 6);
+  if (tur === "bomba" && pat) yaziEkle("MAGMA BLAST x" + pat + "!", W / 2, cizgiY - U * 26, "#ff9a2a", 6);
+  if (tur === "prizma" && pat) yaziEkle("PRISM BLAST x" + pat + "!", W / 2, cizgiY - U * 26, "#e0a0ff", 6);
   if (pat) Ses.patla(pat, O.seri); if (dus) Ses.dus(dus);
   altinSay += dus; // düşen her balon 1 altın
   if (altinSay > 0) { Altin.ekle(altinSay); Ses.altin(); var a = $("#hAltin"); a.animate && a.animate([{ transform: "scale(1.15)" }, { transform: "scale(1)" }], 300); }
@@ -842,8 +846,7 @@ function carkAc() {
     var a1 = i * Math.PI / 4 - Math.PI / 2 - Math.PI / 8, a2 = a1 + Math.PI / 4, am = (a1 + a2) / 2;
     s += "<path d='M100 100 L" + (100 + 92 * Math.cos(a1)).toFixed(1) + " " + (100 + 92 * Math.sin(a1)).toFixed(1) + " A92 92 0 0 1 " + (100 + 92 * Math.cos(a2)).toFixed(1) + " " + (100 + 92 * Math.sin(a2)).toFixed(1) + "Z' fill='" + renk[i] + "' stroke='#fff6' stroke-width='1.5'/>";
     var tx = 100 + 62 * Math.cos(am), ty = 100 + 62 * Math.sin(am);
-    if (c.g) resimler += "<img src='" + IK[c.g] + "' alt='' style='position:absolute;left:" + (tx / 2 - 8) + "%;top:" + (ty / 2 - 8) + "%;width:16%;height:16%;transform:rotate(" + (am * 180 / Math.PI + 90).toFixed(1) + "deg)'>";
-    s += c.g ? "" : "<g transform='translate(" + tx.toFixed(1) + " " + ty.toFixed(1) + ") rotate(" + (am * 180 / Math.PI + 90).toFixed(1) + ")'><text text-anchor='middle' y='6' font-size='17' font-weight='900' fill='#fff' stroke='#3a1400' stroke-width='3' paint-order='stroke' font-family='Arial Rounded MT Bold,Nunito,sans-serif'>" + c.t + "</text></g>";
+    s += c.g ? icSvg(IK[c.g], tx - 17, ty - 17, 34, 34) : "<g transform='translate(" + tx.toFixed(1) + " " + ty.toFixed(1) + ") rotate(" + (am * 180 / Math.PI + 90).toFixed(1) + ")'><text text-anchor='middle' y='6' font-size='17' font-weight='900' fill='#fff' stroke='#3a1400' stroke-width='3' paint-order='stroke' font-family='Arial Rounded MT Bold,Nunito,sans-serif'>" + c.t + "</text></g>";
   });
   pencere("<div class='pen'><div class='bas altin'>DAILY SPIN</div><button class='kapat'>✕</button><div id='carkKutu'><svg id='carkOk' viewBox='0 0 40 50'><path d='M4 4 L36 4 L20 46Z' fill='#e8203a' stroke='#fff' stroke-width='4' stroke-linejoin='round'/></svg>" +
     "<div id='cark' style='position:relative'><svg viewBox='0 0 200 200' style='width:100%;height:100%;display:block'><circle cx='100' cy='100' r='99' fill='#f0b43a' stroke='#7a4a08' stroke-width='2'/>" + s + "<circle cx='100' cy='100' r='16' fill='#ffe58a' stroke='#7a4a08' stroke-width='3'/></svg>" + resimler + "</div></div>" +

@@ -117,7 +117,7 @@
         for (var cc = 0; cc < satir.length; cc++) {
           if (satir[cc] == null) continue;
           var m = merkez(r, cc), d2 = (m.x - x) * (m.x - x) + (m.y - y) * (m.y - y);
-          if (gec) { if (d2 < 3.2) { var k = anahtar(r, cc); if (!gor[k]) { gor[k] = 1; gecilen.push([r, cc]); } } }
+          if (gec) { if (d2 < 4.4) { var k = anahtar(r, cc); if (!gor[k]) { gor[k] = 1; gecilen.push([r, cc]); } } }
           else if (d2 < sinir * sinir) carp = carp || [r, cc];
         }
       }
