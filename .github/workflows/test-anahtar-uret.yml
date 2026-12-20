@@ -1,0 +1,31 @@
+name: Test anahtari uret
+# ARENA Test uygulaması (com.fatihkoc.arena.mobile.test) için ayrı imza anahtarı. Bir kez çalıştırılır.
+# Anahtar, mevcut KEYSTORE_PASS gizli değeriyle şifrelenip test.keystore.enc olarak kaydedilir (Play anahtarından farklı).
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test anahtarını üret ve şifrele
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -f test.keystore.enc ]; then echo "Test anahtarı zaten var, iptal"; exit 1; fi
+          keytool -genkeypair -storetype PKCS12 -keystore test.keystore \
+            -alias arenatest -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$KEYSTORE_PASS" -keypass "$KEYSTORE_PASS" \
+            -dname "CN=ARENA Test"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
+            -pass env:KEYSTORE_PASS -in test.keystore -out test.keystore.enc
+          rm test.keystore
+      - name: Repoya kaydet
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add test.keystore.enc
+          git commit -m "ARENA Test: şifreli test imza anahtarı"
+          git pull --rebase
+          git push

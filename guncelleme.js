@@ -6,6 +6,11 @@
   "use strict";
   var APK_ADRES = "https://github.com/FatihKoc81/Arena/releases/latest/download/Arena.apk";
   var SON_SURUM = "https://api.github.com/repos/FatihKoc81/Arena/releases/latest";
+  // ARENA Test (ayrı uygulama, sahip 2026-12-20): güncellemeyi kendi "arena-test" sürümünden alır
+  if (kok.ARENA_TEST) {
+    APK_ADRES = "https://github.com/FatihKoc81/Arena/releases/download/arena-test/ArenaTest.apk";
+    SON_SURUM = "https://api.github.com/repos/FatihKoc81/Arena/releases/tags/arena-test";
+  }
   var ERTELE_ANAHTAR = "arena_guncelleme_ertelendi";
   // github.com'a bağlanılamazsa (bazı ağlarda zaman aşımı) APK GitHub API üzerinden indirilir
   var yedekAdres = "";
@@ -25,7 +30,7 @@
     return surumNo(son) > 0 && surumNo(yuklu) > 0 && surumNo(son) > surumNo(yuklu);
   }
   function metin(surum) {
-    return surum ? "ARENA " + surum + " sürümü indirilsin ve kurulsun mu?"
+    return surum ? (kok.ARENA_TEST ? "ARENA Test " : "ARENA ") + surum + " sürümü indirilsin ve kurulsun mu?"
                  : "ARENA'nın en son sürümü indirilsin ve kurulsun mu?";
   }
   if (typeof module !== "undefined" && module.exports) {

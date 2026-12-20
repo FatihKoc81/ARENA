@@ -857,6 +857,79 @@ jobs:
           files: Arena.apk
           make_latest: true
 
+      # ---- ARENA Test (sahip 2026-12-20: 2 hafta boyunca geliştirmeler ayrı uygulama olarak denenir) ----
+      # Play'deki ARENA'ya dokunmaz: ayrı paket adı (com.fatihkoc.arena.mobile.test), ad "ARENA Test", ayrı imza (test.keystore.enc).
+      # Yukarıdaki Arena.apk ve Play AAB yolu değişmez. Kalıcı indirme: releases/download/arena-test/ArenaTest.apk
+      - name: ARENA Test anahtarını çöz
+        id: testanahtar
+        if: ${{ !inputs.play }}
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ ! -f test.keystore.enc ]; then echo "::warning::test.keystore.enc yok; önce 'Test anahtari uret' iş akışını çalıştır. ARENA Test APK atlandı."; echo "var=0" >> $GITHUB_OUTPUT; exit 0; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in test.keystore.enc -out ~/.android/test.keystore
+          echo "var=1" >> $GITHUB_OUTPUT
+
+      - name: ARENA Test paketini hazırla
+        if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' }}
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const ana = require('./capacitor.config.json').appId, test = ana + '.test';
+          const g = 'android/app/build.gradle';
+          let b = fs.readFileSync(g, 'utf8');
+          if (!b.includes('applicationId "' + ana + '"')) throw new Error('applicationId bulunamadı');
+          b = b.replace('applicationId "' + ana + '"', 'applicationId "' + test + '"');
+          fs.writeFileSync(g, b);
+          const st = 'android/app/src/main/res/values/strings.xml';
+          let x = fs.readFileSync(st, 'utf8');
+          x = x.replace(/(<string name="app_name">)[^<]*(<\/string>)/, '$1ARENA Test$2').replace(/(<string name="title_activity_main">)[^<]*(<\/string>)/, '$1ARENA Test$2');
+          fs.writeFileSync(st, x);
+          const gs = 'android/app/google-services.json';
+          const cfg = JSON.parse(fs.readFileSync(gs, 'utf8'));
+          if (!cfg.client.some(c => c.client_info.android_client_info.package_name === test)) {
+            const c = JSON.parse(JSON.stringify(cfg.client.find(c => c.client_info.android_client_info.package_name === ana)));
+            c.client_info.android_client_info.package_name = test;
+            (c.oauth_client || []).forEach(o => { if (o.android_info) o.android_info.package_name = test; });
+            cfg.client.push(c);
+          }
+          fs.writeFileSync(gs, JSON.stringify(cfg, null, 2));
+          const ix = 'android/app/src/main/assets/public/index.html';
+          let h = fs.readFileSync(ix, 'utf8');
+          if (!h.includes('ARENA_TEST')) h = h.replace(/<head[^>]*>/i, m => m + '<script>window.ARENA_TEST=true</script>');
+          fs.writeFileSync(ix, h);
+          console.log('ARENA Test paketi:', test);
+          NODE
+          grep -n applicationId android/app/build.gradle
+          grep -n "app_name" android/app/src/main/res/values/strings.xml
+
+      - name: ARENA Test APK derle ve imzala
+        if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' }}
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set -e
+          (cd android && ./gradlew assembleDebug)
+          BT=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)
+          SRC=android/app/build/outputs/apk/debug/app-debug.apk
+          "${BT}zipalign" -f -p 4 "$SRC" test-aligned.apk
+          "${BT}apksigner" sign --ks ~/.android/test.keystore --ks-type PKCS12 \
+            --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --ks-key-alias arenatest \
+            --out ArenaTest.apk test-aligned.apk
+          "${BT}apksigner" verify --print-certs ArenaTest.apk | grep -E "SHA-256|SHA-1"
+          "${BT}aapt2" dump badging ArenaTest.apk 2>/dev/null | grep -E "^package|application-label:" || true
+
+      - name: ARENA Test sürümünü yayımla
+        if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: arena-test
+          name: ARENA Test v${{ env.SURUM }}
+          body: "versionCode=${{ github.run_number }}\nARENA Test (com.fatihkoc.arena.mobile.test): Play'deki ARENA'nın yanına ayrı uygulama olarak kurulur."
+          files: ArenaTest.apk
+          prerelease: true
+          make_latest: false
+
       # ---- Google Play (yalnızca elle "play" seçilince) ----
       - name: Play sürümünü hazırla
         if: ${{ inputs.play }}

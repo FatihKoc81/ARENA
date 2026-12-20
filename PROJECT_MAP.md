@@ -194,3 +194,11 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
 - Açılış `tank-arena.js` iframe katmanı (`aslanBalon`, kendi geri düğmesi var); menüde Taktik Oyunları'nın başında. Kart görseli `assets/kart-ref/aslanBalon.webp`, simge `assets/game-art/oyun-aslanBalon.svg`.
 - Altın: ARENA altını (`parent.Ekonomi`); düşen balon 1, altın aslan 25, bölüm sonu 20+10×yıldız. Dükkân/çark/günlük ödül/bonus ödülleri de ARENA altınıyla. Güçlendirici sayıları ve bölüm ilerlemesi `localStorage` `aslanBalon1`.
 - Ekran testi: `tools/aslan-balon-test.mjs` (Playwright) ve `.github/workflows/aslan-balon-ekran.yml` (görüntüler artifact olarak).
+
+## ARENA Test — ayrı test uygulaması (sahip 2026-12-20, 2 hafta)
+- Sahip: "Bundan sonraki geliştirmeleri 2 hafta boyunca AAB olarak verme, APK olarak ver, farklı imzayla; telefona farklı bir uygulama gibi kurayım. Play Store'daki ARENA'ya dokunma." 2 hafta sonra tüm geliştirmeler AAB olarak Play'deki uygulamaya yüklenecek.
+- `android.yml` her push'ta Arena.apk'nın ardından **ARENA Test** APK'sını da üretir: paket `com.fatihkoc.arena.mobile.test`, uygulama adı "ARENA Test",
+  imza `test.keystore.enc` (KEYSTORE_PASS ile şifreli, `Test anahtari uret` iş akışıyla bir kez üretildi; Play/upload anahtarı `release.keystore.enc` değil).
+- Kalıcı indirme bağlantısı: https://github.com/FatihKoc81/ARENA/releases/download/arena-test/ArenaTest.apk (ön sürüm, `make_latest: false`; Arena.apk'nın "latest"i değişmez).
+- Test APK'da `window.ARENA_TEST=true`: uygulama içi güncelleme `arena-test` sürümünden gelir. Firebase'e test paketi kaydedilmediği için Google ile giriş ve bildirimler test uygulamasında çalışmayabilir (Firebase konsoluna `com.fatihkoc.arena.mobile.test` + test SHA-1 eklenirse çalışır); misafir oyun çalışır.
+- Bu 2 haftada sahibe verilecek bağlantı ArenaTest.apk'dır; Play AAB yolu (`play` girdisi), paket adı, `release.keystore.enc` ve versionCode satırı değiştirilmedi.
