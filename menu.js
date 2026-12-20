@@ -39,7 +39,7 @@ miniSudoku:{name:'Sudoku Pro',icon:'🔢',desc:'1–9 rakamlarıyla klasik Sudok
 nonogram:{name:'Piksel Bulmaca',icon:'🧩',desc:'Satır ve sütun ipuçlarıyla resmi çöz',re:/__arena_nonogram__/i},
 mathSprint:{name:'Zihin Sprinti',icon:'➗',desc:'30 saniyede işlemleri çöz',re:/__arena_extra_math__/i},
 game2048:{name:'Sayı Birleştir',icon:'🔢',desc:'Sayıyı sütuna bırak, aynıları birleştir',re:/__arena_extra_2048__/i},
-halkalar:{name:'Halkalar',icon:'⭕',desc:'Halkaları döndür, takılmayanı çıkar',re:/__arena_halka__/i},
+halkalar:{name:'Halkalar',icon:'⭕',desc:'Halkayı çevir, kelepçeden kurtar, kavanozu doldur',re:/__arena_halka__/i},
 
 satranc:{name:'Satranç',icon:'♞',desc:'Bota karşı ya da online klasik satranç',re:/__arena_satranc__/i},
 xox:{name:'XOX',icon:'❌',desc:'3×3, 5×5, 7×7 · bot ya da iki kişi',re:/__arena_xox__/i},

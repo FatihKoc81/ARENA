@@ -114,3 +114,27 @@ test("Halkalar petek: kelepçe tutan halka dönmez; hedef dönünce kelepçe sı
     assert.strictEqual(K.HX.kalan(b), 0, "seviye " + sev);
   }
 });
+
+test("Halkalar video seviyeleri (sahip 2026-12-20): ilk dört seviye kelepçeli ve çözülebilir; kapalı şekiller hiç tutulmaz", () => {
+  for (let sev = 1; sev <= 4; sev++) {
+    const b = K.HX.elle(sev);
+    assert.ok(b && b.h.length >= 2, "seviye " + sev);
+    assert.ok(!b.h.some((x, j) => K.HX.serbest(b, j)), "baştan serbest halka yok");
+    b.kl.forEach(c => {
+      assert.ok(K.HX.YON.some(y => b.h[c.s].q + y[0] === b.h[c.t].q && b.h[c.s].r + y[1] === b.h[c.t].r), "kelepçe komşu halkalar arasında");
+      assert.strictEqual(b.h[c.s].q + K.HX.YON[c.u][0], b.h[c.t].q);
+      assert.strictEqual(b.h[c.s].r + K.HX.YON[c.u][1], b.h[c.t].r);
+      assert.notStrictEqual(b.h[c.t].a, c.y, "açıklık baştan kelepçede değil");
+      if (b.h[c.s].f === "c") assert.notStrictEqual(b.h[c.s].a, c.u);
+      assert.strictEqual(b.h[c.t].f, "c", "kare/altıgen hiç tutulmaz");
+    });
+    let adim = 0;
+    while (K.HX.kalan(b) && adim++ < 500) {
+      const ip = K.HX.ipucu(b); assert.ok(ip, "seviye " + sev + " ipucu");
+      while (b.h[ip.i] && b.h[ip.i].a !== ip.a) K.HX.dondur(b, ip.i, 1);
+      b.h.forEach((x, j) => { if (x && K.HX.serbest(b, j)) b.h[j] = null; });
+    }
+    assert.strictEqual(K.HX.kalan(b), 0, "seviye " + sev + " biter");
+  }
+  assert.strictEqual(K.HX.elle(5), null);
+});
