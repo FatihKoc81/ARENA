@@ -187,3 +187,10 @@ Yeni modül/klasör, giriş noktası, servis, API veya derleme adımı eklendiğ
   yoksa `hizli:true` açık oda kurar; ikinci oyuncu gelince kurucu maçı başlatır; 15 sn'de kimse yoksa oda kapanır, seçilen zorlukta bot maçı açılır.
   Tavla: `ArenaCanliSalon.hizli()` aynı mantık. Okey/101/Batak: Hemen Oyna yakın masaya katılır ya da açık masa kurar; tek oyuncu 15 sn sonra botlarla başlar (`BOT_BEKLE[1]=15`).
 - Testi: `tests/zorluk-eslesme.test.js`. Gerçek iki cihazda / telefonda denenmedi.
+
+## Aslan Balon (balon patlatma) — 20 Aralık 2026
+- Sahibinin ekran kaydındaki aslan temalı balon patlatma oyununun ARENA'ya uyarlaması; sanat özgün (SVG), başka uygulamanın adı/karakter görseli kullanılmadı.
+- `aslan-balon.html` (arayüz, çizim, ses: WebAudio marimba müzik + efektler) + `aslan-balon-motor.js` (`window.AslanBalonMotor`, DOM'suz: 11 sütun altıgen ızgara, eşleşme, düşen balonlar, atış yolu/sekme, 500 tohumlu bölüm). Testi `tests/aslan-balon-motor.test.js`.
+- Açılış `tank-arena.js` iframe katmanı (`aslanBalon`, kendi geri düğmesi var); menüde Taktik Oyunları'nın başında. Kart görseli `assets/kart-ref/aslanBalon.webp`, simge `assets/game-art/oyun-aslanBalon.svg`.
+- Altın: ARENA altını (`parent.Ekonomi`); düşen balon 1, altın aslan 25, bölüm sonu 20+10×yıldız. Dükkân/çark/günlük ödül/bonus ödülleri de ARENA altınıyla. Güçlendirici sayıları ve bölüm ilerlemesi `localStorage` `aslanBalon1`.
+- Ekran testi: `tools/aslan-balon-test.mjs` (Playwright) ve `.github/workflows/aslan-balon-ekran.yml` (görüntüler artifact olarak).

@@ -5,7 +5,7 @@ const ana=document.getElementById('ana'),title=document.querySelector('body>h1')
 if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
 {id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['gununYarismasi','milyoner','hizliKarar','genelKultur','passaparola','rotasyon','wordScramble','islem'],planned:[]},
-{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','colorSort','matchTriple','colorHunt','colorMemory','kuleZipla','renkYolu','bilardo'],planned:[]},
+{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['aslanBalon','snake','colorSort','matchTriple','colorHunt','colorMemory','kuleZipla','renkYolu','bilardo'],planned:[]},
 {id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','ticTacToe','kelime','miniSudoku','game2048','blokbulmaca','okbulmaca','blokKaydir','yapboz','matBulmaca','halkalar','solitaire','memory','mathSprint','mangala','kartParti'],planned:[]},
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla ve Batak masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','checkers'],planned:[]},
 ];
@@ -13,6 +13,7 @@ const defs={
 tankBattleCity:{name:'Tank Savaşı',icon:'🛡️',desc:'Üssünü koru, tankları vur · 2 kişi online',re:/__arena_tank_battle_city__/i},
 gununYarismasi:{name:'Günün Yarışması',icon:'📅',desc:'Herkese aynı 10 soru, günlük sıralama',re:/__arena_gunun_yarismasi__/i},
 tetrisPro:{name:'Blok Ustası',icon:'💎',desc:'9 parça, mücevher bloklar, 5 mod',re:/__arena_blok_ustasi__/i},
+aslanBalon:{name:'Aslan Balon',icon:'🦁',desc:'Balonları patlat · 500 bölüm · güçlendiriciler',re:/__arena_aslan_balon__/i},
 superPati:{name:'Süper Pati',icon:'🐾',desc:'5 bölge · 20 bölüm · boss · gamepad',re:/__arena_super_pati__/i},
 kuleZipla:{name:'Kule Zıpla',icon:'🌀',desc:'Kuleyi döndür, boşluktan düş',re:/__arena_kz_never__/i},
 renkYolu:{name:'Renk Yolu',icon:'🟩',desc:'Noktayı yıldıza bağla, her kare dolsun',re:/__arena_ry_never__/i},
@@ -375,7 +376,7 @@ function category(id,push){
  const categoryArt={bilgi:'knowledge',kelime:'words',masa:'table',sudoku:'logic',sayi:'numbers',renk:'colors',dikkat:'memory',refleks:'reflex',zeka:'logic',klasik:'numbers',kart:'table',strateji:'logic',aksiyon:'reflex',diger:'colors'}[id]||'knowledge';
  const gameArt={passaparola:'words',kelime:'words',wordle:'words',rotasyon:'words',wordScramble:'words',miniSudoku:'logic',nonogram:'logic',game2048:'logic',minesweeper:'logic',memory:'numbers',islem:'numbers',matBulmaca:'numbers',mathSprint:'numbers',snake:'reflex',reflexTap:'reflex',carJam:'reflex',colorSort:'colors',liquidSort:'colors',ballSort:'colors',matchTriple:'colors',colorHunt:'colors',colorMemory:'colors'};
  // Sahip 2026-11-28: her oyunun kendi simgesi (tools/oyun-simgeleri.py → assets/game-art/oyun-<id>.svg).
- const OYUN_SIMGE=new Set(['tankBattleCity','superPati','tetrisPro','halkalar','kumblok','satranc','blokbulmaca','okbulmaca','blokKaydir','yapboz','halkalar','solitaire','okey','yuzbir','canliSalon','batak','checkers','connectFour','ticTacToe','passaparola','kelime','wordle','rotasyon','wordScramble','miniSudoku','game2048','memory','islem','mathSprint','snake','reflexTap','colorSort','matchTriple','colorHunt','colorMemory']);
+ const OYUN_SIMGE=new Set(['aslanBalon','tankBattleCity','superPati','tetrisPro','halkalar','kumblok','satranc','blokbulmaca','okbulmaca','blokKaydir','yapboz','halkalar','solitaire','okey','yuzbir','canliSalon','batak','checkers','connectFour','ticTacToe','passaparola','kelime','wordle','rotasyon','wordScramble','miniSudoku','game2048','memory','islem','mathSprint','snake','reflexTap','colorSort','matchTriple','colorHunt','colorMemory']);
  if(!document.getElementById('arKategoriSimetri')){const st=document.createElement('style');st.id='arKategoriSimetri';
   // Sahip 2026-11-28 "Oyunları yukarı alma. Simetrik olsun. Tüm kategoriler için": kartlar başlık ile alt menü arasında dikeyde ortalanır; sığmazsa üstten kayar (safe).
   st.textContent='html body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list.ar-inline-game-list{flex:1 1 auto!important;min-height:0!important;align-content:safe center!important;overflow-y:auto!important;padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))}';
