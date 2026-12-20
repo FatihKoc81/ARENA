@@ -23,6 +23,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test
         run: node tools/aslan-balon-test.mjs
+        env:
+          RESIM_LOG: '1'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

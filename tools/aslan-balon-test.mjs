@@ -2,14 +2,18 @@
 import { createRequire } from 'node:module';
 import fs from 'node:fs'; import path from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const url = 'file://' + path.resolve('aslan-balon.html');
+import http from 'node:http';
+const sunucu = http.createServer((q, r) => { const f = path.resolve('.' + decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(path.resolve('.')) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : f.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+await new Promise(r => sunucu.listen(8765, r));
+const KOK = 'http://localhost:8765/';
+const url = KOK + 'aslan-balon.html';
 const cik = path.resolve('ekran'); fs.mkdirSync(cik, { recursive: true });
 const bekle = ms => new Promise(r => setTimeout(r, ms));
 let hata = 0; const ok = (k, m) => { console.log((k ? 'GEÇTİ ' : 'KALDI ') + m); if (!k) hata++; };
 const br = await chromium.launch();
 const ctx = await br.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
 const pg = await ctx.newPage(); const hatalar = []; pg.on('pageerror', e => hatalar.push(e.message)); pg.on('console', m => { if (m.type() === 'error') hatalar.push('console: ' + m.text()); });
-const foto = async ad => pg.screenshot({ path: path.join(cik, ad + '.png') });
+const foto = async (ad, p = pg) => { const b = await p.screenshot({ path: path.join(cik, ad + '.jpg'), type: 'jpeg', quality: 50, scale: 'css' }); if (process.env.RESIM_LOG) console.log('RESIM ' + ad + ' ' + b.toString('base64')); };
 await pg.goto(url); await pg.waitForSelector('#yukleniyor', { state: 'detached', timeout: 8000 }); await bekle(400);
 await foto('01-ana');
 for (const [btn, ad] of [['#evDukkan', '02-dukkan'], ['#evBonus', '03-bonus'], ['#evCark', '04-cark'], ['#evSandik', '05-gunluk'], ['#evAyar', '06-ayar']]) {
@@ -48,11 +52,11 @@ ok(hatalar.length === 0, 'sayfa hatası yok ' + JSON.stringify(hatalar));
 // ARENA katmanında açılış (tank-arena.js) + ARENA altını
 const p2 = await ctx.newPage(); const h2 = []; p2.on('pageerror', e => h2.push(e.message));
 fs.writeFileSync(path.resolve('ekran-katman.html'), '<!doctype html><meta name=viewport content="width=device-width"><body><script>var a=1234;window.Ekonomi={altin:()=>a,ekle:n=>{a+=n}};</script><script src="tank-arena.js"></script><script>ArenaTankBattleCity.ac("aslanBalon")</script>');
-await p2.goto('file://' + path.resolve('ekran-katman.html')); await bekle(2000);
+await p2.goto(KOK + 'ekran-katman.html'); await bekle(2000);
 const fr = p2.frames().find(f => f.url().includes('aslan-balon.html'));
 ok(!!fr, 'oyun ARENA katmanında açıldı');
-if (fr) { const t = await fr.textContent('#evAltin'); ok(t.replace(/,/g, '') === '1234', 'ARENA altını görünüyor: ' + t); await p2.screenshot({ path: path.join(cik, '18-katman.png') }); }
+if (fr) { const t = await fr.textContent('#evAltin'); ok(t.replace(/,/g, '') === '1234', 'ARENA altını görünüyor: ' + t); await foto('18-katman', p2); }
 ok(h2.length === 0, 'katman hatası yok ' + JSON.stringify(h2));
 fs.unlinkSync(path.resolve('ekran-katman.html'));
-await br.close();
+await br.close(); sunucu.close();
 console.log(hata ? hata + ' test kaldı' : 'tümü geçti'); process.exit(hata ? 1 : 0);
