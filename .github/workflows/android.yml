@@ -3,13 +3,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
-    inputs:
-      play:
-        description: "Google Play için AAB üret (APK yayımlanmaz)"
-        type: boolean
-        default: false
+    branches: [release/arena-turkce-ses-test-apk]
 
 permissions:
   contents: write
@@ -35,14 +29,10 @@ jobs:
       - name: TTS köprüsünü derle
         run: npx esbuild tts-bridge-entry.js --bundle --format=iife --platform=browser --outfile=tts-bridge.js
 
-      - name: Three.js oyun motorunu derle ve web sürümüne yayımla
+      - name: Three.js oyun motorunu derle
         run: |
           set -e
           npx esbuild arena-3d-entry.mjs --bundle --minify --format=iife --platform=browser --outfile=arena-3d.js
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add arena-3d.js
-          if [ "$GITHUB_REF" = refs/heads/main ] && ! git diff --cached --quiet; then git commit -m "build: publish bundled offline 3D game engine"; git push; fi
 
       - name: Web dosyalarını hazırla
         run: |
@@ -805,111 +795,17 @@ jobs:
           sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.$N\"/" android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
 
-      - name: Gizli imza anahtarını çöz
-        env:
-          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-        run: |
-          if [ ! -f release.keystore.enc ]; then
-            echo "HATA: release.keystore.enc yok. Önce 'Anahtar uret' iş akışını bir kez çalıştır."
-            exit 1
-          fi
-          mkdir -p ~/.android
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
-            -pass env:KEYSTORE_PASS -in release.keystore.enc \
-            -out ~/.android/release.keystore
-
-      - name: Google SHA-1 parmak izini göster
-        env:
-          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-        run: |
-          ALIAS=$(keytool -list -keystore ~/.android/release.keystore -storetype PKCS12 \
-            -storepass "$KEYSTORE_PASS" 2>/dev/null | grep -m1 PrivateKeyEntry | cut -d, -f1)
-          if [ -z "$ALIAS" ]; then
-            echo "HATA: İmza anahtarı bulunamadı"
-            exit 1
-          fi
-          keytool -list -v -keystore ~/.android/release.keystore \
-            -storetype PKCS12 -storepass "$KEYSTORE_PASS" \
-            -alias "$ALIAS" | grep -E "SHA1:|SHA256:"
-
-      - name: Facebook Key Hash hesapla
-        env:
-          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-        run: |
-          ALIAS=$(keytool -list -keystore ~/.android/release.keystore -storetype PKCS12 \
-            -storepass "$KEYSTORE_PASS" 2>/dev/null | grep -m1 PrivateKeyEntry | cut -d, -f1)
-          if [ -z "$ALIAS" ]; then
-            echo "HATA: İmza anahtarı bulunamadı"
-            exit 1
-          fi
-          echo "Facebook Android Key Hash:"
-          keytool -exportcert -alias "$ALIAS" \
-            -keystore ~/.android/release.keystore \
-            -storetype PKCS12 -storepass "$KEYSTORE_PASS" 2>/dev/null \
-            | openssl sha1 -binary | openssl base64
-
-      - name: APK derle
-        if: ${{ !inputs.play }}
-        working-directory: android
-        run: ./gradlew assembleDebug
-
-      - name: APK'yı gizli anahtarla imzala
-        if: ${{ !inputs.play }}
-        env:
-          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-        run: |
-          BT=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)
-          SRC=android/app/build/outputs/apk/debug/app-debug.apk
-          ALIAS=$(keytool -list -keystore ~/.android/release.keystore -storetype PKCS12 \
-            -storepass "$KEYSTORE_PASS" 2>/dev/null | grep -m1 PrivateKeyEntry | cut -d, -f1)
-          if [ -z "$ALIAS" ]; then
-            echo "HATA: anahtar açılamadı. KEYSTORE_PASS yanlış olabilir."
-            exit 1
-          fi
-          echo "Anahtar alias: $ALIAS"
-          "${BT}zipalign" -f -p 4 "$SRC" aligned.apk
-          "${BT}apksigner" sign \
-            --ks ~/.android/release.keystore --ks-type PKCS12 \
-            --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS \
-            --ks-key-alias "$ALIAS" \
-            --out signed.apk aligned.apk
-          cp signed.apk "$SRC"
-
-      - name: APK adını ayarla
-        if: ${{ !inputs.play }}
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Arena.apk
-
-      - name: APK imzasını yazdır
-        if: ${{ !inputs.play }}
-        run: |
-          AS=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)apksigner
-          $AS verify --print-certs Arena.apk | grep -E "SHA-256" || true
-
-      - name: GitHub Release oluştur
-        if: ${{ !inputs.play }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ env.SURUM }}
-          name: ARENA v${{ env.SURUM }}
-          body: "versionCode=${{ github.run_number }}"
-          files: Arena.apk
-          make_latest: true
-
-      # ---- ARENA Test (sahip 2026-12-20: 2 hafta boyunca geliştirmeler ayrı uygulama olarak denenir) ----
-      # Play'deki ARENA'ya dokunmaz: ayrı paket adı (com.fatihkoc.arena.mobile.test), ad "ARENA Test", ayrı imza (test.keystore.enc).
-      # Yukarıdaki Arena.apk ve Play AAB yolu değişmez. Kalıcı indirme: releases/download/arena-test/ArenaTest.apk
       - name: ARENA Test anahtarını çöz
         id: testanahtar
-        if: ${{ !inputs.play }}
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
-          if [ ! -f test.keystore.enc ]; then echo "::warning::test.keystore.enc yok; önce 'Test anahtari uret' iş akışını çalıştır. ARENA Test APK atlandı."; echo "var=0" >> $GITHUB_OUTPUT; exit 0; fi
+          test -f test.keystore.enc
+          mkdir -p ~/.android
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in test.keystore.enc -out ~/.android/test.keystore
           echo "var=1" >> $GITHUB_OUTPUT
 
       - name: ARENA Test paketini hazırla
-        if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' }}
         run: |
           node <<'NODE'
           const fs = require('fs');
@@ -942,7 +838,6 @@ jobs:
           grep -n "app_name" android/app/src/main/res/values/strings.xml
 
       - name: ARENA Test APK derle ve imzala
-        if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' }}
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
@@ -955,10 +850,11 @@ jobs:
             --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --ks-key-alias arenatest \
             --out ArenaTest.apk test-aligned.apk
           "${BT}apksigner" verify --print-certs ArenaTest.apk | grep -E "SHA-256|SHA-1"
-          "${BT}aapt2" dump badging ArenaTest.apk 2>/dev/null | grep -E "^package|application-label:" || true
+          "${BT}aapt2" dump badging ArenaTest.apk > /tmp/arena-test-badging.txt
+          grep "^package: name='com.fatihkoc.arena.mobile.test'" /tmp/arena-test-badging.txt
+          unzip -p ArenaTest.apk assets/public/index.html | grep -F 'tts-bridge.js?v=20261221-tr' >/dev/null
 
       - name: ARENA Test sürümünü yayımla
-        if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: arena-test
@@ -968,60 +864,3 @@ jobs:
           prerelease: true
           make_latest: false
 
-      # ---- Google Play (yalnızca elle "play" seçilince) ----
-      - name: Play sürümünü hazırla
-        if: ${{ inputs.play }}
-        env:
-          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
-        run: |
-          if [ -z "$ADMOB_APP_ID" ]; then echo "HATA: ADMOB_APP_ID secret yok; Play sürümü test reklam kimliğiyle çıkamaz."; exit 1; fi
-          node tools/play-hazirla.js
-
-      - name: AAB derle
-        if: ${{ inputs.play }}
-        working-directory: android
-        run: ./gradlew bundleRelease
-
-      - name: AAB imzala ve denetle
-        if: ${{ inputs.play }}
-        env:
-          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-        run: |
-          set -e
-          ALIAS=$(keytool -list -keystore ~/.android/release.keystore -storetype PKCS12 -storepass "$KEYSTORE_PASS" 2>/dev/null | grep -m1 PrivateKeyEntry | cut -d, -f1)
-          test -n "$ALIAS"
-          cp android/app/build/outputs/bundle/release/app-release.aab "Arena-$SURUM.aab"
-          jarsigner -keystore ~/.android/release.keystore -storetype PKCS12 -storepass:env KEYSTORE_PASS -sigalg SHA256withRSA -digestalg SHA-256 "Arena-$SURUM.aab" "$ALIAS" >/dev/null
-          jarsigner -verify "Arena-$SURUM.aab" | grep "jar verified"
-          curl -fsSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
-          java -jar bundletool.jar validate --bundle="Arena-$SURUM.aab" >/dev/null
-          java -jar bundletool.jar dump manifest --bundle="Arena-$SURUM.aab" > play-manifest.xml
-          grep -E "versionCode|uses-sdk|targetSdk|minSdk|uses-permission" play-manifest.xml
-          grep -q 'targetSdkVersion="36"' play-manifest.xml
-          grep -q 'minSdkVersion="24"' play-manifest.xml || { echo "HATA: Play için minSdkVersion 24 olmalı"; exit 1; }
-          if grep -qE "REQUEST_INSTALL_PACKAGES|ArenaInstall|ArenaUpdate|debuggable=.true" play-manifest.xml; then echo "HATA: Play'de yasak izin/bileşen kaldı"; exit 1; fi
-          unzip -p "Arena-$SURUM.aab" base/assets/public/index.html | grep -q "ARENA_PLAY=true"
-          echo "Yerel kitaplıklar:"; unzip -l "Arena-$SURUM.aab" | grep "\.so$" || echo "yok"
-          ls -l "Arena-$SURUM.aab"
-
-      - name: AAB'yi yükle
-        if: ${{ inputs.play }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: Arena-Play-AAB
-          path: Arena-*.aab
-          if-no-files-found: error
-
-      # Telefondan oturum açmadan, ZIP'siz indirilebilsin diye AAB ayrıca ön sürüm (prerelease) olarak yayımlanır.
-      # make_latest: false — uygulama içi güncelleyici releases/latest/Arena.apk'yi okur; bu sürüm onu etkilemez.
-      - name: AAB'yi Play ön sürümüne koy
-        if: ${{ inputs.play }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: play-v${{ env.SURUM }}
-          target_commitish: ${{ github.sha }}
-          name: ARENA Play AAB v${{ env.SURUM }}
-          body: "Google Play için imzalı AAB (upload key). versionCode=${{ github.run_number }}, versionName=${{ env.SURUM }}"
-          files: Arena-*.aab
-          prerelease: true
-          make_latest: false
