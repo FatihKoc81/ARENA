@@ -1,0 +1,1 @@
+Android 16 AAB: seslendirme düzeltmesi, Play paket doğrulaması ve mevcut yükleme imzası. Play Console'a otomatik gönderim yok.
