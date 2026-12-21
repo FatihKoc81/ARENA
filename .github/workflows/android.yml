@@ -3,7 +3,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, release/arena-turkce-ses-play]
   workflow_dispatch:
     inputs:
       play:
@@ -849,12 +849,12 @@ jobs:
             | openssl sha1 -binary | openssl base64
 
       - name: APK derle
-        if: ${{ !inputs.play }}
+        if: ${{ !(inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') }}
         working-directory: android
         run: ./gradlew assembleDebug
 
       - name: APK'yı gizli anahtarla imzala
-        if: ${{ !inputs.play }}
+        if: ${{ !(inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') }}
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
@@ -876,17 +876,17 @@ jobs:
           cp signed.apk "$SRC"
 
       - name: APK adını ayarla
-        if: ${{ !inputs.play }}
+        if: ${{ !(inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') }}
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Arena.apk
 
       - name: APK imzasını yazdır
-        if: ${{ !inputs.play }}
+        if: ${{ !(inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') }}
         run: |
           AS=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)apksigner
           $AS verify --print-certs Arena.apk | grep -E "SHA-256" || true
 
       - name: GitHub Release oluştur
-        if: ${{ !inputs.play }}
+        if: ${{ !(inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.SURUM }}
@@ -900,7 +900,7 @@ jobs:
       # Yukarıdaki Arena.apk ve Play AAB yolu değişmez. Kalıcı indirme: releases/download/arena-test/ArenaTest.apk
       - name: ARENA Test anahtarını çöz
         id: testanahtar
-        if: ${{ !inputs.play }}
+        if: ${{ !(inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') }}
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
@@ -909,7 +909,7 @@ jobs:
           echo "var=1" >> $GITHUB_OUTPUT
 
       - name: ARENA Test paketini hazırla
-        if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' }}
+        if: ${{ !(inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') && steps.testanahtar.outputs.var == '1' }}
         run: |
           node <<'NODE'
           const fs = require('fs');
@@ -942,7 +942,7 @@ jobs:
           grep -n "app_name" android/app/src/main/res/values/strings.xml
 
       - name: ARENA Test APK derle ve imzala
-        if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' }}
+        if: ${{ !(inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') && steps.testanahtar.outputs.var == '1' }}
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
@@ -958,7 +958,7 @@ jobs:
           "${BT}aapt2" dump badging ArenaTest.apk 2>/dev/null | grep -E "^package|application-label:" || true
 
       - name: ARENA Test sürümünü yayımla
-        if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' }}
+        if: ${{ !(inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') && steps.testanahtar.outputs.var == '1' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: arena-test
@@ -970,7 +970,7 @@ jobs:
 
       # ---- Google Play (yalnızca elle "play" seçilince) ----
       - name: Play sürümünü hazırla
-        if: ${{ inputs.play }}
+        if: ${{ (inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') }}
         env:
           ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
         run: |
@@ -978,12 +978,12 @@ jobs:
           node tools/play-hazirla.js
 
       - name: AAB derle
-        if: ${{ inputs.play }}
+        if: ${{ (inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') }}
         working-directory: android
         run: ./gradlew bundleRelease
 
       - name: AAB imzala ve denetle
-        if: ${{ inputs.play }}
+        if: ${{ (inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') }}
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
@@ -1005,7 +1005,7 @@ jobs:
           ls -l "Arena-$SURUM.aab"
 
       - name: AAB'yi yükle
-        if: ${{ inputs.play }}
+        if: ${{ (inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') }}
         uses: actions/upload-artifact@v4
         with:
           name: Arena-Play-AAB
@@ -1015,7 +1015,7 @@ jobs:
       # Telefondan oturum açmadan, ZIP'siz indirilebilsin diye AAB ayrıca ön sürüm (prerelease) olarak yayımlanır.
       # make_latest: false — uygulama içi güncelleyici releases/latest/Arena.apk'yi okur; bu sürüm onu etkilemez.
       - name: AAB'yi Play ön sürümüne koy
-        if: ${{ inputs.play }}
+        if: ${{ (inputs.play || github.ref == 'refs/heads/release/arena-turkce-ses-play') }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: play-v${{ env.SURUM }}
