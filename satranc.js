@@ -153,7 +153,7 @@
     s.msg = "Bot düşünüyor…"; ciz();
     setTimeout(function () {
       if (!s || s.bitti || s.st.s !== "b" || s.mod !== "bot") return;
-      var zr = W.ArenaZorluk ? W.ArenaZorluk.al("satranc") : AYAR.zor, tasN = s.st.b.replace(/\./g, "").length, bm = SZ.bot(s.st, zr === 4 && tasN <= 14 ? 4 : [1, 1, 2, 3, 3][zr] || 2);
+      var zr = W.ArenaZorluk ? W.ArenaZorluk.al("satranc") : AYAR.zor, tasN = s.st.b.filter(function (x) { return x !== "."; }).length, bm = SZ.bot(s.st, zr === 4 && tasN <= 14 ? 4 : [1, 1, 2, 3, 3][zr] || 2);
       if (bm && zr <= 3 && W.ArenaZorluk && W.ArenaZorluk.sapma("satranc")) { var hm = SZ.hamleler(s.st); if (hm.length) bm = hm[Math.floor(Math.random() * hm.length)]; }
       if (bm) { var al = s.st.b[bm.t] !== "."; s.st = SZ.oyna(s.st, bm); s.son = [bm.f, bm.t]; tik(al); }
       s.msg = "Sıra sende."; sonuc(); if (s.als) alsIpucu(); ciz();
