@@ -848,7 +848,7 @@ jobs:
           $AS verify --print-certs Arena.apk | grep -E "SHA-256" || true
 
       - name: GitHub Release oluştur
-        if: ${{ !inputs.play }}
+        if: ${{ !inputs.play && github.ref == 'refs/heads/main' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.SURUM }}
@@ -872,7 +872,12 @@ jobs:
 
       - name: ARENA Test paketini hazırla
         if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' }}
+        env:
+          ARENA_TEST_FIREBASE_CONFIG: ${{ secrets.ARENA_TEST_FIREBASE_CONFIG }}
         run: |
+          node --test tests/arena-test-firebase.test.cjs
+          TEST_PACKAGE=$(node -p "require('./capacitor.config.json').appId + '.test'")
+          node tools/arena-test-firebase.cjs "$TEST_PACKAGE"
           node <<'NODE'
           const fs = require('fs');
           const ana = require('./capacitor.config.json').appId, test = ana + '.test';
@@ -885,15 +890,6 @@ jobs:
           let x = fs.readFileSync(st, 'utf8');
           x = x.replace(/(<string name="app_name">)[^<]*(<\/string>)/, '$1ARENA Test$2').replace(/(<string name="title_activity_main">)[^<]*(<\/string>)/, '$1ARENA Test$2');
           fs.writeFileSync(st, x);
-          const gs = 'android/app/google-services.json';
-          const cfg = JSON.parse(fs.readFileSync(gs, 'utf8'));
-          if (!cfg.client.some(c => c.client_info.android_client_info.package_name === test)) {
-            const c = JSON.parse(JSON.stringify(cfg.client.find(c => c.client_info.android_client_info.package_name === ana)));
-            c.client_info.android_client_info.package_name = test;
-            (c.oauth_client || []).forEach(o => { if (o.android_info) o.android_info.package_name = test; });
-            cfg.client.push(c);
-          }
-          fs.writeFileSync(gs, JSON.stringify(cfg, null, 2));
           const ix = 'android/app/src/main/assets/public/index.html';
           let h = fs.readFileSync(ix, 'utf8');
           if (!h.includes('ARENA_TEST')) h = h.replace(/<head[^>]*>/i, m => m + '<script>window.ARENA_TEST=true</script>');
@@ -917,10 +913,14 @@ jobs:
             --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --ks-key-alias arenatest \
             --out ArenaTest.apk test-aligned.apk
           "${BT}apksigner" verify --print-certs ArenaTest.apk | grep -E "SHA-256|SHA-1"
-          "${BT}aapt2" dump badging ArenaTest.apk 2>/dev/null | grep -E "^package|application-label:" || true
+          EXPECTED_SHA=$(node -p "require('./tools/arena-test-firebase.cjs').TEST_CERT_SHA1")
+          ACTUAL_SHA=$("${BT}apksigner" verify --print-certs ArenaTest.apk | awk '/Signer #1 certificate SHA-1 digest:/ {print $NF}')
+          test "$ACTUAL_SHA" = "$EXPECTED_SHA" || { echo "ARENA Test signing certificate mismatch"; exit 1; }
+          "${BT}aapt2" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test'"
+          "${BT}aapt2" dump resources ArenaTest.apk | grep -F "1:869287234944:android:fbb8b29033b1caeb7ac565"
 
       - name: ARENA Test sürümünü yayımla
-        if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' }}
+        if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' && github.ref == 'refs/heads/main' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: arena-test
@@ -929,6 +929,14 @@ jobs:
           files: ArenaTest.apk
           prerelease: true
           make_latest: false
+
+      - name: ARENA Test doğrulama dosyası
+        if: ${{ !inputs.play && steps.testanahtar.outputs.var == '1' && github.ref != 'refs/heads/main' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-Test-Firebase-candidate
+          path: ArenaTest.apk
+          if-no-files-found: error
 
       # ---- Google Play (yalnızca elle "play" seçilince) ----
       - name: Play sürümünü hazırla
