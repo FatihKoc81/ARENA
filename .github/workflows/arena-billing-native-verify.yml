@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   compile:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +26,7 @@ jobs:
           git apply --check .ci/arena-billing-license-local.patch
           git apply .ci/arena-billing-license-local.patch
           node --test tests/arena-billing*.test.mjs
+      - uses: android-actions/setup-android@v3
       - name: Native compile against Capacitor 6 and official Google Billing 8
         run: |
           set -euo pipefail
@@ -57,7 +58,7 @@ jobs:
           p=Path('android/app/build.gradle')
           p.write_text(p.read_text()+"\ndependencies { implementation 'com.android.billingclient:billing:8.0.0' }\n")
           PY
-          sdkmanager 'platforms;android-36' 'build-tools;35.0.0' >/dev/null
+          sdkmanager --install 'platforms;android-36' 'build-tools;35.0.0' >/dev/null
           cd android
           ./gradlew --no-daemon :app:compileDebugJavaWithJavac
           test -f app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/fatihkoc/arena/mobile/ArenaBillingPlugin.class || find app/build -name 'ArenaBillingPlugin.class' -print -quit | grep -q ArenaBillingPlugin
