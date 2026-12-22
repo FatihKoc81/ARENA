@@ -3,12 +3,9 @@
    tur: "odul" (ödüllü, izlenince bitti(true)) veya "gecis" (bölüm arası geçiş reklamı). */
 (function () {
   // ===== AYARLAR =====
-  // TEST = true iken Google'ın test reklamları gösterilir. Gerçek reklam için false yap.
-  var TEST = false;
+  // This candidate is demo-only. Do not embed live ad unit IDs in test APKs/AABs.
   var ID_ODUL_TEST = "ca-app-pub-3940256099942544/5224354917";
   var ID_GECIS_TEST = "ca-app-pub-3940256099942544/1033173712";
-  var ID_ODUL = "ca-app-pub-8747781588851121/6187125931";  // gerçek ödüllü reklam birimi (Arena_Odullu)
-  var ID_GECIS = "ca-app-pub-8747781588851121/2381768983"; // gerçek geçiş reklamı birimi (Arena_Gecis)
   // ===================
 
   // AdMob hata kodları (LoadAdError.getCode). Kullanıcıya ve ayarlara anlaşılır neden yazılır.
@@ -33,7 +30,70 @@
     odul: { yuklendi: "onRewardedVideoAdLoaded", odul: "onRewardedVideoAdReward", kapandi: "onRewardedVideoAdDismissed", yuklenemedi: "onRewardedVideoAdFailedToLoad", gosterilemedi: "onRewardedVideoAdFailedToShow" },
     gecis: { yuklendi: "interstitialAdLoaded", kapandi: "interstitialAdDismissed", yuklenemedi: "interstitialAdFailedToLoad", gosterilemedi: "interstitialAdFailedToShow" }
   };
-  if (typeof module !== "undefined" && module.exports) module.exports = { hataAcikla: hataAcikla, OLAY: OLAY, KOD: KOD };
+  // Signed-in entitlements are authoritative only after the current account's server
+  // wallet has been resolved. Guests may receive ads; unknown accounts may not.
+  function reklamHakki(w) {
+    try {
+      var auth = w.firebase && w.firebase.apps && w.firebase.apps.length && w.firebase.auth();
+      var user = auth && auth.currentUser;
+      if (!user) return "unknown";
+      if (user.isAnonymous === true) return "allow";
+      var billing = w.ArenaBillingLicense || w.ArenaBillingLicenseTest;
+      if (!billing || typeof billing.available !== "function" ||
+          typeof billing.adFree !== "function" || billing.available() !== true) return "unknown";
+      return billing.adFree() === true ? "ad-free" : "allow";
+    } catch (e) { return "unknown"; }
+  }
+  function consentGate(adMob, nativeConsent) {
+    var initialized = false, valid = false, pending = null, epoch = 0;
+    async function nativeAllows() {
+      if (!nativeConsent || typeof nativeConsent.canRequestAds !== "function") return false;
+      try { var r = await nativeConsent.canRequestAds(); return r && r.canRequestAds === true; }
+      catch (_) { return false; }
+    }
+    async function run() {
+      var generation = epoch;
+      valid = false;
+      if (!adMob || typeof adMob.requestConsentInfo !== "function") return false;
+      try {
+        var info = await adMob.requestConsentInfo();
+        if (!info || generation !== epoch) return false;
+        if (info.status === "REQUIRED") {
+          if (!info.isConsentFormAvailable || typeof adMob.showConsentForm !== "function") return false;
+          await adMob.showConsentForm();
+        }
+        var allowed = await nativeAllows();
+        if (generation !== epoch || !allowed) return false;
+        if (!initialized) { await adMob.initialize({ initializeForTesting: true }); initialized = true; }
+        allowed = await nativeAllows();
+        if (generation !== epoch || !allowed) return false;
+        valid = true; return true;
+      } catch (_) { valid = false; return false; }
+    }
+    async function ready() {
+      if (valid) {
+        var e = epoch, ok = await nativeAllows();
+        if (valid && e === epoch && ok) return true;
+        valid = false;
+      }
+      if (!pending) pending = run().finally(function () { pending = null; });
+      return pending;
+    }
+    async function permits() { var e=epoch; if (!valid) return false; var ok=await nativeAllows(); return valid && epoch===e && ok; }
+    function invalidate() { valid = false; epoch++; }
+    async function privacy() {
+      invalidate();
+      try {
+        if (pending) await pending;
+        if (nativeConsent && typeof nativeConsent.showPrivacyOptionsForm === "function") await nativeConsent.showPrivacyOptionsForm();
+        else if (adMob && typeof adMob.showPrivacyOptionsForm === "function") await adMob.showPrivacyOptionsForm();
+        else return false;
+        return await ready();
+      } catch (_) { return false; }
+    }
+    return { ready: ready, permits: permits, invalidate: invalidate, privacy: privacy };
+  }
+  if (typeof module !== "undefined" && module.exports) module.exports = { hataAcikla: hataAcikla, OLAY: OLAY, KOD: KOD, reklamHakki: reklamHakki, consentGate: consentGate };
   if (typeof window === "undefined") return;
 
   var C = window.Capacitor;
@@ -94,35 +154,16 @@
     return "Henüz reklam denenmedi";
   };
 
-  // Avrupa (AB/EEA, Birleşik Krallık, İsviçre) kullanıcıları için Google UMP onay penceresi.
-  // Pencere yalnızca gerekli olduğu ülkelerde ve AdMob panelinde "Gizlilik ve mesajlaşma > GDPR" mesajı
-  // yayımlandıysa açılır; başka yerlerde hiçbir şey göstermez. Hata olursa reklamlar yine çalışır
-  // (onay gerekmeyen bölgeler etkilenmez). Uygulama başına bir kez sorulur, cevap cihazda saklanır.
-  function onayAl() {
-    if (typeof AdMob.requestConsentInfo !== "function") return;
-    return Promise.resolve(AdMob.requestConsentInfo()).then(function (bilgi) {
-      if (bilgi && bilgi.status === "REQUIRED" && bilgi.isConsentFormAvailable && typeof AdMob.showConsentForm === "function") {
-        return AdMob.showConsentForm();
-      }
-    }).catch(hataYaz);
+  // Capacitor AdMob 6 does not expose canRequestAds in its JS consent result.
+  // Our Android UMP bridge reads the authoritative SDK state.
+  var consentBridge = C.Plugins && C.Plugins.ArenaAdConsent;
+  if (!consentBridge && typeof C.registerPlugin === "function") {
+    try { consentBridge = C.registerPlugin("ArenaAdConsent"); } catch (_) {}
   }
-  window.arenaReklamOnayi = function () { // ayarlardan tekrar açmak için (gizlilik seçenekleri)
-    if (!AdMob) return Promise.resolve(false);
-    var f = typeof AdMob.showPrivacyOptionsForm === "function" ? AdMob.showPrivacyOptionsForm : AdMob.showConsentForm;
-    return f ? Promise.resolve(f.call(AdMob)).then(function () { return true; }).catch(function (e) { hataYaz(e); return false; }) : Promise.resolve(false);
-  };
-
-  var hazir = null;
-  function baslat() {
-    if (!AdMob) return Promise.reject(new Error("AdMob eklentisi APK içinde yok"));
-    if (!hazir) {
-      hazir = AdMob.initialize({ initializeForTesting: TEST })
-        .then(onayAl)
-        .catch(function (e) { hazir = null; throw e; });
-    }
-    return hazir;
-  }
-  baslat().catch(hataYaz);
+  var consent = consentGate(AdMob, consentBridge);
+  window.arenaReklamOnayi = function () { return consent.privacy(); };
+  window.addEventListener("focus", function () { consent.invalidate(); });
+  var adBusy = false;
 
   // olaylar: {ad: fonksiyon}; dinleyiciler kayıt olunca çözülen promise döner
   function dinle(olaylar) {
@@ -138,11 +179,14 @@
 
   function goster(tur, bitti) {
     var odul = tur === "odul";
+    if (adBusy || reklamHakki(window) !== "allow") { bitti(!odul); return; }
+    adBusy = true;
     if (AdMob) window.__adHata = "";
     var bitisti = false, kazandi = false, dl = null, zamanAsimi;
     function son(ok) {
       if (bitisti) return;
       bitisti = true;
+      adBusy = false;
       clearTimeout(zamanAsimi);
       yukleGoster(false);
       if (dl) dl.temizle();
@@ -152,22 +196,30 @@
     yukleGoster(true);
     zamanAsimi = setTimeout(function () { if (!window.__adHata) window.__adHata = "zaman aşımı"; son(false); }, 25000);
 
-    baslat().then(function () {
+    consent.ready().then(async function (approved) {
+      if (bitisti) return;
+      if (!approved || !await consent.permits() || bitisti || reklamHakki(window) !== "allow") {
+        son(!odul); return;
+      }
       var o = OLAY[odul ? "odul" : "gecis"], olaylar = {};
       if (odul) olaylar[o.odul] = function () { kazandi = true; };
       olaylar[o.kapandi] = function () { son(odul ? kazandi : true); };
       olaylar[o.yuklenemedi] = function (e) { hataYaz(e); }; // red de gelir; tekrar deneme kararını o verir
       olaylar[o.gosterilemedi] = function (e) { hataYaz(e); son(false); };
       dl = dinle(olaylar);
-      var id = odul ? (TEST ? ID_ODUL_TEST : ID_ODUL) : (TEST ? ID_GECIS_TEST : ID_GECIS);
-      function yukle() { return odul ? AdMob.prepareRewardVideoAd({ adId: id, isTesting: TEST }) : AdMob.prepareInterstitial({ adId: id, isTesting: TEST }); }
-      return dl.hazir.then(yukle).catch(function (e) {
+      var id = odul ? ID_ODUL_TEST : ID_GECIS_TEST;
+      async function yukle() {
+        if (bitisti || !await consent.permits() || bitisti || reklamHakki(window) !== "allow") throw Error("Ad eligibility changed");
+        return odul ? AdMob.prepareRewardVideoAd({ adId: id, isTesting: true }) : AdMob.prepareInterstitial({ adId: id, isTesting: true });
+      }
+      return dl.hazir.then(function(){ if (bitisti) { dl.temizle(); throw Error("Ad expired"); } return yukle(); }).catch(function (e) {
         // Stok yok / ağ: bir kez 2 sn sonra yeniden dene (ilk istekte sık görülür)
         hataYaz(e);
         if (bitisti || !/kod (2|3|9)\b/.test(window.__adHata || "")) throw e;
         return new Promise(function (r) { setTimeout(r, 2000); }).then(function () { if (bitisti) throw e; window.__adHata = ""; return yukle(); });
-      }).then(function () {
+      }).then(async function () {
         if (bitisti) return;
+        if (!await consent.permits() || bitisti || reklamHakki(window) !== "allow") { son(!odul); return; }
         clearTimeout(zamanAsimi); yukleGoster(false); // reklam yüklendi, gösterim süresi sınırsız
         window.__adHata = "";
         try { localStorage.setItem("arenaReklamSonBasari", String(Date.now())); } catch (x) {}
