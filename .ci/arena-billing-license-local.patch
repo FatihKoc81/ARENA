@@ -1,0 +1,448 @@
+--- /dev/null
++++ b/arena-billing-license.js
+@@ -0,0 +1,69 @@
++// Isolated license-test market; no localStorage gold or premium grant.
++(function(){
++ if(!window.ARENA_PLAY)return;
++ var API="https://arena-bildirim.fatihkoc7.workers.dev/billing", state=null, listenerStarted=false;
++ function current(){return window.firebase&&firebase.apps&&firebase.apps.length?firebase.auth().currentUser:null;}
++ async function call(path,body){
++  var u=current();if(!u||u.isAnonymous)throw Error("login_required");
++  var token=await u.getIdToken();
++  if(current()?.uid!==u.uid)throw Error("account_changed");
++  var opts={headers:{Authorization:"Bearer "+token},redirect:"error",cache:"no-store"};
++  if(body){opts.method="POST";opts.headers["Content-Type"]="application/json";opts.body=JSON.stringify(body);}
++  var r=await fetch(API+path,opts);
++  if(!r.ok)throw Error("billing_unavailable");var data=await r.json();
++  if(current()?.uid!==u.uid)throw Error("account_changed");
++  return data;
++ }
++ function native(){return window.Capacitor&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.ArenaBilling;}
++ function available(){return !!state&&!!current()&&current().uid===state.uid&&state.items.length>0;}
++ function close(){state=null;}
++ async function refresh(){
++  close();var plugin=native(),u=current();if(!plugin||!u||u.isAnonymous)return;
++  try{
++   var a=await call("/config"),l=await plugin.listProducts();
++   if(a.testOnly!==true||l.checkoutEnabled!==true||current()?.uid!==u.uid)return;
++   var allowed=["altin100","altin550","altin1200"];
++   var wallet=await call("/balance");
++   if(wallet.testOnly!==true||!Number.isSafeInteger(wallet.gold)||wallet.gold<0||current()?.uid!==u.uid)return;
++   state={uid:u.uid,account:a.accountId,gold:wallet.gold,items:l.items.filter(x=>allowed.includes(x.id)&&typeof x.price==="string")};
++   if(!listenerStarted){await plugin.addListener("purchasesUpdated",handle);listenerStarted=true;}
++   await handle(await plugin.sync());
++  } catch {close();}
++ }
++ async function handle(data){
++  if(!available()||!Array.isArray(data.purchases))return;
++  for(var p of data.purchases){
++   if(!available())return;
++   try{var verified=await call("/verify",p);if(verified.ok&&verified.testOnly===true&&available()&&window.Ekonomi){
++      state.gold=Number(verified.gold);
++      window.Ekonomi.sor("Google Play lisans testi","Ayrı test bakiyesi: "+Number(verified.gold)+" test altını. Oyun bakiyesi değişmedi.",[{t:"Tamam",f:function(){}}]);
++   }}catch{/* Reconcile unconsumed receipts next sync; no browser grant. */}
++  }
++ }
++ async function buy(id){
++  if(!available()||!state.items.some(x=>x.id===id))return;
++  try{var s=state,a=await call("/config");if(!available()||a.accountId!==s.account||a.testOnly!==true)return;
++  await native().launch({productId:id,accountId:s.account});}catch{}
++ }
++ async function spendFixture(geri){
++  if(!available()||state.gold<50)return;
++  var s=state, actionId=crypto.randomUUID();
++  try{
++    var r=await call("/spend",{actionId,item:"quiz_continue_fixture"});
++    if(available()&&state.uid===s.uid&&r.ok&&r.testOnly===true)state.gold=r.gold;
++  }catch{/* No automatic new debit on failed response. */}
++  await refresh();open(geri);
++ }
++ function open(geri){
++  if(!available())return;
++  var labels={altin100:"100",altin550:"550",altin1200:"1.200"};
++  var ops=state.items.map(x=>({t:labels[x.id]+" test altını · "+x.price,f:function(){buy(x.id);}}));
++  if(state.gold>=50)ops.push({t:"50 test altını harca (devam jetonu testi)",f:function(){spendFixture(geri);}});
++  ops.push({t:"Kapat",c:"gri",f:function(){if(geri)geri();}});
++  window.Ekonomi.sor("Google Play lisans testi","Sadece Google Play lisans test hesabı. Ayrı test bakiyesi: "+state.gold+". Gerçek oyun altını verilmez.",ops);
++ }
++ window.ArenaBillingLicenseTest={available,open,refresh};
++ window.addEventListener("focus",refresh);
++ var start=function(){if(window.firebase&&firebase.apps&&firebase.apps.length){firebase.auth().onAuthStateChanged(function(){close();refresh();});return;}setTimeout(start,500);};
++ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
++})();
+\ No newline at end of file
+--- /dev/null
++++ b/arena-billing-server.mjs
+@@ -0,0 +1,157 @@
++// ARENA one-time Google Play gold purchase verifier. Intentionally not activated.
++const APK="com.fatihkoc.arena.mobile";
++export const GOLD_PACKS=Object.freeze({altin100:100,altin550:550,altin1200:1200});
++export const getPack=id=>Object.prototype.hasOwnProperty.call(GOLD_PACKS,id)?GOLD_PACKS[id]:0;
++export async function digest(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
++export const accountId=uid=>digest("arena-play-billing-v1:"+uid);
++const response=(status,result)=>({status,result});
++/**
++ * deps: getPlayPurchase(productId,token), walletCAS(uid,hash,fn), consumePlayPurchase(product,token).
++ * The ledger must commit using Firebase ETag/If-Match; consuming after durable commit is essential.
++ * Tests/production stay separate. No local-storage or callback grants.
++ */
++export async function verifyAndGrant({uid,productId,token,testOnly},deps) {
++ if(typeof uid!=="string"||!uid||uid.length>128||/[.#$\[\]/]/.test(uid)||!getPack(productId)||typeof token!=="string"||token.length<12||token.length>4096||/[\s\x00-\x1f]/.test(token))return response(400,{error:"invalid_receipt"});
++ const hash=await digest(token); const account=await accountId(uid);
++ let purchase;
++ try{purchase=await deps.getPlayPurchase(productId,token);}catch{return response(502,{error:"play_verification_unavailable"});}
++ if(!purchase||purchase.productId&&purchase.productId!==productId||purchase.obfuscatedExternalAccountId!==account)return response(403,{error:"receipt_account_mismatch"});
++ // Google's purchaseType=0 is a license test; never grant live value to a license test.
++ if(testOnly!==true||purchase.purchaseType!==0)return response(403,{error:"only_license_testing_enabled"});
++ // A Google-verified cancellation can revoke a matching previously granted receipt.
++ if(purchase.purchaseState===1) {
++   try {
++     const reversed=await reverseLicenseReceipt(uid,hash,productId,deps);
++     return response(409,{error:"purchase_canceled",gold:reversed.gold,debt:reversed.debt});
++   }catch{return response(503,{error:"refund_reconciliation_pending"});}
++ }
++ if(purchase.purchaseState!==0||Number(purchase.quantity??1)!==1)return response(409,{error:"not_fulfilled"});
++ if(purchase.consumptionState!==0&&purchase.consumptionState!==1)return response(409,{error:"invalid_consumption_state"});
++ let ledger;
++ try{
++  ledger=await deps.walletCAS(uid,hash,(prior)=>{
++    const data=validateLedger(prior);
++    if(Object.prototype.hasOwnProperty.call(data.receipts,hash)){
++      const receipt=data.receipts[hash];
++      if(receipt.product!==productId||receipt.amount!==getPack(productId))throw Error("receipt_conflict");
++      if(receipt.refunded===true)throw Error("receipt_already_reversed");
++      return {next:null,value:{gold:data.gold,alreadyGranted:true}};
++    }
++    if(purchase.consumptionState!==0)throw Error("consumed_without_ledger");
++    const amount=getPack(productId),repay=Math.min(data.debt,amount);
++    const gold=data.gold+amount-repay,debt=data.debt-repay;
++    if(!Number.isSafeInteger(gold))throw Error("ledger_overflow");
++    return {next:{...data,gold,debt,receipts:{...data.receipts,[hash]:{product:productId,amount,grantedAt:Date.now()}}},value:{gold,alreadyGranted:false}};
++  });
++ }catch{return response(503,{error:"ledger_not_committed"});}
++ if(purchase.consumptionState===0){
++   try{await deps.consumePlayPurchase(productId,token);}catch{
++     // Durable grant exists; still keep transaction pending until Play consumes it. Retry same token idempotently.
++     return response(503,{error:"consume_pending",gold:ledger.gold});
++   }
++ } else if (purchase.consumptionState!==1){return response(503,{error:"unexpected_consumption_state"});}
++ return response(200,{ok:true,testOnly:true,gold:ledger.gold,alreadyGranted:ledger.alreadyGranted});
++}
++
++// Only test credits. Do not wire purchased currency to stake games or the editable browser balance.
++const TEST_COST=Object.freeze({quiz_continue_fixture:50});
++function validateLedger(prior){
++ const data=prior===null?{gold:0,debt:0,receipts:{},spends:{}}:prior;
++ const debt=data?.debt??0,receipts=data?.receipts??{},spends=data?.spends??{};
++ if(!data||!Number.isSafeInteger(data.gold)||data.gold<0||!Number.isSafeInteger(debt)||debt<0||
++    !receipts||typeof receipts!=="object"||Array.isArray(receipts)||
++    !spends||typeof spends!=="object"||Array.isArray(spends))throw Error("broken_ledger");
++ return {...data,debt,receipts,spends};
++}
++// Used only with Android Publisher verified canceled purchase (or a future trusted voided-purchase processor).
++// This function is not a public refund endpoint.
++export async function reverseLicenseReceipt(uid,hash,productId,deps){
++ if(!getPack(productId)||!/^[a-f0-9]{64}$/.test(hash))throw Error("invalid_refund");
++ return deps.walletCAS(uid,hash,(prior)=>{
++  const data=validateLedger(prior),receipt=data.receipts[hash];
++  if(!receipt)return {next:null,value:{gold:data.gold,debt:data.debt,alreadyReversed:false}};
++  if(receipt.product!==productId||receipt.amount!==getPack(productId))throw Error("incorrect_refund");
++  if(receipt.refunded===true)return {next:null,value:{gold:data.gold,debt:data.debt,alreadyReversed:true}};
++  const remaining=Math.max(0,data.gold-receipt.amount), debt=data.debt+Math.max(0,receipt.amount-data.gold);
++  if(!Number.isSafeInteger(debt))throw Error("ledger_overflow");
++  return {next:{...data,gold:remaining,debt,receipts:{...data.receipts,[hash]:{...receipt,refunded:true,refundedAt:Date.now()}}},value:{gold:remaining,debt,alreadyReversed:false}};
++ });
++}
++export async function readLicenseWallet(uid,deps){
++ return deps.walletCAS(uid,"",(prior)=>{const b=validateLedger(prior);return {next:null,value:{gold:b.gold,debt:b.debt}}});
++}
++export async function spendLicenseGold({uid,actionId,item,testOnly},deps){
++ if(testOnly!==true||typeof actionId!=="string"||!/^[a-zA-Z0-9_-]{22,96}$/.test(actionId)||!Object.hasOwn(TEST_COST,item))
++   return response(400,{error:"invalid_test_spend"});
++ const amount=TEST_COST[item], hash=await digest("spend:"+actionId);
++ try{
++   const value=await deps.walletCAS(uid,hash,(prior)=>{
++    const b=validateLedger(prior),prev=b.spends[hash];
++    if(prev){if(prev.item!==item||prev.amount!==amount)throw Error("spend_conflict");return {next:null,value:{gold:b.gold,debt:b.debt,duplicate:true}};}
++    if(b.debt!==0||b.gold<amount)return {next:null,value:{gold:b.gold,debt:b.debt,insufficient:true}};
++    const gold=b.gold-amount;
++    return {next:{...b,gold,spends:{...b.spends,[hash]:{item,amount,at:Date.now()}}},value:{gold,debt:0,duplicate:false}};
++   });
++   return value.insufficient?response(409,{error:"insufficient_test_gold",gold:value.gold,debt:value.debt}):response(200,{ok:true,testOnly:true,...value});
++ }catch{return response(503,{error:"spend_not_committed"});}
++}
++
++let playAccess=null;
++async function playToken(env){
++ const now=Math.floor(Date.now()/1000);
++ if(playAccess&&playAccess.exp>now+90)return playAccess.token;
++ const sa=JSON.parse(env.ARENA_PLAY_BILLING_SERVICE_ACCOUNT||"");
++ if(!sa.client_email||!sa.private_key)throw Error("not_configured");
++ const encodeBytes=b=>btoa(Array.from(b,x=>String.fromCharCode(x)).join("")).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
++ const enc=s=>encodeBytes(new TextEncoder().encode(s));
++ const header=enc(JSON.stringify({alg:"RS256",typ:"JWT"})),payload=enc(JSON.stringify({iss:sa.client_email,scope:"https://www.googleapis.com/auth/androidpublisher",aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3500}));
++ const data=header+"."+payload;
++ const raw=Uint8Array.from(atob(sa.private_key.replace(/-----(BEGIN|END) PRIVATE KEY-----|\s/g,"")),c=>c.charCodeAt(0));
++ const key=await crypto.subtle.importKey("pkcs8",raw,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
++ const sig=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(data));
++ const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:data+"."+encodeBytes(new Uint8Array(sig))}),redirect:"error",signal:AbortSignal.timeout(15000)});
++ if(!r.ok)throw Error("publisher_oauth_failed");
++ const j=await r.json(); if(!j.access_token)throw Error("publisher_oauth_failed");
++ playAccess={token:j.access_token,exp:now+Math.min(3500,Number(j.expires_in)||3500)};return playAccess.token;
++}
++// Only one-time LICENSE TEST receipts are accepted by this development stage.
++export async function serveBilling(request,env,{uid,dbAccessToken,databaseUrl}) {
++ const enabled=env.ARENA_PLAY_BILLING_LICENSE_TEST==="true"&&!!env.ARENA_PLAY_BILLING_SERVICE_ACCOUNT;
++ if(!enabled)return response(503,{error:"billing_not_enabled"});
++ const u=new URL(request.url);
++ if(u.pathname==="/billing/config"&&request.method==="GET")return response(200,{testOnly:true,accountId:await accountId(uid)});
++ const isBalance=u.pathname==="/billing/balance"&&request.method==="GET";
++ const isSpend=u.pathname==="/billing/spend"&&request.method==="POST";
++ const isVerify=u.pathname==="/billing/verify"&&request.method==="POST";
++ if(!isBalance&&!isSpend&&!isVerify)return response(404,{error:"not_found"});
++ let body;if(!isBalance)try{const raw=await request.text();if(raw.length>7000)return response(413,{error:"large_request"});body=JSON.parse(raw);}catch{return response(400,{error:"bad_json"});}
++ const deps={
++  async getPlayPurchase(product,token){
++   const at=await playToken(env);
++   const url="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"+APK+"/purchases/products/"+encodeURIComponent(product)+"/tokens/"+encodeURIComponent(token);
++   const r=await fetch(url,{headers:{Authorization:"Bearer "+at},redirect:"error",signal:AbortSignal.timeout(15000)});
++   if(!r.ok)throw Error("verification_rejected");return r.json();
++  },
++  async consumePlayPurchase(product,token){
++   const at=await playToken(env);
++   const url="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"+APK+"/purchases/products/"+encodeURIComponent(product)+"/tokens/"+encodeURIComponent(token)+":consume";
++   const r=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+at},redirect:"error",signal:AbortSignal.timeout(15000)});
++   if(!r.ok)throw Error("consume_rejected");
++  },
++  async walletCAS(uid,hash,update){
++   const url=databaseUrl+"/arenaBillingLicenseTest/"+encodeURIComponent(uid)+".json";
++   const headers={Authorization:"Bearer "+dbAccessToken};
++   for(let i=0;i<8;i++){
++    const r=await fetch(url,{headers:{...headers,"X-Firebase-ETag":"true"},redirect:"error",signal:AbortSignal.timeout(12000)});
++    if(!r.ok||!r.headers.get("etag"))throw Error("wallet_read_failed");
++    const {next,value}=update(await r.json()); if(next===null)return value;
++    const w=await fetch(url,{method:"PUT",headers:{...headers,"If-Match":r.headers.get("etag"),"Content-Type":"application/json"},body:JSON.stringify(next),redirect:"error",signal:AbortSignal.timeout(12000)});
++    if(w.ok)return value;if(w.status!==412)throw Error("wallet_write_failed");
++   }
++   throw Error("wallet_contention");
++  }
++ };
++ if(isBalance)try{return response(200,{testOnly:true,...await readLicenseWallet(uid,deps)});}catch{return response(503,{error:"wallet_unavailable"});}
++ if(isSpend)return spendLicenseGold({uid,actionId:body?.actionId,item:body?.item,testOnly:true},deps);
++ return verifyAndGrant({uid,productId:body?.productId,token:body?.purchaseToken,testOnly:true},deps);
++}
+--- a/database_rules.json
++++ b/database_rules.json
+@@ -247,6 +247,10 @@
+           ".validate": "false"
+         }
+       }
++    },
++    "arenaBillingLicenseTest": {
++      ".read": false,
++      ".write": false
+     }
+   }
+ }
+--- a/ekonomi.js
++++ b/ekonomi.js
+@@ -164,6 +164,10 @@
+         barYaz(); dukkan(geri, "👑 Premium aktif!");
+       });
+     } });
++    // No paid localStorage grants; show only separate authorized license test market.
++    if(window.ARENA_PLAY && window.ArenaBillingLicenseTest && window.ArenaBillingLicenseTest.available()) {
++      ops.push({t:"Google Play lisans testi (sanal ödeme)",f:function(){window.ArenaBillingLicenseTest.open(geri);}});
++    }
+     ops.push({ t: "Kapat", c: "gri", f: function () { if (geri) geri(); } });
+     sor("Market 🏪", (not ? "<b>" + not + "</b><br>" : "") + "Bakiyen: 🪙 " + altin + " · 💎 " + elmas + (premium ? "<br>👑 Premium: ara reklam yok" : satisAcik() ? "<br>👑 Premium ile ara reklamsız oyna" : ""), ops);
+   }
+--- /dev/null
++++ b/tests/arena-billing-gate.test.mjs
+@@ -0,0 +1,5 @@
++import {test} from "node:test";import assert from "node:assert/strict";import worker from "../worker.js";
++for (const path of ["/billing/config","/billing/verify","/billing/balance","/billing/spend"]) {
++  test("closed by default: "+path,async()=>{const response=await worker.fetch(new Request("https://test.fixture"+path),{});assert.equal(response.status,503);assert.equal((await response.json()).error,"billing_not_enabled");});
++  test("authenticated license tester required: "+path,async()=>{const response=await worker.fetch(new Request("https://test.fixture"+path),{ARENA_PLAY_BILLING_LICENSE_TEST:"true"});assert.equal(response.status,401);});
++}
+--- /dev/null
++++ b/tests/arena-billing-verifier.test.mjs
+@@ -0,0 +1,35 @@
++import {test} from 'node:test';import assert from 'node:assert/strict';import {accountId,verifyAndGrant,spendLicenseGold,readLicenseWallet} from '../arena-billing-server.mjs';
++const uid="real_user",token="purchase_token_fixture_001",productId="altin100";
++async function harness(overrides={}){
++ let data=null,calls=0,consumeFail=false,lock=Promise.resolve(),p={purchaseState:0,consumptionState:0,quantity:1,purchaseType:0,obfuscatedExternalAccountId:await accountId(uid),productId,...overrides};
++ const deps={async getPlayPurchase(){return {...p}},async walletCAS(u,h,fn){let resolve;const old=lock;lock=new Promise(r=>resolve=r);await old;try{const x=fn(data);if(x.next!==null)data=x.next;return x.value;}finally{resolve();}},async consumePlayPurchase(){calls++;if(consumeFail)throw Error("fixture timeout");p.consumptionState=1;}};
++ return {p,deps,read:()=>data,calls:()=>calls,fail:v=>consumeFail=v};
++}
++const verify=(h,b={})=>verifyAndGrant({uid,token,productId,testOnly:true,...b},h.deps);
++test("verified account-bound license receipt grants once; retries and duplicates stable",async()=>{const h=await harness(); assert.equal((await verify(h)).status,200);assert.equal((await verify(h)).status,200);assert.equal(h.read().gold,100);assert.equal(h.calls(),1);});
++test("concurrent retries do not double grant",async()=>{const h=await harness();await Promise.all([verify(h),verify(h),verify(h)]);assert.equal(h.read().gold,100);});
++test("consume retry survives network failure without double grant",async()=>{const h=await harness();h.fail(true);assert.equal((await verify(h)).status,503);assert.equal(h.read().gold,100);h.fail(false);assert.equal((await verify(h)).status,200);assert.equal(h.read().gold,100);});
++test("wrong uid, pending, refunded, production, consumed unknown, quantity and unsupported reject",async()=>{for(const config of [{obfuscatedExternalAccountId:"wrong"},{purchaseState:2},{purchaseState:1},{purchaseType:undefined},{consumptionState:1},{quantity:2}]){const h=await harness(config);assert.notEqual((await verify(h)).status,200);assert.equal(h.read(),null);}const h=await harness();assert.notEqual((await verify(h,{productId:"premium"})).status,200);assert.notEqual((await verify(h,{testOnly:false})).status,200);assert.equal(h.read(),null);});
++test("ledger failure prevents consume",async()=>{const h=await harness();h.deps.walletCAS=async()=>{throw Error("db unavailable")};assert.equal((await verify(h)).status,503);assert.equal(h.calls(),0);});
++
++test("authoritative test spend is fixed price, concurrent, retry-safe and cannot overdraw",async()=>{
++ const h=await harness();await verify(h);
++ const spend=(id,item="quiz_continue_fixture")=>spendLicenseGold({uid,actionId:id,item,testOnly:true},h.deps);
++ const a="same_fixture_action_id_001",b="other_fixture_action_id_002",c="third_fixture_action_id_003";
++ await Promise.all([spend(a),spend(a),spend(a)]);
++ assert.equal(h.read().gold,50);assert.equal((await spend(b)).status,200);assert.equal((await spend(c)).status,409);
++ assert.equal((await spend("fake_stake_action_identifier","poker_stake")).status,400);
++ assert.equal((await readLicenseWallet(uid,h.deps)).gold,0);
++});
++test("Google verified cancellation reverses once, creates debt when already spent, and next credit first repays debt",async()=>{
++ const h=await harness();await verify(h);
++ await spendLicenseGold({uid,actionId:"test_spend_before_refund_001",item:"quiz_continue_fixture",testOnly:true},h.deps);
++ h.p.purchaseState=1;
++ assert.equal((await verify(h)).status,409);
++ assert.equal(h.read().gold,0);assert.equal(h.read().debt,50);
++ assert.equal((await verify(h)).status,409);assert.equal(h.read().debt,50);
++ h.p.purchaseState=0;h.p.consumptionState=0;
++ assert.equal((await verify(h,{token:"next_license_purchase_token_002"})).status,200);
++ assert.equal(h.read().debt,0);assert.equal(h.read().gold,50);
++ assert.notEqual((await verify(h)).status,200);
++});
+--- /dev/null
++++ b/tools/ArenaBillingPlugin.java
+@@ -0,0 +1,97 @@
++package com.fatihkoc.arena.mobile;
++
++import com.getcapacitor.JSArray;
++import com.getcapacitor.JSObject;
++import com.getcapacitor.Plugin;
++import com.getcapacitor.PluginCall;
++import com.getcapacitor.PluginMethod;
++import com.getcapacitor.annotation.CapacitorPlugin;
++import com.android.billingclient.api.*;
++import java.util.*;
++
++@CapacitorPlugin(name="ArenaBilling")
++public final class ArenaBillingPlugin extends Plugin implements PurchasesUpdatedListener {
++  static final Set<String> IDS = new HashSet<>(Arrays.asList("altin100","altin550","altin1200"));
++  // Candidate hard gate; leave false for every downloadable/release APK.
++  // License testing may enable this only on a separately verified test track build.
++  static final boolean LICENSE_TEST_BUILD = false;
++  private BillingClient client;
++  private boolean connecting;
++  @Override public void load() {
++    client=BillingClient.newBuilder(getContext()).setListener(this)
++      .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
++      .enableAutoServiceReconnection().build();
++  }
++  private void ready(PluginCall call,Runnable action){
++    getActivity().runOnUiThread(()->{
++      if(client==null){call.reject("Billing unavailable");return;}
++      if(client.isReady()){action.run();return;}
++      if(connecting){call.reject("Billing connecting; retry");return;}
++      connecting=true;
++      client.startConnection(new BillingClientStateListener(){
++        @Override public void onBillingSetupFinished(BillingResult r){
++          connecting=false;
++          if(r.getResponseCode()==BillingClient.BillingResponseCode.OK)action.run();else call.reject("Billing unavailable");
++        }
++        @Override public void onBillingServiceDisconnected(){connecting=false;}
++      });
++    });
++  }
++  private List<QueryProductDetailsParams.Product> products(Collection<String> ids){
++    List<QueryProductDetailsParams.Product> out=new ArrayList<>();
++    for(String id:ids)out.add(QueryProductDetailsParams.Product.newBuilder().setProductId(id).setProductType(BillingClient.ProductType.INAPP).build());
++    return out;
++  }
++  private ProductDetails.OneTimePurchaseOfferDetails offer(ProductDetails d){
++    // No arbitrary choice between promotions/rent options. Only a single straightforward purchase.
++    List<ProductDetails.OneTimePurchaseOfferDetails> offers=d.getOneTimePurchaseOfferDetailsList();
++    return offers!=null&&offers.size()==1?offers.get(0):null;
++  }
++  @PluginMethod public void listProducts(PluginCall call){
++    ready(call,()->client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(products(IDS)).build(),(r,details)->{
++      if(r.getResponseCode()!=BillingClient.BillingResponseCode.OK){call.reject("Products unavailable");return;}
++      JSArray items=new JSArray();
++      for(ProductDetails d:details.getProductDetailsList()){
++        ProductDetails.OneTimePurchaseOfferDetails o=offer(d);
++        if(IDS.contains(d.getProductId())&&o!=null){JSObject v=new JSObject();v.put("id",d.getProductId());v.put("price",o.getFormattedPrice());items.put(v);}
++      }
++      JSObject response=new JSObject();response.put("items",items);response.put("checkoutEnabled",LICENSE_TEST_BUILD);call.resolve(response);
++    }));
++  }
++  @PluginMethod public void launch(PluginCall call){
++    if(!LICENSE_TEST_BUILD){call.reject("Checkout disabled");return;}
++    String id=call.getString("productId"),account=call.getString("accountId");
++    if(!IDS.contains(id)||account==null||!account.matches("[0-9a-f]{64}")){call.reject("Invalid purchase");return;}
++    ready(call,()->client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(products(Collections.singleton(id))).build(),(r,details)->{
++      if(r.getResponseCode()!=BillingClient.BillingResponseCode.OK||details.getProductDetailsList().size()!=1){call.reject("Product unavailable");return;}
++      ProductDetails d=details.getProductDetailsList().get(0);
++      ProductDetails.OneTimePurchaseOfferDetails o=offer(d);
++      if(!id.equals(d.getProductId())||o==null){call.reject("Product unavailable");return;}
++      getActivity().runOnUiThread(()->{
++        BillingFlowParams.ProductDetailsParams.Builder dp=BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d);
++        if(o.getOfferToken()!=null)dp.setOfferToken(o.getOfferToken());
++        BillingResult b=client.launchBillingFlow(getActivity(),BillingFlowParams.newBuilder().setProductDetailsParamsList(Collections.singletonList(dp.build())).setObfuscatedAccountId(account).build());
++        if(b.getResponseCode()!=BillingClient.BillingResponseCode.OK){call.reject("Purchase not started");return;}
++        call.resolve();
++      });
++    }));
++  }
++  private JSArray purchased(List<Purchase> purchases){
++    JSArray a=new JSArray();
++    if(purchases!=null)for(Purchase p:purchases){
++      if(p.getPurchaseState()!=Purchase.PurchaseState.PURCHASED||p.getProducts().size()!=1||!IDS.contains(p.getProducts().get(0)))continue;
++      JSObject o=new JSObject();o.put("productId",p.getProducts().get(0));o.put("purchaseToken",p.getPurchaseToken());a.put(o);
++    }return a;
++  }
++  @PluginMethod public void sync(PluginCall call){
++    if(!LICENSE_TEST_BUILD){call.reject("Checkout disabled");return;}
++    ready(call,()->client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),(r,p)->{
++      if(r.getResponseCode()!=BillingClient.BillingResponseCode.OK){call.reject("Purchases unavailable");return;}
++      JSObject o=new JSObject();o.put("purchases",purchased(p));call.resolve(o);
++    }));
++  }
++  @Override public void onPurchasesUpdated(BillingResult r,List<Purchase> p){
++    JSObject o=new JSObject();o.put("code",r.getResponseCode());o.put("purchases",purchased(p));notifyListeners("purchasesUpdated",o,false);
++  }
++  @Override protected void handleOnDestroy(){if(client!=null)client.endConnection();super.handleOnDestroy();}
++}
+--- a/tools/play-hazirla.js
++++ b/tools/play-hazirla.js
+@@ -36,4 +36,10 @@
+ degis("android/build.gradle", /com\.android\.tools\.build:gradle:[\d.]+/, "com.android.tools.build:gradle:8.9.1");
+ degis("android/gradle/wrapper/gradle-wrapper.properties", /gradle-[\d.]+-(all|bin)\.zip/, "gradle-8.11.1-bin.zip");
+ yaz("android/app/build.gradle", oku("android/app/build.gradle") + "\nandroid { lint { checkReleaseBuilds false } }\n");
++// Billing candidate. Never enable checkout in a public build; no subscriptions.
++if (id !== "com.fatihkoc.arena.mobile") throw Error("Unexpected ARENA Play package");
++fs.copyFileSync("tools/ArenaBillingPlugin.java",path.join(SRC,"ArenaBillingPlugin.java"));
++degis(SRC + "/MainActivity.java", /super\.onCreate\(savedInstanceState\);/, "registerPlugin(ArenaBillingPlugin.class);\n        super.onCreate(savedInstanceState);");
++yaz("android/app/build.gradle", oku("android/app/build.gradle") + "\ndependencies { implementation 'com.android.billingclient:billing:8.0.0' }\n");
++degis(WEB + "/index.html", /<\/head>/i, '<script src="arena-billing-license.js"></script></head>');
+ console.log("Play sürümü hazır:", id);
+--- a/worker.js
++++ b/worker.js
+@@ -1,3 +1,4 @@
++import {serveBilling} from "./arena-billing-server.mjs";
+ 
+ const PROJECT_ID = "arena-mobile-1453";
+ const DATABASE_URL = "https://arena-mobile-1453-default-rtdb.europe-west1.firebasedatabase.app";
+@@ -1027,6 +1028,22 @@
+ 
+     const url = new URL(request.url);
+ 
++    if (url.pathname === "/billing/config" || url.pathname === "/billing/verify" || url.pathname === "/billing/balance" || url.pathname === "/billing/spend") {
++      if (origin && !ALLOWED_ORIGINS.has(origin)) return reply({error:"Origin not allowed"},403,origin);
++      if (env.ARENA_PLAY_BILLING_LICENSE_TEST !== "true") return reply({error:"billing_not_enabled"},503,origin);
++      const token=(request.headers.get("Authorization")||"").match(/^Bearer ([^ ]+)$/)?.[1];
++      if (!token) return reply({error:"billing_login_required"},401,origin);
++      try {
++        const uid=await verifyFirebaseUser(token,env);
++        const provider=jetonSaglayici(token);
++        if (!UID_RE.test(String(uid||"")) || !provider || provider==="anonymous" ||
++            !(env.ARENA_PLAY_BILLING_LICENSE_UIDS||"").split(",").map(x=>x.trim()).includes(uid))
++          return reply({error:"license_tester_required"},403,origin);
++        const r=await serveBilling(request,env,{uid,dbAccessToken:await serviceAccessToken(env),databaseUrl:DATABASE_URL});
++        return reply(r.result,r.status,origin);
++      } catch {return reply({error:"billing_unavailable"},502,origin);}
++    }
++
+     // Teşhis: sırlar, Google servis yetkisi ve veritabanı okuması (değer döndürmez, yalnız durum)
+     if (request.method === "GET" && url.pathname === "/durum") {
+       const d = { secrets: !!(env.FIREBASE_SERVICE_ACCOUNT && env.FIREBASE_API_KEY), service: false, db: false, fcm: false };
