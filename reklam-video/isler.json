@@ -1,17 +1,15 @@
 [
 {
-"ad": "R-tel",
-"oyun": "reset",
-"boyut": "1920x1080",
+"ad": "D-g11",
+"oyun": "derbi",
 "env": {
-"JOB": "catisma",
-"TIP": "oyun",
-"HUD": "1",
-"ATESM": "8",
-"UZAK": "9",
-"TIM": "0",
-"N": "80",
-"ATLA": "45",
+"JOB": "gol",
+"SEED": "11",
+"GF": "1491",
+"ONCE": "125",
+"N": "255",
+"TOD": "1",
+"KAM": "takip",
 "DK": "60"
 }
 }
