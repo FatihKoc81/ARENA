@@ -3,7 +3,7 @@ const { chromium } = require("playwright-core"), fs = require("fs");
 const OUT = process.env.OUT||"/tmp/out", IS = process.env.IS, STRIDE = +(process.env.STRIDE||1), FPS = 30;
 (async () => {
   const b = await chromium.launch({channel:"chrome", args:["--no-sandbox","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]});
-  const temiz = /^t_/.test(IS), c = await b.newContext({viewport:temiz?{width:360,height:640}:{width:405,height:720}, deviceScaleFactor:temiz?3:1080/405, isMobile:true, hasTouch:true});
+  const temiz = /^(t_|yazi)/.test(IS), c = await b.newContext({viewport:temiz?{width:360,height:640}:{width:405,height:720}, deviceScaleFactor:temiz?3:1080/405, isMobile:true, hasTouch:true});
   const p = await c.newPage(); p.setDefaultTimeout(90000); p.on("pageerror", e=>console.log("HATA", e.message)); p.on("console", m=>{ if (m.type()==="error") console.log("KONSOL", m.text().slice(0,200)); });
   await p.route(/workers\.dev/, q=>q.abort());
   // sanal saat: sanal() çağrılınca rAF, setTimeout ve performance.now yalnız biz ilerletince akar
@@ -33,6 +33,10 @@ const OUT = process.env.OUT||"/tmp/out", IS = process.env.IS, STRIDE = +(process
     fs.writeFileSync(`${OUT}/${ad}.json`, JSON.stringify(await p.evaluate(()=>__ses))); };
   const hep=["solak","yeniceri","akinci","deli","top","boru"], bek=n=>p.waitForTimeout(n), foto=async ad=>yaz(ad,0,await p.screenshot({type:"jpeg",quality:95,timeout:60000}));
   const isler = {
+    async yazi(){ await p.setViewportSize({width:1400,height:900}); const L=JSON.parse(fs.readFileSync(process.env.YAZI)); 
+      await p.evaluate(()=>{ document.head.insertAdjacentHTML("beforeend","<style>html,body{background:transparent!important}#yz{position:fixed;left:0;top:0;z-index:99999;padding:60px;white-space:nowrap;font-family:Alegreya,serif;font-weight:900;line-height:1.15}#yz span{display:inline-block;padding:.04em .06em}.altin span{letter-spacing:.02em;background:linear-gradient(180deg,#fff3c4 8%,#f3cf6b 42%,#b9791f 60%,#f6da86 92%);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #3a1c08) drop-shadow(0 0 16px rgba(0,0,0,.85)) drop-shadow(0 8px 26px rgba(0,0,0,.7))}.krem span{color:#fff2d6;filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 14px rgba(0,0,0,.9)) drop-shadow(0 0 30px rgba(0,0,0,.6))}</style>"); const d=document.createElement("div"); d.id="yz"; document.body.innerHTML=""; document.body.appendChild(d); });
+      await p.evaluate(()=>document.fonts.load("900 40px Alegreya","İŞĞ")); console.log("font", await p.evaluate(()=>[...document.fonts].filter(f=>f.status==="loaded").map(f=>f.family+f.weight).join()));
+      for (const [id,m,px,t] of L) { await p.evaluate(([m,px,t])=>{ const d=document.getElementById("yz"); d.className=t; d.style.fontSize=px/3+"px"; d.style.padding="20px"; d.innerHTML="<span></span>"; d.firstChild.textContent=m; },[m,px,t]); await p.locator("#yz").screenshot({path:`${OUT}/y_${id}.png`,omitBackground:true}); } },
     t_kusatma:()=>savas("t_kusatma",{c:{kale:1,yil:1453,renk:"#7a3fa8"},on:9,n:170,kam:0,birlik:hep,oran:.5,guc:[[20,"buyruk"],[95,"buyruk"]]}),
     t_kusatmayakin:()=>savas("t_kusatmayakin",{c:{kale:1,yil:1453,renk:"#7a3fa8"},on:8,n:130,kam:1,birlik:hep,oran:.4,guc:[[60,"ok"]]}),
     t_meydan:()=>savas("t_meydan",{c:{yil:1300,renk:"#3a6fb0"},on:6,n:140,kam:1,birlik:["deli","akinci","yeniceri","solak"],guc:[[40,"ok"]]}),

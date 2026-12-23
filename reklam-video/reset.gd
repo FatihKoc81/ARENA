@@ -43,10 +43,10 @@ func oyna() -> void:
 	var fark := absf(wrapf(yaw - player.rotation.y, -PI, PI))
 	if kare == molotofKare:
 		player.throw_molotov()
-	elif d < 2.6 and e("SOPA", "1") == "1":
+	elif d < float(e("SOPAM", "2.6")) and e("SOPA", "1") == "1":
 		if player.bat_timer <= 0.0:
 			player.use_bat()
-	elif d < 15.0 and fark < 0.2:
+	elif d < float(e("ATESM", "15")) and fark < 0.2:
 		if player.shotgun_ammo <= 0:
 			player.reload_shotgun()
 		elif player.shotgun_timer <= 0.0:
@@ -71,6 +71,10 @@ func atla(n: int) -> void:
 		kare += 1
 		oyna()
 func hudGizle(gizle: bool) -> void:
+	RenderingServer.viewport_set_disable_2d(root.get_viewport_rid(), gizle)
+	if gizle:
+		for l in root.find_children("*", "Label3D", true, false):
+			(l as Label3D).visible = false
 	for c in root.find_children("*", "CanvasLayer", true, false):
 		(c as CanvasLayer).visible = not gizle
 static func sm(x: float) -> float:
@@ -86,6 +90,9 @@ func _run() -> void:
 		return
 	stride = int(e("STRIDE", "1"))
 	seed(int(e("SEED", "1")))
+	var kf := ConfigFile.new()   # menüdeki karakter seçimi
+	kf.set_value("player", "character", e("KARAKTER", "vanguard"))
+	kf.save("user://settings.cfg")
 	RenderingServer.render_loop_enabled = false
 	Engine.set_meta("rn_anons_heard", true)
 	change_scene_to_file(MAP)
@@ -108,7 +115,69 @@ func _run() -> void:
 	cam.near = 0.1
 	cam.far = 260.0
 	current_scene.add_child(cam)
-	if job == "savas":
+	var ort: Environment = (root.find_child("WorldEnvironment", true, false) as WorldEnvironment).environment
+	ort.tonemap_exposure *= float(e("POZ", "1.35"))
+	if job == "catisma":
+		# cadde çatışması: maskeli çete, oyunun kendi saldırgan kodu ve silahlarıyla
+		var one := Vector3(-1, 0, 0)
+		var sag := Vector3(0, 0, -1)
+		player.global_position = Vector3(-4, 0.2, 25.5)
+		player.rotation.y = PI * 0.5
+		player.yaw = PI * 0.5
+		director.stage = 1
+		director.wave = 1
+		director.wave_active = true
+		var yan := 1.0
+		for a in root.find_children("*", "CharacterBody3D", true, false):
+			if a != player and a.get("callsign") != null:
+				a.global_position = Vector3(-2.2, 0.2, 25.5 + yan * 1.9)
+				yan = -yan
+				if e("TIM", "1") == "0":
+					a.queue_free()
+		var turler := e("TUR", "walker,runner,walker,brute,walker,runner,walker").split(",")
+		var i := 0
+		for t in turler:
+			var x: Node3D = current_scene.get_node("EnemySpawner").spawn_one(t)
+			if x:
+				x.global_position = Vector3(-4 - float(e("UZAK", "9")) - float(i / 3) * 2.6 - float(i % 3) * 0.7, 0.1, 25.5 + [0.0, -1.7, 1.8][i % 3])
+				x.hunting = true
+				if e("CAN") != "":
+					x.health = float(e("CAN"))
+			i += 1
+		var ark := OmniLight3D.new()
+		ark.light_color = Color(1.0, 0.22, 0.12); ark.light_energy = 5.0; ark.omni_range = 16.0
+		current_scene.add_child(ark)
+		ark.global_position = Vector3(-17, 3.2, 25.5)
+		var on := OmniLight3D.new()
+		on.light_color = Color(0.62, 0.74, 1.0); on.light_energy = 1.5; on.omni_range = 9.0
+		current_scene.add_child(on)
+		on.global_position = Vector3(-2.2, 3.6, 22.8)
+		await atla(int(e("ATLA", "6")))
+		molotofKare = kare + int(e("MOLOTOF", "-99"))
+		var tip := e("TIP", "omuz")
+		if tip != "oyun":
+			hudGizle(true)
+			cam.make_current()
+		cam.fov = float(e("FOV", "52"))
+		cine = func(t: float) -> void:
+			var p := player.global_position
+			match tip:
+				"omuz":
+					cam.global_position = p - one * 2.5 + sag * 0.85 + Vector3.UP * 1.75
+					cam.look_at(p + one * 8.0 + Vector3.UP * 0.95 - sag * 0.1, Vector3.UP)
+				"yan":
+					cam.global_position = p + sag * 4.6 + one * (1.6 + t * 0.2) + Vector3.UP * 1.0
+					cam.look_at(p + one * 1.7 + Vector3.UP * 1.05, Vector3.UP)
+				"karsi":
+					cam.global_position = p + one * (7.2 - t * 0.5) + sag * 1.5 + Vector3.UP * 0.75
+					cam.look_at(p + Vector3.UP * 1.25, Vector3.UP)
+				"kasap":
+					var h := hedef(60.0)
+					if h:
+						cam.global_position = h.global_position - one * -2.9 * -1.0 + sag * 0.7 + Vector3.UP * 0.95
+						cam.look_at(h.global_position + Vector3.UP * 1.55, Vector3.UP)
+		await rec(int(e("N", "150")), "catisma")
+	elif job == "savas":
 		# gerçek oyun kamerası; dalga başlatılır
 		director.stage = 1
 		director.wave = int(e("DALGA", "1")) - 1
@@ -175,6 +244,8 @@ func _run() -> void:
 		cam.make_current()
 		cam.fov = 58.0
 		var map := get_first_node_in_group("karakol_map")
+		if e("SAFAK") == "1":
+			director._apply_dawn()
 		if e("ALARM") == "1" and map.has_method("set_alarm"):
 			director.set_process(false)
 			map.set_alarm(true)

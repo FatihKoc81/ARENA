@@ -34,7 +34,10 @@ func rec(n: int, ad: String) -> void:
 		var cek := i % stride == 0
 		RenderingServer.render_loop_enabled = cek
 		await process_frame
-		kadraj()
+		if e("HUD") == "1":
+			m.hud.touch_root.visible = true
+		else:
+			kadraj()
 		reklamKam(i == 0)
 		if cek:
 			await RenderingServer.frame_post_draw
