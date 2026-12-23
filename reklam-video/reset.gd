@@ -169,8 +169,10 @@ func _run() -> void:
 					cam.global_position = p + sag * 4.6 + one * (1.6 + t * 0.2) + Vector3.UP * 1.0
 					cam.look_at(p + one * 1.7 + Vector3.UP * 1.05, Vector3.UP)
 				"karsi":
-					cam.global_position = p + one * (7.2 - t * 0.5) + sag * 1.5 + Vector3.UP * 0.75
-					cam.look_at(p + Vector3.UP * 1.25, Vector3.UP)
+					on.light_energy = 3.2
+					on.global_position = p + one * 2.6 - sag * 2.0 + Vector3.UP * 2.6
+					cam.global_position = p + one * (4.1 - t * 0.35) + sag * 0.9 + Vector3.UP * 0.85
+					cam.look_at(p + Vector3.UP * 1.3, Vector3.UP)
 				"kasap":
 					var h := hedef(60.0)
 					if h:
@@ -246,12 +248,20 @@ func _run() -> void:
 		var map := get_first_node_in_group("karakol_map")
 		if e("SAFAK") == "1":
 			director._apply_dawn()
+			if e("TIP") == "bekci":
+				player.visible = true
+				player.global_position = Vector3(7.6, 0.1, 24.0)
+				player.yaw = 0.55
+				player.rotation.y = 0.55
 		if e("ALARM") == "1" and map.has_method("set_alarm"):
 			director.set_process(false)
 			map.set_alarm(true)
 		cine = func(t: float) -> void:
 			var u := sm(t / 5.0)
-			if e("TIP", "vinc") == "vinc":
+			if e("TIP") == "bekci":
+				cam.global_position = Vector3(12.2, 1.35, 30.5).lerp(Vector3(11.0, 1.5, 28.8), u)
+				cam.look_at(Vector3(4.0, 3.1, 16.0), Vector3.UP)
+			elif e("TIP", "vinc") == "vinc":
 				cam.global_position = Vector3(30, 13, 36).lerp(Vector3(15, 2.2, 31), u)
 				cam.look_at(Vector3(4, 4, 8).lerp(Vector3(0, 3.0, 14), u), Vector3.UP)
 			else:

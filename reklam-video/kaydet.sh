@@ -13,7 +13,8 @@ V=4.3; P=oyun/godot; R="--rendering-driver vulkan --rendering-method mobile"
 [ "$OYUN" = reset ] && R="--rendering-driver opengl3 --rendering-method gl_compatibility"
 curl -fsSL https://github.com/godotengine/godot/releases/download/$V-stable/Godot_v$V-stable_linux.x86_64.zip -o /tmp/g.zip && unzip -oq /tmp/g.zip -d /tmp/g && sudo ln -sf /tmp/g/Godot_v$V-stable_linux.x86_64 /usr/local/bin/godot
 cp "$K/$OYUN.gd" $P/_reklam.gd
-if [ "$OYUN" = derbi ]; then sed -i 's/^\trng.randomize()/\trng.seed = int(OS.get_environment("SEED"))/' $P/scripts/match.gd; fi
+if [ "$OYUN" = derbi ]; then sed -i 's/^\trng.randomize()/\trng.seed = int(OS.get_environment("SEED"))/' $P/scripts/match.gd
+  sed -i 's/step(vec3(1e-4), fw)/step(vec3(3e-3), fw)/' $P/shaders/net.gdshader; fi   # yazılım çiziminde ağ düz beyaz çıkmasın
 if [ "$OYUN" = fspeed ]; then # gerçek otomobile çok benzeyen dört araç videoya girmesin
   python3 - $P/scripts/cars.gd <<'PY'
 import sys; f=sys.argv[1]; s=open(f).read()

@@ -1,104 +1,82 @@
 [
 {
-"ad": "f2-tan",
-"oyun": "fspeed",
+"ad": "R-omuz",
+"oyun": "reset",
 "env": {
-"JOB": "tanitim",
-"PIST": "1",
+"TIP": "omuz",
+"ATESM": "8",
+"N": "140",
+"JOB": "catisma",
+"TIM": "0",
+"DK": "60"
+}
+},
+{
+"ad": "R-molotof",
+"oyun": "reset",
+"env": {
+"TIP": "omuz",
+"ATESM": "0",
+"UZAK": "8",
+"MOLOTOF": "20",
+"N": "150",
+"JOB": "catisma",
+"TIM": "0",
+"DK": "60"
+}
+},
+{
+"ad": "R-kasap",
+"oyun": "reset",
+"env": {
+"TIP": "kasap",
+"TUR": "boss",
+"UZAK": "9",
+"ATESM": "0",
+"SOPA": "0",
+"N": "90",
+"JOB": "catisma",
+"TIM": "0",
+"DK": "60"
+}
+},
+{
+"ad": "R-karsi",
+"oyun": "reset",
+"env": {
+"TIP": "karsi",
+"ATESM": "16",
+"UZAK": "12",
+"N": "90",
+"JOB": "catisma",
+"TIM": "0",
+"DK": "60"
+}
+},
+{
+"ad": "R-safak",
+"oyun": "reset",
+"env": {
+"JOB": "sehir",
+"TIP": "bekci",
+"SAFAK": "1",
+"POZ": ".78",
+"N": "100",
+"DK": "60"
+}
+},
+{
+"ad": "D-g36",
+"oyun": "derbi",
+"env": {
+"JOB": "gol",
+"SEED": "36",
+"GF": "3072",
+"ONCE": "62",
+"N": "195",
 "TOD": "1",
-"STRIDE": "12",
-"DK": "30"
-}
-},
-{
-"ad": "f2-on",
-"oyun": "fspeed",
-"env": {
-"JOB": "kamera",
-"TIP": "on",
-"PIST": "1",
-"TOD": "1",
-"STRIDE": "20",
-"DK": "30",
-"N": "160"
-}
-},
-{
-"ad": "f2-yan",
-"oyun": "fspeed",
-"env": {
-"JOB": "kamera",
-"TIP": "yan",
-"PIST": "2",
-"TOD": "0",
-"BOYA": "1",
-"STRIDE": "20",
-"DK": "30",
-"N": "160"
-}
-},
-{
-"ad": "f2-tek",
-"oyun": "fspeed",
-"env": {
-"JOB": "kamera",
-"TIP": "tekerlek",
-"PIST": "0",
-"TOD": "0",
-"HAVA": "1",
-"STRIDE": "20",
-"DK": "30",
-"N": "160"
-}
-},
-{
-"ad": "f2-tak",
-"oyun": "fspeed",
-"env": {
-"JOB": "takip",
-"PIST": "0",
-"TOD": "0",
-"HAVA": "1",
-"STRIDE": "20",
-"DK": "30",
-"N": "160"
-}
-},
-{
-"ad": "f2-tak2",
-"oyun": "fspeed",
-"env": {
-"JOB": "takip",
-"PIST": "4",
-"TOD": "1",
-"STRIDE": "20",
-"DK": "30",
-"N": "160"
-}
-},
-{
-"ad": "f2-tak3",
-"oyun": "fspeed",
-"env": {
-"JOB": "takip",
-"PIST": "1",
-"TOD": "1",
-"STRIDE": "20",
-"DK": "30",
-"N": "160"
-}
-},
-{
-"ad": "f2-drone",
-"oyun": "fspeed",
-"env": {
-"JOB": "kamera",
-"TIP": "drone",
-"PIST": "3",
-"TOD": "0",
-"STRIDE": "20",
-"DK": "30",
-"N": "160"
+"KAM": "takip",
+"DK": "60"
 }
 }
 ]
