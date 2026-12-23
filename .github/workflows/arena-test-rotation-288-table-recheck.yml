@@ -1,0 +1,200 @@
+name: ARENA Test288 - exact signed artifact remaining table rotations
+on:
+  push:
+    branches: [verify/arena-test-rotation-288-table-recheck]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native-rotation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [lobby-okey, lobby-yuzbir, lobby-batak, lobby-canliSalon, game-yuzbir, game-canliSalon]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Test-1.0.288
+          run-id: 51393331351
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify original signed candidate digest
+        run: echo "299282f780038471860658bfe660445086f966a1877464bd5a3bc6dc16b5a549  ArenaTest.apk" | sha256sum -c
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Prepare native physical rotation checks
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts ws@8 --no-audit --no-fund
+          cat > rotate.js <<'NODE'
+          const assert=require('node:assert/strict'),WebSocket=require('ws'),{execFileSync}=require('node:child_process'),fs=require('node:fs');
+          const group=process.env.ARENA_GROUP;
+          const watchdog=setTimeout(()=>{console.error('Native rotation completion watchdog');process.exit(1)},240000);
+          (async()=>{
+           const pages=await (await fetch('http://127.0.0.1:9222/json')).json(),page=pages.find(x=>x.type==='page'&&x.webSocketDebuggerUrl);
+           assert.ok(page,'actual WebView');
+           const ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.once('open',r);ws.once('error',j)});
+           let seq=0;const cdp=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq,t=setTimeout(()=>{ws.off('message',f);reject(Error('CDP timeout '+method))},30000);const f=data=>{const x=JSON.parse(data);if(x.id!==id)return;clearTimeout(t);ws.off('message',f);x.error?reject(Error(JSON.stringify(x.error))):resolve(x.result)};ws.on('message',f);ws.send(JSON.stringify({id,method,params}))});
+           const ev=async(expression)=>{const x=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(x.exceptionDetails)throw Error(JSON.stringify(x.exceptionDetails));return x.result.value};
+           const wait=ms=>new Promise(r=>setTimeout(r,ms));
+           const until=async(expr,why)=>{for(let i=0;i<30;i++){const v=await ev(expr);if(v)return v;await wait(500)}throw Error(why+' current '+JSON.stringify(await ev('({w:innerWidth,h:innerHeight,type:screen.orientation?.type,angle:screen.orientation?.angle})')))};
+           const adb=(...args)=>execFileSync('adb',args,{timeout:10000,encoding:'utf8'});
+           const sensor=async(sign)=>{const v=sign===0?'0:9.776:0':(sign>0?'9.776:0:0':'-9.776:0:0');const out=adb('emu','sensor','set','acceleration',v);assert.match(out,/OK/);console.log('Physical emulator accelerometer',v);await wait(1200)};
+           const native=()=>ev("window.Capacitor.Plugins.ScreenOrientation.orientation().then(o=>({type:o.type,web:screen.orientation?.type,angle:screen.orientation?.angle,w:innerWidth,h:innerHeight}))");
+           const landscape=async(why,prior)=>{for(let i=0;i<24;i++){let o=await native();if(/^landscape-(primary|secondary)$/.test(o.type)&&o.w>o.h&&(!prior||o.type!==prior)){console.log(why,o);return o}await wait(500)}throw Error(why+' '+JSON.stringify(await native()))};
+           const portrait=async(why)=>{const a=await until('innerHeight>innerWidth&&document.documentElement.classList.contains("arena-home-fixed")',why);const p=await native();assert.match(p.type,/^portrait/);return a};
+           const currentLock=()=>{const s=adb('shell','dumpsys','window','displays'),ls=s.split('\n').filter(x=>/mCurrentAppOrientation|mLastOrientation|mLastSensorRotation/.test(x));console.log('Native display request',ls.slice(0,8).join(' | '));const l=ls.find(x=>/mCurrentAppOrientation/.test(x));if(l)assert.match(l,/SENSOR_LANDSCAPE|sensorLandscape|(?:=|\s)6(?:\s|$)/i)};
+           const visible=id=>`(()=>{let e=document.getElementById('${id}');return !!(e&&!e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>0)})()`;
+           const bounds=async(id)=>{const r=await ev(`(()=>{const e=document.getElementById('${id}'),r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight}})()`);assert.ok(r.x>=-2&&r.y>=-2&&r.w>20&&r.h>20&&r.x+r.w<=r.vw+2&&r.y+r.h<=r.vh+2,JSON.stringify(r))};
+           const goHome=async(close)=>{await ev(close);await sensor(0);await portrait('exit did not restore portrait');};
+           const route=async(name,open,id,close,marker,verify)=>{
+              await sensor(1);await portrait('home should remain portrait despite physical landscape');
+              await ev(open);await until(visible(id),name+' layer not rendered');const a=await landscape(name+' first landscape');currentLock();await bounds(id);
+              assert.equal(await ev(marker||`window.__rotationRoot=document.getElementById('${id}');true`),true,name+' start state');
+              await sensor(-1);const b=await landscape(name+' reverse landscape',a.type);assert.notEqual(a.type,b.type);currentLock();await bounds(id);
+              assert.equal(await ev(verify||`window.__rotationRoot===document.getElementById('${id}')&&${visible(id)}`),true,name+' no reset');
+              await goHome(close);console.log('PASS ROUTE',name,a.type,b.type);
+           };
+           try{
+             await until("!!(window.Capacitor?.isNativePlatform()&&window.ArenaOyunGiris&&window.ArenaTankBattleCity&&window.ArenaHub&&window.Ekonomi&&window.ArenaSalonLobi&&window.ArenaOyunlar2)",'native app modules');
+             await ev("window.ArenaAuth.kapat();window.ArenaHub.profile();true");
+             await portrait('initial home portrait');
+             const prior=await ev(`(()=>{document.querySelector('#azHome .az-hs-can[data-az="lives"]').click();const l=document.querySelector('.ek-dlg .ek-msg')?.textContent;window.Ekonomi.sorKapat();document.querySelector('#azHome .az-hs-altin[data-az="market"]').click();const m=[...document.querySelectorAll('.ek-dlg .ek-opt')].some(x=>x.textContent.includes('Test marketi – fiyat listesi'));window.Ekonomi.sorKapat();return {l,m,icons:document.querySelectorAll('[data-az-nav-icon]').length}})()`);
+             assert.match(prior.l,/2 \/ 2/);assert.equal(prior.m,true);assert.equal(prior.icons,3);
+             if(group==='iframes'){
+               for(const [name,id,diff,start] of [['tankBattleCity','arenaTankLayer','arenaTankDifficulty','TEK OYUNCU'],['superPati','arenaIframeLayer','arenaPatiDifficulty','OYNA']]){
+                 await sensor(1);await portrait('home stays portrait');
+                 await ev(`document.querySelector('#azHome [data-az-oyun="${name}"]').click();true`);
+                 await until(`!window.ArenaOyunGiris.acik()&&!!document.getElementById('${id}')?.querySelector('iframe')?.contentDocument?.getElementById('${diff}')`,name+' direct existing menu absent');
+                 const a=await landscape(name+' menu left');currentLock();await bounds(id);
+                 await ev(`(()=>{const f=document.getElementById('${id}').querySelector('iframe');f.contentWindow.__rotateSentinel={id:'${name}',n:1};window.__rotationFrame=f;return true})()`);
+                 await sensor(-1);const b=await landscape(name+' menu right',a.type);currentLock();await bounds(id);
+                 const menuOK=await ev(`(()=>{const f=document.getElementById('${id}').querySelector('iframe'),d=f.contentDocument;const rects=[...d.querySelectorAll('#menu .mb')].map(x=>x.getBoundingClientRect());return f===__rotationFrame&&f.contentWindow.__rotateSentinel?.n===1&&!d.getElementById('menu').classList.contains('gizli')&&rects.every(r=>r.x>=-2&&r.y>=-2&&r.width>0&&r.height>0&&r.right<=f.contentWindow.innerWidth+2&&r.bottom<=f.contentWindow.innerHeight+2)})()`);assert.equal(menuOK,true,name+' menu retained and unclipped');
+                 // Actual existing gamepad polling: use fixture, not a physical controller.
+                 await ev(`(()=>{const f=__rotationFrame,w=f.contentWindow,d=f.contentDocument;d.getElementById('${diff}').focus();w.__ciPad={id:'CI pad',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.defineProperty(w.navigator,'getGamepads',{configurable:true,value:()=>[w.__ciPad]});return true})()`);
+                 await wait(500);const prev=await ev(`__rotationFrame.contentDocument.getElementById('${diff}').textContent`);
+                 await ev(`__rotationFrame.contentDocument.getElementById('${diff}').focus();__rotationFrame.contentWindow.__ciPad.buttons[0]={pressed:true,value:1};true`);
+                 await until(`__rotationFrame.contentDocument.getElementById('${diff}').textContent!==${JSON.stringify(prev)}`,name+' gamepad A difficulty');
+                 await ev(`__rotationFrame.contentWindow.__ciPad.buttons[0]={pressed:false,value:0};[...__rotationFrame.contentDocument.querySelectorAll('#menu .mb')].find(x=>x.textContent.includes('${start}')).click();true`);
+                 await until("__rotationFrame.contentDocument.getElementById('menu').classList.contains('gizli')",name+' actual game start');
+                 await sensor(1);const c=await landscape(name+' gameplay reverse',b.type);currentLock();await bounds(id);
+                 assert.equal(await ev(`document.getElementById('${id}').querySelector('iframe')===__rotationFrame&&__rotationFrame.contentWindow.__rotateSentinel.n===1&&__rotationFrame.contentDocument.getElementById('menu').classList.contains('gizli')`),true,name+' gameplay did not reset');
+                 if(name==='tankBattleCity'){await ev("__rotationFrame.contentDocument.getElementById('hGeri').click();true");await until("!!__rotationFrame.contentDocument.querySelector('#menu .cikis')",'Tank menu return');await ev("__rotationFrame.contentDocument.querySelector('#menu .cikis').click();true");}
+                 else await ev(`document.querySelector('#arenaIframeLayer > button[aria-label="ARENA ana menü"]').click();true`);
+                 await sensor(0);await portrait(name+' exit portrait');console.log('PASS IFRAME',name,a.type,b.type,c.type);
+               }
+             }else if(group.startsWith('lobby-')){
+               for(const id of [group.slice(6)]){
+                 await route('table lobby '+id,`window.ArenaHub.launchGame('${id}');true`,'salonLobi',`document.querySelector('#salonLobi [data-sl="kapat"]').click();true`);
+               }
+             }else if(group.startsWith('game-')){
+               for(const [id,open,layer,close,state] of [
+                 ['okey',"window.ArenaGercekMasa.ac('okey');true",'agm',"window.ArenaGercekMasa.kapat();true","window.ArenaGercekMasa.durum()"],
+                 ['batak',"window.ArenaGercekMasa.ac('batak');true",'agm',"window.ArenaGercekMasa.kapat();true","window.ArenaGercekMasa.durum()"],
+                 ['yuzbir',"window.ArenaOkey101.bot();true",'o1k',"window.ArenaOkey101.kapat();true","window.ArenaOkey101.durum()"],
+                 ['canliSalon',"window.ArenaCanliSalon.bot();true",'arenaSalon',"window.ArenaCanliSalon.kapat();true","window.ArenaCanliSalon.tani().s"]
+               ].filter(x=>x[0]===group.slice(5))){
+                 await route('table gameplay '+id,open,layer,close,`window.__rotationRoot=document.getElementById('${layer}');window.__rotationState=${state};!!window.__rotationState`,`window.__rotationRoot===document.getElementById('${layer}')&&!!(${state})&&${visible(layer)}`);
+               }
+             }else if(group==='mini-games'){
+               for(const id of ['solitaire','mangala','bilardo']){
+                 await route('mini gameplay '+id,`window.ArenaHub.launchGame('${id}');true`,'ao2',"window.ArenaMiniOyunlar.kapat();window.ArenaHub.goHome();true",`window.__rotationRoot=document.getElementById('ao2');window.__rotationActive=window.ArenaOyunlar2.aktif();true`,`window.__rotationRoot===document.getElementById('ao2')&&window.ArenaOyunlar2.aktif()==='${id}'&&window.__rotationActive==='${id}'&&${visible('ao2')}`);
+               }
+               // Ordinary portrait game must stay portrait with physical landscape.
+               await sensor(-1);await ev("window.ArenaHub.launchGame('miniSudoku');true");await wait(1000);assert.match((await native()).type,/^portrait/);await ev("window.ArenaMiniOyunlar.kapat();window.ArenaHub.goHome();true");await sensor(0);await portrait('portrait game exit');
+             }else throw Error('Unknown test group '+group);
+             fs.writeFileSync('rotation-complete.ok',group);console.log('COMPLETE',group);
+           }finally{ws.close();clearTimeout(watchdog)}
+          })().catch(e=>{console.error(e);clearTimeout(watchdog);process.exitCode=1});
+          NODE
+          node --check rotate.js
+          cat > rotate.sh <<'SMOKE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          adb shell wm size 720x1600
+          adb shell wm density 280
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell settings put system accelerometer_rotation 0
+          adb install ArenaTest.apk
+          adb shell am start -W -n com.fatihkoc.arena.mobile.test/com.fatihkoc.arena.mobile.MainActivity
+          for i in {1..35}; do
+            PID=$(adb shell pidof com.fatihkoc.arena.mobile.test 2>/dev/null | tr -d '\r' | cut -d' ' -f1 || true)
+            if [ -n "$PID" ]; then
+              adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null || true
+              if curl -fsS --max-time 2 http://127.0.0.1:9222/json | grep -q webSocketDebuggerUrl; then WEBVIEW=1; break; fi
+            fi
+            sleep 2
+          done
+          test "${WEBVIEW:-0}" = 1
+          timeout 250 node rotate.js
+          test -s rotation-complete.ok
+          SMOKE
+          chmod +x rotate.sh
+      - name: Enable runner KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+      - name: Actual Android 14 sensor landscape in both physical directions
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 15
+        env:
+          ARENA_GROUP: ${{ matrix.group }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 300
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -noaudio -no-boot-anim -no-snapshot-save
+          script: timeout 330 bash rotate.sh
+      - name: Require actual completion of this native test group
+        run: |
+          test "$(cat rotation-complete.ok)" = "${{ matrix.group }}"
+  distribute-test-only:
+    needs: native-rotation
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Test-1.0.288
+          run-id: 51393331351
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Record exact signed artifact digest for Test-only updater
+        id: audit
+        run: |
+          echo "299282f780038471860658bfe660445086f966a1877464bd5a3bc6dc16b5a549  ArenaTest.apk" | sha256sum -c
+          echo "sha256=$(sha256sum ArenaTest.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: arena-test-rotation-288
+          name: ARENA Test 1.0.288 - Çift Yatay Yön
+          target_commitish: ${{ github.sha }}
+          body: |
+            ARENA Test ayrı paket: mevcut yatay oyunlar artık iki yatay yönü sensörle destekler; dikey ekranlar ve önceki düzenlemeler korunur. Play sürümü değişmedi.
+            testPackage=com.fatihkoc.arena.mobile.test
+            versionCode=1449
+            versionName=1.0.288
+            signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+            sha256=${{ steps.audit.outputs.sha256 }}
+          files: ArenaTest.apk
+          prerelease: true
+          make_latest: false
+
+
+
+
+
