@@ -1,0 +1,520 @@
+name: ARENA Test 1.0.285 - enable Can/lives panel
+on:
+  push:
+    branches: [verify/arena-test-lives-285]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify exact already released Test 284 APK
+        run: |
+          set -euo pipefail
+          curl -fL --retry 2 --max-time 180 -o BaseArenaTest.apk https://github.com/FatihKoc81/ARENA/releases/download/arena-test-market-update-284/ArenaTest.apk
+          echo '265873712ee54895cfce7d57526ef4b7b97ed740f6e14bc7a32cca8ff9ef30b5  BaseArenaTest.apk' | sha256sum -c
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs BaseArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt2" dump badging BaseArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1444' versionName='1.0.284'"
+      - name: Enable actual Can panel and per-game caps on exact 284 APK
+        run: |
+          set -euo pipefail
+          cat > repack.py <<'PY'
+          import sys, struct, zipfile, hashlib, pathlib, re
+          from copy import copy
+          from pathlib import Path
+          src, out = map(Path, sys.argv[1:])
+          OLD_HASH = "265873712ee54895cfce7d57526ef4b7b97ed740f6e14bc7a32cca8ff9ef30b5"
+          assert hashlib.sha256(src.read_bytes()).hexdigest() == OLD_HASH, "Unexpected base APK"
+          old_v, new_v = "1.0.284", "1.0.285"
+          old_code, new_code = 1444, 1445
+          asset_path = "assets/public/assets/tasarim/gezinme5.webp"
+          js_path = "assets/public/arena-tasarim.js"
+          html_path = "assets/public/index.html"
+          def manifest_patch(data):
+              m = bytearray(data)
+              def u16(a): return struct.unpack_from("<H",m,a)[0]
+              def u32(a): return struct.unpack_from("<I",m,a)[0]
+              assert u16(0)==3 and u32(4)==len(m), "Android binary XML expected"
+              st = {}
+              version_refs = None
+              pos=u16(2)
+              while pos<len(m):
+                  typ, hdr, size=struct.unpack_from("<HHI",m,pos)
+                  assert size>=hdr>=8 and pos+size<=len(m)
+                  if typ==1:
+                      count, styles, flags, starts, _ = struct.unpack_from("<IIIII",m,pos+8)
+                      utf8=bool(flags&256)
+                      for i in range(count):
+                          p=pos+starts+u32(pos+hdr+i*4)
+                          if utf8:
+                              def l8(j):
+                                  x=m[j]
+                                  return (((x&127)<<8)|m[j+1], j+2) if x&128 else (x,j+1)
+                              n,p=l8(p); bl,p=l8(p)
+                              value=bytes(m[p:p+bl]).decode("utf-8")
+                              st[i]=(value,p,bl,"utf-8")
+                          else:
+                              n=u16(p); p+=2
+                              if n&32768: n=((n&32767)<<16)|u16(p);p+=2
+                              st[i]=(bytes(m[p:p+n*2]).decode("utf-16le"),p,n*2,"utf-16le")
+                  elif typ==0x102:
+                      ext=pos+hdr
+                      name=st[u32(ext+4)][0]
+                      if name=="manifest":
+                          astart, asize, acount=struct.unpack_from("<HHH",m,ext+8)
+                          assert asize>=20
+                          attrs={}
+                          for i in range(acount):
+                              a=ext+astart+i*asize
+                              attrs[st[u32(a+4)][0]]=a
+                          pkg=attrs["package"]
+                          idx=u32(pkg+16)
+                          assert st[idx][0]=="com.fatihkoc.arena.mobile.test", "Wrong package"
+                          ca=attrs["versionCode"]
+                          assert m[ca+15] in (0x10,0x11) and u32(ca+16)==old_code, "Wrong old version code"
+                          struct.pack_into("<I",m,ca+16,new_code)
+                          va=attrs["versionName"]; assert m[va+15]==3
+                          idx=u32(va+16)
+                          v,start,n,enc=st[idx]
+                          assert v==old_v and len(new_v.encode(enc))==n
+                          m[start:start+n]=new_v.encode(enc)
+                          version_refs=True
+                  pos+=size
+              assert version_refs, "Manifest attributes missing"
+              return bytes(m)
+          
+          auth_path = "assets/public/auth.js"
+          update_path = "assets/public/guncelleme.js"
+          menu_path = "assets/public/menu.js"
+          with zipfile.ZipFile(src) as zi:
+              nav=zi.read(js_path).decode()
+              def one(s,old,new):
+                  assert s.count(old)==1,(old,s.count(old))
+                  return s.replace(old,new)
+              nav=one(nav," if(k==='lives')return H.soon('Can');"," if(k==='lives')return canPaneli();")
+              panel="""/* Can is a starting per-game capacity, never a second wallet or a paid grant. */
+          function canPaneli(){
+           var E=window.Ekonomi, n=window.arenaCanSiniri();
+           if(!E||typeof E.sor!=='function')return;
+           var msg='<b>❤️ '+n+' / '+n+' başlangıç canı</b><br>'+(n===2?'Misafir: her yeni Trilyoner bölümünde 2 can. Google hesabıyla girişte 3 can.':'Google hesabı: her yeni Trilyoner bölümünde 3 can.')+
+           '<br><br>Oyunda her yanlış cevap 1 can düşürür. Can bitince mevcut oyun içi devam seçenekleri açılır: 50 oyun altınıyla yeniden devam et veya uygun reklam gerçekten tamamlanırsa +1 can kazan. Üç bölüm tamamladığında sonraki bölüme +1 bonus can gelir. Burada bakiye veya ödeme değişmez.';
+           var ops=[{t:'Trilyoner oyna',f:function(){oyna('milyoner');}}];
+           if(n===2)ops.push({t:'Google ile giriş yap',f:function(){if(window.ArenaAuth&&window.ArenaAuth.ac)window.ArenaAuth.ac();else H.account();}});
+           ops.push({t:'Kapat',c:'gri',f:function(){}});
+           E.sor('Can ❤️',msg,ops);
+          }
+          """
+              nav=one(nav,"function eylem(k){",panel+"function eylem(k){")
+              assert nav.count('data-az-nav-center=')==4
+              menu=zi.read(menu_path).decode()
+              marker="if(el('arGold'))el('arGold').textContent=Number(gold).toLocaleString('tr-TR');"
+              menu=one(menu,marker,marker+"if(el('arLives')&&typeof window.arenaCanSiniri==='function'){const n=window.arenaCanSiniri(u);el('arLives').textContent=n+' / '+n;}")
+              h=zi.read(html_path).decode()
+              # Keep the prior duel rule (3 shared lives); freeze each solo run's
+              # base cap so logging in mid-round cannot replenish or alter it.
+              cap="""window.arenaCanSiniri=function(u){
+           if(arguments.length===0){try{u=window.firebase&&firebase.apps&&firebase.apps.length?firebase.auth().currentUser:null;}catch(_){u=null;}}
+           return u&&!u.isAnonymous?3:2;
+          };
+          let CAN_MAX=window.arenaCanSiniri(), canAkis=0;
+          const KAYIP_BEDEL = 50, BONUS_ARALIK = 3; // existing in-game free gold / bonus rule"""
+              h=one(h,"const CAN_MAX = 3, KAYIP_BEDEL = 50, BONUS_ARALIK = 3; // BONUS_ARALIK bölümde bir +1 can",cap)
+              h=one(h,"function menu() {\n  sureDurdur();","function menu() {\n  canAkis++; sureDurdur();")
+              h=one(h,"function baslat() {\n","function baslat() {\n  canAkis++; CAN_MAX=window.arenaCanSiniri();\n")
+              h=one(h,"    soru = 0; can = CAN_MAX; canYaz();","    canAkis++; CAN_MAX=3; soru = 0; can = CAN_MAX; canYaz(); // existing equal duel lives")
+              h=one(h,'document.addEventListener("anasayfa", () => { sureDurdur(); soruSesDurdur(); telefonKapat(); duel = null; });','document.addEventListener("anasayfa", () => { canAkis++; sureDurdur(); soruSesDurdur(); telefonKapat(); duel = null; });')
+              h=one(h,"  setTimeout(yanlisCan, 1300);","  const akis=canAkis; setTimeout(()=>{if(akis===canAkis&&!$(\"oyun\").classList.contains(\"hidden\"))yanlisCan();},1300);")
+              h=one(h,"  setTimeout(yanlisCan, soruSesAcik ? 2600 : 1300);","  const akis=canAkis; setTimeout(()=>{if(akis===canAkis&&!$(\"oyun\").classList.contains(\"hidden\"))yanlisCan();},soruSesAcik ? 2600 : 1300);")
+              h=one(h,"function yanlisCan() {\n  can--; canYaz();","function yanlisCan() {\n  if(can<=0)return; can--; canYaz();")
+              h=one(h,"function devamEt(n) {\n  can = n; canYaz();","function devamEt(n) {\n  if(can!==0||duel||$(\"oyun\").classList.contains(\"hidden\"))return;\n  canAkis++; can=n; canYaz();")
+              h=one(h,"function kayipSor() {\n  const alt = st.seviye > 1;","function kayipSor() {\n  if(can!==0||duel||$(\"oyun\").classList.contains(\"hidden\"))return;\n  const akis=canAkis, uygun=()=>akis===canAkis&&can===0&&!duel&&!$(\"oyun\").classList.contains(\"hidden\"); let reklamBekliyor=false;\n  const alt = st.seviye > 1;")
+              h=one(h,"      if (Ekonomi.altin() >= KAYIP_BEDEL) { Ekonomi.ekle(-KAYIP_BEDEL); devamEt(CAN_MAX); }","      if(!uygun())return;\n      if (Ekonomi.altin() >= KAYIP_BEDEL) { Ekonomi.ekle(-KAYIP_BEDEL); devamEt(CAN_MAX); }")
+              h=one(h,'      Ekonomi.reklam("odul", ok => { if (ok) devamEt(1); else kayipSor(); });','      if(!uygun()||reklamBekliyor)return; reklamBekliyor=true; let tamamlandi=false;\n      Ekonomi.reklam("odul", ok => { if(tamamlandi||!uygun())return; tamamlandi=true; if(ok===true)devamEt(1);else kayipSor(); });')
+              for s in ("arena-tasarim","menu","guncelleme"):
+                 h=one(h,s+".js?v=20261223-test284",s+".js?v=20261223-can285")
+              u=one(zi.read(update_path).decode(),"var TEST_BUILD = 1444;","var TEST_BUILD = 1445;")
+              assert hashlib.sha256(zi.read(asset_path)).hexdigest()=="3058157805c15f6be5777d2b3879cbea2a8c3863c5a927d06eba75a493fd34d7"
+              assert b'id="arUpdate" type="button"' not in zi.read(auth_path)
+              assert b"sat\xc4\xb1n alma kapal\xc4\xb1" in zi.read("assets/public/ekonomi.js")
+              changed={js_path:nav.encode(),menu_path:menu.encode(),update_path:u.encode(),html_path:h.encode(),"AndroidManifest.xml":manifest_patch(zi.read("AndroidManifest.xml"))}
+              def sig(n):
+                  return n.upper().startswith("META-INF/") and (n.upper().endswith((".RSA",".DSA",".EC",".SF")) or n.upper()=="META-INF/MANIFEST.MF")
+              with zipfile.ZipFile(out,"w",allowZip64=False) as zo:
+                  for info in zi.infolist():
+                      if sig(info.filename):continue
+                      zo.writestr(copy(info),changed.get(info.filename,zi.read(info.filename)))
+              with zipfile.ZipFile(out) as zo:
+                  assert zo.testzip() is None
+                  assert set(zo.namelist())=={n for n in zi.namelist() if not sig(n)}
+                  actual={n for n in zo.namelist() if zo.read(n)!=zi.read(n)}
+                  assert actual==set(changed),actual
+                  assert zo.read(asset_path)==zi.read(asset_path) and zo.read(auth_path)==zi.read(auth_path)
+                  assert zo.read(js_path).count(b'data-az-nav-center=')==4
+                  for n in sorted(actual):print("Changed:",n)
+          print("Can screen uses existing per-game life rules; guest/Google cap, protected retry; previous market/updater/other artwork retained.")
+          PY
+          python3 repack.py BaseArenaTest.apk ArenaTest-unsigned.apk
+          unzip -p ArenaTest-unsigned.apk assets/public/arena-tasarim.js > changed-nav.js
+          node --check changed-nav.js
+          unzip -p ArenaTest-unsigned.apk assets/public/menu.js > changed-menu.js
+          unzip -p ArenaTest-unsigned.apk assets/public/guncelleme.js > changed-update.js
+          node --check changed-menu.js
+          node --check changed-update.js
+          unzip -p ArenaTest-unsigned.apk assets/public/index.html > changed-index.html
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Inline(HTMLParser):
+             def __init__(self): super().__init__(); self.active=False; self.parts=[]; self.scripts=[]
+             def handle_starttag(self,tag,attrs):
+                if tag=='script' and not any(k=='src' for k,v in attrs): self.active=True; self.parts=[]
+             def handle_data(self,data):
+                if self.active: self.parts.append(data)
+             def handle_endtag(self,tag):
+                if tag=='script' and self.active: self.scripts.append(''.join(self.parts)); self.active=False
+          p=Inline();p.feed(Path('changed-index.html').read_text());scripts=[s for s in p.scripts if 'window.arenaCanSiniri=function' in s];assert len(scripts)==1;Path('changed-can-core.js').write_text(scripts[0])
+          PY
+          node --check changed-can-core.js
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -f -P 16 4 ArenaTest-unsigned.apk ArenaTest-aligned.apk
+      - name: Sign with existing exact Test signer and validate
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_PASS"
+          umask 077
+          key="$RUNNER_TEMP/arena-test-285.keystore"
+          trap 'rm -f "$key"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in test.keystore.enc -out "$key"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --ks-key-alias arenatest --out ArenaTest.apk ArenaTest-aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs ArenaTest.apk | tee new-certificate.txt
+          grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e' new-certificate.txt
+          "$BT/aapt2" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1445' versionName='1.0.285'"
+          "$BT/zipalign" -c -P 16 4 ArenaTest.apk
+          sha256sum ArenaTest.apk
+      - name: Prepare bounded offline native smoke script
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts ws@8 pngjs@7 --no-audit --no-fund
+          cat > arena-offline-smoke.sh <<'SMOKE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          for i in {1..25}; do
+            if adb shell pm path android 2>/dev/null | grep -q '^package:'; then ready=1; break; fi
+            sleep 1
+          done
+          test "${ready:-0}" = 1
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          adb install ArenaTest.apk
+          adb shell am start -W -n com.fatihkoc.arena.mobile.test/com.fatihkoc.arena.mobile.MainActivity
+          for i in {1..35}; do
+            PID=$(adb shell pidof com.fatihkoc.arena.mobile.test 2>/dev/null | tr -d '\r' | cut -d' ' -f1 || true)
+            if [ -n "$PID" ]; then
+              adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null || true
+              if curl -fsS --max-time 2 http://127.0.0.1:9222/json | grep -q webSocketDebuggerUrl; then WEBVIEW=1; break; fi
+            fi
+            sleep 2
+          done
+          test "${WEBVIEW:-0}" = 1
+          timeout 120 node <<'NODE'
+          const assert = require('node:assert/strict');
+          const WebSocket = require('ws');
+          const {PNG}=require('pngjs');const fs=require('fs');
+          (async()=>{
+            const pages=await (await fetch('http://127.0.0.1:9222/json')).json();
+            const page=pages.find(x=>x.type==='page' && x.webSocketDebuggerUrl);
+            assert.ok(page,'actual application WebView');
+            const ws=new WebSocket(page.webSocketDebuggerUrl);
+            await new Promise((r,j)=>{ws.once('open',r);ws.once('error',j)});
+            let seq=0;
+            const cdp=(method,params={})=>new Promise((resolve,reject)=>{
+              const id=++seq;function f(data){const x=JSON.parse(data);if(x.id!==id)return;ws.off('message',f);x.error?reject(Error(JSON.stringify(x.error))):resolve(x.result)}
+              ws.on('message',f);ws.send(JSON.stringify({id,method,params}));
+            });
+            const evaluate=expression=>new Promise((resolve,reject)=>{
+              const id=++seq;
+              function f(data){const x=JSON.parse(data);if(x.id!==id)return;ws.off('message',f);
+                if(x.error||x.result?.exceptionDetails)reject(Error(JSON.stringify(x.error||x.result.exceptionDetails)));
+                else resolve(x.result.result.value);
+              }
+              ws.on('message',f);
+              ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,awaitPromise:true,returnByValue:true}}));
+            });
+            try{
+              let ready=false;for(let retry=0;retry<20&&!ready;retry++){ ready=await evaluate("!!(window.Capacitor?.isNativePlatform() && window.Ekonomi?.dukkan && window.ArenaBillingLicenseTest && window.cemberReklam && window.ARENA_PLAY && window.ARENA_TEST && window.ArenaAuth?.ac && window.firebase?.apps?.length)");if(!ready)await new Promise(r=>setTimeout(r,1000));}
+              assert.equal(ready,true,'full app scripts rendered in native WebView');
+              const results=await evaluate(`(async()=>{
+                window.ArenaAuth.ac();
+                const login=document.getElementById('arGirKutu');
+                const loginOK=login.classList.contains('ac') && login.classList.contains('gk-kutu') && !!login.querySelector('.gk-img') && !!login.querySelector('#arGoogle') && !!login.querySelector('#arGuest') && !login.querySelector('#arUpdate') && !login.querySelector('.gk-gunc');
+                if(!loginOK)throw Error('Guest login image/controls changed or update still present');
+                window.ArenaAuth.kapat();
+                window.ArenaHub.profile();
+                const life=document.querySelector('#azHome .az-hs-can[data-az="lives"]');
+                if(!life||document.getElementById('arLives')?.textContent!=='2 / 2')throw Error('guest life header inaccurate');
+                life.click();
+                const guestCan=document.querySelector('.ek-dlg .ek-msg')?.textContent;
+                if(!document.querySelector('.ek-dlg h3')?.textContent.includes('Can')||!guestCan.includes('2 / 2')||guestCan.includes('sonraki geliştirme')||![...document.querySelectorAll('.ek-dlg .ek-opt')].some(x=>x.textContent==='Trilyoner oyna')||![...document.querySelectorAll('.ek-dlg .ek-opt')].some(x=>x.textContent==='Google ile giriş yap'))throw Error('guest heart+ still placeholder or missing safe actions');
+                window.Ekonomi.sorKapat();
+                const before=window.Ekonomi.altin();
+                const top=document.querySelector('#azHome .az-hs-altin[data-az="market"]');
+                if(!top)throw Error('missing user top market button');
+                top.click();
+                if(!document.querySelector('.ek-dlg h3')?.textContent.includes('Market') || ![...document.querySelectorAll('.ek-dlg .ek-opt')].some(x=>x.textContent.includes('Test marketi – fiyat listesi')))throw Error('guest visible market still placeholder');
+                window.Ekonomi.sorKapat();
+                const auth=window.firebase.auth(), oldDesc=Object.getOwnPropertyDescriptor(auth,'currentUser');
+                Object.defineProperty(auth,'currentUser',{configurable:true,value:{uid:'arena-ci-fixture-no-network',displayName:'CI Fixture',isAnonymous:false}});
+                try{
+                  if(auth.currentUser?.isAnonymous!==false)throw Error('signed-in fixture not established');
+                  window.ArenaHub.profile();
+                  if(document.getElementById('arLives')?.textContent!=='3 / 3')throw Error('Google life header inaccurate');
+                  life.click();
+                  if(!document.querySelector('.ek-dlg .ek-msg')?.textContent.includes('3 / 3')||document.querySelector('.ek-dlg .ek-msg')?.textContent.includes('sonraki geliştirme')||[...document.querySelectorAll('.ek-dlg .ek-opt')].some(x=>x.textContent==='Google ile giriş yap'))throw Error('Google heart+ still placeholder or wrong cap');
+                  window.Ekonomi.sorKapat();
+                  top.click();
+                  if(!document.querySelector('.ek-dlg h3')?.textContent.includes('Market') || ![...document.querySelectorAll('.ek-dlg .ek-opt')].some(x=>x.textContent.includes('Test marketi – fiyat listesi')))throw Error('signed-in top market route still placeholder');
+                  window.Ekonomi.sorKapat();
+                  document.querySelector('#azHome .az-hs-menu').click();
+                  const menu=document.querySelector('[data-ar-menu-market]');
+                  if(!menu||!document.getElementById('arenaMenuUpdateLayer').classList.contains('open'))throw Error('side menu missing Market');
+                  menu.click();
+                  if(!document.querySelector('.ek-dlg h3')?.textContent.includes('Market') || ![...document.querySelectorAll('.ek-dlg .ek-opt')].some(x=>x.textContent.includes('Test marketi – fiyat listesi')))throw Error('signed-in side menu market still placeholder');
+                  window.Ekonomi.sorKapat();
+                  const legacy=document.querySelector('#arenaHubHome [data-action="market"]');
+                  if(legacy){legacy.click();if(![...document.querySelectorAll('.ek-dlg .ek-opt')].some(x=>x.textContent.includes('Test marketi – fiyat listesi')))throw Error('legacy market route failed');window.Ekonomi.sorKapat();}
+                  // Exact mock GitHub responses; no purchase, real login or internet.
+                  const realFetch=window.fetch, signer='3d3a3b511a1fff42b148b98ab5bdc31feb58a93e',sha='a'.repeat(64), tag='arena-test-can-286';
+                  const expected='https://github.com/FatihKoc81/ARENA/releases/download/'+tag+'/ArenaTest.apk';
+                  const meta=(t,code,url,sign=signer)=>({tag_name:t,prerelease:true,draft:false,body:['testPackage=com.fatihkoc.arena.mobile.test','versionCode='+code,'versionName=1.0.286','signerSHA1='+sign,'sha256='+sha].join('\\n'),assets:[{name:'ArenaTest.apk',state:'uploaded',browser_download_url:url,digest:'sha256:'+sha}]});
+                  let fetches=0;
+                  const fixtureFetch=async function(url,...args){
+                    if(String(url).includes('api.github.com/repos/FatihKoc81/ARENA/releases?per_page=100')){
+                      fetches++;
+                      return {ok:true,json:async()=>[
+                        meta('arena-test-stale-283',1443,'https://github.com/FatihKoc81/ARENA/releases/download/arena-test-stale-283/ArenaTest.apk'),
+                        meta('production-286',1450,'https://github.com/FatihKoc81/ARENA/releases/download/production-286/ArenaTest.apk'),
+                        meta('arena-test-malicious-286',1446,'https://example.invalid/evil.apk'),
+                        meta('arena-test-wrong-signer-287',1447,'https://github.com/FatihKoc81/ARENA/releases/download/arena-test-wrong-signer-287/ArenaTest.apk','invalid'),
+                        meta(tag,1447,expected)
+                      ]};
+                    }return realFetch.call(this,url,...args);
+                  };
+                  window.fetch=fixtureFetch;
+                  if(window.fetch!==fixtureFetch)throw Error('CI fetch fixture could not bind');
+                  const realUpdate=window.arenaGuncellemeKarti;let updatePromise=null, updateCalls=0;
+                  window.arenaGuncellemeKarti=function(){updateCalls++;return updatePromise=realUpdate.apply(this,arguments);};
+                  try{
+                    document.querySelector('#azHome .az-hs-menu').click();
+                    document.querySelector('[data-ar-menu-update]').click();
+                    if(updateCalls!==1||!updatePromise||typeof updatePromise.then!=='function')throw Error('visible menu updater did not invoke real Test handler');
+                    await Promise.race([updatePromise,new Promise((_,reject)=>setTimeout(()=>reject(Error('real updater Promise timed out')),12000))]);
+                    const btn=document.querySelector('#arGuncKart .ar-gunc-kur');
+                    const diag=()=>JSON.stringify({fetches,updateCalls,disabled:btn?.disabled,text:document.getElementById('arGuncMetin')?.textContent,apk:btn?.getAttribute('data-test-apk')});
+                    if(fetches!==1||btn?.disabled!==false||btn?.getAttribute('data-test-apk')!==expected)throw Error('dynamic Test updater did not pick correct direct APK: '+diag());
+                    document.querySelector('#arGuncKart .ar-gunc-sonra').click();
+                    window.fetch=async()=>({ok:false,status:429});
+                    await window.arenaGuncellemeKarti();
+                    if(!btn.disabled||btn.hasAttribute('data-test-apk'))throw Error('offline/rate limit must never fall back to old or production download');
+                    document.querySelector('#arGuncKart .ar-gunc-sonra').click();
+                  }finally{window.fetch=realFetch;window.arenaGuncellemeKarti=realUpdate;}
+                }finally{if(oldDesc)Object.defineProperty(auth,'currentUser',oldDesc);else delete auth.currentUser;}
+                top.click();
+                const title=document.querySelector('.ek-dlg h3')?.textContent;
+                const options=[...document.querySelectorAll('.ek-dlg .ek-opt')].map(e=>e.textContent);
+                const previewButton=[...document.querySelectorAll('.ek-dlg .ek-opt')].find(e=>e.textContent.includes('Test marketi – fiyat listesi'));
+                if(!previewButton)throw Error('missing test-only market preview');
+                previewButton.click();
+                const preview=document.querySelector('.ek-dlg .ek-msg')?.innerText;
+                const previewButtons=[...document.querySelectorAll('.ek-dlg .ek-opt')].map(e=>e.textContent);
+                const gate=await window.Capacitor.Plugins.ArenaBilling.launch({productId:'invalid'}).then(()=>false,e=>e.message==='Checkout disabled');
+                const consent=await window.Capacitor.Plugins.ArenaAdConsent.canRequestAds();
+                const reward=await new Promise(r=>window.cemberReklam('odul',r));
+                return {title,options,preview,previewButtons,gate,consent:consent.canRequestAds,reward,before,after:window.Ekonomi.altin(),available:window.ArenaBillingLicenseTest.available(),ultra:window.ArenaBillingLicenseTest.ultraVoice()};
+              })()`);
+              assert.match(results.title,/Market/);
+              assert.equal(results.options.some(x=>x.includes('Reklam izle')),true);
+              assert.equal(results.options.some(x=>x.includes('lisans testi')),false);
+              assert.match(results.preview,/satın alma kapalı/);
+              for(const entry of ['1.000 altın','20.000 altın','400 elmas','Premium / ay','Ultra / ay','29,99 TL','49,99 TL','349,99 TL','650 altın','200 altın','500 altın'])assert.ok(results.preview.includes(entry),entry);
+              assert.deepEqual(results.previewButtons,['Kapat']);
+              assert.equal(results.gate,true);
+              assert.equal(results.consent,false);
+              assert.equal(results.reward,false);
+              assert.equal(results.before,results.after);
+              assert.equal(results.available,false);
+              assert.equal(results.ultra,false);
+              const navInfo=await evaluate(`(async()=>{
+                // Dismiss the read-only market preview and return to actual home.
+                document.querySelector('.ek-dlg .ek-opt')?.click();
+                document.querySelector('.ek-dlg .ek-x')?.click();
+                const nav=document.querySelector('#azNav .az-nav-ic');
+                if(!nav)throw Error('navigation not mounted');
+                const overlays=[...nav.querySelectorAll('[data-az-nav-center]')];
+                await Promise.all([...nav.querySelectorAll('img')].map(i=>i.decode()));
+                const r=nav.getBoundingClientRect();
+                return {x:r.x+scrollX,y:r.y+scrollY,w:r.width,h:r.height,images:[...nav.querySelectorAll('img')].map(i=>i.src),overlays:overlays.map(i=>({key:i.dataset.azNavCenter,transform:getComputedStyle(i).transform,clip:getComputedStyle(i).clipPath,pointer:getComputedStyle(i).pointerEvents})),buttons:[...nav.querySelectorAll('button')].map(b=>b.dataset.azNav)};
+              })()`);
+              assert.ok(navInfo.w>0 && navInfo.h>0,'actual visible native navigation');
+              assert.equal(navInfo.images.length,5);
+              assert.ok(navInfo.images.every(x=>x===navInfo.images[0]));
+              assert.deepEqual(navInfo.overlays.map(o=>o.key),['tip','league','challenge','friends']);
+              assert.deepEqual(navInfo.buttons,['home','league','play','challenge','friends']);
+              for(const o of navInfo.overlays){
+                assert.equal(o.pointer,'none');assert.match(o.clip,/^inset\(/);
+                const dy=Number(o.transform.match(/^matrix\((?:[^,]+,\s*){5}([^,]+)\)$/)?.[1]);
+                assert.ok(Number.isFinite(dy)&&Math.abs(dy-navInfo.h*(o.key==='tip'?4:8)/304)<0.5,JSON.stringify(o));
+              }
+              // Isolate the actual live navigation element; hide overlay copies for
+              // one screenshot, then restore. Pixels outside all allowed crop
+              // rectangles must be identical in the two real WebView captures.
+              await evaluate("[...document.querySelectorAll('.ek-ov,.ek-dlg,.ek-mask,.ek-overlay')].forEach(e=>e.style.visibility='hidden');true");
+              const shot=async()=>{await new Promise(r=>setTimeout(r,180));const s=await cdp('Page.captureScreenshot',{format:'png',clip:{x:navInfo.x,y:navInfo.y,width:navInfo.w,height:navInfo.h,scale:1},captureBeyondViewport:true});return Buffer.from(s.data,'base64')};
+              await evaluate("[...document.querySelectorAll('[data-az-nav-center]')].forEach(e=>e.style.visibility='hidden');true");
+              const beforeNav=await shot();
+              await evaluate("[...document.querySelectorAll('[data-az-nav-center]')].forEach(e=>e.style.visibility='');true");
+              const afterNav=await shot();
+              fs.writeFileSync('nav-before.png',beforeNav);fs.writeFileSync('nav-after.png',afterNav);
+              const A=PNG.sync.read(beforeNav),B=PNG.sync.read(afterNav);
+              assert.equal(A.width,B.width);assert.equal(A.height,B.height);
+              const regions=[[244,370,82,209],[692,806,78,209],[875,1023,83,209]];
+              let outside=0,inside=[0,0,0];
+              for(let y=0;y<A.height;y++)for(let x=0;x<A.width;x++){
+                const i=(y*A.width+x)*4;
+                if(A.data[i]===B.data[i]&&A.data[i+1]===B.data[i+1]&&A.data[i+2]===B.data[i+2])continue;
+                const xx=x*1080/A.width,yy=y*304/A.height;
+                const z=regions.findIndex(([l,r,t,b])=>xx>=l-8&&xx<=r+8&&yy>=t-8&&yy<=b+8);
+                if(z<0)outside++;else inside[z]++;
+              }
+              assert.equal(outside,0,'frame, divider, home and central play pixels untouched');
+              assert.ok(inside.every(n=>n>0),'all three navigation groups visibly moved');
+              console.log('Native before/after navigation screenshots: unchanged frame/outside pixel regions, moved three groups:',inside);
+              const lifeTest=await evaluate(`(async()=>{
+                // Native actual quiz run. Disposable emulator; never a real user balance.
+                [...document.querySelectorAll('.ek-ov,.ek-dlg,.ek-mask,.ek-overlay')].forEach(e=>e.style.visibility='');
+                window.Ekonomi.sorKapat();
+                const auth=window.firebase.auth(), oldDesc=Object.getOwnPropertyDescriptor(auth,'currentUser'),oldVoice=soruSesAcik;
+                soruSesAcik=false;
+                try{
+                  Object.defineProperty(auth,'currentUser',{configurable:true,value:null});
+                  if(!window.ArenaLaunchMilyoner()||document.getElementById('oCan')?.textContent.trim()!=='❤️ 2')throw Error('guest real solo start cap is not 2: '+document.getElementById('oCan')?.textContent);
+                  const before=window.Ekonomi.altin();
+                  if(before<50)throw Error('emulator fixture lacks initial free game coins');
+                  can=1;yanlisCan();
+                  if(!document.querySelector('.ek-dlg h3')?.textContent.includes('Canın bitti'))throw Error('actual loss dialog not opened');
+                  const pay=[...document.querySelectorAll('.ek-dlg .ek-opt')].find(x=>x.textContent.includes('Devam et'));
+                  if(!pay)throw Error('existing free-game gold continue missing');
+                  pay.click();pay.click();
+                  if(can!==2||window.Ekonomi.altin()!==before-50)throw Error('duplicate continue or wrong free-game debit');
+                  can=1;yanlisCan();
+                  const ad=[...document.querySelectorAll('.ek-dlg .ek-opt')].find(x=>x.textContent.includes('Can kazan'));
+                  if(!ad)throw Error('existing verified ad continue missing');
+                  ad.click();ad.click();
+                  for(let i=0;i<30&&!document.querySelector('.ek-ov.show:not(.ek-ad)');i++)await new Promise(r=>setTimeout(r,100));
+                  if(can!==0||window.Ekonomi.altin()!==before-50)throw Error('offline demo rewarded without verification');
+                  window.Ekonomi.sorKapat();menu();
+                  Object.defineProperty(auth,'currentUser',{configurable:true,value:{uid:'arena-ci-fixture',displayName:'CI Fixture',isAnonymous:false,providerData:[{providerId:'google.com'}]}});
+                  if(!window.ArenaLaunchMilyoner()||document.getElementById('oCan')?.textContent.trim()!=='❤️ 3')throw Error('Google real solo start cap is not 3: '+document.getElementById('oCan')?.textContent);
+                  return {guest:2,google:3,duplicateBlocked:true,unverifiedAdDenied:true};
+                }finally{soruSesAcik=oldVoice;window.Ekonomi.sorKapat();menu();soruSesDurdur();if(oldDesc)Object.defineProperty(auth,'currentUser',oldDesc);else delete auth.currentUser;}
+              })()`);
+              assert.deepEqual(lifeTest,{guest:2,google:3,duplicateBlocked:true,unverifiedAdDenied:true});
+              console.log('Native top heart panel, guest/Google actual solo start, free game continuation single debit and offline ad denial verified.');
+              console.log('Signed Test 284 actual top/menu Market guest/signed-in fixture, update feed gate, centered navigation and prior login fix, native offline WebView, complete read-only market price list, checkout/consent gates and unchanged balance verified.');
+            }finally{ws.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+          adb shell am force-stop com.fatihkoc.arena.mobile.test
+          SMOKE
+          chmod +x arena-offline-smoke.sh
+      - name: Enable runner KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+      - name: Boot Android 14 and verify offline market and demo-ad entrypoint
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 15
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 300
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
+          script: timeout 300 bash arena-offline-smoke.sh
+      - name: Diagnose native smoke failure
+        if: failure()
+        run: |
+          timeout 10 adb devices -l || true
+          if timeout 5 adb get-state 2>/dev/null | grep -qx device; then
+            timeout 20 adb logcat -d -t 150 AndroidRuntime:E chromium:E '*:S' || true
+          else
+            echo 'No running emulator; diagnostic skipped.'
+          fi
+
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-Test-1.0.285
+          path: ArenaTest.apk
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-Test-1.0.285-Navigation-Screenshots
+          path: nav-*.png
+          if-no-files-found: error
+          retention-days: 7
+  distribute-test-only:
+    needs: compile
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Test-1.0.285
+      - name: Record exact signed artifact digest for Test-only updater
+        id: audit
+        run: echo "sha256=$(sha256sum ArenaTest.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: arena-test-lives-285
+          name: ARENA Test 1.0.285 - Can
+          target_commitish: ${{ github.sha }}
+          body: |
+            ARENA Test ayrı paket: Can (+) bölümü açıldı, misafir 2 / Google 3 başlangıç canı ve mevcut oyun içi devam seçenekleri. Önceki Market, Güncelle, giriş/alt menü düzenleri korundu; satın alma kapalı, demo reklamlar.
+            testPackage=com.fatihkoc.arena.mobile.test
+            versionCode=1445
+            versionName=1.0.285
+            signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+            sha256=${{ steps.audit.outputs.sha256 }}
+          files: ArenaTest.apk
+          prerelease: true
+          make_latest: false
+
+
+
+
