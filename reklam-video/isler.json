@@ -1,10 +1,28 @@
 [
 {
-"ad": "w-harita",
-"oyun": "woe",
+"ad": "f3-kafasiz",
+"oyun": "fspeed",
 "env": {
-"IS": "harita",
-"DK": "15"
+"JOB": "takip",
+"PIST": "1",
+"TOD": "1",
+"STRIDE": "20",
+"N": "160",
+"DK": "4",
+"ATL": "kafasiz"
+}
+},
+{
+"ad": "f3-3dsiz",
+"oyun": "fspeed",
+"env": {
+"JOB": "takip",
+"PIST": "1",
+"TOD": "1",
+"STRIDE": "20",
+"N": "160",
+"DK": "15",
+"ATL": "3dsiz"
 }
 }
 ]

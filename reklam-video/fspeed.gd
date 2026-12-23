@@ -29,10 +29,15 @@ func rec(n: int, ad: String) -> void:
 			var p = race.player
 			print("KARE %s %d %s hiz=%.0f devir=%.0f vites=%d nitro=%s drift=%.2f gaz=%.2f" % [ad, i, race.state, p.speed * 3.6, p.rpm, p.gear, p.nitro_active, p.drift_amount, p.in_throttle])
 func atla(n: int) -> void:
-	RenderingServer.render_loop_enabled = false
+	var y := e("ATL", "3dsiz")
+	RenderingServer.render_loop_enabled = y != "kapali"
+	root.disable_3d = y == "3dsiz"
 	for i in n:
 		await process_frame
 		adim()
+		if i % 10 == 0:
+			print("atla %d %d ms hiz=%.0f durum=%s" % [i, Time.get_ticks_msec(), race.player.speed * 3.6, race.state])
+	root.disable_3d = false
 func _run() -> void:
 	out = e("OUT", "/tmp/out")
 	stride = int(e("STRIDE", "1"))

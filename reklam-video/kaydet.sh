@@ -33,4 +33,5 @@ if [ "$JOB" = tara ]; then
   seq ${S0:-1} ${S1:-16} | xargs -P4 -I{} sh -c "SEED={} timeout ${DK:-6}m godot --headless --fixed-fps 30 --path $P --script res://_reklam.gd 2>/dev/null | grep --line-buffered GOL"
   exit
 fi
+if [ "$ATL" = kafasiz ]; then timeout -k 5 ${DK:-6}m godot --headless --fixed-fps 30 --path $P --script res://_reklam.gd 2>&1 | grep -v "Parameter \"m\"" | head -300; exit; fi
 time xvfb-run -a -s "-screen 0 1920x1920x24" timeout -k 10 ${DK:-6}m godot $R --audio-driver Dummy --disable-vsync --fixed-fps 30 --resolution $BOYUT --path $P --script res://_reklam.gd 2>&1 | grep --line-buffered -v 'mesh_get_surface_count\|Parameter "m" is null'
