@@ -192,7 +192,7 @@ jobs:
           done
           test "${WEBVIEW:-0}" = 1
           timeout 140 node <<'NODE'
-          const assert=require('node:assert/strict'),WebSocket=require('ws');
+          const assert=require('node:assert/strict'),WebSocket=require('ws'),{execFileSync}=require('node:child_process');
           (async()=>{
             const pages=await (await fetch('http://127.0.0.1:9222/json')).json(),page=pages.find(x=>x.type==='page'&&x.webSocketDebuggerUrl);
             assert.ok(page);const ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.once('open',r);ws.once('error',j)});
@@ -200,17 +200,17 @@ jobs:
             const ev=async(expression)=>{const x=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(x.exceptionDetails)throw Error(JSON.stringify(x.exceptionDetails));return x.result.value};
             const sleep=ms=>new Promise(r=>setTimeout(r,ms));
             const until=async(expr,why)=>{for(let i=0;i<30;i++){const v=await ev(expr);if(v)return v;await sleep(450)}throw Error(why)};
-            const tap=async(p)=>{await cdp('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:p.x,y:p.y}]});await sleep(110);await cdp('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await sleep(200)};
+            const tap=async(p)=>{const dpr=await ev('devicePixelRatio');execFileSync('adb',['shell','input','tap',String(Math.round(p.x*dpr)),String(Math.round(p.y*dpr))],{timeout:10000});await sleep(450)};
             try{
               await until("!!(window.Capacitor?.isNativePlatform()&&window.ArenaOyunGiris&&window.ArenaTankBattleCity&&window.Ekonomi&&document.querySelector('#azHome [data-az-oyun]'))",'native home did not load');
               const initial=await ev(`(()=>{window.ArenaAuth.kapat();window.ArenaHub.profile();let l=document.querySelector('#azHome .az-hs-can[data-az="lives"]');l.click();const life=document.querySelector('.ek-dlg .ek-msg')?.textContent;window.Ekonomi.sorKapat();document.querySelector('#azHome .az-hs-altin[data-az="market"]').click();const market=[...document.querySelectorAll('.ek-dlg .ek-opt')].some(x=>x.textContent.includes('Test marketi – fiyat listesi'));window.Ekonomi.sorKapat();return {life,market,tank:window.ArenaOyunGiris.var('tankBattleCity'),pati:window.ArenaOyunGiris.var('superPati'),other:window.ArenaOyunGiris.var('bilardo')}})()`);
-              assert.match(initial.life,/2 \/ 2/);assert.equal(initial.market,true);assert.equal(initial.tank,false);assert.equal(initial.pati,false);assert.equal(initial.other,true);
+              assert.match(initial.life,/2 \/ 2/);assert.equal(initial.market,true);assert.equal(initial.tank,false);assert.equal(initial.pati,false);assert.equal(initial.other,true);await sleep(800);
               for(const [id,diff,main,layer,others] of [
                 ['tankBattleCity','arenaTankDifficulty','TEK OYUNCU','arenaTankLayer',['ONLINE ODA KUR','KODLA KATIL','KURALLAR · BAŞARIMLAR']],
                 ['superPati','arenaPatiDifficulty','OYNA','arenaIframeLayer',['BÖLÜMLER','AYARLAR','NASIL OYNANIR?','LİDER TABLOSU']]
               ]){
                 await until('innerHeight>innerWidth','waiting for portrait home');
-                const spot=await ev(`(()=>{const e=document.querySelector('#azHome [data-az-oyun="${id}"]');if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);window.__ciClicks=[];document.addEventListener('click',e=>window.__ciClicks.push({tag:e.target.tagName,card:e.target.closest('[data-az-oyun]')?.dataset.azOyun}),{capture:true});return {x,y,hit:hit?.closest('[data-az-oyun]')?.dataset.azOyun,w:innerWidth,h:innerHeight,dpr:devicePixelRatio,tag:hit?.tagName,cl:hit?.className}})()`);
+                const spot=await ev(`(()=>{const e=document.querySelector('#azHome [data-az-oyun="${id}"]');if(!e)return null;const r=e.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);window.__ciClicks=[];document.addEventListener('click',e=>window.__ciClicks.push({tag:e.target.tagName,id:e.target.id,cl:e.target.className,x:e.clientX,y:e.clientY,card:e.target.closest('[data-az-oyun]')?.dataset.azOyun}),{capture:true});return {x,y,hit:hit?.closest('[data-az-oyun]')?.dataset.azOyun,w:innerWidth,h:innerHeight,dpr:devicePixelRatio,tag:hit?.tagName,cl:hit?.className}})()`);
                 console.log('Home card coordinates',id,spot);
                 assert.equal(spot.hit,id,'actual game card hit target');await tap(spot);
                 console.log('Post tap',await ev(`(()=>{const f=document.getElementById('${layer}')?.querySelector('iframe');return {clicks:window.__ciClicks,w:innerWidth,h:innerHeight,portrait:window.ArenaOyunGiris.acik(),layer:!!f,src:f?.src,vis:f&&getComputedStyle(f).visibility,menu:f?.contentDocument?.getElementById('menu')?.textContent.slice(0,120)}})()`));
