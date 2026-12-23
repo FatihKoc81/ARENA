@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      max-parallel: 16
+      max-parallel: 20
       matrix:
         is: ${{ fromJson(needs.liste.outputs.isler) }}
     env: ${{ matrix.is.env }}
@@ -41,5 +41,5 @@ jobs:
         run: bash r/reklam-video/paketle.sh "${{ matrix.is.ad }}"
       - name: Taslak sürüm (herkese kapalı)
         if: always()
-        run: gh release create "reklam-${{ github.run_id }}-${{ matrix.is.ad }}" "/tmp/${{ matrix.is.ad }}.zip" --repo "$GITHUB_REPOSITORY" --draft --title "reklam ${{ matrix.is.ad }}" --notes "Geçici kayıt" --target "$GITHUB_SHA"
+        run: gh release create "reklam-${{ github.run_id }}-${{ matrix.is.ad }}" "/tmp/${{ matrix.is.ad }}.zip" --repo "$GITHUB_REPOSITORY" --draft --title "reklam ${{ matrix.is.ad }}" --notes "Geçici kayıt"
         env: { GH_TOKEN: "${{ github.token }}" }

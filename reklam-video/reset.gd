@@ -1,6 +1,6 @@
 extends SceneTree
 ## Reklam videosu için kayıt (yalnız CI): oyunun kendi haritası, karakterleri ve savaşı. JOB, SEED, N, STRIDE, OUT
-const MAP := "res://scenes/maps/Map3D.tscn"
+const MAP := "res://scenes/Main3D.tscn"
 var out := ""
 var stride := 1
 var player: Node3D
@@ -78,17 +78,29 @@ static func sm(x: float) -> float:
 	return x * x * (3.0 - 2.0 * x)
 func _run() -> void:
 	out = e("OUT", "/tmp/out")
+	if e("JOB") == "ses":
+		await process_frame
+		for s in ["shotgun", "pistol", "swing", "hit", "death", "reload", "siren", "horn", "explosion", "fire_burst", "fire", "heartbeat", "logo_hit", "wind", "radio", "glass"]:
+			(root.get_node("Sfx").stream(s) as AudioStreamWAV).save_to_wav(out + "/rn_" + s + ".wav")
+		quit(0)
+		return
 	stride = int(e("STRIDE", "1"))
 	seed(int(e("SEED", "1")))
 	RenderingServer.render_loop_enabled = false
 	Engine.set_meta("rn_anons_heard", true)
 	change_scene_to_file(MAP)
-	for i in 12:
+	for i in 200:
 		await process_frame
+		if i > 12 and get_first_node_in_group("player") != null and get_first_node_in_group("director") != null:
+			break
 	root.msaa_3d = Viewport.MSAA_4X
 	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	player = get_first_node_in_group("player")
 	director = get_first_node_in_group("director")
+	if player == null or director == null:
+		print("YOK oyuncu/yonetici")
+		quit(1)
+		return
 	director.skip_intro()
 	print("oyuncu ", player.global_position)
 	var job := e("JOB")
@@ -175,11 +187,5 @@ func _run() -> void:
 				cam.global_position = Vector3(-16, 10, -26).lerp(Vector3(-10, 7, -20), u)
 				cam.look_at(Vector3(0, 2, 6), Vector3.UP)
 		await rec(int(e("N", "150")), "sehir")
-	elif job == "ses":
-		pass
-	var sfx := root.get_node("Sfx")
-	if job == "ses":
-		for s in ["shotgun", "pistol", "swing", "hit", "death", "reload", "siren", "horn", "explosion", "fire_burst", "fire", "heartbeat", "logo_hit", "wind", "radio", "glass"]:
-			(sfx.stream(s) as AudioStreamWAV).save_to_wav(out + "/rn_" + s + ".wav")
 	print("BITTI")
 	quit(0)

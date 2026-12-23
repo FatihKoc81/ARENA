@@ -20,15 +20,15 @@ func reklamKam(ilk: bool) -> void:
 		return
 	var b: Vector3 = m.ball.position
 	b.y = minf(b.y, 2.0)
-	var w := b + Vector3(-yon * 10.5, 4.6 - b.y, -b.z * 0.12 + 2.0)
-	var l := b.lerp(Vector3(yon * 53.0, 0, 0), 0.35) + Vector3(0, 0.6 - b.y * 0.5, 0)
-	rp = w if ilk else rp.lerp(w, 0.13)
-	rl = l if ilk else rl.lerp(l, 0.16)
+	var w := b + Vector3(-yon * 8.6, 3.5 - b.y * 0.6, -b.z * 0.06)
+	var l := b.lerp(Vector3(yon * 53.0, 0, 0), 0.3) + Vector3(0, 0.6 - b.y * 0.5, 0)
+	rp = w if ilk else rp.lerp(w, 0.2)
+	rl = l if ilk else rl.lerp(l, 0.24)
 	var c: Camera3D = m.camera
 	c.keep_aspect = Camera3D.KEEP_HEIGHT
 	c.global_position = rp
 	c.look_at(rl, Vector3.UP)
-	c.fov = 56.0
+	c.fov = 52.0
 func rec(n: int, ad: String) -> void:
 	for i in n:
 		var cek := i % stride == 0

@@ -1,65 +1,53 @@
 [
 {
-"ad": "d-tara0",
-"oyun": "derbi",
-"env": {
-"JOB": "tara",
-"S0": "1",
-"S1": "8",
-"N": "6000"
-}
-},
-{
-"ad": "d-tara1",
-"oyun": "derbi",
-"env": {
-"JOB": "tara",
-"S0": "9",
-"S1": "16",
-"N": "6000"
-}
-},
-{
-"ad": "d-tara2",
-"oyun": "derbi",
-"env": {
-"JOB": "tara",
-"S0": "17",
-"S1": "24",
-"N": "6000"
-}
-},
-{
-"ad": "d-tara3",
-"oyun": "derbi",
-"env": {
-"JOB": "tara",
-"S0": "25",
-"S1": "32",
-"N": "6000"
-}
-},
-{
-"ad": "d-tara4",
-"oyun": "derbi",
-"env": {
-"JOB": "tara",
-"S0": "33",
-"S1": "40",
-"N": "6000"
-}
-},
-{
-"ad": "d-takip",
+"ad": "d-g11",
 "oyun": "derbi",
 "env": {
 "JOB": "gol",
-"GF": "700",
-"ONCE": "300",
-"N": "480",
+"SEED": "11",
+"GF": "1491",
+"ONCE": "160",
+"N": "470",
 "TOD": "1",
-"STRIDE": "20",
-"KAM": "takip"
+"KAM": "takip",
+"DK": "60"
+}
+},
+{
+"ad": "d-g36",
+"oyun": "derbi",
+"env": {
+"JOB": "gol",
+"SEED": "36",
+"GF": "3072",
+"ONCE": "160",
+"N": "470",
+"TOD": "1",
+"KAM": "takip",
+"DK": "60"
+}
+},
+{
+"ad": "d-g1",
+"oyun": "derbi",
+"env": {
+"JOB": "gol",
+"SEED": "1",
+"GF": "3990",
+"ONCE": "160",
+"N": "470",
+"TOD": "1",
+"KAM": "takip",
+"DK": "60"
+}
+},
+{
+"ad": "d-intro1",
+"oyun": "derbi",
+"env": {
+"JOB": "intro",
+"TOD": "1",
+"DK": "60"
 }
 },
 {
@@ -102,6 +90,102 @@
 "env": {
 "JOB": "sehir",
 "STRIDE": "8"
+}
+},
+{
+"ad": "f-tan",
+"oyun": "fspeed",
+"env": {
+"JOB": "tanitim",
+"STRIDE": "10",
+"PIST": "1",
+"TOD": "1"
+}
+},
+{
+"ad": "f-takip",
+"oyun": "fspeed",
+"env": {
+"JOB": "takip",
+"STRIDE": "12",
+"N": "300",
+"PIST": "0",
+"TOD": "0",
+"HAVA": "1"
+}
+},
+{
+"ad": "f-on",
+"oyun": "fspeed",
+"env": {
+"JOB": "kamera",
+"TIP": "on",
+"STRIDE": "10",
+"PIST": "1",
+"TOD": "1"
+}
+},
+{
+"ad": "w-t-kusatma",
+"oyun": "woe",
+"env": {
+"IS": "t_kusatma",
+"STRIDE": "15",
+"DK": "12"
+}
+},
+{
+"ad": "w-t-meydan",
+"oyun": "woe",
+"env": {
+"IS": "t_meydan",
+"STRIDE": "15",
+"DK": "12"
+}
+},
+{
+"ad": "w-t-tank",
+"oyun": "woe",
+"env": {
+"IS": "t_tank",
+"STRIDE": "15",
+"DK": "12"
+}
+},
+{
+"ad": "w-t-fuze",
+"oyun": "woe",
+"env": {
+"IS": "t_fuze",
+"STRIDE": "15",
+"DK": "12"
+}
+},
+{
+"ad": "w-t-deniz",
+"oyun": "woe",
+"env": {
+"IS": "t_deniz",
+"STRIDE": "15",
+"DK": "12"
+}
+},
+{
+"ad": "w-t-gece",
+"oyun": "woe",
+"env": {
+"IS": "t_gece",
+"STRIDE": "15",
+"DK": "12"
+}
+},
+{
+"ad": "w-u-harita",
+"oyun": "woe",
+"env": {
+"IS": "u_harita",
+"STRIDE": "15",
+"DK": "12"
 }
 }
 ]
