@@ -2,17 +2,17 @@ from kurgu import *
 import efekt as E
 R='huesaturation=saturation=-0.22:colors=r+y:strength=1,eq=contrast=1.07:gamma=1.24:saturation=1.06'
 K='kayit/'; b=1.875; f=lambda k:k/30; S=12*b
-v=os.path.exists(K+'D-g11/gol.mp4'); A,ka=(K+'D-g11/gol.mp4',35) if v else (K+'d-g11/gol.mp4',0)
+v=os.path.exists(K+'D-g11/gol.mp4'); A,ka=(K+('D-g11b' if os.path.exists(K+'D-g11b/gol.mp4') else 'D-g11')+'/gol.mp4',35) if v else (K+'d-g11/gol.mp4',0)
 v=os.path.exists(K+'D-g36/gol.mp4'); C,kc=(K+'D-g36/gol.mp4',98) if v else (K+'d-g36/gol.mp4',0)
 V=Video(S); alt=perde(.1,.55,500,800); us=perde(.6,.15,1000,500); kl=lambda y,k,h=1.0:Klip(y,f(k),h,renk=R)
 V.plan(0,2*b,kl(K+'d-intro1/intro.mp4',2,.95),1.0,1.05,perde=perde(.35,.3,900,700))
 V.plan(2*b,3*b,kl(K+'d-intro1/intro.mp4',122,1),1.0,1.04,perde=alt)
 V.plan(3*b,4*b,kl(K+'d-intro1/intro.mp4',186,1),1.0,1.04,perde=alt)
 V.plan(4*b,5*b,kl(K+'d-g11/gol.mp4',34,1),1.3,1.36,cx=.62,cy=.72,perde=us)
-V.plan(5*b,6*b,kl(A,75-ka,1),1.12,1.2,cx=.55,cy=.7,perde=us)
-V.plan(6*b,7*b,kl(A,131-ka,.55),1.0,1.08,cy=.4,perde=us)
-V.plan(7*b,7.5*b,kl(A,162-ka,.6),1.06,1.14,cy=.35,sars=10)
-V.plan(7.5*b,8.25*b,kl(A,232-ka,1),1.0,1.04,perde=perde(.0,.6,500,800))
+V.plan(5*b,6*b,kl(A,42,1),1.12,1.2,cx=.55,cy=.7,perde=us)
+V.plan(6*b,7*b,kl(A,98,1.07),1.0,1.08,cy=.4,perde=us)
+V.plan(7*b,7.5*b,kl(A,158,1),1.06,1.14,cy=.35,sars=10)
+V.plan(7.5*b,8.25*b,kl(A,223,1),1.0,1.04,perde=perde(.0,.6,500,800))
 V.plan(8.25*b,9*b,kl(C,238-kc,1),1.0,1.05,perde=perde(.0,.6,500,800))
 # telefon + logo
 bg=Image.open(G+'derbi/native/assets/home_bg_blur.jpg').convert('RGB'); w=int(bg.height*W/H); bg=bg.crop(((bg.width-w)//2,0,(bg.width+w)//2,bg.height)).resize((W,H),Image.LANCZOS).filter(ImageFilter.GaussianBlur(14)).point(lambda q:int(q*.95)); Z=Resim(np.asarray(bg))

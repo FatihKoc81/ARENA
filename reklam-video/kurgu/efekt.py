@@ -41,5 +41,5 @@ class Miks:
         if dus: z=np.ones(s.N); L=min(n(.5),s.N-i); z[i:i+L]=1-dus*(1-np.linspace(0,1,L)**.7); s.m*=z
     def yaz(s,yol,cik=.5):
         M=s.m+s.e; f=n(cik); M[:,-f:]*=np.linspace(1,0,f); f=n(.02); M[:,:f]*=np.linspace(0,1,f); M=np.tanh(M*1.1)*.93; yazwav('/tmp/_m.wav',M)
-        import subprocess; subprocess.run(['ffmpeg','-v','error','-y','-i','/tmp/_m.wav','-af','loudnorm=I=-14:TP=-1.2:LRA=9','-ar','48000',yol],check=True)
+        import subprocess; subprocess.run(['ffmpeg','-v','error','-y','-i','/tmp/_m.wav','-af','loudnorm=I=-14:TP=-2:LRA=9,aresample=48000,alimiter=limit=0.7:attack=2:release=60:level=0','-ar','48000',yol],check=True)
 def pencere(x,gir=.05,cik=.1): a=n(gir); b=n(cik); x=x.copy(); x[:a]*=np.linspace(0,1,a); x[-b:]*=np.linspace(1,0,b); return x

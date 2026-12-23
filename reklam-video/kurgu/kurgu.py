@@ -75,6 +75,8 @@ class Video:
     def yaz(s,t0,t1,kat,x,y,gir='kay',cik=.18,gs=.32,**k): s.ya.append((t0,t1,kat,x,y,gir,cik,gs))
     def flas(s,t,g=.7,sure=.22,renk=(255,255,255)): s.fl.append((t,g,sure,renk))
     def cikar(s,yol,ses,crf=17,n=os.cpu_count()):
+        if os.environ.get('SES'):
+            os.rename(yol,yol+'.e.mp4'); subprocess.run(['ffmpeg','-v','error','-y','-i',yol+'.e.mp4','-i',ses,'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart',yol],check=True); os.remove(yol+'.e.mp4'); print(yol,'ses yenilendi'); return
         # kareler parça parça, ayrı süreçlerde çizilir; sonra birleştirilir
         sn=[round(i*s.n/n) for i in range(n+1)]; pid=[]; ps=[f'{yol}.{i}.mp4' for i in range(n)]
         for i in range(n):

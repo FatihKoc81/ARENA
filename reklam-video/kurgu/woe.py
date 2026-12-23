@@ -25,15 +25,15 @@ def Y(ad,ol=1.0):  # oyunun kendi yazı tipiyle hazırlanmış yazı, kenarı yu
     i=Image.open(f'{K}w-yazi/y_{ad}.png').convert('RGBA'); a=np.asarray(i).copy(); h,w=a.shape[:2]; p=48; rx=np.clip(np.minimum(np.arange(w),w-1-np.arange(w))/p,0,1); ry=np.clip(np.minimum(np.arange(h),h-1-np.arange(h))/p,0,1); a[...,3]=(a[...,3]*np.minimum(rx[None],ry[:,None])).astype('u1'); i=Image.fromarray(a)
     if i.width*ol>1010: ol=1010/i.width
     return i.resize((int(i.width*ol),int(i.height*ol)),Image.LANCZOS)
-V.plan(0,2*b,Harita(.34,1.55,int(2*b*FPS)),1,1,perde=perde(.6,.3,900,500))
-V.plan(2*b,2.5*b,Resim(K+'w-foto/f_yarat_00000.jpg'),1.02,1.1,cy=.2,perde=perde(.0,.9,500,1000)); V.plan(2.5*b,3*b,Resim(K+'w-foto/f_kisi_osmanli_00000.jpg'),1.02,1.1,cy=.35,perde=perde(.0,.9,500,1000))
+V.plan(0,2*b,Harita(.34,2.05,int(2*b*FPS)),1,1,perde=perde(.6,.3,900,500))
+V.plan(2*b,2.5*b,Resim(K+'w-foto/f_yarat_00000.jpg'),1.0,1.045,cy=.2,perde=perde(.0,1.0,500,760)); V.plan(2.5*b,3*b,Resim(K+'w-foto/f_kisi_osmanli_00000.jpg'),1.0,1.045,cy=.2,perde=perde(.0,1.0,500,760))
 V.plan(3*b,4*b,kl('kusatma',14),1.0,1.07,cy=.3,perde=us,sars=6); V.plan(4*b,5*b,kl('meydan',4),1.0,1.05,cy=.6,perde=us); V.plan(5*b,6*b,kl('deniz',30),1.0,1.05,cy=.6,perde=us)
 c=6*b; g=.75*b
-V.plan(c,c+g,kl('meydan',84),1.05,1.1,cy=.7,perde=us); V.plan(c+g,c+2*g,kl('kusatmayakin',55),1.0,1.06,cy=.5,perde=us); V.plan(c+2*g,c+3*g,kl('tank',22),1.0,1.05,cy=.6,perde=us); V.plan(c+3*g,c+4*g,kl('fuze',6),1.0,1.05,cy=.45,perde=us)
-V.plan(9*b,S,kl('gece',2,.8),1.0,1.12,cy=.35,perde=perde(.55,.8,1500,1200),koyu=.62)
+V.plan(c,c+g,kl('meydan',84),1.05,1.1,cy=.7,perde=us); V.plan(c+g,c+2*g,(kl('kusatmayakin',55) if os.path.exists(K+'w-T-kusatmayakin/t_kusatmayakin.mp4') else kl('kusatma',100)),*((1.0,1.06) if os.path.exists(K+'w-T-kusatmayakin/t_kusatmayakin.mp4') else (1.45,1.55)),cy=.45,perde=us); V.plan(c+2*g,c+3*g,kl('tank',22),1.0,1.05,cy=.6,perde=us); V.plan(c+3*g,c+4*g,kl('fuze',6),1.0,1.05,cy=.45,perde=us)
+V.plan(9*b,S,kl('gece',2,.8),1.0,1.12,cy=.35,perde=perde(.35,.6,1500,1000),koyu=.85)
 L=Image.open(G+'akinci/www/img/logo.webp').convert('RGBA'); L=L.resize((980,int(980*L.height/L.width)),Image.LANCZOS); P=90; al=Image.new('L',(L.width+2*P,L.height+2*P)); al.paste(L.getchannel('A'),(P,P)); al=al.filter(ImageFilter.GaussianBlur(26)).point(lambda q:min(255,int(q*1.5))); sh=Image.new('RGBA',al.size,(0,0,0,255)); sh.putalpha(al); sh.alpha_composite(L,(P,P)); L=sh
 V.yaz(.35,2*b,Y('yil',1.1),540,430,'ac'); V.yaz(1.2,2*b,Y('devlet'),540,620,'yuksel')
-V.yaz(2*b,2.5*b,Y('koy'),540,1390,'cak'); V.yaz(2.5*b,3*b,Y('taht'),540,1390,'cak')
+V.yaz(2*b,2.5*b,Y('koy'),540,1470,'cak'); V.yaz(2.5*b,3*b,Y('taht'),540,1470,'cak')
 for i,a in enumerate(('sur','meydan','deniz')): V.yaz((3+i)*b,(4+i)*b,Y(a),540,420,'cak')
 for i,(a,q) in enumerate((('c1300','ok'),('c1453','top'),('c1916','tank'),('c1950','fuze'))): V.yaz(c+i*g,c+(i+1)*g,Y(a,1.15),540,400,'cak'); V.yaz(c+i*g+.12,c+(i+1)*g,Y(q),540,590,'yuksel')
 V.yaz(9*b,S+1,L,540,800,'ac',cik=0,gs=.5); V.yaz(9*b+.9,S+1,Y('slogan'),540,1110,'yuksel',cik=0); V.yaz(9*b+1.6,S+1,Y('android'),540,1240,'yuksel',cik=0)
