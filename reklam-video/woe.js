@@ -13,9 +13,9 @@ const OUT = process.env.OUT||"/tmp/out", IS = process.env.IS, STRIDE = +(process
     window.cancelAnimationFrame = i => { if (i<1e6) return C0(i); q = q.filter(x=>x[0]!==i); };
     window.setTimeout = (f,t,...a) => { if (V===null) return T0(f,t,...a); z.push([++id,V+(t||0),f,a]); return id; }; window.clearTimeout = i => { if (i<1e6) return K0(i); z = z.filter(x=>x[0]!==i); };
     window.sanal = () => { V = P0(); }; window.gercek = () => { V = null; for (const [,,f,a] of z) T0(f,0,...a); for (const [,f] of q) R0(f); z=[]; q=[]; };
-    window.ilerle = ms => { V += ms; const s = z.filter(x=>x[1]<=V); z = z.filter(x=>x[1]>V); for (const x of s) x[2](...x[3]); const r = q; q = []; for (const x of r) x[1](V); }; });
-  await p.goto("http://localhost:8080/www/"); await p.waitForSelector("#adGir"); await p.fill("#adGir","Sefer Bey"); await p.click("#adTamam"); await p.waitForTimeout(1500);
-  await p.evaluate(()=>{ UI.modalKapat(); P.altin=9000; P.elmas=300; for (const k of ["ok","buyruk","sancak","mehter","deli","top","boru"]) P.kartlar[k]=P.kartlar[k]||{sv:1,kopya:0}; if (window.Sahne3D) Sahne3D.sabit=true;
+    window.ilerle = ms => { V += ms; const s = z.filter(x=>x[1]<=V); z = z.filter(x=>x[1]>V); for (const x of s) try { x[2](...x[3]); } catch(e) { console.log('zam '+e.message); } const r = q; q = []; for (const x of r) try { x[1](V); } catch(e) { console.log('kare '+e.message); } }; });
+  await p.goto("http://localhost:8080/www/"); await p.waitForSelector("#adGir"); await p.fill("#adGir","Sefer Bey"); await p.click("#adTamam"); await p.waitForTimeout(2500);
+  await p.evaluate(()=>{ UI.modalKapat(); UI.git('baskent'); P.altin=9000; P.elmas=300; for (const k of ["ok","buyruk","sancak","mehter","deli","top","boru"]) P.kartlar[k]=P.kartlar[k]||{sv:1,kopya:0}; if (window.Sahne3D) Sahne3D.sabit=true;
     window.__ses=[]; window.__k=0; const s0=Ses.sfx; Ses.sfx=a=>{ __ses.push([__k,a]); try{ s0(a); }catch(e){} }; });
   const yaz = (ad,i,d)=>fs.writeFileSync(`${OUT}/${ad}_${String(i).padStart(5,"0")}.jpg`, d);
   const savas = async (ad,o) => { // o: {c:savaş ayarı, on:hazırlık sn, n:kare, kam, guc:[[kare,kart]], birlik:[..], oran}

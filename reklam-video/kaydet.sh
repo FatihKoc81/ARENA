@@ -9,6 +9,7 @@ if [ "$OYUN" = woe ]; then
 fi
 V=4.3; P=oyun/godot; R="--rendering-driver vulkan --rendering-method mobile"
 [ "$OYUN" = derbi ] && V=4.5.1 && P=oyun/native
+[ "$OYUN" = fspeed ] && V=4.5.1   # 4.3 yazılım çiziminde çöküyor
 [ "$OYUN" = reset ] && R="--rendering-driver opengl3 --rendering-method gl_compatibility"
 curl -fsSL https://github.com/godotengine/godot/releases/download/$V-stable/Godot_v$V-stable_linux.x86_64.zip -o /tmp/g.zip && unzip -oq /tmp/g.zip -d /tmp/g && sudo ln -sf /tmp/g/Godot_v$V-stable_linux.x86_64 /usr/local/bin/godot
 cp "$K/$OYUN.gd" $P/_reklam.gd

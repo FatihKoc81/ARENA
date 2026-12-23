@@ -1,84 +1,11 @@
 [
 {
-"ad": "d-tara1",
-"oyun": "derbi",
-"env": {
-"JOB": "tara",
-"S0": "1",
-"S1": "16",
-"N": "9000"
-}
-},
-{
-"ad": "d-intro",
+"ad": "d-intro1",
 "oyun": "derbi",
 "env": {
 "JOB": "intro",
-"TOD": "2",
-"STRIDE": "10"
-}
-},
-{
-"ad": "d-intro0",
-"oyun": "derbi",
-"env": {
-"JOB": "intro",
-"TOD": "0",
+"TOD": "1",
 "STRIDE": "14"
-}
-},
-{
-"ad": "d-mac",
-"oyun": "derbi",
-"env": {
-"JOB": "gol",
-"GF": "700",
-"ONCE": "300",
-"N": "480",
-"TOD": "2",
-"STRIDE": "20"
-}
-},
-{
-"ad": "r-ses",
-"oyun": "reset",
-"env": {
-"JOB": "ses"
-}
-},
-{
-"ad": "r-savas",
-"oyun": "reset",
-"env": {
-"JOB": "savas",
-"STRIDE": "12",
-"N": "360"
-}
-},
-{
-"ad": "r-on",
-"oyun": "reset",
-"env": {
-"JOB": "sinema",
-"TIP": "on",
-"STRIDE": "12",
-"N": "300"
-}
-},
-{
-"ad": "r-cete",
-"oyun": "reset",
-"env": {
-"JOB": "cete",
-"STRIDE": "8"
-}
-},
-{
-"ad": "r-sehir",
-"oyun": "reset",
-"env": {
-"JOB": "sehir",
-"STRIDE": "8"
 }
 },
 {
@@ -139,11 +66,35 @@
 }
 },
 {
-"ad": "w-foto",
+"ad": "w-t-fuze",
 "oyun": "woe",
 "env": {
-"IS": "foto",
-"STRIDE": "1"
+"IS": "t_fuze",
+"STRIDE": "15"
+}
+},
+{
+"ad": "w-t-deniz",
+"oyun": "woe",
+"env": {
+"IS": "t_deniz",
+"STRIDE": "15"
+}
+},
+{
+"ad": "w-t-gece",
+"oyun": "woe",
+"env": {
+"IS": "t_gece",
+"STRIDE": "15"
+}
+},
+{
+"ad": "w-u-harita",
+"oyun": "woe",
+"env": {
+"IS": "u_harita",
+"STRIDE": "15"
 }
 }
 ]
