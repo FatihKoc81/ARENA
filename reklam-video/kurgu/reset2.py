@@ -1,5 +1,5 @@
 from ortak2 import *
-b=2.5; S=25; V=Video(S); AD=G+'reset-night/docs/art-direction/'; UI=G+'reset-night/godot/assets/ui/menu/'
+b=2.5; S=25; V=Video(S); _y=V.yaz; V.yaz=(lambda a,b_,k,x,y,g='kay',**o:_y(a,b_,k,x,y+(24 if y<700 else 0),g,**o)) if HIK else _y; AD=G+'reset-night/docs/art-direction/'; UI=G+'reset-night/godot/assets/ui/menu/'
 # --- sokak sahnesi: ekran göstergeleri ve bayrak temizlendi
 q=ac(AD+'02-sokak-yakin-dovus.jpg'); q=sil(q,(660,0,1024,92),20,3); q=sil(q,(28,508,176,548),10,2); q=sil(q,(858,508,1000,540),10,2); q=sil(q,(0,0,122,60),10,3); q=sil(q,(652,122,680,178),6,3); q=sil(q,(685,136,708,212),6,3)
 s=2.45; U=330; ST=uzat(buyut(q,s),U,330,.12,.2,ust_n=60); P=lambda x,y:(x*s,y*s+U)
@@ -61,12 +61,12 @@ def kartlar(im,t,fr):
         u=t-4.25*b
         for i,(a,c) in enumerate((('card_savunma',(40,120,255)),('card_taarruz',(255,30,30)))):
             o=out((u-.25-.5*i)/.38); 
-            if o>0: kartkoy(im,KT[a],540+(1-o)*1000*(-1 if i==0 else 1),760+i*270,min(1,o*1.5),1+.02*u,.55+.25*math.sin(t*5+i*2),c)
+            if o>0: kartkoy(im,KT[a],540+(1-o)*1000*(-1 if i==0 else 1),760+i*270,min(1,o*1.5),(1 if not HIK else .95)+.02*u,.55+.25*math.sin(t*5+i*2),c)
     elif 5.5*b<=t<6.5*b:
         u=t-5.5*b
         for i,(a,c) in enumerate((('card_hikaye',(255,120,30)),('card_ekip',(200,30,30)))):
             o=out((u-.1-.45*i)/.38)
-            if o>0: kartkoy(im,KT[a],540+(1-o)*1000*(1 if i==0 else -1),825+i*290,min(1,o*1.5),1+.02*u,.55+.25*math.sin(t*5+i*2),c)
+            if o>0: kartkoy(im,KT[a],540+(1-o)*1000*(1 if i==0 else -1),825+i*290,min(1,o*1.5),(1 if not HIK else .95)+.02*u,.55+.25*math.sin(t*5+i*2),c)
 V.ozel.append(kartlar)
 V.plan(6.5*b,8*b,sok([(0,P(470,0)[0],1130,1.3),(1,P(560,0)[0],1040,1.0)],1.5*b,kay=(110,0),sars=sar(7)),1,1)
 # --- logo

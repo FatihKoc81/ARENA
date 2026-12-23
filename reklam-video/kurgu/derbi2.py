@@ -102,7 +102,7 @@ def kartlar(im,t,fr):
     for i,(k,c_) in enumerate(KR):
         o=out((u-.12-.2*i)/.32)
         if o<=0: continue
-        x=(297,783)[i%2]; y=790+(i//2)*345; yon=-1 if i%2==0 else 1; ol=474/k.size[0]*(1+.015*u); g=hale(Image.new('RGBA',(k.size[0]+120,k.size[1]+120)),c_) if 0 else None
+        x=(297,783)[i%2]; y=(790 if not HIK else 760)+(i//2)*(345 if not HIK else 325); yon=-1 if i%2==0 else 1; ol=474/k.size[0]*(1+.015*u); g=hale(Image.new('RGBA',(k.size[0]+120,k.size[1]+120)),c_) if 0 else None
         a=Image.new('L',(k.size[0]+140,k.size[1]+140)); a.paste(k.getchannel('A'),(70,70)); a=a.filter(ImageFilter.GaussianBlur(26)).point(lambda v:int(v*(.5+.2*math.sin(t*6+i)))); g=Image.new('RGBA',a.size,c_+(0,)); g.putalpha(a)
         koy(im,g,x+yon*(1-o)*800,y,min(1,o*1.4),ol); pr=.7*math.exp(-max(0,u-.32-.2*i)/.14); kk=k if pr<.03 else Image.merge('RGBA',[ch.point(lambda v:min(255,int(v*(1+pr)))) if j<3 else ch for j,ch in enumerate(k.split())]); koy(im,kk,x+yon*(1-o)*800,y,min(1,o*1.4),ol)
 V.ozel.append(kartlar)
@@ -121,7 +121,7 @@ V.plan(10*b,S+1,Sahne(KN,[(0,lx,cyk,.78),(.12,lx,cyk,.585),(1,lx,cyk,.61)] if no
 V.ozel.append(lambda im,t,fr: konfeti(im,t,10*b+.05) if 10*b<=t and 0 else None)
 B='barlow'; w_=(255,255,255); T=lambda m,px=230,r=w_,r2=None:yazi(m,B,px,r,r2,1.25)
 V.yaz(.5,2*b-.05,T('BU AKŞAM',160),540,390,'kay'); V.yaz(.94,2*b-.05,T('DERBİ VAR',250,w_,(150,200,255)),540,575,'cak')
-ty=1400 if not HIK else 1140
+ty=1400 if not HIK else 1105
 V.yaz(2*b,3*b,T('İKİ TAKIM',235,w_,(120,190,255)),540,ty,'kay'); V.yaz(3*b,4*b,T('TEK KAZANAN',225,w_,(255,140,140)),540,ty,'kaysag')
 V.yaz(5.25*b,6*b,T('TOPU AL',270),540,430,'cak'); V.yaz(6*b+.2,7*b,T('VUR!',340,w_,(255,90,60)),540,440,'cak')
 V.yaz(7*b,7.25*b,T('GOOOL!',330,(255,240,140),(255,150,20)),540,700,'cak',cik=0); V.yaz(7.25*b,8.5*b,T('GOOOL!',330,(255,240,140),(255,150,20)),540,700,'yok')
