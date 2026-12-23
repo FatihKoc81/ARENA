@@ -3,7 +3,7 @@ on:
   push:
     branches: [claude/project-thread-qp4qgq]
 permissions:
-  contents: read
+  contents: write
 jobs:
   cek:
     runs-on: ubuntu-24.04
@@ -27,5 +27,9 @@ jobs:
           timeout 300 $G --headless --editor --path $P --quit >/dev/null 2>&1 || true
           SHOT_DIR=/tmp/out TOD=${{ matrix.tod }} HAVA=${{ matrix.hava }} YON=${{ matrix.yon }} DERBI_MOBILE=1 timeout 700 xvfb-run -a -s "-screen 0 1920x1080x24" $G --rendering-driver vulkan --rendering-method mobile --audio-driver Dummy --resolution 1920x1080 --fixed-fps 60 --path $P --script res://scripts/_net_shot.gd 2>&1 | grep -v 'surface_count\|"m" is null' | tail -30
           ls -l /tmp/out
-      - uses: actions/upload-artifact@v4
-        with: {name: "ag-${{ matrix.tod }}", path: /tmp/out, retention-days: 1}
+      - run: |
+          pip install -q --break-system-packages pillow
+          cd ag-deneme; for t in gunduz aksam gece_yagmur; do ls /tmp/out/yayin_$t.png 2>/dev/null && python3 mont.py /tmp/out vk_$t.jpg $t; done; cp /tmp/out/yayin_*.png .
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git add *.jpg yayin_*.png; git commit -qm "Geçici görüntü"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep $((RANDOM % 5 + 1)); done
