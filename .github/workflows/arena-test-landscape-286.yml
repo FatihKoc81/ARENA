@@ -1,0 +1,314 @@
+name: ARENA Test 1.0.286 - direct landscape Tank and Pati
+on:
+  push:
+    branches: [verify/arena-test-landscape-286]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify exact already released Test 285 APK
+        run: |
+          set -euo pipefail
+          curl -fL --retry 2 --max-time 180 -o BaseArenaTest.apk https://github.com/FatihKoc81/ARENA/releases/download/arena-test-lives-285/ArenaTest.apk
+          echo '46e78a9c6f066e986aef5e43ee05df3869c043767994545fa699fd826bbade41  BaseArenaTest.apk' | sha256sum -c
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs BaseArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt2" dump badging BaseArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1445' versionName='1.0.285'"
+      - name: Skip portrait entry for Tank and Pati only
+        run: |
+          set -euo pipefail
+          cat > repack.py <<'PY'
+          import sys, struct, zipfile, hashlib, pathlib, re
+          from copy import copy
+          from pathlib import Path
+          src, out = map(Path, sys.argv[1:])
+          OLD_HASH = "46e78a9c6f066e986aef5e43ee05df3869c043767994545fa699fd826bbade41"
+          assert hashlib.sha256(src.read_bytes()).hexdigest() == OLD_HASH, "Unexpected base APK"
+          old_v, new_v = "1.0.285", "1.0.286"
+          old_code, new_code = 1445, 1447
+          asset_path = "assets/public/assets/tasarim/gezinme5.webp"
+          js_path = "assets/public/arena-tasarim.js"
+          html_path = "assets/public/index.html"
+          def manifest_patch(data):
+              m = bytearray(data)
+              def u16(a): return struct.unpack_from("<H",m,a)[0]
+              def u32(a): return struct.unpack_from("<I",m,a)[0]
+              assert u16(0)==3 and u32(4)==len(m), "Android binary XML expected"
+              st = {}
+              version_refs = None
+              pos=u16(2)
+              while pos<len(m):
+                  typ, hdr, size=struct.unpack_from("<HHI",m,pos)
+                  assert size>=hdr>=8 and pos+size<=len(m)
+                  if typ==1:
+                      count, styles, flags, starts, _ = struct.unpack_from("<IIIII",m,pos+8)
+                      utf8=bool(flags&256)
+                      for i in range(count):
+                          p=pos+starts+u32(pos+hdr+i*4)
+                          if utf8:
+                              def l8(j):
+                                  x=m[j]
+                                  return (((x&127)<<8)|m[j+1], j+2) if x&128 else (x,j+1)
+                              n,p=l8(p); bl,p=l8(p)
+                              value=bytes(m[p:p+bl]).decode("utf-8")
+                              st[i]=(value,p,bl,"utf-8")
+                          else:
+                              n=u16(p); p+=2
+                              if n&32768: n=((n&32767)<<16)|u16(p);p+=2
+                              st[i]=(bytes(m[p:p+n*2]).decode("utf-16le"),p,n*2,"utf-16le")
+                  elif typ==0x102:
+                      ext=pos+hdr
+                      name=st[u32(ext+4)][0]
+                      if name=="manifest":
+                          astart, asize, acount=struct.unpack_from("<HHH",m,ext+8)
+                          assert asize>=20
+                          attrs={}
+                          for i in range(acount):
+                              a=ext+astart+i*asize
+                              attrs[st[u32(a+4)][0]]=a
+                          pkg=attrs["package"]
+                          idx=u32(pkg+16)
+                          assert st[idx][0]=="com.fatihkoc.arena.mobile.test", "Wrong package"
+                          ca=attrs["versionCode"]
+                          assert m[ca+15] in (0x10,0x11) and u32(ca+16)==old_code, "Wrong old version code"
+                          struct.pack_into("<I",m,ca+16,new_code)
+                          va=attrs["versionName"]; assert m[va+15]==3
+                          idx=u32(va+16)
+                          v,start,n,enc=st[idx]
+                          assert v==old_v and len(new_v.encode(enc))==n
+                          m[start:start+n]=new_v.encode(enc)
+                          version_refs=True
+                  pos+=size
+              assert version_refs, "Manifest attributes missing"
+              return bytes(m)
+          
+          def one(s,old,new):
+              assert s.count(old)==1,(old,s.count(old))
+              return s.replace(old,new)
+          prefix='assets/public/'
+          with zipfile.ZipFile(src) as zi:
+              def read(n):return zi.read(prefix+n).decode()
+              og=one(read('oyun-giris.js'),'gununYarismasi: 1, milyoner: 1, bilgiDuellosu: 1','gununYarismasi: 1, milyoner: 1, bilgiDuellosu: 1, tankBattleCity: 1, superPati: 1')
+              # Unchanged H.launchGame opens each existing iframe, firing actual game-start once.
+              assert "if(window.ArenaOyunGiris&&ArenaOyunGiris.var(id)&&ArenaOyunGiris.ac(id))return;" in read('arena-tasarim.js')
+              bridge=read('tank-arena.js')
+              bridge=one(bridge,"tank-savasi.html?v=20261219zr","tank-savasi.html?v=20261223-land286")
+              bridge=one(bridge,"super-pati.html?v=20261219zr","super-pati.html?v=20261223-land286")
+              bridge=one(bridge,"layer.appendChild(frame);if(id", "if(id==='tankBattleCity'||id==='superPati'){const f=frame;f.style.visibility='hidden';const g=()=>{if(frame!==f){window.removeEventListener('resize',g);return}if(innerWidth>=innerHeight){f.style.visibility='visible';window.removeEventListener('resize',g);try{f.focus()}catch(_){}}};window.addEventListener('resize',g);g();setTimeout(()=>{if(frame===f){f.style.visibility='visible';try{f.focus()}catch(_){}}window.removeEventListener('resize',g)},1800)}layer.appendChild(frame);if(id")
+              bridge=one(bridge,"document.body.appendChild(layer);window.addEventListener('keydown'","document.body.appendChild(layer);if(id==='tankBattleCity'||id==='superPati')yatay();window.addEventListener('keydown'")
+              tank=read('tank-savasi.html')
+              tank=one(tank,"function menuGoster(tur,arg){menuEl.classList.remove('gizli');","function menuGoster(tur,arg){menuEl.dataset.tur=tur;menuEl.classList.remove('gizli');")
+              tank=one(tank,"menuEl.append(yazi('Online: iki oyuncu aynı haritada birlikte düşman tanklarına karşı savaşır. Gamepad: yön ile seç, A ile onayla.'))}","""const zr=buton('ZORLUK: '+['KOLAY','ORTA','ZOR','ÇOK ZOR'][zorlukN()-1],'gr',()=>{const n=zorlukN()%4+1;try{localStorage.setItem('arenaZorluk_tankBattleCity',String(n))}catch(_){}zr.textContent='ZORLUK: '+['KOLAY','ORTA','ZOR','ÇOK ZOR'][zorlukN()-1]});zr.id='arenaTankDifficulty';zr.title='Zorluk: sırayla değiştirmek için dokun';menuEl.append(zr,buton('KURALLAR · BAŞARIMLAR','gr',()=>menuGoster('bilgi')));}
+          else if(tur==='bilgi'){let k=kayit();menuEl.append(yazi('Üssünü koru, düşmanları yok et. Yön tuşlarıyla hareket et, ateş düğmesiyle vur. Online: iki oyuncu aynı haritada birlikte oynar. Gamepad: yön ile seç, A ile onayla.'),yazi('Kişisel rekor: '+(k.rekor||0)+' · En yüksek aşama: '+(k.asama||1)),buton('‹ GERİ','gr',()=>menuGoster('ana')))}""")
+              tank=one(tank,"function geri(){if(menuAcik()","function geri(){if(menuAcik()&&menuEl.dataset.tur==='bilgi'){menuGoster('ana');return}if(menuAcik()")
+              tank=one(tank,"</style>","""/* Only landscape main menu: retain original artwork and controls in two readable columns. */
+          @media (orientation:landscape){#menu[data-tur=ana]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:minmax(0,auto);align-content:center;justify-items:center;gap:clamp(4px,1.4vh,9px) 14px;padding:12px 5vw;overflow:auto}#menu[data-tur=ana] h1{grid-column:1/-1}#menu[data-tur=ana] h1 .logo{width:min(220px,36vw,37vh)}#menu[data-tur=ana] .mb{width:100%;max-width:340px;min-height:clamp(36px,11vh,54px);font-size:clamp(12px,4.2vh,19px);padding:5px 8px}#menu[data-tur=ana] .onizleme{display:none}#menu[data-tur=ana] .rekor{grid-column:1/-1;padding:3px 14px;font-size:12px}#menu[data-tur=ana] .rekor b{font-size:17px}#menu[data-tur=ana].gizli{display:none}}
+          </style>""")
+              pati=read('super-pati.html')
+              pati=one(pati,"a.append(la,d,al);menuEl.append(a)}","""const zn=()=>{try{const z=parseInt(localStorage.getItem('arenaZorluk_superPati')||'2',10);return z>=1&&z<=4?z:2}catch(_){return 2}};
+            const zr=buton('ZORLUK: '+['KOLAY','ORTA','ZOR','ÇOK ZOR'][zn()-1],'koyu',()=>{try{localStorage.setItem('arenaZorluk_superPati',String(zn()%4+1))}catch(_){}zr.textContent='ZORLUK: '+['KOLAY','ORTA','ZOR','ÇOK ZOR'][zn()-1]});zr.id='arenaPatiDifficulty';zr.title='Zorluk: sırayla değiştirmek için dokun';la.append(zr);
+            a.append(la,d,al);menuEl.append(a)}""")
+              pati=one(pati,"</style>","""#arenaPatiDifficulty{display:flex;align-items:center;justify-content:center;width:min(35vw,260px);min-height:clamp(34px,11vh,49px);margin:clamp(3px,1vh,8px) auto 0;font-size:clamp(11px,3.5vh,17px);padding:4px;}
+          </style>""")
+              h=read('index.html')
+              for name,v in [('tank-arena','20261220-balon'),('oyun-giris','20261219-zr'),('guncelleme','20261223-can285')]:
+                  h=one(h,name+'.js?v='+v,name+'.js?v=20261223-land286')
+              update=one(read('guncelleme.js'),'var TEST_BUILD = 1445;','var TEST_BUILD = 1447;')
+              changed={prefix+n:s.encode() for n,s in [('oyun-giris.js',og),('tank-arena.js',bridge),('tank-savasi.html',tank),('super-pati.html',pati),('index.html',h),('guncelleme.js',update)]}
+              changed['AndroidManifest.xml']=manifest_patch(zi.read('AndroidManifest.xml'))
+              def sig(n):
+                  return n.upper().startswith("META-INF/") and (n.upper().endswith((".RSA",".DSA",".EC",".SF")) or n.upper()=="META-INF/MANIFEST.MF")
+              with zipfile.ZipFile(out,'w',allowZip64=False) as zo:
+                  for info in zi.infolist():
+                      if not sig(info.filename):zo.writestr(copy(info),changed.get(info.filename,zi.read(info.filename)))
+              with zipfile.ZipFile(out) as zo:
+                  assert zo.testzip() is None
+                  assert set(zo.namelist())=={n for n in zi.namelist() if not sig(n)}
+                  actual={n for n in zo.namelist() if zo.read(n)!=zi.read(n)}
+                  assert actual==set(changed),actual
+                  assert b"function canPaneli()" in zo.read(prefix+'arena-tasarim.js')
+                  assert b"sat\xc4\xb1n alma kapal\xc4\xb1" in zo.read(prefix+'ekonomi.js')
+                  for n in sorted(actual):print("Changed:",n)
+          PY
+          python3 repack.py BaseArenaTest.apk ArenaTest-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -f -P 16 4 ArenaTest-unsigned.apk ArenaTest-aligned.apk
+      - name: Sign with existing exact Test signer and validate
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_PASS"
+          umask 077
+          key="$RUNNER_TEMP/arena-test-286.keystore"
+          trap 'rm -f "$key"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in test.keystore.enc -out "$key"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --ks-key-alias arenatest --out ArenaTest.apk ArenaTest-aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs ArenaTest.apk | tee new-certificate.txt
+          grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e' new-certificate.txt
+          "$BT/aapt2" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1447' versionName='1.0.286'"
+          "$BT/zipalign" -c -P 16 4 ArenaTest.apk
+          sha256sum ArenaTest.apk
+      - name: Prepare actual native game menu smoke
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts ws@8 --no-audit --no-fund
+          cat > arena-offline-smoke.sh <<'SMOKE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          for i in {1..25}; do
+            if adb shell pm path android 2>/dev/null | grep -q '^package:'; then ready=1; break; fi
+            sleep 1
+          done
+          test "${ready:-0}" = 1
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb install ArenaTest.apk
+          adb shell am start -W -n com.fatihkoc.arena.mobile.test/com.fatihkoc.arena.mobile.MainActivity
+          for i in {1..35}; do
+            PID=$(adb shell pidof com.fatihkoc.arena.mobile.test 2>/dev/null | tr -d '\r' | cut -d' ' -f1 || true)
+            if [ -n "$PID" ]; then
+              adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null || true
+              if curl -fsS --max-time 2 http://127.0.0.1:9222/json | grep -q webSocketDebuggerUrl; then WEBVIEW=1; break; fi
+            fi
+            sleep 2
+          done
+          test "${WEBVIEW:-0}" = 1
+          timeout 140 node <<'NODE'
+          const assert=require('node:assert/strict'),WebSocket=require('ws');
+          (async()=>{
+            const pages=await (await fetch('http://127.0.0.1:9222/json')).json(),page=pages.find(x=>x.type==='page'&&x.webSocketDebuggerUrl);
+            assert.ok(page);const ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.once('open',r);ws.once('error',j)});
+            let seq=0;const cdp=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;const f=data=>{const x=JSON.parse(data);if(x.id!==id)return;ws.off('message',f);x.error?reject(Error(JSON.stringify(x.error))):resolve(x.result)};ws.on('message',f);ws.send(JSON.stringify({id,method,params}))});
+            const ev=async(expression)=>{const x=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(x.exceptionDetails)throw Error(JSON.stringify(x.exceptionDetails));return x.result.value};
+            const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+            const until=async(expr,why)=>{for(let i=0;i<30;i++){const v=await ev(expr);if(v)return v;await sleep(450)}throw Error(why)};
+            const tap=async(p)=>{await cdp('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:p.x,y:p.y}]});await cdp('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})};
+            try{
+              await until("!!(window.Capacitor?.isNativePlatform()&&window.ArenaOyunGiris&&window.ArenaTankBattleCity&&window.Ekonomi&&document.querySelector('#azHome [data-az-oyun]'))",'native home did not load');
+              const initial=await ev(`(()=>{window.ArenaAuth.kapat();window.ArenaHub.profile();let l=document.querySelector('#azHome .az-hs-can[data-az="lives"]');l.click();const life=document.querySelector('.ek-dlg .ek-msg')?.textContent;window.Ekonomi.sorKapat();document.querySelector('#azHome .az-hs-altin[data-az="market"]').click();const market=[...document.querySelectorAll('.ek-dlg .ek-opt')].some(x=>x.textContent.includes('Test marketi – fiyat listesi'));window.Ekonomi.sorKapat();return {life,market,tank:window.ArenaOyunGiris.var('tankBattleCity'),pati:window.ArenaOyunGiris.var('superPati'),other:window.ArenaOyunGiris.var('bilardo')}})()`);
+              assert.match(initial.life,/2 \/ 2/);assert.equal(initial.market,true);assert.equal(initial.tank,false);assert.equal(initial.pati,false);assert.equal(initial.other,true);
+              for(const [id,diff,main,layer,others] of [
+                ['tankBattleCity','arenaTankDifficulty','TEK OYUNCU','arenaTankLayer',['ONLINE ODA KUR','KODLA KATIL','KURALLAR · BAŞARIMLAR']],
+                ['superPati','arenaPatiDifficulty','OYNA','arenaIframeLayer',['BÖLÜMLER','AYARLAR','NASIL OYNANIR?','LİDER TABLOSU']]
+              ]){
+                await until('innerHeight>innerWidth','waiting for portrait home');
+                const spot=await ev(`(()=>{const e=document.querySelector('#azHome [data-az-oyun="${id}"]');if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+                assert.ok(spot,'home card missing '+id);await tap(spot);
+                await until(`!!(innerWidth>innerHeight&&!window.ArenaOyunGiris.acik()&&document.getElementById('${layer}')?.querySelector('iframe')?.contentDocument?.getElementById('${diff}')&&getComputedStyle(document.getElementById('${layer}').querySelector('iframe')).visibility==='visible')`,id+' did not open direct native landscape');
+                const data=await ev(`(()=>{const f=document.getElementById('${layer}').querySelector('iframe'),d=f.contentDocument;const e=d.getElementById('${diff}');const boxes=[...d.querySelectorAll('#menu .mb')].map(b=>{const r=b.getBoundingClientRect();return {text:b.textContent.trim(),x:r.x,y:r.y,w:r.width,h:r.height}});const r=e.getBoundingClientRect();return {w:d.defaultView.innerWidth,h:d.defaultView.innerHeight,boxes,diff:e.textContent,spot:{x:r.x+r.width/2,y:r.y+r.height/2}}})()`);
+                assert.ok(data.w>data.h);for(const b of data.boxes)assert.ok(b.x>=-1&&b.y>=-1&&b.w>10&&b.h>10&&b.x+b.w<=data.w+1&&b.y+b.h<=data.h+1,JSON.stringify(b));for(const t of [main,...others])assert.ok(data.boxes.some(b=>b.text.includes(t)),t);
+                await tap(data.spot);
+                const next=await ev(`(()=>{const d=document.getElementById('${layer}').querySelector('iframe').contentDocument;return {txt:d.getElementById('${diff}').textContent,stored:d.defaultView.localStorage.getItem('arenaZorluk_${id}')}})()`);
+                assert.notEqual(next.txt,data.diff);assert.match(next.stored,/^[1-4]$/);
+                // Simulated attached gamepad state, polled by actual existing game loop. No physical controller claimed.
+                await ev(`(()=>{const f=document.getElementById('${layer}').querySelector('iframe'),w=f.contentWindow,d=f.contentDocument;d.getElementById('${diff}').focus();w.__ciPad={id:'CI gamepad',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.defineProperty(w.navigator,'getGamepads',{configurable:true,value:()=>[w.__ciPad]});return true})()`);
+                await sleep(600);
+                const prev=await ev(`document.getElementById('${layer}').querySelector('iframe').contentDocument.getElementById('${diff}').textContent`);
+                await ev(`(()=>{const f=document.getElementById('${layer}').querySelector('iframe');f.contentDocument.getElementById('${diff}').focus();f.contentWindow.__ciPad.buttons[0]={pressed:true,value:1};return true})()`);
+                await until(`document.getElementById('${layer}').querySelector('iframe').contentDocument.getElementById('${diff}').textContent!==${JSON.stringify(prev)}`,id+' gamepad A not received');
+                await ev(`(()=>{const f=document.getElementById('${layer}').querySelector('iframe');f.contentWindow.__ciPad.buttons[0]={pressed:false,value:0};return true})()`);
+                const play=await ev(`(()=>{const f=document.getElementById('${layer}').querySelector('iframe'),d=f.contentDocument;const e=[...d.querySelectorAll('#menu .mb')].find(b=>b.textContent.includes('${main}'));const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+                await tap(play);await until(`document.getElementById('${layer}').querySelector('iframe').contentDocument.getElementById('menu').classList.contains('gizli')`,id+' actual gameplay not started');
+                // Use the actual visible game back control, not direct invocation of the close function.
+                if(id==='tankBattleCity'){
+                  const g=await ev(`(()=>{const e=document.getElementById('${layer}').querySelector('iframe').contentDocument.getElementById('hGeri');const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+                  await tap(g);
+                  await until(`!!document.getElementById('${layer}').querySelector('iframe').contentDocument.querySelector('#menu .cikis')`,'Tank game back did not reach its own menu');
+                  const b=await ev(`(()=>{const e=document.getElementById('${layer}').querySelector('iframe').contentDocument.querySelector('#menu .cikis');const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);await tap(b);
+                }else{
+                  const b=await ev(`(()=>{const e=document.querySelector('#${layer} > button[aria-label="ARENA ana menü"]');const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);await tap(b);
+                }
+                await until(`!document.getElementById('${layer}')&&document.documentElement.classList.contains('arena-home-fixed')&&innerHeight>innerWidth`,id+' home restoration failed');
+                console.log(id+' actual home touch, direct landscape, full menu geometry, touch difficulty, gamepad A fixture, actual gameplay and home restoration verified');
+              }
+            }finally{ws.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+          SMOKE
+          chmod +x arena-offline-smoke.sh
+      - name: Enable runner KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+      - name: Boot Android 14 and verify direct native landscape games
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 15
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 300
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
+          script: timeout 300 bash arena-offline-smoke.sh
+      - name: Diagnose native smoke failure
+        if: failure()
+        run: |
+          timeout 10 adb devices -l || true
+          if timeout 5 adb get-state 2>/dev/null | grep -qx device; then
+            timeout 20 adb logcat -d -t 150 AndroidRuntime:E chromium:E '*:S' || true
+          else
+            echo 'No running emulator; diagnostic skipped.'
+          fi
+
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-Test-1.0.286
+          path: ArenaTest.apk
+          if-no-files-found: error
+          retention-days: 7
+  distribute-test-only:
+    needs: compile
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Test-1.0.286
+      - name: Record exact signed artifact digest for Test-only updater
+        id: audit
+        run: echo "sha256=$(sha256sum ArenaTest.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: arena-test-landscape-286
+          name: ARENA Test 1.0.286 - Tank ve Süper Pati
+          target_commitish: ${{ github.sha }}
+          body: |
+            ARENA Test ayrı paket: Tank ve Süper Pati doğrudan yatay menüye geçer. Gerçek zorluk seçimi ve mevcut oyun menüleri korunur. Play sürümü değişmedi.
+            testPackage=com.fatihkoc.arena.mobile.test
+            versionCode=1447
+            versionName=1.0.286
+            signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+            sha256=${{ steps.audit.outputs.sha256 }}
+          files: ArenaTest.apk
+          prerelease: true
+          make_latest: false
+
+
+
+
+
