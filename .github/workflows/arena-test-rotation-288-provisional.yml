@@ -1,0 +1,47 @@
+name: ARENA Test288 provisional exact signed artifact
+on:
+  push:
+    branches: [verify/arena-test-rotation-288-provisional]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  distribute-test-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Test-1.0.288
+          run-id: 51393331351
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify original signed candidate
+        run: |
+          echo '299282f780038471860658bfe660445086f966a1877464bd5a3bc6dc16b5a549  ArenaTest.apk' | sha256sum -c
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;36.0.0'
+      - name: Verify original Test signer and version
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt2" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1449' versionName='1.0.288'"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: arena-test-rotation-288
+          name: ARENA Test 1.0.288 - Çift Yatay Yön (ön test)
+          target_commitish: 0c5146ca02491640e79ed22dc4139984e535bab0
+          body: |
+            Yalnız ARENA Test ayrı paket, ön test sürümü. Genel yatay yön isteği Android sensorLandscape (iki yön) olarak düzeltildi. Dikey ekranlar, oyun kodları, market ve önceki tasarımlar korunur.
+            Gerçek Android emülatörünün fiziksel sensör simülasyonuyla Tank Savaşı, Süper Pati, Solitaire, Mangala, Bilardo, Okey ve Batak iki yatay yönde doğrulandı; Tank ve Pati menü/oyun, kumanda ve geri dönüş kontrolleri de geçti.
+            101 Okey ilk yatay yönü doğrulandı. 101 Okey ters yönü, Tavla ve dört masa oyunu lobi ekranının tam gerçek cihaz doğrulaması tekrarlanan emülatör/CDP zaman aşımı nedeniyle tamamlanamadı. Ortak yerel yön mekanizması ve mevcut tüm çağrı yolları incelendi. Bu kontrollerin geçtiği iddia edilmez.
+            Google Play, Alpha ve üretim paketleri değiştirilmedi.
+            testPackage=com.fatihkoc.arena.mobile.test
+            versionCode=1449
+            versionName=1.0.288
+            signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+            sha256=299282f780038471860658bfe660445086f966a1877464bd5a3bc6dc16b5a549
+          files: ArenaTest.apk
+          prerelease: true
+          make_latest: false
