@@ -15,6 +15,7 @@ curl -fsSL https://github.com/godotengine/godot/releases/download/$V-stable/Godo
 cp "$K/$OYUN.gd" $P/_reklam.gd
 if [ "$OYUN" = derbi ]; then sed -i 's/^\trng.randomize()/\trng.seed = int(OS.get_environment("SEED"))/' $P/scripts/match.gd
   sed -i 's/step(vec3(1e-4), fw)/step(vec3(3e-3), fw)/; s/(1.0 - smoothstep(0.5 - w, vec3(0.5), f))/smoothstep(0.5 - w, vec3(0.5), f)/' $P/shaders/net.gdshader; grep -n 'vec3 l =' $P/shaders/net.gdshader; fi   # oyunda ağ ters hesaplanıp düz beyaz çıkıyor; ilmek görünsün
+if [ "$OYUN" = fspeed ]; then sed -i 's/^\tin_nitro = is_ai and nitro > nitro_need.*/&\n\tif not is_ai:\n\t\tin_nitro = Engine.get_meta("rk_nitro", false)   # kayıtta oyuncunun nitro tuşu/' $P/scripts/car.gd; grep -n -A2 'nitro_need and' $P/scripts/car.gd; fi
 if [ "$OYUN" = fspeed ]; then # gerçek otomobile çok benzeyen dört araç videoya girmesin
   python3 - $P/scripts/cars.gd <<'PY'
 import sys; f=sys.argv[1]; s=open(f).read()

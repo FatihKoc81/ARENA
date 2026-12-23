@@ -14,7 +14,7 @@ func _initialize() -> void:
 func adim() -> void:
 	kare += 1
 	if race and race.player and nitro_a >= 0:
-		race.player.in_nitro = kare >= nitro_a and kare <= nitro_b
+		Engine.set_meta("rk_nitro", kare >= nitro_a and kare <= nitro_b)
 func rec(n: int, ad: String) -> void:
 	for i in n:
 		var cek := i % stride == 0

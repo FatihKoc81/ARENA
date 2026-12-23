@@ -1,18 +1,29 @@
 [
 {
-"ad": "D-g11b",
-"oyun": "derbi",
+"ad": "F-nit1",
+"oyun": "fspeed",
 "env": {
-"JOB": "gol",
-"SEED": "11",
-"GF": "1491",
-"ONCE": "125",
-"N": "268",
+"DK": "65",
+"N": "112",
 "TOD": "1",
-"KAM": "takip",
-"DK": "60",
-"YA": "96",
-"YB": "190"
+"NA": "6",
+"NB": "112",
+"JOB": "takip",
+"PIST": "4"
+}
+},
+{
+"ad": "F-nit2",
+"oyun": "fspeed",
+"env": {
+"DK": "65",
+"N": "112",
+"TOD": "1",
+"NA": "6",
+"NB": "112",
+"JOB": "takip",
+"PIST": "1",
+"ATLA": "420"
 }
 }
 ]
