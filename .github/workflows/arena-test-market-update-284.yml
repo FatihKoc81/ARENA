@@ -124,7 +124,7 @@ jobs:
               u=u.replace(test_old,'    APK_ADRES = ""; // Test URL selected only from verified release feed')
               test_marker='  // Google Play sürümü (window.ARENA_PLAY, tools/play-hazirla.js ekler): APK indirilmez, güncelleme Play\'den gelir'
               assert u.count(test_marker)==1
-              dynamic="  // Test package update channel: never route to production or older APKs.\n  if (kok.ARENA_TEST === true) {\n    var TEST_LIST = \"https://api.github.com/repos/FatihKoc81/ARENA/releases?per_page=100\";\n    var TEST_ROOT = \"https://github.com/FatihKoc81/ARENA/releases/download/\";\n    var TEST_SIGNER = \"3d3a3b511a1fff42b148b98ab5bdc31feb58a93e\";\n    function testSec(releases, installed) {\n      if (!Array.isArray(releases) || !Number.isSafeInteger(installed) || installed <= 0) throw Error(\"Sürüm bilgisi alınamadı.\");\n      var candidates = releases.map(function (j) {\n        var tag = String(j.tag_name || \"\"), body = String(j.body || \"\");\n        if (j.draft || !j.prerelease || !/^arena-test-[a-z0-9-]+-\\d+$/.test(tag)) return null;\n        var m = /^versionCode=(\\d+)$/m.exec(body), v = /^versionName=(1\\.0\\.\\d+)$/m.exec(body), sum = /^sha256=([a-f0-9]{64})$/m.exec(body);\n        if (!m || !v || !sum || !/^testPackage=com\\.fatihkoc\\.arena\\.mobile\\.test$/m.test(body) ||\n            body.split(\"\\n\").indexOf(\"signerSHA1=\" + TEST_SIGNER) < 0) return null;\n        var code = Number(m[1]), url = TEST_ROOT + tag + \"/ArenaTest.apk\";\n        var assets = (j.assets || []).filter(function (a) { return a.name === \"ArenaTest.apk\" && a.state === \"uploaded\" && String(a.browser_download_url).toLowerCase() === url.toLowerCase() &&\n            (!a.digest || a.digest === \"sha256:\" + sum[1]); });\n        if (!Number.isSafeInteger(code) || code <= installed || assets.length !== 1) return null;\n        return { kod: code, surum: v[1], url: url };\n      }).filter(Boolean).sort(function (a,b) { return b.kod-a.kod; });\n      return candidates[0] || null;\n    }\n    var request = 0;\n    kok.arenaGuncellemeKarti = function () {\n      var token = ++request;\n      goster(\"\"); APK_ADRES = \"\"; yedekAdres = \"\";\n      var b = katman.querySelector(\".ar-gunc-kur\");\n      b.disabled=true; b.removeAttribute(\"data-test-apk\");\n      yaziYaz(\"ARENA Test güncellemesi kontrol ediliyor…\");\n      return Promise.all([\n        kok.fetch(TEST_LIST, {headers:{Accept:\"application/vnd.github+json\"},cache:\"no-store\"}).then(function(r){if(!r.ok)throw Error(\"HTTP \"+r.status);return r.json();}),\n        yukluSurum()\n      ]).then(function(s) {\n        if (token!==request || !katman.classList.contains(\"acik\")) return;\n        var latest=testSec(s[0],Number(s[1]));\n        if (!latest) { b.disabled=true; b.textContent=\"GÜNCEL\"; yaziYaz(\"ARENA Test için daha yeni doğrulanmış sürüm yok.\"); return; }\n        APK_ADRES=latest.url;\n        b.setAttribute(\"data-test-apk\",APK_ADRES);\n        b.disabled=false; b.textContent=\"İNDİR VE KUR\";\n        yaziYaz(\"ARENA Test \"+latest.surum+\" sürümü hazır. İndirip Android kurulum ekranında Güncelle'ye dokun.\");\n      }).catch(function() {\n        if(token!==request || !katman.classList.contains(\"acik\"))return;\n        APK_ADRES=\"\"; b.removeAttribute(\"data-test-apk\"); b.disabled=true; b.textContent=\"İNDİR VE KUR\";\n        yaziYaz(\"Test güncellemesi kontrol edilemedi. Kapatıp tekrar dene.\");\n      });\n    };\n    return;\n  }\n\n"
+              dynamic="  // Test package update channel: never route to production or older APKs.\n  if (kok.ARENA_TEST === true) {\n    var TEST_LIST = \"https://api.github.com/repos/FatihKoc81/ARENA/releases?per_page=100\";\n    var TEST_ROOT = \"https://github.com/FatihKoc81/ARENA/releases/download/\";\n    var TEST_SIGNER = \"3d3a3b511a1fff42b148b98ab5bdc31feb58a93e\";\n    function testSec(releases, installed) {\n      if (!Array.isArray(releases) || !Number.isSafeInteger(installed) || installed <= 0) throw Error(\"Sürüm bilgisi alınamadı.\");\n      var candidates = releases.map(function (j) {\n        var tag = String(j.tag_name || \"\"), body = String(j.body || \"\");\n        if (j.draft || !j.prerelease || !/^arena-test-[a-z0-9-]+-\\d+$/.test(tag)) return null;\n        var m = /^versionCode=(\\d+)$/m.exec(body), v = /^versionName=(1\\.0\\.\\d+)$/m.exec(body), sum = /^sha256=([a-f0-9]{64})$/m.exec(body);\n        if (!m || !v || !sum || !/^testPackage=com\\.fatihkoc\\.arena\\.mobile\\.test$/m.test(body) ||\n            body.split(\"\\n\").indexOf(\"signerSHA1=\" + TEST_SIGNER) < 0) return null;\n        var code = Number(m[1]), url = TEST_ROOT + tag + \"/ArenaTest.apk\";\n        var assets = (j.assets || []).filter(function (a) { return a.name === \"ArenaTest.apk\" && a.state === \"uploaded\" && String(a.browser_download_url).toLowerCase() === url.toLowerCase() &&\n            (!a.digest || a.digest === \"sha256:\" + sum[1]); });\n        if (!Number.isSafeInteger(code) || code <= installed || assets.length !== 1) return null;\n        return { kod: code, surum: v[1], url: url };\n      }).filter(Boolean).sort(function (a,b) { return b.kod-a.kod; });\n      return candidates[0] || null;\n    }\n    // Embedded code pinned by this build's signed AndroidManifest and CI badging;\n    // native App.getInfo remains the preferred source. Repack workflows must\n    // advance this value with versionCode, just like the manifest.\n    var TEST_BUILD = 1444;\n    function testYukluSurum() {\n      var C=kok.Capacitor;\n      if(!C || !C.isNativePlatform || !C.isNativePlatform()) return Promise.reject(Error(\"Test APK gerekli.\"));\n      var app=C.Plugins&&C.Plugins.App;\n      if(!app || typeof app.getInfo!==\"function\")return Promise.resolve(TEST_BUILD);\n      return Promise.race([\n        Promise.resolve().then(function(){return app.getInfo();}).catch(function(){return null;}),\n        new Promise(function(resolve){setTimeout(function(){resolve(null);},3000);})\n      ]).then(function(i){\n        if(i&&i.id&&i.id!==\"com.fatihkoc.arena.mobile.test\")throw Error(\"Yanlış uygulama paketi.\");\n        var n=Number(i&&i.build);\n        return Number.isSafeInteger(n)&&n>0?Math.max(n,TEST_BUILD):TEST_BUILD;\n      });\n    }\n    var request = 0;\n    kok.arenaGuncellemeKarti = function () {\n      var token = ++request;\n      goster(\"\"); APK_ADRES = \"\"; yedekAdres = \"\";\n      var b = katman.querySelector(\".ar-gunc-kur\");\n      b.disabled=true; b.removeAttribute(\"data-test-apk\");\n      yaziYaz(\"ARENA Test güncellemesi kontrol ediliyor…\");\n      return Promise.all([\n        kok.fetch(TEST_LIST, {headers:{Accept:\"application/vnd.github+json\"},cache:\"no-store\"}).then(function(r){if(!r.ok)throw Error(\"HTTP \"+r.status);return r.json();}),\n        testYukluSurum()\n      ]).then(function(s) {\n        if (token!==request || !katman.classList.contains(\"acik\")) return;\n        var latest=testSec(s[0],Number(s[1]));\n        if (!latest) { b.disabled=true; b.textContent=\"GÜNCEL\"; yaziYaz(\"ARENA Test için daha yeni doğrulanmış sürüm yok.\"); return; }\n        APK_ADRES=latest.url;\n        b.setAttribute(\"data-test-apk\",APK_ADRES);\n        b.disabled=false; b.textContent=\"İNDİR VE KUR\";\n        yaziYaz(\"ARENA Test \"+latest.surum+\" sürümü hazır. İndirip Android kurulum ekranında Güncelle'ye dokun.\");\n      }).catch(function() {\n        if(token!==request || !katman.classList.contains(\"acik\"))return;\n        APK_ADRES=\"\"; b.removeAttribute(\"data-test-apk\"); b.disabled=true; b.textContent=\"İNDİR VE KUR\";\n        yaziYaz(\"Test güncellemesi kontrol edilemedi. Kapatıp tekrar dene.\");\n      });\n    };\n    return;\n  }\n\n"
               u=u.replace(test_marker,dynamic+test_marker)
               indir='  function indir(btn) {'
               assert u.count(indir)==1
@@ -269,7 +269,7 @@ jobs:
                   const expected='https://github.com/FatihKoc81/ARENA/releases/download/'+tag+'/ArenaTest.apk';
                   const meta=(t,code,url,sign=signer)=>({tag_name:t,prerelease:true,draft:false,body:['testPackage=com.fatihkoc.arena.mobile.test','versionCode='+code,'versionName=1.0.285','signerSHA1='+sign,'sha256='+sha].join('\\n'),assets:[{name:'ArenaTest.apk',state:'uploaded',browser_download_url:url,digest:'sha256:'+sha}]});
                   let fetches=0;
-                  window.fetch=async function(url,...args){
+                  const fixtureFetch=async function(url,...args){
                     if(String(url).includes('api.github.com/repos/FatihKoc81/ARENA/releases?per_page=100')){
                       fetches++;
                       return {ok:true,json:async()=>[
@@ -281,18 +281,24 @@ jobs:
                       ]};
                     }return realFetch.call(this,url,...args);
                   };
+                  window.fetch=fixtureFetch;
+                  if(window.fetch!==fixtureFetch)throw Error('CI fetch fixture could not bind');
+                  const realUpdate=window.arenaGuncellemeKarti;let updatePromise=null, updateCalls=0;
+                  window.arenaGuncellemeKarti=function(){updateCalls++;return updatePromise=realUpdate.apply(this,arguments);};
                   try{
                     document.querySelector('#azHome .az-hs-menu').click();
                     document.querySelector('[data-ar-menu-update]').click();
+                    if(updateCalls!==1||!updatePromise||typeof updatePromise.then!=='function')throw Error('visible menu updater did not invoke real Test handler');
+                    await Promise.race([updatePromise,new Promise((_,reject)=>setTimeout(()=>reject(Error('real updater Promise timed out')),12000))]);
                     const btn=document.querySelector('#arGuncKart .ar-gunc-kur');
-                    for(let i=0;i<20&&btn?.disabled;i++)await new Promise(r=>setTimeout(r,100));
-                    if(fetches!==1||btn?.disabled!==false||btn?.getAttribute('data-test-apk')!==expected)throw Error('dynamic Test updater did not pick correct direct APK: '+btn?.getAttribute('data-test-apk'));
+                    const diag=()=>JSON.stringify({fetches,updateCalls,disabled:btn?.disabled,text:document.getElementById('arGuncMetin')?.textContent,apk:btn?.getAttribute('data-test-apk')});
+                    if(fetches!==1||btn?.disabled!==false||btn?.getAttribute('data-test-apk')!==expected)throw Error('dynamic Test updater did not pick correct direct APK: '+diag());
                     document.querySelector('#arGuncKart .ar-gunc-sonra').click();
                     window.fetch=async()=>({ok:false,status:429});
                     await window.arenaGuncellemeKarti();
                     if(!btn.disabled||btn.hasAttribute('data-test-apk'))throw Error('offline/rate limit must never fall back to old or production download');
                     document.querySelector('#arGuncKart .ar-gunc-sonra').click();
-                  }finally{window.fetch=realFetch;}
+                  }finally{window.fetch=realFetch;window.arenaGuncellemeKarti=realUpdate;}
                 }finally{if(oldDesc)Object.defineProperty(auth,'currentUser',oldDesc);else delete auth.currentUser;}
                 top.click();
                 const title=document.querySelector('.ek-dlg h3')?.textContent;
@@ -392,8 +398,12 @@ jobs:
       - name: Diagnose native smoke failure
         if: failure()
         run: |
-          adb devices -l || true
-          adb logcat -d -t 150 AndroidRuntime:E chromium:E '*:S' || true
+          timeout 10 adb devices -l || true
+          if timeout 5 adb get-state 2>/dev/null | grep -qx device; then
+            timeout 20 adb logcat -d -t 150 AndroidRuntime:E chromium:E '*:S' || true
+          else
+            echo 'No running emulator; diagnostic skipped.'
+          fi
 
 
       - uses: actions/upload-artifact@v4
@@ -436,6 +446,7 @@ jobs:
           files: ArenaTest.apk
           prerelease: true
           make_latest: false
+
 
 
 
