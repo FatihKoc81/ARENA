@@ -55,6 +55,8 @@ jobs:
             sleep 1
           done
           test "${ready:-0}" = 1
+          adb shell wm size 720x1600
+          adb shell wm density 280
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
           adb shell svc data disable
@@ -142,7 +144,7 @@ jobs:
           profile: pixel_6
           emulator-boot-timeout: 300
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save -memory 2048 -cores 2
           script: timeout 300 bash arena-offline-smoke.sh
       - name: Diagnose native smoke failure
         if: failure()
