@@ -7,7 +7,7 @@ permissions:
 jobs:
   compile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v4
         with:
@@ -407,44 +407,116 @@ jobs:
               assert.equal(outside,0,'frame, divider, home and central play pixels untouched');
               assert.ok(inside.every(n=>n>0),'all three navigation groups visibly moved');
               console.log('Native before/after navigation screenshots: unchanged frame/outside pixel regions, moved three groups:',inside);
-              const lifeTest=await evaluate(`(async()=>{
-                // Native actual quiz run. Disposable emulator; never a real user balance.
-                [...document.querySelectorAll('.ek-ov,.ek-dlg,.ek-mask,.ek-overlay')].forEach(e=>e.style.visibility='');
-                window.Ekonomi.sorKapat();
-                const auth=window.firebase.auth(), oldDesc=Object.getOwnPropertyDescriptor(auth,'currentUser'),oldVoice=soruSesAcik;
-                soruSesAcik=false;
-                try{
-                  Object.defineProperty(auth,'currentUser',{configurable:true,value:null});
-                  if(!window.ArenaLaunchMilyoner()||document.getElementById('oCan')?.textContent.trim()!=='❤️ 2')throw Error('guest real solo start cap is not 2: '+document.getElementById('oCan')?.textContent);
-                  const before=window.Ekonomi.altin();
-                  if(before<50)throw Error('emulator fixture lacks initial free game coins');
-                  can=1;yanlisCan();
-                  if(!document.querySelector('.ek-dlg h3')?.textContent.includes('Canın bitti'))throw Error('actual loss dialog not opened');
-                  const pay=[...document.querySelectorAll('.ek-dlg .ek-opt')].find(x=>x.textContent.includes('Devam et'));
-                  if(!pay)throw Error('existing free-game gold continue missing');
-                  pay.click();pay.click();
-                  if(can!==2||window.Ekonomi.altin()!==before-50)throw Error('duplicate continue or wrong free-game debit');
-                  can=1;yanlisCan();
-                  const ad=[...document.querySelectorAll('.ek-dlg .ek-opt')].find(x=>x.textContent.includes('Can kazan'));
-                  if(!ad)throw Error('existing verified ad continue missing');
-                  ad.click();ad.click();
-                  for(let i=0;i<30&&!document.querySelector('.ek-ov.show:not(.ek-ad)');i++)await new Promise(r=>setTimeout(r,100));
-                  if(can!==0||window.Ekonomi.altin()!==before-50)throw Error('offline demo rewarded without verification');
-                  window.Ekonomi.sorKapat();menu();
-                  Object.defineProperty(auth,'currentUser',{configurable:true,value:{uid:'arena-ci-fixture',displayName:'CI Fixture',isAnonymous:false,providerData:[{providerId:'google.com'}]}});
-                  if(!window.ArenaLaunchMilyoner()||document.getElementById('oCan')?.textContent.trim()!=='❤️ 3')throw Error('Google real solo start cap is not 3: '+document.getElementById('oCan')?.textContent);
-                  return {guest:2,google:3,duplicateBlocked:true,unverifiedAdDenied:true};
-                }finally{soruSesAcik=oldVoice;window.Ekonomi.sorKapat();menu();soruSesDurdur();if(oldDesc)Object.defineProperty(auth,'currentUser',oldDesc);else delete auth.currentUser;}
-              })()`);
-              assert.deepEqual(lifeTest,{guest:2,google:3,duplicateBlocked:true,unverifiedAdDenied:true});
-              console.log('Native top heart panel, guest/Google actual solo start, free game continuation single debit and offline ad denial verified.');
-              console.log('Signed Test 284 actual top/menu Market guest/signed-in fixture, update feed gate, centered navigation and prior login fix, native offline WebView, complete read-only market price list, checkout/consent gates and unchanged balance verified.');
+
             }finally{ws.close()}
           })().catch(e=>{console.error(e);process.exitCode=1});
           NODE
           adb shell am force-stop com.fatihkoc.arena.mobile.test
           SMOKE
           chmod +x arena-offline-smoke.sh
+          cat > arena-life-smoke.sh <<'SMOKE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          for i in {1..25}; do
+            if adb shell pm path android 2>/dev/null | grep -q '^package:'; then ready=1; break; fi
+            sleep 1
+          done
+          test "${ready:-0}" = 1
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          adb install ArenaTest.apk
+          adb shell am start -W -n com.fatihkoc.arena.mobile.test/com.fatihkoc.arena.mobile.MainActivity
+          for i in {1..35}; do
+            PID=$(adb shell pidof com.fatihkoc.arena.mobile.test 2>/dev/null | tr -d '\r' | cut -d' ' -f1 || true)
+            if [ -n "$PID" ]; then
+              adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null || true
+              if curl -fsS --max-time 2 http://127.0.0.1:9222/json | grep -q webSocketDebuggerUrl; then WEBVIEW=1; break; fi
+            fi
+            sleep 2
+          done
+          test "${WEBVIEW:-0}" = 1
+          timeout 120 node <<'NODE'
+          const assert = require('node:assert/strict');
+          const WebSocket = require('ws');
+          const {PNG}=require('pngjs');const fs=require('fs');
+          (async()=>{
+            const pages=await (await fetch('http://127.0.0.1:9222/json')).json();
+            const page=pages.find(x=>x.type==='page' && x.webSocketDebuggerUrl);
+            assert.ok(page,'actual application WebView');
+            const ws=new WebSocket(page.webSocketDebuggerUrl);
+            await new Promise((r,j)=>{ws.once('open',r);ws.once('error',j)});
+            let seq=0;
+            const cdp=(method,params={})=>new Promise((resolve,reject)=>{
+              const id=++seq;function f(data){const x=JSON.parse(data);if(x.id!==id)return;ws.off('message',f);x.error?reject(Error(JSON.stringify(x.error))):resolve(x.result)}
+              ws.on('message',f);ws.send(JSON.stringify({id,method,params}));
+            });
+            const evaluate=expression=>new Promise((resolve,reject)=>{
+              const id=++seq;
+              function f(data){const x=JSON.parse(data);if(x.id!==id)return;ws.off('message',f);
+                if(x.error||x.result?.exceptionDetails)reject(Error(JSON.stringify(x.error||x.result.exceptionDetails)));
+                else resolve(x.result.result.value);
+              }
+              ws.on('message',f);
+              ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,awaitPromise:true,returnByValue:true}}));
+            });
+            try{
+              let ready=false;for(let retry=0;retry<20&&!ready;retry++){ ready=await evaluate("!!(window.Capacitor?.isNativePlatform() && window.Ekonomi?.dukkan && window.ArenaBillingLicenseTest && window.cemberReklam && window.ARENA_PLAY && window.ARENA_TEST && window.ArenaAuth?.ac && window.firebase?.apps?.length)");if(!ready)await new Promise(r=>setTimeout(r,1000));}
+              assert.equal(ready,true,'full app scripts rendered in native WebView');
+              const bounded=async(expr)=>{let t;try{return await Promise.race([evaluate(expr),new Promise((_,reject)=>{t=setTimeout(()=>reject(Error('life checkpoint timed out')),15000)})])}finally{clearTimeout(t)}};
+              console.log('Life game: begin fresh emulator checkpoint');
+              const readyGame=await bounded(`(async()=>{
+                window.ArenaAuth.kapat();window.Ekonomi.sorKapat();
+                if(typeof window.ArenaLaunchMilyoner!=='function'||typeof window.arenaCanSiniri!=='function')throw Error('game core unavailable');
+                const a=window.firebase.auth();if(a.currentUser&&!a.currentUser.isAnonymous)throw Error('fresh emulator unexpectedly authenticated');
+                window.__arenaLifeFixture={oldVoice:soruSesAcik,desc:Object.getOwnPropertyDescriptor(a,'currentUser')};
+                soruSesAcik=false;
+                return {cap:window.arenaCanSiniri(),balance:window.Ekonomi.altin()};
+              })()`);
+              assert.equal(readyGame.cap,2);assert.ok(readyGame.balance>=50,'fresh free game coins');
+              console.log('Life game: actual guest start');
+              const guest=await bounded(`(async()=>{const launched=window.ArenaLaunchMilyoner();return {launched,can,display:document.getElementById('oCan')?.textContent.trim()};})()`);
+              assert.deepEqual(guest,{launched:true,can:2,display:'❤️ 2'});console.log('Life game: guest starts with exactly 2');
+              const debit=await bounded(`(async()=>{
+                const before=window.Ekonomi.altin();
+                sureDurdur();can=1;yanlisCan();
+                if(!document.querySelector('.ek-dlg h3')?.textContent.includes('Canın bitti'))throw Error('actual loss dialog not opened');
+                const pay=[...document.querySelectorAll('.ek-dlg .ek-opt')].find(x=>x.textContent.includes('Devam et'));
+                if(!pay)throw Error('existing free-game gold continue missing');
+                pay.click();pay.click();sureDurdur();
+                return {can,before,after:window.Ekonomi.altin()};
+              })()`);
+              assert.equal(debit.can,2);assert.equal(debit.after,debit.before-50);console.log('Life game: duplicate click spends 50 free game gold only once');
+              const ad=await bounded(`(async()=>{
+                const before=window.Ekonomi.altin();
+                can=1;yanlisCan();
+                const b=[...document.querySelectorAll('.ek-dlg .ek-opt')].find(x=>x.textContent.includes('Can kazan'));
+                if(!b)throw Error('existing verified ad continue missing');
+                b.click();b.click();
+                for(let i=0;i<30&&!document.querySelector('.ek-ov.show:not(.ek-ad)');i++)await new Promise(r=>setTimeout(r,100));
+                const result={can,before,after:window.Ekonomi.altin()};
+                window.Ekonomi.sorKapat();menu();soruSesDurdur();
+                return result;
+              })()`);
+              assert.equal(ad.can,0);assert.equal(ad.after,ad.before);console.log('Life game: offline ad denial grants no lives');
+              console.log('Life game: actual signed-in fixture start');
+              const google=await bounded(`(async()=>{
+                const a=window.firebase.auth();
+                Object.defineProperty(a,'currentUser',{configurable:true,value:{uid:'arena-ci-fixture',displayName:'CI Fixture',isAnonymous:false,providerData:[{providerId:'google.com'}]}});
+                const launched=window.ArenaLaunchMilyoner(),result={launched,can,display:document.getElementById('oCan')?.textContent.trim()};
+                sureDurdur();menu();soruSesDurdur();const saved=window.__arenaLifeFixture;
+                if(saved.desc)Object.defineProperty(a,'currentUser',saved.desc);else delete a.currentUser;
+                soruSesAcik=saved.oldVoice;delete window.__arenaLifeFixture;
+                return result;
+              })()`);
+              assert.deepEqual(google,{launched:true,can:3,display:'❤️ 3'});console.log('Life game: signed-in starts with exactly 3');
+            }finally{ws.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+          timeout 10 adb shell am force-stop com.fatihkoc.arena.mobile.test
+          SMOKE
+          chmod +x arena-life-smoke.sh
       - name: Enable runner KVM access
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -463,6 +535,19 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
           script: timeout 300 bash arena-offline-smoke.sh
+      - name: Boot fresh Android 14 and verify actual life gameplay, duplicate guard and ad denial
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 15
+        with:
+          avd-name: arena-life-285
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 300
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
+          script: timeout 300 bash arena-life-smoke.sh
       - name: Diagnose native smoke failure
         if: failure()
         run: |
