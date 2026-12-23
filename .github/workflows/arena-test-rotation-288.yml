@@ -1,0 +1,394 @@
+name: ARENA Test 1.0.288 - both landscape sensor directions
+on:
+  push:
+    branches: [verify/arena-test-rotation-288]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify exact already released Test 287 APK
+        run: |
+          set -euo pipefail
+          curl -fL --retry 2 --max-time 180 -o BaseArenaTest.apk https://github.com/FatihKoc81/ARENA/releases/download/arena-test-icons-287/ArenaTest.apk
+          echo '526c6f05aa94827a4deb20295ff755179b8d3812e328e6eb8ea1cef5411485f4  BaseArenaTest.apk' | sha256sum -c
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs BaseArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt2" dump badging BaseArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1448' versionName='1.0.287'"
+      - name: Patch exact native generic landscape request to sensorLandscape
+        run: |
+          set -euo pipefail
+          cat > repack.py <<'PY'
+          import sys, struct, zipfile, hashlib, pathlib, re
+          from copy import copy
+          from pathlib import Path
+          src, out = map(Path, sys.argv[1:])
+          OLD_HASH = "526c6f05aa94827a4deb20295ff755179b8d3812e328e6eb8ea1cef5411485f4"
+          assert hashlib.sha256(src.read_bytes()).hexdigest() == OLD_HASH, "Unexpected base APK"
+          old_v, new_v = "1.0.287", "1.0.288"
+          old_code, new_code = 1448, 1449
+          asset_path = "assets/public/assets/tasarim/gezinme5.webp"
+          js_path = "assets/public/arena-tasarim.js"
+          html_path = "assets/public/index.html"
+          def manifest_patch(data):
+              m = bytearray(data)
+              def u16(a): return struct.unpack_from("<H",m,a)[0]
+              def u32(a): return struct.unpack_from("<I",m,a)[0]
+              assert u16(0)==3 and u32(4)==len(m), "Android binary XML expected"
+              st = {}
+              version_refs = None
+              pos=u16(2)
+              while pos<len(m):
+                  typ, hdr, size=struct.unpack_from("<HHI",m,pos)
+                  assert size>=hdr>=8 and pos+size<=len(m)
+                  if typ==1:
+                      count, styles, flags, starts, _ = struct.unpack_from("<IIIII",m,pos+8)
+                      utf8=bool(flags&256)
+                      for i in range(count):
+                          p=pos+starts+u32(pos+hdr+i*4)
+                          if utf8:
+                              def l8(j):
+                                  x=m[j]
+                                  return (((x&127)<<8)|m[j+1], j+2) if x&128 else (x,j+1)
+                              n,p=l8(p); bl,p=l8(p)
+                              value=bytes(m[p:p+bl]).decode("utf-8")
+                              st[i]=(value,p,bl,"utf-8")
+                          else:
+                              n=u16(p); p+=2
+                              if n&32768: n=((n&32767)<<16)|u16(p);p+=2
+                              st[i]=(bytes(m[p:p+n*2]).decode("utf-16le"),p,n*2,"utf-16le")
+                  elif typ==0x102:
+                      ext=pos+hdr
+                      name=st[u32(ext+4)][0]
+                      if name=="manifest":
+                          astart, asize, acount=struct.unpack_from("<HHH",m,ext+8)
+                          assert asize>=20
+                          attrs={}
+                          for i in range(acount):
+                              a=ext+astart+i*asize
+                              attrs[st[u32(a+4)][0]]=a
+                          pkg=attrs["package"]
+                          idx=u32(pkg+16)
+                          assert st[idx][0]=="com.fatihkoc.arena.mobile.test", "Wrong package"
+                          ca=attrs["versionCode"]
+                          assert m[ca+15] in (0x10,0x11) and u32(ca+16)==old_code, "Wrong old version code"
+                          struct.pack_into("<I",m,ca+16,new_code)
+                          va=attrs["versionName"]; assert m[va+15]==3
+                          idx=u32(va+16)
+                          v,start,n,enc=st[idx]
+                          assert v==old_v and len(new_v.encode(enc))==n
+                          m[start:start+n]=new_v.encode(enc)
+                          version_refs=True
+                  pos+=size
+              assert version_refs, "Manifest attributes missing"
+              return bytes(m)
+          
+          import zlib
+          def one(s,old,new):
+              assert s.count(old)==1,(old,s.count(old));return s.replace(old,new)
+          def patch_dex(original):
+              assert hashlib.sha256(original).hexdigest()=="60a27b7f62945b343ece56f965d25436c4c1bf3dca101c838c9511417ea175b9"
+              d=bytearray(original)
+              assert d[:4]==b'dex\n' and hashlib.sha1(d[32:]).digest()==d[12:32]
+              assert zlib.adler32(d[12:])&0xffffffff==struct.unpack_from('<I',d,8)[0]
+              def u32(o):return struct.unpack_from('<I',d,o)[0]
+              def leb(o):
+                  v=0;sh=0
+                  while True:
+                      b=d[o];o+=1;v|=(b&127)<<sh
+                      if b<128:return v,o
+                      sh+=7
+              strings=[]
+              for i in range(u32(56)):
+                  off=u32(u32(60)+i*4);_,p=leb(off);e=d.index(0,p);strings.append(d[p:e].decode('utf-8','replace'))
+              types=[strings[u32(u32(68)+i*4)] for i in range(u32(64))]
+              methods=[]
+              for i in range(u32(88)):
+                  o=u32(92)+i*8;c,p,n=struct.unpack_from('<HHI',d,o);methods.append((types[c],strings[n],p))
+              matches=[]
+              for i in range(u32(96)):
+                  o=u32(100)+i*32;c=u32(o);data=u32(o+24)
+                  if types[c]!='Lcom/capacitorjs/plugins/screenorientation/ScreenOrientation;':continue
+                  counts=[];p=data
+                  for _ in range(4):n,p=leb(p);counts.append(n)
+                  for _ in range(counts[0]+counts[1]):
+                      n,p=leb(p);n,p=leb(p)
+                  for count in counts[2:]:
+                      idx=0
+                      for _ in range(count):
+                          n,p=leb(p);idx+=n;flags,p=leb(p);code,p=leb(p)
+                          if methods[idx][1]=='fromOrientationTypeToEnum':matches.append(code)
+              assert matches==[0x3080],matches
+              code=matches[0];sz=u32(code+12);ins=struct.unpack_from('<'+'H'*sz,d,code+16)
+              assert sz==110
+              # Exact DEX branch on String.equals("landscape") true. The old
+              # move v0,v1; goto packed-switch shares return 0 with landscape-primary.
+              # Replace only this branch with const/4 v0,6; return v0.
+              # Explicit landscape-primary and reverse-landscape, portrait and any remain intact.
+              assert ins[0x1f]&255==0x1a and strings[ins[0x20]]=='landscape'
+              assert ins[0x1f:0x29]==(0x001a,0x0286,0x206e,0x0169,0x0005,0x000a,0x0038,0xffe5,0x1001,0x1628)
+              assert ins[0x15]&255==0x1a and strings[ins[0x16]]=='landscape-primary'
+              assert ins[0x33]&255==0x1a and strings[ins[0x34]]=='landscape-secondary'
+              off=code+16+2*0x27
+              struct.pack_into('<HH',d,off,0x6012,0x000f)
+              d[12:32]=hashlib.sha1(d[32:]).digest()
+              struct.pack_into('<I',d,8,zlib.adler32(d[12:])&0xffffffff)
+              assert d[32:off]==original[32:off] and d[off+4:]==original[off+4:]
+              assert struct.unpack_from('<HH',d,off)==(0x6012,0x000f)
+              assert hashlib.sha1(d[32:]).digest()==d[12:32] and u32(8)==zlib.adler32(d[12:])&0xffffffff
+              print('Only generic landscape native request: fixed landscape (0) => sensorLandscape (6); portrait and explicit direction branches byte-identical.')
+              return bytes(d)
+          prefix='assets/public/'
+          with zipfile.ZipFile(src) as zi:
+              def read(n):return zi.read(prefix+n).decode()
+              h=one(read('index.html'),'guncelleme.js?v=20261223-icons287','guncelleme.js?v=20261223-rotation288')
+              update=one(read('guncelleme.js'),'var TEST_BUILD = 1448;','var TEST_BUILD = 1449;')
+              # Source audit: every existing native landscape caller uses the generic
+              # orientation value. None request a forced landscape-primary.
+              callers=[n for n in zi.namelist() if n.startswith(prefix) and n.endswith(('.js','.html')) and b'ScreenOrientation' in zi.read(n)]
+              assert set(callers)=={prefix+x for x in ['arena-oyunlar2.js','arena-oyunlar4.js','canli-salon.js','masa-gercek.js','masa.js','menu.js','okey101.js','salon-lobi.js','tank-arena.js']},callers
+              for n in callers:
+                  assert b'landscape-primary' not in zi.read(n) and b'landscape-secondary' not in zi.read(n),n
+              assert b'bl = null; mgYatay("landscape");' in zi.read(prefix+'arena-oyunlar4.js')
+              assert b'mgYatay("landscape"); mgAnDur()' in zi.read(prefix+'arena-oyunlar4.js')
+              assert b'function slYatay()' in zi.read(prefix+'arena-oyunlar2.js')
+              assert b'data-az-nav-icon=' in zi.read(prefix+'arena-tasarim.js')
+              changed={prefix+'index.html':h.encode(),prefix+'guncelleme.js':update.encode(),'classes10.dex':patch_dex(zi.read('classes10.dex')),'AndroidManifest.xml':manifest_patch(zi.read('AndroidManifest.xml'))}
+              def sig(n):return n.upper().startswith("META-INF/") and (n.upper().endswith((".RSA",".DSA",".EC",".SF")) or n.upper()=="META-INF/MANIFEST.MF")
+              with zipfile.ZipFile(out,'w',allowZip64=False) as zo:
+                  for info in zi.infolist():
+                      if not sig(info.filename):zo.writestr(copy(info),changed.get(info.filename,zi.read(info.filename)))
+              with zipfile.ZipFile(out) as zo:
+                  assert zo.testzip() is None
+                  assert set(zo.namelist())=={n for n in zi.namelist() if not sig(n)}
+                  actual={n for n in zo.namelist() if zo.read(n)!=zi.read(n)}
+                  assert actual==set(changed),actual
+                  for n in sorted(actual):print("Changed:",n)
+          PY
+          python3 repack.py BaseArenaTest.apk ArenaTest-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -f -P 16 4 ArenaTest-unsigned.apk ArenaTest-aligned.apk
+      - name: Sign with existing exact Test signer and validate
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_PASS"
+          umask 077
+          key="$RUNNER_TEMP/arena-test-288.keystore"
+          trap 'rm -f "$key"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in test.keystore.enc -out "$key"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --ks-key-alias arenatest --out ArenaTest.apk ArenaTest-aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs ArenaTest.apk | tee new-certificate.txt
+          grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e' new-certificate.txt
+          "$BT/aapt2" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1449' versionName='1.0.288'"
+          "$BT/zipalign" -c -P 16 4 ArenaTest.apk
+          sha256sum ArenaTest.apk
+      - name: Verify targeted compiled DEX with Android dexdump
+        run: |
+          unzip -p ArenaTest.apk classes10.dex > changed.dex
+          "$ANDROID_HOME/build-tools/36.0.0/dexdump" -d changed.dex > dex-disassembly.txt
+          grep -q 'fromOrientationTypeToEnum' dex-disassembly.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-Test-1.0.288
+          path: ArenaTest.apk
+          if-no-files-found: error
+          retention-days: 7
+  native-rotation:
+    needs: compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [iframes, table-lobbies, table-games, mini-games]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Test-1.0.288
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Prepare native physical rotation checks
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts ws@8 --no-audit --no-fund
+          cat > rotate.js <<'NODE'
+          const assert=require('node:assert/strict'),WebSocket=require('ws'),{execFileSync}=require('node:child_process'),fs=require('node:fs');
+          const group=process.env.ARENA_GROUP;
+          const watchdog=setTimeout(()=>{console.error('Native rotation completion watchdog');process.exit(1)},240000);
+          (async()=>{
+           const pages=await (await fetch('http://127.0.0.1:9222/json')).json(),page=pages.find(x=>x.type==='page'&&x.webSocketDebuggerUrl);
+           assert.ok(page,'actual WebView');
+           const ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.once('open',r);ws.once('error',j)});
+           let seq=0;const cdp=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq,t=setTimeout(()=>{ws.off('message',f);reject(Error('CDP timeout '+method))},7000);const f=data=>{const x=JSON.parse(data);if(x.id!==id)return;clearTimeout(t);ws.off('message',f);x.error?reject(Error(JSON.stringify(x.error))):resolve(x.result)};ws.on('message',f);ws.send(JSON.stringify({id,method,params}))});
+           const ev=async(expression)=>{const x=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(x.exceptionDetails)throw Error(JSON.stringify(x.exceptionDetails));return x.result.value};
+           const wait=ms=>new Promise(r=>setTimeout(r,ms));
+           const until=async(expr,why)=>{for(let i=0;i<30;i++){const v=await ev(expr);if(v)return v;await wait(500)}throw Error(why+' current '+JSON.stringify(await ev('({w:innerWidth,h:innerHeight,type:screen.orientation?.type,angle:screen.orientation?.angle})')))};
+           const adb=(...args)=>execFileSync('adb',args,{timeout:10000,encoding:'utf8'});
+           const sensor=async(sign)=>{const v=sign===0?'0:9.776:0':(sign>0?'9.776:0:0':'-9.776:0:0');const out=adb('emu','sensor','set','acceleration',v);assert.match(out,/OK/);console.log('Physical emulator accelerometer',v);await wait(1200)};
+           const native=()=>ev("window.Capacitor.Plugins.ScreenOrientation.orientation().then(o=>({type:o.type,web:screen.orientation?.type,angle:screen.orientation?.angle,w:innerWidth,h:innerHeight}))");
+           const landscape=async(why,prior)=>{for(let i=0;i<24;i++){let o=await native();if(/^landscape-(primary|secondary)$/.test(o.type)&&o.w>o.h&&(!prior||o.type!==prior)){console.log(why,o);return o}await wait(500)}throw Error(why+' '+JSON.stringify(await native()))};
+           const portrait=async(why)=>{const a=await until('innerHeight>innerWidth&&document.documentElement.classList.contains("arena-home-fixed")',why);const p=await native();assert.match(p.type,/^portrait/);return a};
+           const currentLock=()=>{const s=adb('shell','dumpsys','window','displays'),ls=s.split('\n').filter(x=>/mCurrentAppOrientation|mLastOrientation|mLastSensorRotation/.test(x));console.log('Native display request',ls.slice(0,8).join(' | '));const l=ls.find(x=>/mCurrentAppOrientation/.test(x));if(l)assert.match(l,/SENSOR_LANDSCAPE|sensorLandscape|(?:=|\s)6(?:\s|$)/i)};
+           const visible=id=>`(()=>{let e=document.getElementById('${id}');return !!(e&&!e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>0)})()`;
+           const bounds=async(id)=>{const r=await ev(`(()=>{const e=document.getElementById('${id}'),r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight}})()`);assert.ok(r.x>=-2&&r.y>=-2&&r.w>20&&r.h>20&&r.x+r.w<=r.vw+2&&r.y+r.h<=r.vh+2,JSON.stringify(r))};
+           const goHome=async(close)=>{await ev(close);await sensor(0);await portrait('exit did not restore portrait');};
+           const route=async(name,open,id,close,marker,verify)=>{
+              await sensor(1);await portrait('home should remain portrait despite physical landscape');
+              await ev(open);await until(visible(id),name+' layer not rendered');const a=await landscape(name+' first landscape');currentLock();await bounds(id);
+              assert.equal(await ev(marker||`window.__rotationRoot=document.getElementById('${id}');true`),true,name+' start state');
+              await sensor(-1);const b=await landscape(name+' reverse landscape',a.type);assert.notEqual(a.type,b.type);currentLock();await bounds(id);
+              assert.equal(await ev(verify||`window.__rotationRoot===document.getElementById('${id}')&&${visible(id)}`),true,name+' no reset');
+              await goHome(close);console.log('PASS ROUTE',name,a.type,b.type);
+           };
+           try{
+             await until("!!(window.Capacitor?.isNativePlatform()&&window.ArenaOyunGiris&&window.ArenaTankBattleCity&&window.ArenaHub&&window.Ekonomi&&window.ArenaSalonLobi&&window.ArenaOyunlar2)",'native app modules');
+             await ev("window.ArenaAuth.kapat();window.ArenaHub.profile();true");
+             await portrait('initial home portrait');
+             const prior=await ev(`(()=>{document.querySelector('#azHome .az-hs-can[data-az="lives"]').click();const l=document.querySelector('.ek-dlg .ek-msg')?.textContent;window.Ekonomi.sorKapat();document.querySelector('#azHome .az-hs-altin[data-az="market"]').click();const m=[...document.querySelectorAll('.ek-dlg .ek-opt')].some(x=>x.textContent.includes('Test marketi – fiyat listesi'));window.Ekonomi.sorKapat();return {l,m,icons:document.querySelectorAll('[data-az-nav-icon]').length}})()`);
+             assert.match(prior.l,/2 \/ 2/);assert.equal(prior.m,true);assert.equal(prior.icons,3);
+             if(group==='iframes'){
+               for(const [name,id,diff,start] of [['tankBattleCity','arenaTankLayer','arenaTankDifficulty','TEK OYUNCU'],['superPati','arenaIframeLayer','arenaPatiDifficulty','OYNA']]){
+                 await sensor(1);await portrait('home stays portrait');
+                 await ev(`document.querySelector('#azHome [data-az-oyun="${name}"]').click();true`);
+                 await until(`!window.ArenaOyunGiris.acik()&&!!document.getElementById('${id}')?.querySelector('iframe')?.contentDocument?.getElementById('${diff}')`,name+' direct existing menu absent');
+                 const a=await landscape(name+' menu left');currentLock();await bounds(id);
+                 await ev(`(()=>{const f=document.getElementById('${id}').querySelector('iframe');f.contentWindow.__rotateSentinel={id:'${name}',n:1};window.__rotationFrame=f;return true})()`);
+                 await sensor(-1);const b=await landscape(name+' menu right',a.type);currentLock();await bounds(id);
+                 const menuOK=await ev(`(()=>{const f=document.getElementById('${id}').querySelector('iframe'),d=f.contentDocument;const rects=[...d.querySelectorAll('#menu .mb')].map(x=>x.getBoundingClientRect());return f===__rotationFrame&&f.contentWindow.__rotateSentinel?.n===1&&!d.getElementById('menu').classList.contains('gizli')&&rects.every(r=>r.x>=-2&&r.y>=-2&&r.width>0&&r.height>0&&r.right<=f.contentWindow.innerWidth+2&&r.bottom<=f.contentWindow.innerHeight+2)})()`);assert.equal(menuOK,true,name+' menu retained and unclipped');
+                 // Actual existing gamepad polling: use fixture, not a physical controller.
+                 await ev(`(()=>{const f=__rotationFrame,w=f.contentWindow,d=f.contentDocument;d.getElementById('${diff}').focus();w.__ciPad={id:'CI pad',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.defineProperty(w.navigator,'getGamepads',{configurable:true,value:()=>[w.__ciPad]});return true})()`);
+                 await wait(500);const prev=await ev(`__rotationFrame.contentDocument.getElementById('${diff}').textContent`);
+                 await ev(`__rotationFrame.contentDocument.getElementById('${diff}').focus();__rotationFrame.contentWindow.__ciPad.buttons[0]={pressed:true,value:1};true`);
+                 await until(`__rotationFrame.contentDocument.getElementById('${diff}').textContent!==${JSON.stringify(prev)}`,name+' gamepad A difficulty');
+                 await ev(`__rotationFrame.contentWindow.__ciPad.buttons[0]={pressed:false,value:0};[...__rotationFrame.contentDocument.querySelectorAll('#menu .mb')].find(x=>x.textContent.includes('${start}')).click();true`);
+                 await until("__rotationFrame.contentDocument.getElementById('menu').classList.contains('gizli')",name+' actual game start');
+                 await sensor(1);const c=await landscape(name+' gameplay reverse',b.type);currentLock();await bounds(id);
+                 assert.equal(await ev(`document.getElementById('${id}').querySelector('iframe')===__rotationFrame&&__rotationFrame.contentWindow.__rotateSentinel.n===1&&__rotationFrame.contentDocument.getElementById('menu').classList.contains('gizli')`),true,name+' gameplay did not reset');
+                 if(name==='tankBattleCity'){await ev("__rotationFrame.contentDocument.getElementById('hGeri').click();true");await until("!!__rotationFrame.contentDocument.querySelector('#menu .cikis')",'Tank menu return');await ev("__rotationFrame.contentDocument.querySelector('#menu .cikis').click();true");}
+                 else await ev(`document.querySelector('#arenaIframeLayer > button[aria-label="ARENA ana menü"]').click();true`);
+                 await sensor(0);await portrait(name+' exit portrait');console.log('PASS IFRAME',name,a.type,b.type,c.type);
+               }
+             }else if(group==='table-lobbies'){
+               for(const id of ['okey','yuzbir','batak','canliSalon']){
+                 await route('table lobby '+id,`window.ArenaHub.launchGame('${id}');true`,'salonLobi',`document.querySelector('#salonLobi [data-sl="kapat"]').click();true`);
+               }
+             }else if(group==='table-games'){
+               for(const [id,open,layer,close,state] of [
+                 ['okey',"window.ArenaGercekMasa.ac('okey');true",'agm',"window.ArenaGercekMasa.kapat();true","window.ArenaGercekMasa.durum()"],
+                 ['batak',"window.ArenaGercekMasa.ac('batak');true",'agm',"window.ArenaGercekMasa.kapat();true","window.ArenaGercekMasa.durum()"],
+                 ['yuzbir',"window.ArenaOkey101.bot();true",'o1k',"window.ArenaOkey101.kapat();true","window.ArenaOkey101.durum()"],
+                 ['canliSalon',"window.ArenaCanliSalon.bot();true",'arenaSalon',"window.ArenaCanliSalon.kapat();true","window.ArenaCanliSalon.tani().s"]
+               ]){
+                 await route('table gameplay '+id,open,layer,close,`window.__rotationRoot=document.getElementById('${layer}');window.__rotationState=${state};!!window.__rotationState`,`window.__rotationRoot===document.getElementById('${layer}')&&!!(${state})&&${visible(layer)}`);
+               }
+             }else if(group==='mini-games'){
+               for(const id of ['solitaire','mangala','bilardo']){
+                 await route('mini gameplay '+id,`window.ArenaHub.launchGame('${id}');true`,'ao2',"window.ArenaMiniOyunlar.kapat();window.ArenaHub.goHome();true",`window.__rotationRoot=document.getElementById('ao2');window.__rotationActive=window.ArenaOyunlar2.aktif();true`,`window.__rotationRoot===document.getElementById('ao2')&&window.ArenaOyunlar2.aktif()==='${id}'&&window.__rotationActive==='${id}'&&${visible('ao2')}`);
+               }
+               // Ordinary portrait game must stay portrait with physical landscape.
+               await sensor(-1);await ev("window.ArenaHub.launchGame('miniSudoku');true");await wait(1000);assert.match((await native()).type,/^portrait/);await ev("window.ArenaMiniOyunlar.kapat();window.ArenaHub.goHome();true");await sensor(0);await portrait('portrait game exit');
+             }else throw Error('Unknown test group '+group);
+             fs.writeFileSync('rotation-complete.ok',group);console.log('COMPLETE',group);
+           }finally{ws.close();clearTimeout(watchdog)}
+          })().catch(e=>{console.error(e);clearTimeout(watchdog);process.exitCode=1});
+          NODE
+          node --check rotate.js
+          cat > rotate.sh <<'SMOKE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell settings put system accelerometer_rotation 0
+          adb install ArenaTest.apk
+          adb shell am start -W -n com.fatihkoc.arena.mobile.test/com.fatihkoc.arena.mobile.MainActivity
+          for i in {1..35}; do
+            PID=$(adb shell pidof com.fatihkoc.arena.mobile.test 2>/dev/null | tr -d '\r' | cut -d' ' -f1 || true)
+            if [ -n "$PID" ]; then
+              adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null || true
+              if curl -fsS --max-time 2 http://127.0.0.1:9222/json | grep -q webSocketDebuggerUrl; then WEBVIEW=1; break; fi
+            fi
+            sleep 2
+          done
+          test "${WEBVIEW:-0}" = 1
+          timeout 250 node rotate.js
+          test -s rotation-complete.ok
+          SMOKE
+          chmod +x rotate.sh
+      - name: Enable runner KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+      - name: Actual Android 14 sensor landscape in both physical directions
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 15
+        env:
+          ARENA_GROUP: ${{ matrix.group }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 300
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -noaudio -no-boot-anim -no-snapshot-save
+          script: timeout 330 bash rotate.sh
+      - name: Require actual completion of this native test group
+        run: |
+          test "$(cat rotation-complete.ok)" = "${{ matrix.group }}"
+  distribute-test-only:
+    needs: [compile, native-rotation]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Test-1.0.288
+      - name: Record exact signed artifact digest for Test-only updater
+        id: audit
+        run: echo "sha256=$(sha256sum ArenaTest.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: arena-test-rotation-288
+          name: ARENA Test 1.0.288 - Çift Yatay Yön
+          target_commitish: ${{ github.sha }}
+          body: |
+            ARENA Test ayrı paket: mevcut yatay oyunlar artık iki yatay yönü sensörle destekler; dikey ekranlar ve önceki düzenlemeler korunur. Play sürümü değişmedi.
+            testPackage=com.fatihkoc.arena.mobile.test
+            versionCode=1449
+            versionName=1.0.288
+            signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+            sha256=${{ steps.audit.outputs.sha256 }}
+          files: ArenaTest.apk
+          prerelease: true
+          make_latest: false
+
+
+
+
+
