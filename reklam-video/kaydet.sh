@@ -14,13 +14,13 @@ V=4.3; P=oyun/godot; R="--rendering-driver vulkan --rendering-method mobile"
 curl -fsSL https://github.com/godotengine/godot/releases/download/$V-stable/Godot_v$V-stable_linux.x86_64.zip -o /tmp/g.zip && unzip -oq /tmp/g.zip -d /tmp/g && sudo ln -sf /tmp/g/Godot_v$V-stable_linux.x86_64 /usr/local/bin/godot
 cp "$K/$OYUN.gd" $P/_reklam.gd
 if [ "$OYUN" = derbi ]; then sed -i 's/^\trng.randomize()/\trng.seed = int(OS.get_environment("SEED"))/' $P/scripts/match.gd; fi
-if [ "$OYUN" = fspeed ]; then # gerçek otomobile çok benzeyen üç araç videoya girmesin
+if [ "$OYUN" = fspeed ]; then # gerçek otomobile çok benzeyen dört araç videoya girmesin
   python3 - $P/scripts/cars.gd <<'PY'
 import sys; f=sys.argv[1]; s=open(f).read()
 a='''	for c in CARS:
 		var q := perf(c["stats"])
 '''; assert a in s
-s=s.replace(a,'''	var _g := CARS.filter(func(c): return not (c["id"] in ["vanguard", "stormline", "aerion"]))
+s=s.replace(a,'''	var _g := CARS.filter(func(c): return not (c["id"] in ["meridian", "vanguard", "stormline", "aerion"]))
 	for c in _g:
 		var q := perf(c["stats"])
 ''').replace("var sorted := CARS.duplicate()","var sorted := _g.duplicate()"); open(f,"w").write(s)

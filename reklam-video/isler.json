@@ -1,213 +1,104 @@
 [
 {
-"ad": "w-yazi",
-"oyun": "woe",
+"ad": "f2-tan",
+"oyun": "fspeed",
 "env": {
-"IS": "yazi",
-"DK": "8"
-}
-},
-{
-"ad": "w-T-kusatma",
-"oyun": "woe",
-"env": {
-"IS": "t_kusatma",
-"DK": "60"
-}
-},
-{
-"ad": "w-T-meydan",
-"oyun": "woe",
-"env": {
-"IS": "t_meydan",
-"DK": "60"
-}
-},
-{
-"ad": "w-T-deniz",
-"oyun": "woe",
-"env": {
-"IS": "t_deniz",
-"DK": "60"
-}
-},
-{
-"ad": "w-T-tank",
-"oyun": "woe",
-"env": {
-"IS": "t_tank",
-"DK": "60"
-}
-},
-{
-"ad": "w-T-fuze",
-"oyun": "woe",
-"env": {
-"IS": "t_fuze",
-"DK": "60"
-}
-},
-{
-"ad": "w-T-gece",
-"oyun": "woe",
-"env": {
-"IS": "t_gece",
-"DK": "60"
-}
-},
-{
-"ad": "w-T-kusatmayakin",
-"oyun": "woe",
-"env": {
-"IS": "t_kusatmayakin",
-"DK": "60"
-}
-},
-{
-"ad": "w-T-zafer",
-"oyun": "woe",
-"env": {
-"IS": "t_zafer",
-"DK": "60"
-}
-},
-{
-"ad": "w-U-harita",
-"oyun": "woe",
-"env": {
-"IS": "u_harita",
-"DK": "60"
-}
-},
-{
-"ad": "w-U-savas",
-"oyun": "woe",
-"env": {
-"IS": "u_savas",
-"DK": "60"
-}
-},
-{
-"ad": "r2-omuz",
-"oyun": "reset",
-"env": {
-"JOB": "catisma",
-"TIP": "omuz",
-"ATESM": "8",
-"STRIDE": "10",
-"DK": "25",
-"N": "150"
-}
-},
-{
-"ad": "r2-yan",
-"oyun": "reset",
-"env": {
-"JOB": "catisma",
-"TIP": "yan",
-"ATESM": "0",
-"SOPAM": "2.6",
-"UZAK": "5",
-"STRIDE": "10",
-"DK": "25",
-"N": "150"
-}
-},
-{
-"ad": "r2-karsi",
-"oyun": "reset",
-"env": {
-"JOB": "catisma",
-"TIP": "karsi",
-"ATESM": "9",
-"UZAK": "10",
-"STRIDE": "10",
-"DK": "25",
-"N": "150"
-}
-},
-{
-"ad": "r2-kasap",
-"oyun": "reset",
-"env": {
-"JOB": "catisma",
-"TIP": "kasap",
-"TUR": "boss",
-"UZAK": "9",
-"ATESM": "0",
-"SOPA": "0",
-"STRIDE": "10",
-"DK": "25",
-"N": "150"
-}
-},
-{
-"ad": "r2-molotof",
-"oyun": "reset",
-"env": {
-"JOB": "catisma",
-"TIP": "omuz",
-"ATESM": "0",
-"UZAK": "8",
-"MOLOTOF": "20",
-"STRIDE": "10",
-"DK": "25",
-"N": "150"
-}
-},
-{
-"ad": "r2-safak",
-"oyun": "reset",
-"env": {
-"JOB": "sehir",
-"SAFAK": "1",
-"STRIDE": "15",
-"DK": "25"
-}
-},
-{
-"ad": "R-cete",
-"oyun": "reset",
-"env": {
-"JOB": "cete",
-"DK": "60"
-}
-},
-{
-"ad": "R-sehir",
-"oyun": "reset",
-"env": {
-"JOB": "sehir",
-"ALARM": "1",
-"DK": "60"
-}
-},
-{
-"ad": "r2-tel",
-"oyun": "reset",
-"env": {
-"JOB": "savas",
-"HUD": "1",
-"STRIDE": "10",
-"DK": "25",
-"N": "300",
-"KARAKTER": "vanguard"
-},
-"boyut": "1920x1080"
-},
-{
-"ad": "d-tel",
-"oyun": "derbi",
-"env": {
-"JOB": "gol",
-"SEED": "11",
-"GF": "1491",
-"ONCE": "130",
-"N": "130",
+"JOB": "tanitim",
+"PIST": "1",
 "TOD": "1",
-"HUD": "1",
-"DK": "60"
+"STRIDE": "12",
+"DK": "30"
+}
 },
-"boyut": "1920x1080"
+{
+"ad": "f2-on",
+"oyun": "fspeed",
+"env": {
+"JOB": "kamera",
+"TIP": "on",
+"PIST": "1",
+"TOD": "1",
+"STRIDE": "20",
+"DK": "30",
+"N": "160"
+}
+},
+{
+"ad": "f2-yan",
+"oyun": "fspeed",
+"env": {
+"JOB": "kamera",
+"TIP": "yan",
+"PIST": "2",
+"TOD": "0",
+"BOYA": "1",
+"STRIDE": "20",
+"DK": "30",
+"N": "160"
+}
+},
+{
+"ad": "f2-tek",
+"oyun": "fspeed",
+"env": {
+"JOB": "kamera",
+"TIP": "tekerlek",
+"PIST": "0",
+"TOD": "0",
+"HAVA": "1",
+"STRIDE": "20",
+"DK": "30",
+"N": "160"
+}
+},
+{
+"ad": "f2-tak",
+"oyun": "fspeed",
+"env": {
+"JOB": "takip",
+"PIST": "0",
+"TOD": "0",
+"HAVA": "1",
+"STRIDE": "20",
+"DK": "30",
+"N": "160"
+}
+},
+{
+"ad": "f2-tak2",
+"oyun": "fspeed",
+"env": {
+"JOB": "takip",
+"PIST": "4",
+"TOD": "1",
+"STRIDE": "20",
+"DK": "30",
+"N": "160"
+}
+},
+{
+"ad": "f2-tak3",
+"oyun": "fspeed",
+"env": {
+"JOB": "takip",
+"PIST": "1",
+"TOD": "1",
+"STRIDE": "20",
+"DK": "30",
+"N": "160"
+}
+},
+{
+"ad": "f2-drone",
+"oyun": "fspeed",
+"env": {
+"JOB": "kamera",
+"TIP": "drone",
+"PIST": "3",
+"TOD": "0",
+"STRIDE": "20",
+"DK": "30",
+"N": "160"
+}
 }
 ]

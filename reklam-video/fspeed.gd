@@ -40,7 +40,7 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = false
 	var gs = root.get_node("GameState")
 	gs.quality = int(e("Q", "3"))
-	gs.car_id = e("ARAC", "meridian")
+	gs.car_id = e("ARAC", "fr1")
 	gs.paint_index = int(e("BOYA", "0"))
 	gs.track_id = int(e("PIST", "1"))
 	gs.tod = int(e("TOD", "1"))
