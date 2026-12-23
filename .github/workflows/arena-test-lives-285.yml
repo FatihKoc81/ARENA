@@ -488,24 +488,37 @@ jobs:
                 return {can,before,after:window.Ekonomi.altin()};
               })()`);
               assert.equal(debit.can,2);assert.equal(debit.after,debit.before-50);console.log('Life game: duplicate click spends 50 free game gold only once');
-              const ad=await bounded(`(async()=>{
-                const before=window.Ekonomi.altin();
-                can=1;yanlisCan();
-                const b=[...document.querySelectorAll('.ek-dlg .ek-opt')].find(x=>x.textContent.includes('Can kazan'));
-                if(!b)throw Error('existing verified ad continue missing');
-                b.click();b.click();
-                for(let i=0;i<30&&!document.querySelector('.ek-ov.show:not(.ek-ad)');i++)await new Promise(r=>setTimeout(r,100));
-                const result={can,before,after:window.Ekonomi.altin()};
-                window.Ekonomi.sorKapat();menu();soruSesDurdur();
-                return result;
+              // Actual native offline ad denial was already verified in the
+              // first emulator. Here exercise the exact real loss button with
+              // deterministic callback outcomes; no real ad or reward is issued.
+              const ad=await bounded(`(function(){
+                const before=window.Ekonomi.altin(),real=window.Ekonomi.reklam;
+                let callbacks=[],attempts=0;
+                window.Ekonomi.reklam=function(t,cb){if(t!=='odul')throw Error('wrong ad type');attempts++;callbacks.push(cb);};
+                try{
+                  can=1;yanlisCan();
+                  const b=[...document.querySelectorAll('.ek-dlg .ek-opt')].find(x=>x.textContent.includes('Can kazan'));
+                  if(!b)throw Error('existing ad continue missing');
+                  b.click();b.click();
+                  if(attempts!==1||can!==0)throw Error('duplicate ad request or premature reward');
+                  callbacks[0](false);callbacks[0](true); // denied, then malicious late success
+                  if(can!==0||window.Ekonomi.altin()!==before)throw Error('unverified/late callback granted');
+                  const b2=[...document.querySelectorAll('.ek-dlg .ek-opt')].find(x=>x.textContent.includes('Can kazan'));
+                  if(!b2)throw Error('denied ad did not restore loss dialog');
+                  b2.click();b2.click();
+                  if(attempts!==2)throw Error('second ad request was duplicated');
+                  callbacks[1](true);callbacks[1](true); // synthetic verified callback replay
+                  sureDurdur();
+                  return {can,before,after:window.Ekonomi.altin(),attempts};
+                }finally{window.Ekonomi.reklam=real;window.Ekonomi.sorKapat();}
               })()`);
-              assert.equal(ad.can,0);assert.equal(ad.after,ad.before);console.log('Life game: offline ad denial grants no lives');
+              assert.equal(ad.can,1);assert.equal(ad.attempts,2);assert.equal(ad.after,ad.before);console.log('Life game: actual ad button with denied/late callback denied and simulated verified duplicate grants only once; native offline denial previously verified');
               console.log('Life game: actual signed-in fixture start');
               const google=await bounded(`(async()=>{
                 const a=window.firebase.auth();
                 Object.defineProperty(a,'currentUser',{configurable:true,value:{uid:'arena-ci-fixture',displayName:'CI Fixture',isAnonymous:false,providerData:[{providerId:'google.com'}]}});
                 const launched=window.ArenaLaunchMilyoner(),result={launched,can,display:document.getElementById('oCan')?.textContent.trim()};
-                sureDurdur();menu();soruSesDurdur();const saved=window.__arenaLifeFixture;
+                sureDurdur();soruSesDurdur();const saved=window.__arenaLifeFixture;
                 if(saved.desc)Object.defineProperty(a,'currentUser',saved.desc);else delete a.currentUser;
                 soruSesAcik=saved.oldVoice;delete window.__arenaLifeFixture;
                 return result;
@@ -535,7 +548,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
           script: timeout 300 bash arena-offline-smoke.sh
-      - name: Boot fresh Android 14 and verify actual life gameplay, duplicate guard and ad denial
+      - name: Boot fresh Android 14 and verify actual life gameplay, duplicate guard and callback denial
         uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 15
         with:
