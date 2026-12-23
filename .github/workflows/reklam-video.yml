@@ -1,0 +1,48 @@
+name: Reklam videosu kaydı
+# Yalnız bu geçici dalda çalışır: herkese açık oyun depolarını okur, oynanış görüntüsü kaydeder.
+# Çıktı yalnız depo sahibinin gördüğü taslak sürüme konur; hiçbir şey yayınlanmaz.
+on:
+  push:
+    branches: [ "claude/project-thread-7poew8" ]
+    paths: [ "reklam-video/isler.json" ]
+permissions:
+  contents: write
+concurrency:
+  group: reklam-video
+  cancel-in-progress: false
+jobs:
+  liste:
+    runs-on: ubuntu-24.04
+    outputs: { isler: "${{ steps.l.outputs.isler }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: echo "isler=$(jq -c . reklam-video/isler.json)" >> "$GITHUB_OUTPUT"
+  kayit:
+    needs: liste
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        is: ${{ fromJson(needs.liste.outputs.isler) }}
+    env: ${{ matrix.is.env }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, path: r }
+      - name: Oyun kaynağı
+        run: |
+          case "${{ matrix.is.oyun }}" in derbi) D=derbi;; reset) D=reset-night;; fspeed) D=f-speed;; woe) D=akinci;; esac
+          git clone -q --depth 1 https://github.com/fatihkoc81/$D oyun && mkdir -p /tmp/out
+          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q ffmpeg xvfb mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 vulkan-tools >/dev/null
+      - name: Kaydet
+        env: { OYUN: "${{ matrix.is.oyun }}", BOYUT: "${{ matrix.is.boyut || '1080x1920' }}", OUT: /tmp/out }
+        run: bash r/reklam-video/kaydet.sh 2>&1 | tee /tmp/out/gunluk.txt | grep -v KARE | tail -60
+      - name: Paketle
+        if: always()
+        run: bash r/reklam-video/paketle.sh "${{ matrix.is.ad }}"
+      - name: Taslak sürüm (herkese kapalı)
+        if: always()
+        run: gh release create "reklam-${{ github.run_id }}-${{ matrix.is.ad }}" "/tmp/${{ matrix.is.ad }}.zip" --repo "$GITHUB_REPOSITORY" --draft --title "reklam ${{ matrix.is.ad }}" --notes "Geçici kayıt" --target "$GITHUB_SHA"
+        env: { GH_TOKEN: "${{ github.token }}" }

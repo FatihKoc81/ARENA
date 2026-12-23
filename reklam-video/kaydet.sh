@@ -1,0 +1,33 @@
+#!/bin/bash
+set -e
+K="$PWD/r/reklam-video"
+if [ "$OYUN" = woe ]; then
+  cd oyun; sed -i 's/kalite=Math.min(2,window.devicePixelRatio||1)/kalite=Math.min(3,window.devicePixelRatio||1)/' www/js/3d/sahne.js
+  npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1 >/dev/null
+  python3 -m http.server 8080 >/dev/null 2>&1 & sleep 1
+  cp "$K/woe.js" ./_reklam.js; time timeout 3900 node _reklam.js; exit
+fi
+V=4.3; P=oyun/godot; R="--rendering-driver vulkan --rendering-method mobile"
+[ "$OYUN" = derbi ] && V=4.5.1 && P=oyun/native
+[ "$OYUN" = reset ] && R="--rendering-driver opengl3 --rendering-method gl_compatibility"
+curl -fsSL https://github.com/godotengine/godot/releases/download/$V-stable/Godot_v$V-stable_linux.x86_64.zip -o /tmp/g.zip && unzip -oq /tmp/g.zip -d /tmp/g && sudo ln -sf /tmp/g/Godot_v$V-stable_linux.x86_64 /usr/local/bin/godot
+cp "$K/$OYUN.gd" $P/_reklam.gd
+if [ "$OYUN" = derbi ]; then sed -i 's/^\trng.randomize()/\trng.seed = int(OS.get_environment("SEED"))/' $P/scripts/match.gd; fi
+if [ "$OYUN" = fspeed ]; then # gerçek otomobile çok benzeyen üç araç videoya girmesin
+  python3 - $P/scripts/cars.gd <<'PY'
+import sys; f=sys.argv[1]; s=open(f).read()
+a='''	for c in CARS:
+		var q := perf(c["stats"])
+'''; assert a in s
+s=s.replace(a,'''	var _g := CARS.filter(func(c): return not (c["id"] in ["vanguard", "stormline", "aerion"]))
+	for c in _g:
+		var q := perf(c["stats"])
+''').replace("var sorted := CARS.duplicate()","var sorted := _g.duplicate()"); open(f,"w").write(s)
+PY
+fi
+timeout 900 godot --headless --editor --path $P --quit >/tmp/imp.txt 2>&1 || tail -5 /tmp/imp.txt
+if [ "$JOB" = tara ]; then
+  seq ${S0:-1} ${S1:-16} | xargs -P4 -I{} sh -c "SEED={} timeout 1500 godot --headless --fixed-fps 30 --path $P --script res://_reklam.gd 2>/dev/null | grep GOL"
+  exit
+fi
+time timeout 4000 xvfb-run -a -s "-screen 0 1920x1920x24" godot $R --audio-driver Dummy --disable-vsync --fixed-fps 30 --resolution $BOYUT --path $P --script res://_reklam.gd 2>&1 | grep -v 'mesh_get_surface_count\|Parameter "m" is null'
