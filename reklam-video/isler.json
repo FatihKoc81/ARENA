@@ -1,28 +1,18 @@
 [
 {
-"ad": "f3-kafasiz",
-"oyun": "fspeed",
+"ad": "D-g11",
+"oyun": "derbi",
 "env": {
-"JOB": "takip",
-"PIST": "1",
+"JOB": "gol",
+"SEED": "11",
+"GF": "1491",
+"ONCE": "125",
+"N": "300",
 "TOD": "1",
-"STRIDE": "20",
-"N": "160",
-"DK": "4",
-"ATL": "kafasiz"
-}
-},
-{
-"ad": "f3-3dsiz",
-"oyun": "fspeed",
-"env": {
-"JOB": "takip",
-"PIST": "1",
-"TOD": "1",
-"STRIDE": "20",
-"N": "160",
-"DK": "15",
-"ATL": "3dsiz"
+"KAM": "takip",
+"DK": "60",
+"YA": "96",
+"YB": "190"
 }
 }
 ]

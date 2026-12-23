@@ -33,6 +33,7 @@ func rec(n: int, ad: String) -> void:
 	for i in n:
 		var cek := i % stride == 0
 		RenderingServer.render_loop_enabled = cek
+		Engine.time_scale = 0.5 if i >= int(e("YA", "-1")) and i < int(e("YB", "-1")) else 1.0   # gerçek ağır çekim
 		await process_frame
 		if e("HUD") == "1":
 			m.hud.touch_root.visible = true
