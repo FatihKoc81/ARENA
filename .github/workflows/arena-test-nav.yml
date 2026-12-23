@@ -1,0 +1,69 @@
+name: ARENA separate test navigation update
+on:
+  push:
+    branches: [fix/arena-test-nav-20261223]
+permissions:
+  contents: write
+jobs:
+  test-nav-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;36.0.0'
+      - name: Verify previously released exact test APK
+        run: |
+          set -euo pipefail
+          curl -fL --retry 2 --max-time 120 -o BaseArenaTest.apk https://github.com/FatihKoc81/ARENA/releases/download/arena-test/ArenaTest.apk
+          echo '49ae41906f7e57401beac5cc068e4c0425bc13f2f588a4a1a677175ffc08549b  BaseArenaTest.apk' | sha256sum -c
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs BaseArenaTest.apk | tee before-certificate.txt
+          grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e' before-certificate.txt
+          "$BT/aapt2" dump badging BaseArenaTest.apk > before-badging.txt
+          grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1438' versionName='1.0.279'" before-badging.txt
+      - name: Apply only approved navigation artwork to the existing test
+        run: |
+          python3 tools/arena-test-nav-repack.py BaseArenaTest.apk assets/tasarim/gezinme5.webp ArenaTest-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -f -P 16 4 ArenaTest-unsigned.apk ArenaTest-aligned.apk
+      - name: Sign with the established ARENA Test key
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_PASS"
+          umask 077
+          key="$RUNNER_TEMP/arena-nav-test.keystore"
+          trap 'rm -f "$key"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in test.keystore.enc -out "$key"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --ks-key-alias arenatest --out ArenaTest.apk ArenaTest-aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs ArenaTest.apk | tee new-certificate.txt
+          grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e' new-certificate.txt
+          "$BT/aapt2" dump badging ArenaTest.apk > new-badging.txt
+          grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1439' versionName='1.0.280'" new-badging.txt
+          "$BT/zipalign" -c -P 16 4 ArenaTest.apk
+          unzip -p ArenaTest.apk assets/public/assets/tasarim/gezinme5.webp | cmp - assets/tasarim/gezinme5.webp
+          unzip -p ArenaTest.apk assets/public/arena-tasarim.js | grep -F 'gezinme5.webp?v=20261223-nav' >/dev/null
+          sha256sum ArenaTest.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-Test-1.0.280-Alt-Menu
+          path: ArenaTest.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Publish isolated test-only prerelease (not latest, not Play)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: arena-test-nav-280
+          name: ARENA Test 1.0.280 – Alt menü
+          target_commitish: ${{ github.sha }}
+          body: "Ayrı ARENA Test paketi. Yalnız onaylanan alt menü görseli ve sürüm bilgisi değiştirildi. Play ve mevcut ana sürüm etkilenmez."
+          files: ArenaTest.apk
+          prerelease: true
+          make_latest: false

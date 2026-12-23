@@ -71,7 +71,7 @@ build();
 ana.insertBefore(root,hub);
 
 var nav=document.createElement('nav');nav.id='azNav';nav.setAttribute('aria-label','ARENA alt menü');
-nav.innerHTML='<div class="az-nav-ic"><img src="'+A+'gezinme5.webp?v=1" alt="" decoding="async">'+
+nav.innerHTML='<div class="az-nav-ic"><img src="'+A+'gezinme5.webp?v=20261223-nav" alt="" decoding="async">'+
  '<button data-az-nav="home" aria-label="Ana Sayfa"></button><button data-az-nav="league" aria-label="Lig"></button>'+
  '<button class="az-oyna" data-az-nav="play" aria-label="Hemen Oyna"></button><button data-az-nav="challenge" aria-label="Meydan Oku"></button>'+
  '<button data-az-nav="friends" aria-label="Arkadaşlar"></button></div>';
