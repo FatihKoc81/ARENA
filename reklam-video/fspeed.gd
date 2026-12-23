@@ -74,6 +74,10 @@ func _run() -> void:
 		race.cine.finish_intro()
 		await atla(int(e("ATLA", "330")))
 		race.hud.visible = hud
+		race.cine.layer.visible = false
+		for c in race.cars:   # sürtünme kıvılcımı bu çizimde düz beyaz kare çıkıyor
+			if c.sparks:
+				c.sparks.visible = false
 		if race.siren:
 			pass
 		nitro_a = kare + int(e("NA", "40"))
@@ -84,6 +88,10 @@ func _run() -> void:
 			c.far = 1800.0
 			race.add_child(c)
 			c.make_current()
+			var dolgu := OmniLight3D.new()   # kameradan hafif dolgu ışığı
+			dolgu.light_energy = float(e("DOLGU", "1.6")); dolgu.omni_range = 13.0; dolgu.light_color = Color(1.0, 0.93, 0.86)
+			c.add_child(dolgu)
+			dolgu.position = Vector3(-1.2, 1.3, 0.5)
 			var tip := e("TIP", "on")
 			cine = func(t: float) -> void:
 				var tr: Transform3D = player.global_transform
