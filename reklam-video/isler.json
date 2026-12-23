@@ -1,106 +1,18 @@
 [
 {
-"ad": "F-tan",
-"oyun": "fspeed",
+"ad": "D-g11b",
+"oyun": "derbi",
 "env": {
-"DK": "65",
-"N": "230",
+"JOB": "gol",
+"SEED": "11",
+"GF": "1491",
+"ONCE": "125",
+"N": "268",
 "TOD": "1",
-"PIST": "1",
-"JOB": "tanitim"
+"KAM": "takip",
+"DK": "60",
+"YA": "96",
+"YB": "190"
 }
-},
-{
-"ad": "F-takip",
-"oyun": "fspeed",
-"env": {
-"DK": "65",
-"N": "112",
-"TOD": "1",
-"PIST": "1",
-"JOB": "takip",
-"NA": "60",
-"NB": "130"
-}
-},
-{
-"ad": "F-yan",
-"oyun": "fspeed",
-"env": {
-"DK": "65",
-"N": "112",
-"TOD": "0",
-"PIST": "2",
-"JOB": "kamera",
-"TIP": "yan",
-"BOYA": "1"
-}
-},
-{
-"ad": "F-yagmur",
-"oyun": "fspeed",
-"env": {
-"DK": "65",
-"N": "112",
-"TOD": "0",
-"PIST": "0",
-"JOB": "takip",
-"HAVA": "1",
-"NA": "200",
-"NB": "201"
-}
-},
-{
-"ad": "F-on",
-"oyun": "fspeed",
-"env": {
-"DK": "65",
-"N": "112",
-"TOD": "1",
-"PIST": "1",
-"JOB": "kamera",
-"TIP": "on"
-}
-},
-{
-"ad": "F-nitro",
-"oyun": "fspeed",
-"env": {
-"DK": "65",
-"N": "112",
-"TOD": "1",
-"PIST": "4",
-"JOB": "kamera",
-"TIP": "tekerlek",
-"NA": "8",
-"NB": "110"
-}
-},
-{
-"ad": "F-drone",
-"oyun": "fspeed",
-"env": {
-"DK": "65",
-"N": "112",
-"TOD": "0",
-"PIST": "3",
-"JOB": "kamera",
-"TIP": "drone"
-}
-},
-{
-"ad": "F-tel",
-"oyun": "fspeed",
-"env": {
-"DK": "65",
-"N": "60",
-"TOD": "1",
-"PIST": "1",
-"JOB": "takip",
-"HUD": "1",
-"NA": "5",
-"NB": "60"
-},
-"boyut": "1920x1080"
 }
 ]
