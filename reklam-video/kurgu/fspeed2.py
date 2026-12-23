@@ -62,10 +62,10 @@ def telf(im,t,fr):
     if 11*b<=t<12*b: u=t-11*b; koy(im,telefon(tel.kare(int(round(u*FPS))),970),W/2+(1-out(u/.35))*900,930,1,.97+.03*u)
 V.ozel.append(telf)
 # 6) kapanış: oyunun ana ekranı
-hb=ac(GA+'home/home_bg.jpg').crop((225,0,1893,672)); hs=1.3; HB=uzat(buyut(hb,hs),760,800,.3,.1,ust_n=26); cx=(1058-225)*hs
-CY=1290 if not HIK else 1560
+hb=ac(GA+'home/home_bg.jpg').crop((225,0,1893,672)); hs=1.3; HB=uzat(buyut(hb,hs),760,800 if not HIK else 1500,.3,.1,ust_n=26); cx=(1058-225)*hs
+CY=1290 if not HIK else 1690
 sul=lambda X,Y,t:(6*np.sin(Y*.035+t*5)*np.clip((Y-1560)/160,0,1),2.5*np.sin(X*.02+t*4)*np.clip((Y-1560)/160,0,1))
-V.plan(12*b,S+1,Sahne(HB,[(0,cx,1300,1.15),(.35,cx,CY,.9),(1,cx,CY,.86)],2*b+.5,derin=der((cx,760+720*.93,430,230,1)),kay=(0,18),isik=supur(-600,3200,300,.5,.95,.4,.3,2.4),bloom=.6,parca=[Parca(60,'kor',(255,140,70),4,.8,alt=1.0)],dalga=sul,vin=.3),1,1,sars=16)
+V.plan(12*b,S+1,Sahne(HB,[(0,cx,1300,1.15),(.35,cx,CY,.9),(1,cx,CY,.86)] if not HIK else [(0,cx,1500,1.0),(.35,cx,CY,.79),(1,cx,CY,.76)],2*b+.5,derin=der((cx,760+720*.93,430,230,1)),kay=(0,18),isik=supur(-600,3200,300,.5,.95,.4,.3,2.4),bloom=.6,parca=[Parca(60,'kor',(255,140,70),4,.8,alt=1.0)],dalga=sul,vin=.3),1,1,sars=16)
 B='barlow'; T=lambda m,px=230,r=(255,255,255),r2=None:yazi(m,B,px,r,r2,1.3); tr=(255,176,60)
 V.yaz(.35,2*b,T('KARANLIKTA',190),540,370,'kay'); V.yaz(1.55,2*b,T('BİR CANAVAR VAR',165,(255,235,235),(255,60,50)),540,545,'cak')
 V.yaz(2*b,4*b,T('HANGİSİ',250),540,420,'cak'); V.yaz(4*b,5.5*b,T('SENİN?',320,(255,235,200),tr),540,440,'cak')
@@ -74,7 +74,7 @@ V.yaz(7*b,8*b,T('DİREKSİYONA GEÇ',175),540,400,'kay')
 V.yaz(8*b,9.25*b,T('GAZA BAS',270),540,430,'cak'); V.yaz(9.25*b,10*b,T('YAĞMURDA',230,(225,245,255),(110,190,255)),540,430,'cak')
 V.yaz(10*b,11*b,T('SON',230),540,340,'cak'); V.yaz(10*b+.2,11*b,T('HIZ',340,(255,235,200),tr),540,600,'cak')
 V.yaz(11*b,12*b,T('YARIŞ SENDE',210),540,480,'kay')
-yy=1500 if not HIK else 1120
+yy=1500 if not HIK else 1030
 V.yaz(12*b+.8,S+1,T('Yarış başlasın.',140),540,yy,'yuksel',cik=0); V.yaz(12*b+1.2,S+1,yazi('ANDROID OYUNU','barlow2',62,(255,214,170),harf=10),540,yy+(110 if not HIK else 92),'yuksel',cik=0)
 for q in (3,4.75,7,9.25,11): V.flas(q*b,.35,.14)
 for q in (2,4,5.5,8,10,12): V.flas(q*b,.75,.26)
