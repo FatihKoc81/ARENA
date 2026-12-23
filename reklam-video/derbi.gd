@@ -11,12 +11,31 @@ func kadraj() -> void:
 	var c: Camera3D = m.camera
 	var yakin: bool = (m.state == "goal" and m.state_t > 0.9) or (m.state == "intro" and m.state_t > 3.4) or (m.state == "replay" and int(m.get_meta("rep_shot", 0)) == 2) or (m.state == "restart" and m.restart_kind == "corner" and m.state_t < 1.5)
 	c.keep_aspect = Camera3D.KEEP_HEIGHT if yakin else Camera3D.KEEP_WIDTH
+var yon := 1.0
+var rp := Vector3.ZERO
+var rl := Vector3.ZERO
+var kamTip := "yayin"
+func reklamKam(ilk: bool) -> void:
+	if kamTip != "takip" or m.state != "play" and not (m.state == "goal" and m.state_t < 0.95):
+		return
+	var b: Vector3 = m.ball.position
+	b.y = minf(b.y, 2.0)
+	var w := b + Vector3(-yon * 10.5, 4.6 - b.y, -b.z * 0.12 + 2.0)
+	var l := b.lerp(Vector3(yon * 53.0, 0, 0), 0.35) + Vector3(0, 0.6 - b.y * 0.5, 0)
+	rp = w if ilk else rp.lerp(w, 0.13)
+	rl = l if ilk else rl.lerp(l, 0.16)
+	var c: Camera3D = m.camera
+	c.keep_aspect = Camera3D.KEEP_HEIGHT
+	c.global_position = rp
+	c.look_at(rl, Vector3.UP)
+	c.fov = 56.0
 func rec(n: int, ad: String) -> void:
 	for i in n:
 		var cek := i % stride == 0
 		RenderingServer.render_loop_enabled = cek
 		await process_frame
 		kadraj()
+		reklamKam(i == 0)
 		if cek:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_jpg("%s/%s_%05d.jpg" % [out, ad, i / stride], 0.95)
@@ -58,7 +77,8 @@ func _run() -> void:
 			hiz = v
 			if m.score[0] + m.score[1] > skor:
 				skor = m.score[0] + m.score[1]
-				print("GOL seed=%s kare=%d sutkare=%d [%s] skor=%s %s cel=%s" % [e("SEED"), i, sutf, sut, str(m.score), str(m.scorers[-1]), m.celebrate_player.cel_kind if m.celebrate_player else "-"])
+				print("GOL yon=%.0f seed=%s kare=%d sutkare=%d [%s] skor=%s %s cel=%s" % [m.dir_of(m.scorers[-1].team), e("SEED"), i, sutf, sut, str(m.score), str(m.scorers[-1]), m.celebrate_player.cel_kind if m.celebrate_player else "-"])
+		print("GOL-YOK seed=%s bitti skor=%s" % [e("SEED"), str(m.score)])
 		quit(0)
 		return
 	m.hud.visible = e("HUD") == "1"
@@ -69,6 +89,8 @@ func _run() -> void:
 		m.skip_intro()
 		var gf := int(e("GF"))
 		var once := int(e("ONCE", "150"))
+		kamTip = e("KAM", "yayin")
+		yon = float(e("YON", "1"))
 		await atla(gf - once)
 		await rec(int(e("N", "420")), "gol")
 	print("BITTI skor ", m.score)

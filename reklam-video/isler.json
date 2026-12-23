@@ -1,100 +1,107 @@
 [
 {
-"ad": "d-intro1",
+"ad": "d-tara0",
 "oyun": "derbi",
 "env": {
-"JOB": "intro",
+"JOB": "tara",
+"S0": "1",
+"S1": "8",
+"N": "6000"
+}
+},
+{
+"ad": "d-tara1",
+"oyun": "derbi",
+"env": {
+"JOB": "tara",
+"S0": "9",
+"S1": "16",
+"N": "6000"
+}
+},
+{
+"ad": "d-tara2",
+"oyun": "derbi",
+"env": {
+"JOB": "tara",
+"S0": "17",
+"S1": "24",
+"N": "6000"
+}
+},
+{
+"ad": "d-tara3",
+"oyun": "derbi",
+"env": {
+"JOB": "tara",
+"S0": "25",
+"S1": "32",
+"N": "6000"
+}
+},
+{
+"ad": "d-tara4",
+"oyun": "derbi",
+"env": {
+"JOB": "tara",
+"S0": "33",
+"S1": "40",
+"N": "6000"
+}
+},
+{
+"ad": "d-takip",
+"oyun": "derbi",
+"env": {
+"JOB": "gol",
+"GF": "700",
+"ONCE": "300",
+"N": "480",
 "TOD": "1",
-"STRIDE": "14"
+"STRIDE": "20",
+"KAM": "takip"
 }
 },
 {
-"ad": "f-tan",
-"oyun": "fspeed",
+"ad": "r-ses",
+"oyun": "reset",
 "env": {
-"JOB": "tanitim",
-"STRIDE": "10",
-"PIST": "1",
-"TOD": "1"
+"JOB": "ses"
 }
 },
 {
-"ad": "f-takip",
-"oyun": "fspeed",
+"ad": "r-savas",
+"oyun": "reset",
 "env": {
-"JOB": "takip",
+"JOB": "savas",
 "STRIDE": "12",
-"N": "300",
-"PIST": "0",
-"TOD": "0",
-"HAVA": "1"
+"N": "360"
 }
 },
 {
-"ad": "f-on",
-"oyun": "fspeed",
+"ad": "r-on",
+"oyun": "reset",
 "env": {
-"JOB": "kamera",
+"JOB": "sinema",
 "TIP": "on",
-"STRIDE": "10",
-"PIST": "1",
-"TOD": "1"
+"STRIDE": "12",
+"N": "300"
 }
 },
 {
-"ad": "w-t-kusatma",
-"oyun": "woe",
+"ad": "r-cete",
+"oyun": "reset",
 "env": {
-"IS": "t_kusatma",
-"STRIDE": "15"
+"JOB": "cete",
+"STRIDE": "8"
 }
 },
 {
-"ad": "w-t-meydan",
-"oyun": "woe",
+"ad": "r-sehir",
+"oyun": "reset",
 "env": {
-"IS": "t_meydan",
-"STRIDE": "15"
-}
-},
-{
-"ad": "w-t-tank",
-"oyun": "woe",
-"env": {
-"IS": "t_tank",
-"STRIDE": "15"
-}
-},
-{
-"ad": "w-t-fuze",
-"oyun": "woe",
-"env": {
-"IS": "t_fuze",
-"STRIDE": "15"
-}
-},
-{
-"ad": "w-t-deniz",
-"oyun": "woe",
-"env": {
-"IS": "t_deniz",
-"STRIDE": "15"
-}
-},
-{
-"ad": "w-t-gece",
-"oyun": "woe",
-"env": {
-"IS": "t_gece",
-"STRIDE": "15"
-}
-},
-{
-"ad": "w-u-harita",
-"oyun": "woe",
-"env": {
-"IS": "u_harita",
-"STRIDE": "15"
+"JOB": "sehir",
+"STRIDE": "8"
 }
 }
 ]

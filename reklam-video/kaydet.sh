@@ -5,7 +5,7 @@ if [ "$OYUN" = woe ]; then
   cd oyun; sed -i 's/kalite=Math.min(2,window.devicePixelRatio||1)/kalite=Math.min(3,window.devicePixelRatio||1)/' www/js/3d/sahne.js
   npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1 >/dev/null
   python3 -m http.server 8080 >/dev/null 2>&1 & sleep 1
-  cp "$K/woe.js" ./_reklam.js; time timeout 3900 node _reklam.js; exit
+  cp "$K/woe.js" ./_reklam.js; time timeout ${DK:-6}m node _reklam.js; exit
 fi
 V=4.3; P=oyun/godot; R="--rendering-driver vulkan --rendering-method mobile"
 [ "$OYUN" = derbi ] && V=4.5.1 && P=oyun/native
@@ -28,7 +28,7 @@ PY
 fi
 timeout 900 godot --headless --editor --path $P --quit >/tmp/imp.txt 2>&1 || tail -5 /tmp/imp.txt
 if [ "$JOB" = tara ]; then
-  seq ${S0:-1} ${S1:-16} | xargs -P4 -I{} sh -c "SEED={} timeout 1500 godot --headless --fixed-fps 30 --path $P --script res://_reklam.gd 2>/dev/null | grep GOL"
+  seq ${S0:-1} ${S1:-16} | xargs -P4 -I{} sh -c "SEED={} timeout ${DK:-6}m godot --headless --fixed-fps 30 --path $P --script res://_reklam.gd 2>/dev/null | grep --line-buffered GOL"
   exit
 fi
-time timeout 4000 xvfb-run -a -s "-screen 0 1920x1920x24" godot $R --audio-driver Dummy --disable-vsync --fixed-fps 30 --resolution $BOYUT --path $P --script res://_reklam.gd 2>&1 | grep -v 'mesh_get_surface_count\|Parameter "m" is null'
+time timeout ${DK:-6}m xvfb-run -a -s "-screen 0 1920x1920x24" godot $R --audio-driver Dummy --disable-vsync --fixed-fps 30 --resolution $BOYUT --path $P --script res://_reklam.gd 2>&1 | grep --line-buffered -v 'mesh_get_surface_count\|Parameter "m" is null'
