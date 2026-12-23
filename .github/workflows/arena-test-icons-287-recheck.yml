@@ -1,0 +1,157 @@
+name: ARENA Test 287 - exact released APK independent regression
+on:
+  push:
+    branches: [verify/arena-test-icons-287-recheck]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify exact Test286 and Test287 downloads and unchanged game files
+        run: |
+          set -euo pipefail
+          curl -fL --retry 2 --max-time 180 -o BaseArenaTest.apk https://github.com/FatihKoc81/ARENA/releases/download/arena-test-landscape-286/ArenaTest.apk
+          echo '9b7065efda7aead422dba2ea84ec2d191d359e27e24e3c417818cb0ae43f402d  BaseArenaTest.apk' | sha256sum -c
+          curl -fL --retry 2 --max-time 180 -o ArenaTest.apk https://github.com/FatihKoc81/ARENA/releases/download/arena-test-icons-287/ArenaTest.apk
+          echo '526c6f05aa94827a4deb20295ff755179b8d3812e328e6eb8ea1cef5411485f4  ArenaTest.apk' | sha256sum -c
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt2" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1448' versionName='1.0.287'"
+          python3 - <<'PY2'
+          import zipfile
+          with zipfile.ZipFile('BaseArenaTest.apk') as a,zipfile.ZipFile('ArenaTest.apk') as b:
+              sig=lambda n:n.startswith('META-INF/') and n.upper().endswith(('.SF','.RSA','.DSA','.EC','.MF'))
+              an={n for n in a.namelist() if not sig(n)}
+              bn={n for n in b.namelist() if not sig(n)}
+              assert an==bn
+              changed={n for n in an if a.read(n)!=b.read(n)}
+              assert changed=={'AndroidManifest.xml','assets/public/arena-tasarim.js','assets/public/index.html','assets/public/guncelleme.js'},changed
+              print('All Tank, Pati, Can, Market, artwork and native code entries identical, except icon-only JS, updater/cache, manifest:',changed)
+          PY2
+      - name: Prepare actual native game menu smoke
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts ws@8 --no-audit --no-fund
+          cat > arena-offline-smoke.sh <<'SMOKE'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          for i in {1..25}; do
+            if adb shell pm path android 2>/dev/null | grep -q '^package:'; then ready=1; break; fi
+            sleep 1
+          done
+          test "${ready:-0}" = 1
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb install ArenaTest.apk
+          adb shell am start -W -n com.fatihkoc.arena.mobile.test/com.fatihkoc.arena.mobile.MainActivity
+          for i in {1..35}; do
+            PID=$(adb shell pidof com.fatihkoc.arena.mobile.test 2>/dev/null | tr -d '\r' | cut -d' ' -f1 || true)
+            if [ -n "$PID" ]; then
+              adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null || true
+              if curl -fsS --max-time 2 http://127.0.0.1:9222/json | grep -q webSocketDebuggerUrl; then WEBVIEW=1; break; fi
+            fi
+            sleep 2
+          done
+          test "${WEBVIEW:-0}" = 1
+          timeout 140 node <<'NODE'
+          const fs=require('node:fs');const watchdog=setTimeout(()=>{console.error("Regression watchdog deadline");process.exit(1)},135000);const assert=require('node:assert/strict'),WebSocket=require('ws'),{execFileSync}=require('node:child_process');
+          (async()=>{
+            const pages=await (await fetch('http://127.0.0.1:9222/json')).json(),page=pages.find(x=>x.type==='page'&&x.webSocketDebuggerUrl);
+            assert.ok(page);const ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.once('open',r);ws.once('error',j)});
+            let seq=0;const cdp=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;const f=data=>{const x=JSON.parse(data);if(x.id!==id)return;ws.off('message',f);x.error?reject(Error(JSON.stringify(x.error))):resolve(x.result)};ws.on('message',f);ws.send(JSON.stringify({id,method,params}))});
+            const ev=async(expression)=>{const x=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(x.exceptionDetails)throw Error(JSON.stringify(x.exceptionDetails));return x.result.value};
+            const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+            const until=async(expr,why)=>{for(let i=0;i<30;i++){const v=await ev(expr);if(v)return v;await sleep(450)}throw Error(why)};
+            const tap=async(p)=>{const dpr=await ev('devicePixelRatio');execFileSync('adb',['shell','input','tap',String(Math.round(p.x*dpr)),String(Math.round(p.y*dpr))],{timeout:10000});await sleep(450)};
+            try{
+              await until("!!(window.Capacitor?.isNativePlatform()&&window.ArenaOyunGiris&&window.ArenaTankBattleCity&&window.Ekonomi&&document.querySelector('#azHome [data-az-oyun]'))",'native home did not load');
+              const initial=await ev(`(()=>{window.ArenaAuth.kapat();window.ArenaHub.profile();let l=document.querySelector('#azHome .az-hs-can[data-az="lives"]');l.click();const life=document.querySelector('.ek-dlg .ek-msg')?.textContent;window.Ekonomi.sorKapat();document.querySelector('#azHome .az-hs-altin[data-az="market"]').click();const market=[...document.querySelectorAll('.ek-dlg .ek-opt')].some(x=>x.textContent.includes('Test marketi – fiyat listesi'));window.Ekonomi.sorKapat();return {life,market,tank:window.ArenaOyunGiris.var('tankBattleCity'),pati:window.ArenaOyunGiris.var('superPati'),other:window.ArenaOyunGiris.var('bilardo')}})()`);
+              assert.match(initial.life,/2 \/ 2/);assert.equal(initial.market,true);assert.equal(initial.tank,false);assert.equal(initial.pati,false);assert.equal(initial.other,true);await sleep(800);
+              for(const [id,diff,main,layer,others] of [
+                ['tankBattleCity','arenaTankDifficulty','TEK OYUNCU','arenaTankLayer',['ONLINE ODA KUR','KODLA KATIL','KURALLAR · BAŞARIMLAR']],
+                ['superPati','arenaPatiDifficulty','OYNA','arenaIframeLayer',['BÖLÜMLER','AYARLAR','NASIL OYNANIR?','LİDER TABLOSU']]
+              ]){
+                await until('innerHeight>innerWidth','waiting for portrait home');
+                const spot=await ev(`(()=>{const e=document.querySelector('#azHome [data-az-oyun="${id}"]');if(!e)return null;const r=e.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);window.__ciClicks=[];document.addEventListener('click',e=>window.__ciClicks.push({tag:e.target.tagName,id:e.target.id,cl:e.target.className,x:e.clientX,y:e.clientY,card:e.target.closest('[data-az-oyun]')?.dataset.azOyun}),{capture:true});return {x,y,hit:hit?.closest('[data-az-oyun]')?.dataset.azOyun,w:innerWidth,h:innerHeight,dpr:devicePixelRatio,tag:hit?.tagName,cl:hit?.className}})()`);
+                console.log('Home card coordinates',id,spot);
+                assert.equal(spot.hit,id,'actual game card hit target');await tap(spot);
+                console.log('Post tap',await ev(`(()=>{const f=document.getElementById('${layer}')?.querySelector('iframe');return {clicks:window.__ciClicks,w:innerWidth,h:innerHeight,portrait:window.ArenaOyunGiris.acik(),layer:!!f,src:f?.src,vis:f&&getComputedStyle(f).visibility,menu:f?.contentDocument?.getElementById('menu')?.textContent.slice(0,120)}})()`));
+                try{await until(`!!(innerWidth>innerHeight&&!window.ArenaOyunGiris.acik()&&document.getElementById('${layer}')?.querySelector('iframe')?.contentDocument?.getElementById('${diff}')&&getComputedStyle(document.getElementById('${layer}').querySelector('iframe')).visibility==='visible')`,id+' did not open direct native landscape');}catch(e){console.log('Final diagnostic',await ev(`(()=>{const f=document.getElementById('${layer}')?.querySelector('iframe');return {clicks:window.__ciClicks,w:innerWidth,h:innerHeight,orientation:screen.orientation?.type,portrait:window.ArenaOyunGiris.acik(),layer:!!f,src:f?.src,vis:f&&getComputedStyle(f).visibility,menu:f?.contentDocument?.getElementById('menu')?.textContent.slice(0,300),cap:!!window.Capacitor?.Plugins?.ScreenOrientation}})()`));throw e}
+                const data=await ev(`(()=>{const f=document.getElementById('${layer}').querySelector('iframe'),d=f.contentDocument;const e=d.getElementById('${diff}');const boxes=[...d.querySelectorAll('#menu .mb')].map(b=>{const r=b.getBoundingClientRect();return {text:b.textContent.trim(),x:r.x,y:r.y,w:r.width,h:r.height}});const r=e.getBoundingClientRect();return {w:d.defaultView.innerWidth,h:d.defaultView.innerHeight,boxes,diff:e.textContent,spot:{x:r.x+r.width/2,y:r.y+r.height/2}}})()`);
+                assert.ok(data.w>data.h);for(const b of data.boxes)assert.ok(b.x>=-1&&b.y>=-1&&b.w>10&&b.h>10&&b.x+b.w<=data.w+1&&b.y+b.h<=data.h+1,JSON.stringify(b));for(const t of [main,...others])assert.ok(data.boxes.some(b=>b.text.includes(t)),t);
+                await tap(data.spot);
+                const next=await ev(`(()=>{const d=document.getElementById('${layer}').querySelector('iframe').contentDocument;return {txt:d.getElementById('${diff}').textContent,stored:d.defaultView.localStorage.getItem('arenaZorluk_${id}')}})()`);
+                assert.notEqual(next.txt,data.diff);assert.match(next.stored,/^[1-4]$/);
+                // Simulated attached gamepad state, polled by actual existing game loop. No physical controller claimed.
+                await ev(`(()=>{const f=document.getElementById('${layer}').querySelector('iframe'),w=f.contentWindow,d=f.contentDocument;d.getElementById('${diff}').focus();w.__ciPad={id:'CI gamepad',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.defineProperty(w.navigator,'getGamepads',{configurable:true,value:()=>[w.__ciPad]});return true})()`);
+                await sleep(600);
+                const prev=await ev(`document.getElementById('${layer}').querySelector('iframe').contentDocument.getElementById('${diff}').textContent`);
+                await ev(`(()=>{const f=document.getElementById('${layer}').querySelector('iframe');f.contentDocument.getElementById('${diff}').focus();f.contentWindow.__ciPad.buttons[0]={pressed:true,value:1};return true})()`);
+                await until(`document.getElementById('${layer}').querySelector('iframe').contentDocument.getElementById('${diff}').textContent!==${JSON.stringify(prev)}`,id+' gamepad A not received');
+                await ev(`(()=>{const f=document.getElementById('${layer}').querySelector('iframe');f.contentWindow.__ciPad.buttons[0]={pressed:false,value:0};return true})()`);
+                const play=await ev(`(()=>{const f=document.getElementById('${layer}').querySelector('iframe'),d=f.contentDocument;const e=[...d.querySelectorAll('#menu .mb')].find(b=>b.textContent.includes('${main}'));const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+                await tap(play);await until(`document.getElementById('${layer}').querySelector('iframe').contentDocument.getElementById('menu').classList.contains('gizli')`,id+' actual gameplay not started');
+                // Use the actual visible game back control, not direct invocation of the close function.
+                if(id==='tankBattleCity'){
+                  const g=await ev(`(()=>{const e=document.getElementById('${layer}').querySelector('iframe').contentDocument.getElementById('hGeri');const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+                  await tap(g);
+                  await until(`!!document.getElementById('${layer}').querySelector('iframe').contentDocument.querySelector('#menu .cikis')`,'Tank game back did not reach its own menu');
+                  const b=await ev(`(()=>{const e=document.getElementById('${layer}').querySelector('iframe').contentDocument.querySelector('#menu .cikis');const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);await tap(b);
+                }else{
+                  const b=await ev(`(()=>{const e=document.querySelector('#${layer} > button[aria-label="ARENA ana menü"]');const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);await tap(b);
+                }
+                await until(`!document.getElementById('${layer}')&&document.documentElement.classList.contains('arena-home-fixed')&&innerHeight>innerWidth`,id+' home restoration failed');
+                console.log(id+' actual home touch, direct landscape, full menu geometry, touch difficulty, gamepad A fixture, actual gameplay and home restoration verified');
+              }
+                          fs.writeFileSync("regression-complete.ok","Tank and Pati both passed");
+            }finally{ws.close();clearTimeout(watchdog)}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+          test -s regression-complete.ok
+          SMOKE
+          chmod +x arena-offline-smoke.sh
+      - name: Enable runner KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+      - name: Boot Android 14 and verify direct native landscape games
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 15
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 300
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save
+          script: timeout 300 bash arena-offline-smoke.sh
+      - name: Diagnose native smoke failure
+        if: failure()
+        run: |
+          timeout 10 adb devices -l || true
+          if timeout 5 adb get-state 2>/dev/null | grep -qx device; then
+            timeout 20 adb logcat -d -t 150 AndroidRuntime:E chromium:E '*:S' || true
+          else
+            echo 'No running emulator; diagnostic skipped.'
+          fi
+
+
