@@ -1,4 +1,4 @@
-name: ARENA market and demo-ad combined full unsigned verification
+name: ARENA combined native app and offline emulator verification
 on:
   push:
     branches: [dot/arena-market-v2-ads-full-verify-20261223]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   compile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -793,3 +793,79 @@ jobs:
           ! grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' "$M"
           sha256sum "$AAB"
           echo "Full ARENA bundle build verified; not signed, not distributed, no checkout."
+
+      - name: Build disposable debug APK for offline emulator only
+        working-directory: android
+        run: bash ./gradlew --no-daemon :app:assembleDebug
+      - name: Boot clean offline Android 35 emulator and open actual app
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          echo no | avdmanager create avd -n arenaSmoke -k "system-images;android-35;google_apis;x86_64" --force
+          emulator -avd arenaSmoke -no-window -no-audio -no-boot-anim -wipe-data -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/arena-emulator.log" 2>&1 &
+          adb wait-for-device
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 5; done'
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          adb install android/app/build/outputs/apk/debug/app-debug.apk
+          adb shell am start -W -n com.fatihkoc.arena.mobile/.MainActivity
+          sleep 15
+          adb shell pidof com.fatihkoc.arena.mobile
+      - name: Verify actual WebView entrypoint and native fail-closed gates, offline
+        run: |
+          set -euo pipefail
+          PID=$(adb shell pidof com.fatihkoc.arena.mobile | tr -d '\r' | cut -d' ' -f1)
+          adb shell cat /proc/net/unix | grep "webview_devtools_remote_$PID"
+          adb forward tcp:9222 localabstract:webview_devtools_remote_$PID
+          npm install --no-save --ignore-scripts ws@8 --no-audit --no-fund
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const WebSocket = require('ws');
+          (async()=>{
+            const pages=await (await fetch('http://127.0.0.1:9222/json')).json();
+            const page=pages.find(x=>x.type==='page' && x.webSocketDebuggerUrl);
+            assert.ok(page,'actual application WebView');
+            const ws=new WebSocket(page.webSocketDebuggerUrl);
+            await new Promise((r,j)=>{ws.once('open',r);ws.once('error',j)});
+            let seq=0;
+            const evaluate=expression=>new Promise((resolve,reject)=>{
+              const id=++seq;
+              function f(data){const x=JSON.parse(data);if(x.id!==id)return;ws.off('message',f);
+                if(x.error||x.result?.exceptionDetails)reject(Error(JSON.stringify(x.error||x.result.exceptionDetails)));
+                else resolve(x.result.result.value);
+              }
+              ws.on('message',f);
+              ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,awaitPromise:true,returnByValue:true}}));
+            });
+            try{
+              const ready=await evaluate("!!(window.Capacitor?.isNativePlatform() && window.Ekonomi?.dukkan && window.ArenaBillingLicenseTest && window.cemberReklam && window.ARENA_PLAY)");
+              assert.equal(ready,true,'full app scripts rendered in native WebView');
+              const results=await evaluate(`(async()=>{
+                const before=window.Ekonomi.altin();
+                window.Ekonomi.dukkan();
+                const title=document.querySelector('.ek-dlg h3')?.textContent;
+                const options=[...document.querySelectorAll('.ek-dlg .ek-opt')].map(e=>e.textContent);
+                const gate=await window.Capacitor.Plugins.ArenaBilling.launch({productId:'invalid'}).then(()=>false,e=>e.message==='Checkout disabled');
+                const consent=await window.Capacitor.Plugins.ArenaAdConsent.canRequestAds();
+                const reward=await new Promise(r=>window.cemberReklam('odul',r));
+                return {title,options,gate,consent:consent.canRequestAds,reward,before,after:window.Ekonomi.altin(),available:window.ArenaBillingLicenseTest.available(),ultra:window.ArenaBillingLicenseTest.ultraVoice()};
+              })()`);
+              assert.match(results.title,/Market/);
+              assert.equal(results.options.some(x=>x.includes('Reklam izle')),true);
+              assert.equal(results.options.some(x=>x.includes('lisans testi')),false);
+              assert.equal(results.gate,true);
+              assert.equal(results.consent,false);
+              assert.equal(results.reward,false);
+              assert.equal(results.before,results.after);
+              assert.equal(results.available,false);
+              assert.equal(results.ultra,false);
+              console.log('Native offline WebView, real market UI, checkout gate, consent denial and no reward/Ultra verified.');
+            }finally{ws.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+          adb shell am force-stop com.fatihkoc.arena.mobile
+          adb emu kill
