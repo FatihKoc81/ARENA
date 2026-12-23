@@ -1,16 +1,10 @@
 [
 {
-"ad": "D-g11",
-"oyun": "derbi",
+"ad": "w-harita",
+"oyun": "woe",
 "env": {
-"JOB": "gol",
-"SEED": "11",
-"GF": "1491",
-"ONCE": "125",
-"N": "255",
-"TOD": "1",
-"KAM": "takip",
-"DK": "60"
+"IS": "harita",
+"DK": "15"
 }
 }
 ]
