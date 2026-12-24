@@ -882,10 +882,32 @@ jobs:
           grep -F 'versionName="1.0.293-mediation-test"' "$RUNNER_TEMP/arena1452-manifest.xml"
           grep -F 'ca-app-pub-8747781588851121~8050175477' "$RUNNER_TEMP/arena1452-manifest.xml"
           ! grep -qF 'ca-app-pub-3940256099942544~3347511713' "$RUNNER_TEMP/arena1452-manifest.xml"
-          unzip -p "$AAB" 'base/dex/classes*.dex' | strings > "$RUNNER_TEMP/arena1452-dex-strings.txt"
-          grep -Fx 'ca-app-pub-8747781588851121/6187125931' "$RUNNER_TEMP/arena1452-dex-strings.txt"
-          grep -Fx 'ca-app-pub-8747781588851121/2381768983' "$RUNNER_TEMP/arena1452-dex-strings.txt"
-          grep -F 'ArenaMediationTestPlugin' "$RUNNER_TEMP/arena1452-dex-strings.txt"
+          python - "$AAB" <<'PY'
+          import sys, zipfile, struct, re
+          expected = {b'ca-app-pub-8747781588851121/6187125931', b'ca-app-pub-8747781588851121/2381768983', b'Lcom/fatihkoc/arena/mobile/ArenaMediationTestPlugin;'}
+          found = set()
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              entries = [n for n in z.namelist() if re.fullmatch(r'base/dex/classes[0-9]*\.dex', n)]
+              assert entries, "No compiled DEX"
+              for name in entries:
+                  data = z.read(name)
+                  assert data.startswith(b'dex\n') and len(data)>=0x70
+                  count, off = struct.unpack_from('<II',data,0x38)
+                  assert count<1500000 and off+count*4<=len(data)
+                  for i in range(count):
+                      p=struct.unpack_from('<I',data,off+i*4)[0]
+                      assert p<len(data)
+                      # string_data_item starts with ULEB128 UTF-16 length, not a printable delimiter.
+                      for _ in range(5):
+                          v=data[p];p+=1
+                          if v<128: break
+                      else: raise AssertionError("Invalid DEX string length")
+                      end=data.index(0,p)
+                      item=data[p:end]
+                      if item in expected: found.add(item)
+          assert found==expected, "Missing exact compiled mediation unit or plugin: "+repr(expected-found)
+          print("Verified exact two mapped ad-unit strings and mediation bridge in compiled DEX")
+          PY
           (cd "$T" && sha256sum *.aab > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
