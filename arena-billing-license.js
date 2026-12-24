@@ -25,7 +25,7 @@
  function wallet(mode,w){
   if(!w||w.testOnly!==testOnly(mode)||!["gold","diamonds","continues","premiumUntil"].every(k=>Number.isSafeInteger(w[k])&&w[k]>=0)||typeof w.adFree!=="boolean")throw Error("invalid_wallet");
   if(mode==="license"&&(!Number.isSafeInteger(w.ultraUntil)||w.ultraUntil<0))throw Error("invalid_test_wallet");
-  if(mode==="live"&&(!["goldDebt","diamondsDebt"].every(k=>Number.isSafeInteger(w[k])&&w[k]>=0)||w.continues!==0||typeof w.premium!=="boolean"||w.voiceAvailable!==false))throw Error("invalid_live_wallet");
+  if(mode==="live"&&(!["goldDebt","diamondsDebt"].every(k=>Number.isSafeInteger(w[k])&&w[k]>=0)||typeof w.premium!=="boolean"||w.voiceAvailable!==false))throw Error("invalid_live_wallet");
   return w;
  }
  function available(){return !!state&&validUser(current())&&current().uid===state.uid;}
@@ -44,7 +44,7 @@
     // A live SKU cannot be shown for sale unless the server explicitly authorizes its delivery.
     var allowed=mode==="license"?Object.keys(labels):Array.isArray(a.allowedProducts)?a.allowedProducts.filter(known):[];
     var old=state&&state.uid===u.uid&&state.mode===mode&&state.account===a.accountId?state:null;
-    state={uid:u.uid,mode,account:a.accountId,epoch:e,wallet:w,updated:Date.now(),checkout:a.checkoutEnabled===true,
+    state={uid:u.uid,mode,account:a.accountId,epoch:e,wallet:w,updated:Date.now(),checkout:a.checkoutEnabled===true,soloEnabled:a.soloEnabled===true,
         items:(Array.isArray(l.items)?l.items:[]).filter(x=>known(x.id)&&allowed.includes(x.id)&&typeof x.price==="string"&&x.price.trim()&&x.price.length<=64&&!x.blocked&&(x.id==="arena_premium_monthly"?x.kind==="subs":x.kind==="inapp")),
         pending:new Set(old?.pending||[]),launching:old?.launching||false,syncing:false,status:old?.status||""};
     var next=state;if(!listenerStarted){listenerStarted=true;try{await plugin.addListener("purchasesUpdated",function(data){void handleEvent(data);});}catch{listenerStarted=false;throw Error("listener_unavailable");}}
@@ -119,16 +119,24 @@
  }
  function adFree(){return available()&&Date.now()-state.updated<=120000&&state.wallet.adFree===true&&state.wallet.premiumUntil>Date.now()&&(state.mode==="license"||state.wallet.premium===true);}
  function adEligibility(){if(!available()||!state.updated||Date.now()-state.updated>120000)return "unknown";if(adFree())return "ad-free";if(state.launching||state.syncing||state.pending.has("arena_premium_monthly"))return "unknown";return "allow";}
+ function soloContext(s){
+  var key=s.epoch+"|"+s.mode+"|"+s.account,valid=()=>available()&&state.epoch===s.epoch&&state.mode===s.mode&&state.account===s.account&&state.uid===s.uid&&state.soloEnabled===true;
+  return {key,mode:s.mode,valid,request:async function(path,body){
+    if(!valid()||!["/solo/state","/solo/start","/solo/answer","/solo/continue","/solo/exchange"].includes(path))throw Error("solo_unavailable");
+    return call(s.mode,path,body,current());
+  },update:function(x){if(valid()){state.wallet={...state.wallet,gold:x.gold,diamonds:x.diamonds,continues:x.continues,goldDebt:x.goldDebt,diamondsDebt:x.diamondsDebt};}}};
+ }
  function open(geri){
   if(!available())return;
   var s=state,w=s.wallet,ops=[];
   if(s.checkout&&!s.launching&&!s.syncing&&!s.pending.size&&Date.now()-s.updated<=120000)s.items.forEach(x=>ops.push({t:(s.mode==="license"?"Test · ":"")+labels[x.id]+" · "+x.price+(x.kind==="subs"?"/ay":""),f:function(){buy(x.id);}}));
-  if(s.mode==="license"&&s.updated&&w.gold>=200)ops.push({t:"5 devam hakkı · 200 test altını",f:function(){exchange("continue_5",geri);}});
-  if(s.mode==="license"&&s.updated&&w.gold>=500)ops.push({t:"15 devam hakkı · 500 test altını",f:function(){exchange("continue_15",geri);}});
+  if(s.soloEnabled&&window.ArenaSoloMarket)ops.push({t:"Milyoner · Güvenli tek kişilik",f:function(){window.ArenaSoloMarket.open(soloContext(s),function(){open(geri);});}});
+  if(!s.soloEnabled&&s.mode==="license"&&s.updated&&w.gold>=200)ops.push({t:"5 devam hakkı · 200 test altını",f:function(){exchange("continue_5",geri);}});
+  if(!s.soloEnabled&&s.mode==="license"&&s.updated&&w.gold>=500)ops.push({t:"15 devam hakkı · 500 test altını",f:function(){exchange("continue_15",geri);}});
   ops.push({t:"Satın alımları geri yükle / bakiyeyi yenile",f:async function(){await refresh();if(available())open(geri);}});
   ops.push({t:"Kapat",c:"gri",f:function(){if(geri)geri();}});
   var prefix=s.mode==="license"?"Sanal ödeme. Ayrı test bakiyesi: ":"Google Play satın alınmış bakiye: ";
-  var summary=s.updated?prefix+w.gold+" altın · "+w.diamonds+" elmas"+(s.mode==="license"?" · "+w.continues+" devam hakkı":""):"Bakiye doğrulanıyor.";
+  var summary=s.updated?prefix+w.gold+" altın · "+w.diamonds+" elmas"+(" · "+w.continues+" devam hakkı"):"Bakiye doğrulanıyor.";
   if(s.mode==="live"&&s.updated&&(w.goldDebt||w.diamondsDebt))summary+=" · İade düzeltmesi bekleyen borç var.";
   if(adFree())summary+=" · Premium aktif.";
   if(s.status)summary+=" "+s.status;if(!s.checkout)summary+=" Satın alma şu anda kapalı.";
