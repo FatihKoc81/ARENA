@@ -6,8 +6,8 @@ function one(s,a,b){if(s.split(a).length!==2)throw Error('Unexpected mediation a
 const config=JSON.parse(fs.readFileSync(base+'/assets/capacitor.config.json','utf8'));
 if(config.appId!=='com.fatihkoc.arena.mobile'||config.server?.url)throw Error('Unexpected owner Play package/origin');
 const mode=process.env.ARENA_MEDIATION_BUILD_MODE||'DEMO_DISABLED';
-if(!['DEMO_DISABLED','OWNER_TEST_LOAD_ONLY'].includes(mode))throw Error('No live mediation variant');
-const armed=mode==='OWNER_TEST_LOAD_ONLY';
+if(!['DEMO_DISABLED','OWNER_TEST_SAMPLE_VISIBLE'].includes(mode))throw Error('No live mediation variant');
+const armed=mode==='OWNER_TEST_SAMPLE_VISIBLE';
 if(armed&&['ARENA_MEDIATION_OWNER_TEST_APPROVED','ARENA_MEDIATION_DASHBOARD_FORCE_TEST_VERIFIED','ARENA_MEDIATION_ADMOB_TEST_DEVICE_VERIFIED','ARENA_MEDIATION_PRIVACY_PARTNERS_VERIFIED'].some(k=>process.env[k]!=='true'))throw Error('Owner approval, test device, forced test and privacy partner verification required');
 const app='ca-app-pub-8747781588851121~8050175477',reward='ca-app-pub-8747781588851121/6187125931',inter='ca-app-pub-8747781588851121/2381768983';
 let p=fs.readFileSync(path.join(__dirname,'ArenaMediationTestPlugin.java'),'utf8');
@@ -33,7 +33,7 @@ html=one(html,anchor,anchor+'<script src="arena-mediation-test.js?v=bidding-test
 fs.writeFileSync(web+'/index.html',html);
 let account=fs.readFileSync(web+'/hesap.js','utf8');
 const row='      (window.arenaReklamOnayi ? \'<button class="hs-bt gri" data-hs="reklam-onay">Reklam gizlilik seçenekleri</button>\' : \'\') +';
-account=one(account,row,row+'\n      (window.arenaMediationTest ? \'<button class="hs-bt gri" data-hs="mediation-test">AdMob + Unity Ads · tanılama</button>\' : \'\') +');
-account=one(account,'    else if (a === "reklam-onay" && window.arenaReklamOnayi) window.arenaReklamOnayi();','    else if (a === "reklam-onay" && window.arenaReklamOnayi) window.arenaReklamOnayi();\n    else if (a === "mediation-test" && window.arenaMediationTest) void window.arenaMediationTest();');
+account=one(account,row,row+'\n      (window.arenaMediationTest ? \'<button class="hs-bt gri" data-hs="mediation-test">AdMob + Unity Ads · tanılama</button>\' : \'\') +\n      (window.arenaVisibleSampleTest ? \'<button class="hs-bt gri" data-hs="visible-sample-test">Google örnek TEST reklamını göster</button>\' : \'\') +');
+account=one(account,'    else if (a === "reklam-onay" && window.arenaReklamOnayi) window.arenaReklamOnayi();','    else if (a === "reklam-onay" && window.arenaReklamOnayi) window.arenaReklamOnayi();\n    else if (a === "mediation-test" && window.arenaMediationTest) void window.arenaMediationTest();\n    else if (a === "visible-sample-test" && window.arenaVisibleSampleTest) void window.arenaVisibleSampleTest();');
 fs.writeFileSync(web+'/hesap.js',account);
 console.log('Legacy AdMob 25.6.0 and Unity mediation adapter 4.22.0.0; verification only; test load enabled='+armed);
