@@ -88,7 +88,14 @@ public final class ArenaMediationTestPlugin extends Plugin {
         });
     }
     private boolean validActivity(){Activity a=getActivity();return a!=null&&!a.isFinishing()&&!a.isDestroyed();}
-    private boolean properPackage(){return "com.fatihkoc.arena.mobile".equals(getContext().getPackageName());}
+    private boolean properPackage(){
+        try{
+            String id=getContext().getPackageName();if(!"com.fatihkoc.arena.mobile".equals(id))return false;
+            android.content.pm.PackageInfo pi=getContext().getPackageManager().getPackageInfo(id,0);
+            long code=android.os.Build.VERSION.SDK_INT>=28?pi.getLongVersionCode():pi.versionCode;
+            return code==1452L&&"1.0.293-mediation-test".equals(pi.versionName);
+        }catch(Exception ex){return false;}
+    }
     private boolean device(){try{return new AdRequest.Builder().build().isTestDevice(getContext());}catch(Throwable e){return false;}}
     private boolean ump(){try{return UserMessagingPlatform.getConsentInformation(getContext()).canRequestAds();}catch(Throwable e){return false;}}
     private boolean adapter(){try{Class.forName("com.google.ads.mediation.unity.UnityMediationAdapter",false,getClass().getClassLoader());return true;}catch(Throwable e){return false;}}
