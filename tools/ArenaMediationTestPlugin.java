@@ -1,0 +1,96 @@
+package com.fatihkoc.arena.mobile;
+import android.app.Activity;
+import com.getcapacitor.*;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.ads.mediation.unity.UnityMediationAdapter;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.ResponseInfo;
+import com.google.android.gms.ads.rewarded.RewardedAd;
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
+import com.google.android.gms.ads.interstitial.InterstitialAd;
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.ump.UserMessagingPlatform;
+import com.google.android.ump.ConsentRequestParameters;
+/** Owner diagnostic; no ad show, reward or wallet mutation; optional one-shot test LOAD only. */
+@CapacitorPlugin(name="ArenaMediationTest")
+public final class ArenaMediationTestPlugin extends Plugin {
+    private static final boolean NETWORK_TEST_ARMED = false;
+    private static final String REWARDED_TEST_UNIT = "";
+    private static final String INTERSTITIAL_TEST_UNIT = "";
+    private boolean busy, rewardedAttempted, interstitialAttempted;
+    private boolean unitsConfigured(){return REWARDED_TEST_UNIT.matches("ca-app-pub-[0-9]{16}/[0-9]{10}")&&INTERSTITIAL_TEST_UNIT.matches("ca-app-pub-[0-9]{16}/[0-9]{10}");}
+    private boolean enabled(){return NETWORK_TEST_ARMED&&properPackage()&&unitsConfigured();}
+    private String network(ResponseInfo info){
+        String n=info==null?null:info.getMediationAdapterClassName();
+        if("com.google.ads.mediation.unity.UnityMediationAdapter".equals(n)||"com.google.ads.mediation.unity.UnityAdapter".equals(n))return "unity";
+        if("com.google.ads.mediation.admob.AdMobAdapter".equals(n)||"com.google.android.gms.ads.MobileAds".equals(n))return "admob";
+        return "other_or_unknown";
+    }
+    private void probeResult(PluginCall c,String state,String network,int code){
+        busy=false;
+        JSObject r=new JSObject();r.put("state",state);r.put("network",network);r.put("code",code);r.put("testOnly",true);r.put("rewardGranted",false);c.resolve(r);
+    }
+    @PluginMethod public void prepareConsent(PluginCall c){
+        if(!enabled()){answer(c,"network_disabled");return;}
+        if(!Boolean.TRUE.equals(c.getBoolean("explicitTestConsent",false))||!device()||!validActivity()){answer(c,"admob_test_device_required");return;}
+        Activity a=getActivity();
+        a.runOnUiThread(()->{
+            if(busy||!device()||!validActivity()){answer(c,"busy_or_unverified");return;}
+            busy=true;
+            try{
+                UnityMediationAdapter.setTestMode(true);
+                UserMessagingPlatform.getConsentInformation(a).requestConsentInfoUpdate(a,new ConsentRequestParameters.Builder().build(),
+                  ()->UserMessagingPlatform.loadAndShowConsentFormIfRequired(a,error->{busy=false;answer(c,error==null&&ump()?"consent_ready":"ump_required");}),
+                  error->{busy=false;answer(c,"ump_required");});
+            }catch(RuntimeException e){busy=false;answer(c,"ump_required");}
+        });
+    }
+    @PluginMethod public void probeLoad(PluginCall c){
+        if(!enabled()){answer(c,"network_disabled");return;}
+        String kind=c.getString("kind","");
+        if(!"rewarded".equals(kind)&&!"interstitial".equals(kind)){answer(c,"invalid_kind");return;}
+        boolean consent=Boolean.TRUE.equals(c.getBoolean("explicitTestConsent",false));
+        Activity a=getActivity();if(a==null){answer(c,"activity_required");return;}
+        a.runOnUiThread(()->{
+            boolean reward="rewarded".equals(kind);
+            if(busy||(reward?rewardedAttempted:interstitialAttempted)){answer(c,"test_already_used");return;}
+            boolean d=device(),u=ump(),v=validActivity();
+            if(!consent||!d||!u||!v){answer(c,ArenaMediationTestGate.blocked(true,consent,d,u,false,v));return;}
+            try{
+                UnityMediationAdapter.setTestMode(true);
+                if(!ArenaMediationTestGate.allowed(true,consent,d,u,UnityMediationAdapter.isTestMode(),v)){answer(c,"unity_test_required");return;}
+                busy=true;if(reward)rewardedAttempted=true;else interstitialAttempted=true;
+                MobileAds.initialize(a,init->a.runOnUiThread(()->{
+                    if(!busy)return;
+                    AdRequest req=new AdRequest.Builder().build();
+                    if(!ArenaMediationTestGate.allowed(true,consent,req.isTestDevice(a),ump(),UnityMediationAdapter.isTestMode(),validActivity())){
+                        probeResult(c,"test_checks_changed","none",-1);return;
+                    }
+                    // Load only. Do not call show, receive rewards, or retry.
+                    try{
+                        if(reward)RewardedAd.load(a,REWARDED_TEST_UNIT,req,new RewardedAdLoadCallback(){
+                            @Override public void onAdLoaded(RewardedAd ad){probeResult(c,"loaded_no_show",network(ad.getResponseInfo()),0);}
+                            @Override public void onAdFailedToLoad(LoadAdError error){probeResult(c,"no_fill_or_error","none",error.getCode());}
+                        });
+                        else InterstitialAd.load(a,INTERSTITIAL_TEST_UNIT,req,new InterstitialAdLoadCallback(){
+                            @Override public void onAdLoaded(InterstitialAd ad){probeResult(c,"loaded_no_show",network(ad.getResponseInfo()),0);}
+                            @Override public void onAdFailedToLoad(LoadAdError error){probeResult(c,"no_fill_or_error","none",error.getCode());}
+                        });
+                    }catch(RuntimeException ex){probeResult(c,"test_unavailable","none",-1);}
+                }));
+            }catch(RuntimeException ex){busy=false;answer(c,"test_unavailable");}
+        });
+    }
+    private boolean validActivity(){Activity a=getActivity();return a!=null&&!a.isFinishing()&&!a.isDestroyed();}
+    private boolean properPackage(){return "com.fatihkoc.arena.mobile".equals(getContext().getPackageName());}
+    private boolean device(){try{return new AdRequest.Builder().build().isTestDevice(getContext());}catch(Throwable e){return false;}}
+    private boolean ump(){try{return UserMessagingPlatform.getConsentInformation(getContext()).canRequestAds();}catch(Throwable e){return false;}}
+    private boolean adapter(){try{Class.forName("com.google.ads.mediation.unity.UnityMediationAdapter",false,getClass().getClassLoader());return true;}catch(Throwable e){return false;}}
+    private void answer(PluginCall c,String state){JSObject r=new JSObject();r.put("state",state);r.put("testOnly",true);r.put("adapterPresent",adapter());r.put("networkArmed",enabled());r.put("rewardGranted",false);c.resolve(r);}
+    @PluginMethod public void status(PluginCall c){
+        // Deliberately no call to MobileAds, Unity, UMP, or advertising IDs from status.
+        answer(c,enabled()?"test_checks_required":"network_disabled");
+    }
+}
