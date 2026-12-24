@@ -8,3 +8,7 @@ keep_vars = true
 # Workers AI: Whisper (sesli cevap) — ücretsiz günlük kota
 [ai]
 binding = "AI"
+
+# Billing reconciliation is inert unless explicit server fulfillment and reconcile gates are enabled.
+[triggers]
+crons = ["*/5 * * * *"]

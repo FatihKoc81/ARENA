@@ -247,6 +247,26 @@
           ".validate": "false"
         }
       }
+    },
+    "arenaMarketV2LicenseTest": {
+      ".read": false,
+      ".write": false
+    },
+    "arenaBillingLicenseTest": {
+      ".read": false,
+      ".write": false
+    },
+    "arenaMarketV3LiveWallets": {
+      ".read": false,
+      ".write": false
+    },
+    "arenaMarketV3LiveClaims": {
+      ".read": false,
+      ".write": false
+    },
+    "arenaMarketV3LiveReconcile": {
+      ".read": false,
+      ".write": false
     }
   }
 }

@@ -9,7 +9,7 @@
     { id: "altin1200", t: "🪙 1.200 Altın", f: "₺249,99", n: 1200 }
   ];
   // Google Play sürümünde ödeme bağlanana kadar (window.cemberSatinAl) satış düğmeleri hiç gösterilmez
-  function satisAcik() { return !window.ARENA_PLAY || typeof window.cemberSatinAl === "function"; }
+  function satisAcik() { return !window.ARENA_PLAY; }
   var PREMIUM_URUN = { id: "premium", t: "👑 Premium Üyelik", f: "₺79,99/ay" };
 
   // Aynı alan adında birden fazla uygulama varsa (firtina/, arena/) kayıtlar ayrı tutulur
@@ -17,7 +17,7 @@
   var altin = 100, premium = false, kullanici = "Oyuncu" + (1000 + Math.floor(Math.random() * 9000));
   try {
     var ga = localStorage.getItem(UYG + "cemberAltin"); if (ga !== null) altin = Math.max(0, parseInt(ga, 10) || 0);
-    premium = localStorage.getItem(UYG + "cemberPremium") === "1";
+    premium = !window.ARENA_PLAY && localStorage.getItem(UYG + "cemberPremium") === "1";
     var gu = localStorage.getItem(UYG + "cemberAd"); if (gu) kullanici = gu; else localStorage.setItem(UYG + "cemberAd", kullanici);
   } catch (e) {}
 
@@ -103,7 +103,7 @@
     return simdi - acilisT >= GECIS_ILK && simdi - son >= GECIS_ARA;
   }
   function reklam(tur, cb) {
-    if (premium && tur === "gecis") { cb(true); return; } // Premium: ara reklam yok
+    if ((window.ARENA_PLAY ? !!window.ArenaBillingMarket?.adFree() : premium) && tur === "gecis") { cb(true); return; } // Premium: ara reklam yok
     if (tur === "gecis") {
       var simdi = Date.now();
       if (!gecisSerbest(simdi)) { cb(true); return; }
@@ -143,6 +143,7 @@
     barYaz();
   }
   function satinAl(urun, ok) {
+    if(window.ARENA_PLAY){if(window.ArenaBillingMarket?.available())window.ArenaBillingMarket.open(null);else dukkan(null,"Google Play satın alma şu anda kapalı.");return;}
     var bitir = function (b) { if (b) ok(); else dukkan(null, "Satın alma tamamlanmadı"); };
     if (typeof window.cemberSatinAl === "function") window.cemberSatinAl(urun.id, bitir); // gerçek ödeme: bunu bağla
     else dukkan(null, "Güvenli mağaza ödemesi henüz bağlanmadı. Ödeme alınmadı ve altın eklenmedi.");
@@ -164,6 +165,10 @@
         barYaz(); dukkan(geri, "👑 Premium aktif!");
       });
     } });
+    // Separate authoritative Play paid wallet; never add purchased funds to the local game balance.
+    if(window.ARENA_PLAY && window.ArenaBillingMarket?.available()) {
+      ops.push({t:window.ArenaBillingMarket.label(),f:function(){window.ArenaBillingMarket.open(geri);}});
+    }
     ops.push({ t: "Kapat", c: "gri", f: function () { if (geri) geri(); } });
     sor("Market 🏪", (not ? "<b>" + not + "</b><br>" : "") + "Bakiyen: 🪙 " + altin + " · 💎 " + elmas + (premium ? "<br>👑 Premium: ara reklam yok" : satisAcik() ? "<br>👑 Premium ile ara reklamsız oyna" : ""), ops);
   }
@@ -202,6 +207,7 @@
 
   // Alt bölüm (ekranın altına sabit): altın + satın alma, premium, puan. el görünürken açılır.
   function premiumTikla() {
+    if(window.ARENA_PLAY){if(window.ArenaBillingMarket?.available())window.ArenaBillingMarket.open(null);else sor("Premium","Google Play satın alma şu anda kapalı.",[{t:"Tamam",f:function(){}}]);return;}
     var tamam = [{ t: "Tamam", c: "gri", f: function () {} }];
     if (premium) { sor("👑 Premium", "Premium üyeliğin aktif: ara reklam yok.", tamam); return; }
     satinAl(PREMIUM_URUN, function () {
@@ -213,9 +219,10 @@
     var b = o.el.querySelectorAll(".ek-dk");
     b[0].firstChild.textContent = "👤 " + kullanici; b[0].lastChild.textContent = o.sev ? o.sev() : "Adın";
     b[1].firstChild.textContent = "🪙 " + altin;
-    b[2].firstChild.textContent = "👑"; b[2].lastChild.textContent = premium ? "Premium ✓" : "Premium";
-    b[2].classList.toggle("on", premium);
-    if (!satisAcik()) { b[1].lastChild.textContent = "Altın Kazan"; if (!premium) b[2].style.display = "none"; }
+    var verifiedPremium=window.ARENA_PLAY?!!window.ArenaBillingMarket?.adFree():premium;
+    b[2].firstChild.textContent = "👑"; b[2].lastChild.textContent = verifiedPremium ? "Premium ✓" : "Premium";
+    b[2].classList.toggle("on", verifiedPremium);
+    if (!satisAcik()) { b[1].lastChild.textContent = "Altın Kazan"; b[2].style.display=verifiedPremium||window.ArenaBillingMarket?.available()?"":"none"; }
     b[3].firstChild.textContent = "⭐ " + (o.puan ? o.puan() : 0).toLocaleString("tr-TR");
     b[3].lastChild.textContent = o.etiket ? o.etiket() : "Puan"; // örn. "Puan · #7" (sıralama)
   }

@@ -1,3 +1,6 @@
+import {serveBilling} from "./arena-billing-server.mjs";
+import {billingIdentity,bearerBillingToken} from "./arena-billing-auth.mjs";
+import {isLiveBillingPath,liveBillingEnabled,serveLiveBilling,runLiveBillingReconciliation} from "./arena-billing-live-routes.mjs";
 
 const PROJECT_ID = "arena-mobile-1453";
 const DATABASE_URL = "https://arena-mobile-1453-default-rtdb.europe-west1.firebasedatabase.app";
@@ -1014,7 +1017,23 @@ async function handleTurn(request, env, origin) {
   return reply({ iceServers: [], configured: false }, 200, origin);
 }
 
+function billingReply(data,status,origin){
+  return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Pragma":"no-cache",...corsHeaders(origin)}});
+}
+async function verifiedBillingAccount(request,env){
+  const token=bearerBillingToken(request);
+  if(!token)return null;
+  return billingIdentity(token,{verifySignedToken:verifyIdTokenJwt,apiKey:env.FIREBASE_API_KEY,projectId:PROJECT_ID});
+}
 export default {
+  async scheduled(event,env,ctx){
+    // No scheduled billing access or external calls when source defaults off.
+    if(!liveBillingEnabled(env)||env.ARENA_PLAY_BILLING_LIVE_RECONCILIATION_ENABLED!=="true")return;
+    ctx.waitUntil((async()=>{try{
+      const r=await runLiveBillingReconciliation(env,{dbAccessToken:await serviceAccessToken(env),databaseUrl:DATABASE_URL});
+      if(!r?.ok)console.warn("arena_live_reconciliation_unavailable");
+    }catch{console.warn("arena_live_reconciliation_unavailable");}})());
+  },
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
 
@@ -1026,6 +1045,31 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    if(isLiveBillingPath(url.pathname)){
+      if(origin&&!ALLOWED_ORIGINS.has(origin))return billingReply({error:"origin_not_allowed"},403,origin);
+      if(url.pathname==="/billing/live/v1/rtdn")return billingReply({error:"not_found"},404,origin);
+      if(!liveBillingEnabled(env))return billingReply({error:"live_billing_disabled"},503,origin);
+      const account=await verifiedBillingAccount(request,env);
+      if(!account)return billingReply({error:"billing_login_required"},401,origin);
+      try{
+        const r=await serveLiveBilling(request,env,{uid:account.uid,dbAccessToken:await serviceAccessToken(env),databaseUrl:DATABASE_URL});
+        return billingReply(r.result,r.status,origin);
+      }catch{return billingReply({error:"live_billing_unavailable"},503,origin);}
+    }
+    if (url.pathname === "/billing/config" || url.pathname === "/billing/verify" || url.pathname === "/billing/balance" || url.pathname === "/billing/spend" || ["/billing/v2/config","/billing/v2/balance","/billing/v2/verify","/billing/v2/spend","/billing/v2/subscription","/billing/v2/preflight"].includes(url.pathname) || url.pathname.startsWith("/billing/v2/solo/")) {
+      if (origin && !ALLOWED_ORIGINS.has(origin)) return billingReply({error:"Origin not allowed"},403,origin);
+      if (env.ARENA_PLAY_BILLING_LICENSE_TEST !== "true") return billingReply({error:"billing_not_enabled"},503,origin);
+      const account=await verifiedBillingAccount(request,env);
+      if (!account) return billingReply({error:"billing_login_required"},401,origin);
+      try {
+        const uid=account.uid;
+        if (!(env.ARENA_PLAY_BILLING_LICENSE_UIDS||"").split(",").map(x=>x.trim()).includes(uid))
+          return billingReply({error:"license_tester_required"},403,origin);
+        const r=await serveBilling(request,env,{uid,dbAccessToken:await serviceAccessToken(env),databaseUrl:DATABASE_URL});
+        return billingReply(r.result,r.status,origin);
+      } catch {return billingReply({error:"billing_unavailable"},502,origin);}
+    }
 
     // Teşhis: sırlar, Google servis yetkisi ve veritabanı okuması (değer döndürmez, yalnız durum)
     if (request.method === "GET" && url.pathname === "/durum") {
