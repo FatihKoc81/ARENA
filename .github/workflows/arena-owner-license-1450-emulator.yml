@@ -64,6 +64,12 @@ jobs:
             test -s "$RUNNER_TEMP/emutest/$code.apk"
           done
           rm -f "$RUNNER_TEMP/emutest/fixture.p12"
+      - name: Install missing official Ubuntu emulator runtime dependency
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libpulse0
+          ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep -F 'libpulse.so.0'
       - name: Boot disposable emulator; block all external network BEFORE installing ARENA
         run: |
           set -euo pipefail
