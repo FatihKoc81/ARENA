@@ -1,0 +1,919 @@
+name: ARENA 1454 explicit Google demo visible verification (NO PLAY UPLOAD)
+on:
+  push:
+    branches: [verify/arena-1454-visible-google-sample-test]
+    paths: [.github/workflows/arena-unity-bidding-1454-verify.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compile:
+    if: github.repository == 'FatihKoc81/ARENA' || github.repository == 'FatihKoc81/Arena'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5d3a393dc8ffc20c941735c02deb907513a1356a
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36'
+          accept-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify exact source and synthetic WebView contract
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 5d3a393dc8ffc20c941735c02deb907513a1356a
+          node --check arena-billing-license.js
+          node --check ekonomi.js
+          node --check tools/play-hazirla.js
+          node --check arena-solo-market.js
+          node --test tests/arena-market-client.test.mjs tests/arena-solo-client.test.mjs tests/arena-owner-1451.test.cjs
+          node --test tests/arena-mediation-test.cjs
+          mkdir -p "$RUNNER_TEMP/mediation-gate-classes"
+          javac -d "$RUNNER_TEMP/mediation-gate-classes" tools/ArenaMediationTestGate.java tests/ArenaMediationTestGateTest.java
+          java -ea -cp "$RUNNER_TEMP/mediation-gate-classes" com.fatihkoc.arena.mobile.ArenaMediationTestGateTest
+          javac -d "$RUNNER_TEMP/mediation-gate-classes" tools/ArenaSdkTestHash.java tests/ArenaSdkTestHashTest.java
+          java -ea -cp "$RUNNER_TEMP/mediation-gate-classes" com.fatihkoc.arena.mobile.ArenaSdkTestHashTest
+          grep -q 'LICENSE_TEST_BUILD = false' tools/ArenaBillingPlugin.java
+          grep -q 'LIVE_BILLING_BUILD = false' tools/ArenaBillingPlugin.java
+          grep -q 'ULTRA_VOICE_VERIFIED=false' tools/ArenaBillingPlugin.java
+      - name: Bağımlılıkları yükle
+        run: npm install --no-audit --no-fund --retry=5 --fetch-timeout=120000
+
+      - name: TTS köprüsünü derle
+        run: npx esbuild tts-bridge-entry.js --bundle --format=iife --platform=browser --outfile=tts-bridge.js
+
+      - name: Three.js oyun motorunu yalnızca çalışma alanında derle
+        run: |
+          set -e
+          npx esbuild arena-3d-entry.mjs --bundle --minify --format=iife --platform=browser --outfile=arena-3d.js
+
+      - name: Web dosyalarını hazırla
+        run: |
+          WEB=$(node -p "require('./capacitor.config.json').webDir || 'www'")
+          if [ "$WEB" != "." ]; then
+            mkdir -p "$WEB"
+            cp *.html *.css manifest.json sw.js *.js icon-*.png *.webp "$WEB"/ 2>/dev/null || true
+            cp -r assets "$WEB"/ 2>/dev/null || true
+          fi
+
+      - name: Paket adını yazdır
+        run: |
+          node -p "'appId: ' + require('./capacitor.config.json').appId"
+
+      - name: Android projesini hazırla
+        run: |
+          [ -d android ] || npx cap add android
+          node <<'NODE'
+          const fs = require('fs');
+          const f = 'android/variables.gradle';
+          let s = fs.readFileSync(f, 'utf8');
+          if (!s.includes('rgcfaIncludeGoogle =')) {
+            s = s.replace('ext {', "ext {\n    rgcfaIncludeGoogle = true\n");
+          } else {
+            s = s.replace(/rgcfaIncludeGoogle\s*=\s*.*$/, '    rgcfaIncludeGoogle = true');
+          }
+          if (!s.includes('androidxCredentialsVersion =')) {
+            s = s.replace('ext {', "ext {\n    androidxCredentialsVersion = '1.3.0'\n");
+          } else {
+            s = s.replace(/androidxCredentialsVersion\s*=\s*.*$/, "    androidxCredentialsVersion = '1.3.0'");
+          }
+          fs.writeFileSync(f, s);
+          console.log('Firebase Authentication Google provider dependency enabled');
+          NODE
+          npx cap sync android
+
+      - name: AdMob eklentisini kur
+        run: npm install @capacitor-community/admob@^6 --no-audit --no-fund
+
+      - name: AdMob uygulama kimliğini ekle
+        env:
+          ADMOB_APP_ID: 'ca-app-pub-3940256099942544~3347511713'
+        run: |
+          npx cap sync android
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 23/' android/variables.gradle || true
+          node -e "
+          const fs=require('fs');
+          const f='android/app/src/main/AndroidManifest.xml';
+          let x=fs.readFileSync(f,'utf8');
+          if(!x.includes('com.google.android.gms.ads.APPLICATION_ID')){
+            x=x.replace('</application>','    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"'+process.env.ADMOB_APP_ID+'\"/>\n    </application>');
+            fs.writeFileSync(f,x);
+          }
+          console.log('AdMob app id:',process.env.ADMOB_APP_ID);"
+
+      - name: Firebase Android bildirim yapılandırması
+        run: |
+          if [ ! -f google-services.json ]; then echo "HATA: Depo kökünde google-services.json bulunamadı"; exit 1; fi
+          cp google-services.json android/app/google-services.json
+          node <<'NODE'
+          const fs = require('fs');
+          const cfg = JSON.parse(fs.readFileSync('google-services.json', 'utf8'));
+          const appId = require('./capacitor.config.json').appId;
+          const client = (cfg.client || []).find(c => c.client_info?.android_client_info?.package_name === appId);
+          if (!client) throw new Error(`google-services.json içinde ${appId} paketine ait Android istemcisi yok`);
+
+          const root = 'android/build.gradle';
+          let b = fs.readFileSync(root, 'utf8');
+          if (!b.includes('com.google.gms:google-services')) {
+            if (!/dependencies\s*\{/.test(b)) throw new Error('android/build.gradle içinde dependencies bloğu bulunamadı');
+            b = b.replace(/dependencies\s*\{/, m => m + "\n        classpath 'com.google.gms:google-services:4.4.2'");
+          }
+          fs.writeFileSync(root, b);
+
+          const app = 'android/app/build.gradle';
+          let a = fs.readFileSync(app, 'utf8');
+          if (!a.includes('com.google.gms.google-services')) a += "\napply plugin: 'com.google.gms.google-services'\n";
+          fs.writeFileSync(app, a);
+
+          const mf = 'android/app/src/main/AndroidManifest.xml';
+          let m = fs.readFileSync(mf, 'utf8');
+          if (!m.includes('android.permission.POST_NOTIFICATIONS')) {
+            if (!m.includes('<application')) throw new Error('AndroidManifest.xml içinde application etiketi bulunamadı');
+            m = m.replace('<application', '<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/>\n    <application');
+          }
+          // Whisper sesli cevap: WebView mikrofonu (getUserMedia). Capacitor ikisini birden ister; biri yoksa reddeder.
+          for (const izin of ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS']) {
+            if (!m.includes(izin)) m = m.replace('<application', '<uses-permission android:name=\"' + izin + '\"/>\n    <application');
+          }
+          fs.writeFileSync(mf, m);
+          console.log('Firebase Android yapılandırması tamamlandı:', appId);
+          NODE
+          grep -q 'com.google.gms.google-services' android/app/build.gradle
+          grep -i 'push-notifications' android/capacitor.settings.gradle || { echo 'HATA: Push Notifications eklentisi Android projesine eklenmedi'; exit 1; }
+          test -f android/app/google-services.json
+
+      - name: Oyunlara göre ekran yönünü serbest bırak
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const file = 'android/app/src/main/AndroidManifest.xml';
+          let xml = fs.readFileSync(file, 'utf8');
+          if (/android:screenOrientation="[^"]*"/.test(xml)) {
+            xml = xml.replace(/android:screenOrientation="[^"]*"/, 'android:screenOrientation="unspecified"');
+          } else {
+            xml = xml.replace('<activity', '<activity android:screenOrientation="unspecified"');
+          }
+          fs.writeFileSync(file, xml);
+          console.log('Android orientation set to unspecified; game screens can request landscape.');
+          NODE
+          grep -n screenOrientation android/app/src/main/AndroidManifest.xml
+
+      - name: AdMob eklentisi Android projesinde mi kontrol et
+        run: |
+          npm ls @capacitor/core @capacitor-community/admob || true
+          grep -i admob android/capacitor.settings.gradle || { echo "HATA: AdMob eklentisi Android projesine eklenmedi"; exit 1; }
+          grep -i "capacitor-app" android/capacitor.settings.gradle || { echo "HATA: Geri tuşu eklentisi (@capacitor/app) Android projesine eklenmedi"; exit 1; }
+          grep -i "speech-recognition" android/capacitor.settings.gradle || { echo "HATA: Sesli cevap eklentisi (@capacitor-community/speech-recognition) Android projesine eklenmedi"; exit 1; }
+
+      - name: ARENA tek dokunuş APK güncelleyicisini ekle
+        run: |
+          set -e
+          ID=$(node -p "require('./capacitor.config.json').appId")
+          PKG_PATH=$(echo "$ID" | tr '.' '/')
+          SRC="android/app/src/main/java/$PKG_PATH"
+          mkdir -p "$SRC"
+          cat > "$SRC/ArenaUpdaterPlugin.java" <<'JAVA'
+          package com.fatihkoc.arena.mobile;
+
+          import android.Manifest;
+          import android.app.DownloadManager;
+          import android.content.Context;
+          import android.net.Uri;
+          import android.os.Environment;
+          import android.webkit.URLUtil;
+          import com.getcapacitor.*;
+          import com.getcapacitor.annotation.*;
+          import java.util.*;
+          import org.json.JSONObject;
+
+          @CapacitorPlugin(name = "ArenaUpdater", permissions = {
+            @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
+          })
+          public class ArenaUpdaterPlugin extends Plugin {
+            @PluginMethod
+            public void startDownload(PluginCall call) {
+              if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                  getPermissionState("notifications") != PermissionState.GRANTED) {
+                requestPermissionForAlias("notifications", call, "notificationPermissionResult");
+                return;
+              }
+              enqueue(call);
+            }
+
+            @PermissionCallback
+            private void notificationPermissionResult(PluginCall call) {
+              if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                  getPermissionState("notifications") != PermissionState.GRANTED) {
+                call.reject("İndirme bildirimi için bildirim izni gerekli.");
+                return;
+              }
+              enqueue(call);
+            }
+
+            // F-TRADE gibi: APK uygulamanın kendi önbelleğine indirilir (Downloads'ta kaybolmaz), ilerleme yüzdesi
+            // "guncellemeIlerleme" olayıyla gelir; bitince Android kurulum ekranı doğrudan açılır.
+            private static boolean guvenliAdres(String a) {
+              if (a == null || !URLUtil.isHttpsUrl(a)) return false;
+              String k = a.toLowerCase(java.util.Locale.ROOT);
+              return k.startsWith("https://github.com/fatihkoc81/arena/") || k.startsWith("https://api.github.com/repos/fatihkoc81/arena/releases/assets/");
+            }
+
+            private static java.net.HttpURLConnection baglan(String adres) throws java.io.IOException {
+              java.net.URL u = new java.net.URL(adres);
+              boolean api = adres.startsWith("https://api.github.com/");
+              for (int i = 0; ; i++) {
+                if (i > 6) throw new java.io.IOException("Çok fazla yönlendirme");
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(25000); c.setReadTimeout(30000);
+                c.setRequestProperty("User-Agent", "ARENA-Guncelleyici");
+                if (api && i == 0) c.setRequestProperty("Accept", "application/octet-stream");
+                int k;
+                try { k = c.getResponseCode(); } catch (java.io.IOException e) { c.disconnect(); throw e; }
+                if (k >= 300 && k < 400) {
+                  String loc = c.getHeaderField("Location"); c.disconnect();
+                  u = new java.net.URL(u, loc);
+                  if (!"https".equals(u.getProtocol())) throw new java.io.IOException("Güvensiz yönlendirme");
+                  continue;
+                }
+                if (k != 200) { c.disconnect(); throw new java.io.IOException("HTTP " + k); }
+                return c;
+              }
+            }
+
+            @PluginMethod
+            public void downloadAndInstall(PluginCall call) {
+              final String url = call.getString("url", "https://github.com/FatihKoc81/Arena/releases/latest/download/Arena.apk");
+              if (!guvenliAdres(url)) { call.reject("Güvenli olmayan güncelleme adresi."); return; }
+              // github.com zaman aşımına düşerse sıradaki adres (GitHub API varlık adresi) denenir; her adres 2 kez
+              final java.util.List<String> adresler = new java.util.ArrayList<>();
+              adresler.add(url);
+              try { com.getcapacitor.JSArray y = call.getArray("yedekler"); if (y != null) for (int j = 0; j < y.length(); j++) { String a = y.getString(j); if (guvenliAdres(a)) adresler.add(a); } } catch (Exception ignored) {}
+              new Thread(() -> {
+                java.io.File dir = new java.io.File(getContext().getCacheDir(), "updates");
+                dir.mkdirs();
+                java.io.File tmp = new java.io.File(dir, "ARENA.apk.part"), apk = new java.io.File(dir, "ARENA.apk");
+                java.net.HttpURLConnection c = null;
+                try {
+                  java.io.IOException sonHata = null;
+                  bagla:
+                  for (String adres : adresler) for (int deneme = 0; deneme < 2; deneme++) {
+                    try { c = baglan(adres); sonHata = null; break bagla; }
+                    catch (java.io.IOException e) { sonHata = e; if (c != null) { c.disconnect(); c = null; } }
+                  }
+                  if (sonHata != null) throw sonHata;
+                  long top = c.getContentLengthLong(), n = 0; int son = -2;
+                  try (java.io.InputStream in = new java.io.BufferedInputStream(c.getInputStream());
+                       java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
+                    byte[] buf = new byte[65536]; int r;
+                    while ((r = in.read(buf)) != -1) {
+                      out.write(buf, 0, r); n += r;
+                      int yuzde = top > 0 ? (int) (n * 100 / top) : -1;
+                      if (yuzde != son) { son = yuzde; notifyListeners("guncellemeIlerleme", new JSObject().put("yuzde", yuzde).put("inen", n).put("toplam", top)); }
+                    }
+                  }
+                  if (top > 0 && tmp.length() != top) throw new java.io.IOException("İndirme yarım kaldı");
+                  if (apk.exists()) apk.delete();
+                  if (!tmp.renameTo(apk)) throw new java.io.IOException("Dosya kaydedilemedi");
+                  call.resolve(new JSObject().put("durum", kur(apk)));
+                } catch (Exception e) {
+                  tmp.delete();
+                  call.reject("APK indirilemedi: " + e.getMessage());
+                } finally { if (c != null) c.disconnect(); }
+              }).start();
+            }
+
+            // İzin verildikten sonra (uygulamaya dönünce) indirilen dosyayı yeniden indirmeden kur.
+            @PluginMethod
+            public void installDownloaded(PluginCall call) {
+              java.io.File apk = new java.io.File(new java.io.File(getContext().getCacheDir(), "updates"), "ARENA.apk");
+              if (!apk.exists()) { call.reject("İndirilmiş APK yok."); return; }
+              try { call.resolve(new JSObject().put("durum", kur(apk))); }
+              catch (Exception e) { call.reject("Kurulum açılamadı: " + e.getMessage()); }
+            }
+
+            private String kur(java.io.File apk) {
+              Context ctx = getContext();
+              if (android.os.Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
+                ctx.startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                  Uri.parse("package:" + ctx.getPackageName())).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                return "izin";
+              }
+              Uri uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".arenaupdates", apk);
+              ctx.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+              return "kurulum";
+            }
+
+            private void enqueue(PluginCall call) {
+              try {
+                String url = call.getString("url", "https://github.com/FatihKoc81/Arena/releases/latest/download/Arena.apk");
+                if (!URLUtil.isHttpsUrl(url) || !url.contains("github.com/FatihKoc81/Arena/")) {
+                  call.reject("Güvenli olmayan güncelleme adresi."); return;
+                }
+                DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                req.setTitle("ARENA güncellemesi");
+                req.setDescription("Yeni APK indiriliyor. Tamamlanınca bildirime dokunun.");
+                req.setMimeType("application/vnd.android.package-archive");
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
+                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "ARENA-update.apk");
+                req.setAllowedOverMetered(true);
+                req.setAllowedOverRoaming(false);
+                long id = dm.enqueue(req);
+                getContext().getSharedPreferences("arena_updater", Context.MODE_PRIVATE).edit().putLong("download_id", id).apply();
+                call.resolve(new JSObject().put("downloadId", id).put("message", "Yeni APK indiriliyor. İndirme bitince Android bildirimine dokunun."));
+              } catch (Exception e) {
+                call.reject("APK indirme başlatılamadı: " + e.getMessage(), e);
+              }
+            }
+          }
+          JAVA
+          cat > "$SRC/ArenaDownloadReceiver.java" <<'JAVA'
+          package com.fatihkoc.arena.mobile;
+
+          import android.app.*;
+          import android.content.*;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.app.DownloadManager;
+
+          public class ArenaDownloadReceiver extends BroadcastReceiver {
+            @Override public void onReceive(Context context, Intent intent) {
+              if (!DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
+              long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+              android.content.SharedPreferences prefs = context.getSharedPreferences("arena_updater", Context.MODE_PRIVATE);
+              if (id < 0 || id != prefs.getLong("download_id", -2)) return;
+              DownloadManager dm = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
+              DownloadManager.Query q = new DownloadManager.Query().setFilterById(id);
+              android.database.Cursor c = dm.query(q);
+              boolean ok = false;
+              if (c != null) { try { ok = c.moveToFirst() && c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL; } finally { c.close(); } }
+              if (!ok) return;
+              String channel = "arena_updates";
+              if (Build.VERSION.SDK_INT >= 26) {
+                NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                nm.createNotificationChannel(new NotificationChannel(channel, "ARENA güncellemeleri", NotificationManager.IMPORTANCE_HIGH));
+              }
+              Intent open = new Intent(context, ArenaInstallActivity.class).putExtra("download_id", id);
+              PendingIntent pi = PendingIntent.getActivity(context, (int)id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+              Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(context, channel) : new Notification.Builder(context);
+              b.setSmallIcon(context.getApplicationInfo().icon)
+               .setContentTitle("ARENA güncellemesi hazır")
+               .setContentText("Kurulumu başlatmak için dokunun.")
+               .setAutoCancel(true).setContentIntent(pi);
+              ((NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE)).notify(963, b.build());
+            }
+          }
+          JAVA
+          cat > "$SRC/ArenaInstallActivity.java" <<'JAVA'
+          package com.fatihkoc.arena.mobile;
+
+          import android.app.Activity;
+          import android.app.DownloadManager;
+          import android.content.*;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.provider.Settings;
+          import android.widget.Toast;
+
+          public class ArenaInstallActivity extends Activity {
+            @Override protected void onCreate(Bundle state) {
+              super.onCreate(state);
+              long id = getIntent().getLongExtra("download_id", -1);
+              DownloadManager dm = (DownloadManager)getSystemService(DOWNLOAD_SERVICE);
+              Uri uri = dm.getUriForDownloadedFile(id);
+              if (uri == null) { Toast.makeText(this, "İndirilen APK bulunamadı.", Toast.LENGTH_LONG).show(); finish(); return; }
+              if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                Toast.makeText(this, "ARENA için bilinmeyen uygulama yükleme iznini açın, sonra bildirime tekrar dokunun.", Toast.LENGTH_LONG).show();
+                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                startActivity(settings); finish(); return;
+              }
+              Intent install = new Intent(Intent.ACTION_VIEW);
+              install.setDataAndType(uri, "application/vnd.android.package-archive");
+              install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+              try { startActivity(install); } catch (Exception e) { Toast.makeText(this, "APK kurulum ekranı açılamadı: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
+              finish();
+            }
+          }
+          JAVA
+          cat > "$SRC/ArenaUpdateProvider.java" <<'JAVA'
+          package com.fatihkoc.arena.mobile;
+          // Güncelleme APK'sını kurulum ekranına vermek için ayrı dosya sağlayıcı (Capacitor'unkiyle çakışmasın)
+          public class ArenaUpdateProvider extends androidx.core.content.FileProvider {}
+          JAVA
+          mkdir -p android/app/src/main/res/xml
+          echo '<?xml version="1.0" encoding="utf-8"?><paths><cache-path name="updates" path="updates/"/></paths>' > android/app/src/main/res/xml/arena_update_paths.xml
+          cat > "$SRC/ArenaSesPlugin.java" <<'JAVA'
+          package com.fatihkoc.arena.mobile;
+
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.os.Bundle;
+          import android.speech.tts.TextToSpeech;
+          import android.speech.tts.UtteranceProgressListener;
+          import android.speech.tts.Voice;
+          import com.getcapacitor.*;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.*;
+          import java.util.*;
+          import java.util.concurrent.*;
+
+          // Android ses adları cinsiyet söylemez. Her Türkçe ses kısa bir cümleyi dosyaya okur, sesin perdesi (F0)
+          // ölçülür: ~165 Hz altı erkek. Sonuç cihazda saklanır; ilk açılışta bir kez ölçülür.
+          @CapacitorPlugin(name = "ArenaSes")
+          public class ArenaSesPlugin extends Plugin {
+            // Google girişi hata 10 (DEVELOPER_ERROR) tanısı: kurulu uygulamanın imza SHA-1'i ve nereden kurulduğu.
+            @PluginMethod
+            public void imzaBilgisi(PluginCall call) {
+              try {
+                Context c = getContext();
+                android.content.pm.PackageManager pm = c.getPackageManager();
+                String pkg = c.getPackageName();
+                android.content.pm.Signature[] imzalar;
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                  imzalar = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo.getApkContentsSigners();
+                } else {
+                  imzalar = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNATURES).signatures;
+                }
+                StringBuilder sb = new StringBuilder();
+                for (android.content.pm.Signature im : imzalar) {
+                  byte[] d = java.security.MessageDigest.getInstance("SHA-1").digest(im.toByteArray());
+                  if (sb.length() > 0) sb.append(" , ");
+                  for (int i = 0; i < d.length; i++) { if (i > 0) sb.append(':'); sb.append(String.format(Locale.ROOT, "%02X", d[i])); }
+                }
+                String kaynak;
+                if (android.os.Build.VERSION.SDK_INT >= 30) kaynak = pm.getInstallSourceInfo(pkg).getInstallingPackageName();
+                else kaynak = pm.getInstallerPackageName(pkg);
+                call.resolve(new JSObject().put("sha1", sb.toString()).put("kaynak", kaynak == null ? "" : kaynak));
+              } catch (Exception e) { call.reject("İmza okunamadı: " + e.getMessage()); }
+            }
+
+            // Sesli sohbet: WebView görüşme sesini ahize yerine hoparlöre ver (kulaklık takılıysa kulaklıkta kalır).
+            private boolean kulaklik(android.media.AudioManager am) {
+              for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType();
+                if (t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET || t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                    || t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                    || t == android.media.AudioDeviceInfo.TYPE_USB_HEADSET) return true;
+              }
+              return false;
+            }
+            @PluginMethod
+            public void iletisim(PluginCall call) {
+              boolean acik = Boolean.TRUE.equals(call.getBoolean("acik", true));
+              try {
+                android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+                if (acik) {
+                  am.setMode(android.media.AudioManager.MODE_IN_COMMUNICATION);
+                  boolean hoparlor = !kulaklik(am);
+                  if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    if (hoparlor) {
+                      for (android.media.AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                        if (d.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { am.setCommunicationDevice(d); break; }
+                      }
+                    } else am.clearCommunicationDevice();
+                  } else am.setSpeakerphoneOn(hoparlor);
+                } else {
+                  if (android.os.Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice(); else am.setSpeakerphoneOn(false);
+                  am.setMode(android.media.AudioManager.MODE_NORMAL);
+                }
+                call.resolve();
+              } catch (Exception e) { call.reject("Ses yönlendirme ayarlanamadı: " + e.getMessage()); }
+            }
+
+            private TextToSpeech tts;
+            private volatile boolean hazir = false, baslatildi = false;
+            private final List<PluginCall> bekleyen = new ArrayList<>();
+            private final Map<String, PluginCall> konusmalar = new ConcurrentHashMap<>();
+            private final Map<String, CountDownLatch> dosyalar = new ConcurrentHashMap<>();
+            private final Map<String, Boolean> dosyaTamam = new ConcurrentHashMap<>();
+            private final ExecutorService is = Executors.newSingleThreadExecutor();
+
+            @Override public void load() {
+              tts = new TextToSpeech(getContext(), durum -> {
+                hazir = durum == TextToSpeech.SUCCESS;
+                if (hazir) tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                  @Override public void onStart(String id) {}
+                  @Override public void onDone(String id) { bitir(id, true); }
+                  @Override public void onError(String id) { bitir(id, false); }
+                  @Override public void onStop(String id, boolean kesildi) { bitir(id, false); }
+                });
+                List<PluginCall> l;
+                synchronized (bekleyen) { baslatildi = true; l = new ArrayList<>(bekleyen); bekleyen.clear(); }
+                for (PluginCall c : l) sesler(c);
+              });
+            }
+
+            private void bitir(String id, boolean tamam) {
+              CountDownLatch l = dosyalar.remove(id);
+              if (l != null) { dosyaTamam.put(id, tamam); l.countDown(); }
+              PluginCall c = konusmalar.remove(id);
+              if (c != null) c.resolve(new JSObject().put("tamam", tamam));
+            }
+
+            @PluginMethod public void sesler(PluginCall call) {
+              synchronized (bekleyen) { if (!baslatildi) { bekleyen.add(call); return; } }
+              if (!hazir) { call.reject("Ses motoru açılamadı."); return; }
+              is.execute(() -> {
+                try {
+                  SharedPreferences sp = getContext().getSharedPreferences("arena_ses", Context.MODE_PRIVATE);
+                  String motor = tts.getDefaultEngine();
+                  List<Voice> tr = new ArrayList<>();
+                  Set<Voice> vs = tts.getVoices();
+                  if (vs != null) for (Voice v : vs) { Locale l = v.getLocale(); if (l != null && "tr".equals(l.getLanguage())) tr.add(v); }
+                  Collections.sort(tr, (a, b) -> a.getName().compareTo(b.getName()));
+                  JSArray dizi = new JSArray();
+                  int olculen = 0;
+                  for (Voice v : tr) {
+                    Set<String> oz = v.getFeatures();
+                    boolean kurulu = oz == null || !oz.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED);
+                    String anahtar = "f0|" + motor + "|" + v.getName();
+                    float f0 = sp.getFloat(anahtar, -1f);
+                    if (f0 < 0 && kurulu && olculen < 10) { olculen++; f0 = olc(v); if (f0 > 0) sp.edit().putFloat(anahtar, f0).apply(); }
+                    JSObject o = new JSObject();
+                    o.put("ad", v.getName()); o.put("f0", (double) f0); o.put("ag", v.isNetworkConnectionRequired());
+                    o.put("kalite", v.getQuality()); o.put("kurulu", kurulu);
+                    dizi.put(o);
+                  }
+                  call.resolve(new JSObject().put("sesler", dizi).put("motor", motor == null ? "" : motor));
+                } catch (Exception e) { call.reject("Ses listesi alınamadı: " + e.getMessage()); }
+              });
+            }
+
+            private float olc(Voice v) {
+              File f = new File(getContext().getCacheDir(), "arena_ses_olc.wav");
+              String id = "olc-" + System.nanoTime();
+              try {
+                if (f.exists()) f.delete();
+                CountDownLatch l = new CountDownLatch(1);
+                dosyalar.put(id, l);
+                int sonuc;
+                synchronized (this) { tts.setVoice(v); sonuc = tts.synthesizeToFile("Merhaba, bugün hava çok güzel. Nasılsın, iyi misin?", new Bundle(), f, id); }
+                if (sonuc != TextToSpeech.SUCCESS) { dosyalar.remove(id); return -1; }
+                if (!l.await(12, TimeUnit.SECONDS)) { dosyalar.remove(id); return -1; }
+                Boolean tamam = dosyaTamam.remove(id);
+                if (tamam == null || !tamam) return -1;
+                return perde(f);
+              } catch (Exception e) { return -1; }
+              finally { f.delete(); }
+            }
+
+            private static int le16(byte[] d, int o) { return (d[o] & 0xff) | ((d[o + 1] & 0xff) << 8); }
+            private static int le32(byte[] d, int o) { return le16(d, o) | (le16(d, o + 2) << 16); }
+
+            // WAV (PCM 16 bit) → ortanca temel frekans, Hz. Oktav hatasına karşı en iyinin %88'ine ulaşan ilk tepe seçilir.
+            static float perde(File f) throws IOException {
+              byte[] d = new byte[(int) f.length()];
+              try (DataInputStream in = new DataInputStream(new FileInputStream(f))) { in.readFully(d); }
+              if (d.length < 44 || d[0] != 'R' || d[1] != 'I' || d[2] != 'F' || d[3] != 'F') return -1;
+              int p = 12, sr = 0, bit = 16, kanal = 1, veri = -1, uzun = 0;
+              while (p + 8 <= d.length) {
+                String ad = new String(d, p, 4, "US-ASCII");
+                int boy = le32(d, p + 4);
+                if (ad.equals("fmt ") && p + 24 <= d.length) { kanal = Math.max(1, le16(d, p + 10)); sr = le32(d, p + 12); bit = le16(d, p + 22); }
+                else if (ad.equals("data")) { veri = p + 8; uzun = (boy <= 0 || boy > d.length - veri) ? d.length - veri : boy; break; }
+                if (boy < 0) break;
+                p += 8 + boy + (boy & 1);
+              }
+              if (veri < 0 || sr < 8000 || bit != 16) return -1;
+              int adim = sr > 16000 ? 2 : 1, hz = sr / adim, n = uzun / (2 * kanal) / adim;
+              float[] x = new float[n];
+              float tepe = 0;
+              for (int i = 0; i < n; i++) { int o = veri + i * adim * 2 * kanal; x[i] = (short) le16(d, o) / 32768f; tepe = Math.max(tepe, Math.abs(x[i])); }
+              if (tepe < 1e-3f) return -1;
+              int cer = Math.max(256, hz / 25), minL = Math.max(2, hz / 400), maxL = hz / 60;
+              double[] r = new double[maxL + 1];
+              List<Float> f0 = new ArrayList<>();
+              for (int b = 0; b + cer + maxL < n; b += cer / 2) {
+                double e = 0;
+                for (int i = 0; i < cer; i++) e += x[b + i] * x[b + i];
+                if (Math.sqrt(e / cer) < tepe * 0.08) continue;
+                double eniyi = 0;
+                for (int L = minL; L <= maxL; L++) {
+                  double s = 0, e2 = 0;
+                  for (int i = 0; i < cer; i++) { s += x[b + i] * x[b + i + L]; e2 += x[b + i + L] * x[b + i + L]; }
+                  r[L] = s / Math.sqrt(e * e2 + 1e-12);
+                  if (r[L] > eniyi) eniyi = r[L];
+                }
+                if (eniyi < 0.6) continue;
+                for (int L = minL + 1; L < maxL; L++) {
+                  if (r[L] >= eniyi * 0.88 && r[L] >= r[L - 1] && r[L] >= r[L + 1]) { f0.add((float) hz / L); break; }
+                }
+              }
+              if (f0.size() < 3) return -1;
+              Collections.sort(f0);
+              return f0.get(f0.size() / 2);
+            }
+
+            @PluginMethod public void konus(PluginCall call) {
+              if (!hazir) { call.reject("Ses motoru hazır değil."); return; }
+              String metin = call.getString("metin", ""), ses = call.getString("ses", null);
+              Double hiz = call.getDouble("hiz", 0.9);
+              synchronized (this) {
+                boolean bulundu = false;
+                if (ses != null) {
+                  Set<Voice> vs = tts.getVoices();
+                  if (vs != null) for (Voice v : vs) if (v.getName().equals(ses)) { tts.setVoice(v); bulundu = true; break; }
+                }
+                if (!bulundu) tts.setLanguage(new Locale("tr", "TR"));
+                tts.setSpeechRate(hiz == null ? 0.9f : hiz.floatValue());
+                tts.setPitch(1f);
+                String id = "k-" + System.nanoTime();
+                konusmalar.put(id, call);
+                if (tts.speak(metin, TextToSpeech.QUEUE_FLUSH, new Bundle(), id) != TextToSpeech.SUCCESS) { konusmalar.remove(id); call.reject("Okunamadı."); }
+              }
+            }
+
+            @PluginMethod public void dur(PluginCall call) {
+              try { if (tts != null) tts.stop(); } catch (Exception e) {}
+              call.resolve();
+            }
+
+            @Override protected void handleOnDestroy() {
+              try { if (tts != null) tts.shutdown(); } catch (Exception e) {}
+              is.shutdownNow();
+            }
+          }
+          JAVA
+          node - "$ID" <<'NODE'
+          const fs=require('fs');
+          const id=process.argv[2], mf='android/app/src/main/AndroidManifest.xml';
+          let x=fs.readFileSync(mf,'utf8');
+          if(!x.includes('android.permission.REQUEST_INSTALL_PACKAGES')) x=x.replace('<application','<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application');
+          if(!x.includes('ArenaDownloadReceiver')) x=x.replace('</application>', '  <receiver android:name=".ArenaDownloadReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.DOWNLOAD_COMPLETE"/></intent-filter></receiver>\n  <activity android:name=".ArenaInstallActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>\n</application>');
+          if(!x.includes('ArenaUpdateProvider')) x=x.replace('</application>', '  <provider android:name=".ArenaUpdateProvider" android:authorities="${applicationId}.arenaupdates" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/arena_update_paths"/></provider>\n</application>');
+          fs.writeFileSync(mf,x);
+          const main='android/app/src/main/java/'+id.split('.').join('/')+'/MainActivity.java';
+          if(fs.existsSync(main)){
+            let a=fs.readFileSync(main,'utf8');
+            if(!a.includes('ArenaUpdaterPlugin')) {
+              a=a.replace('import com.getcapacitor.BridgeActivity;','import com.getcapacitor.BridgeActivity;\nimport com.fatihkoc.arena.mobile.ArenaUpdaterPlugin;');
+              a=a.replace('public class MainActivity extends BridgeActivity {','public class MainActivity extends BridgeActivity {\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(ArenaUpdaterPlugin.class);\n        registerPlugin(ArenaSesPlugin.class);\n        super.onCreate(savedInstanceState);\n    }');
+              fs.writeFileSync(main,a);
+            }
+          } else { throw new Error('MainActivity.java bulunamadı: '+main); }
+          NODE
+          echo "Native one-tap APK updater registered."
+      - name: Tam ekran (durum ve gezinme çubuğu gizli, her telefonda kenardan kenara)
+        run: |
+          set -e
+          ID=$(node -p "require('./capacitor.config.json').appId")
+          node - "$ID" <<'NODE'
+          const fs=require('fs');
+          const id=process.argv[2];
+          const main='android/app/src/main/java/'+id.split('.').join('/')+'/MainActivity.java';
+          let a=fs.readFileSync(main,'utf8');
+          if(!a.includes('arenaTamEkran')){
+            if(!a.includes('super.onCreate(savedInstanceState);')) throw new Error('MainActivity onCreate bulunamadı');
+            a=a.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);\n        arenaTamEkranKur();\n        try { getBridge().getWebView().getSettings().setTextZoom(100); } catch (Exception e) {}');
+            const m=`
+              // Tam ekran: içerik durum çubuğu, çentik ve gezinme çubuğunun altına uzanır; çubuklar gizlenir,
+              // kenardan kaydırınca geçici olarak görünür. Klavye açılınca WebView klavyenin üstünde kalır.
+              private void arenaTamEkranKur() {
+                  android.view.Window w = getWindow();
+                  androidx.core.view.WindowCompat.setDecorFitsSystemWindows(w, false);
+                  w.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+                  w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+                  if (android.os.Build.VERSION.SDK_INT >= 28) {
+                      android.view.WindowManager.LayoutParams lp = w.getAttributes();
+                      lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                      w.setAttributes(lp);
+                  }
+                  android.view.View icerik = findViewById(android.R.id.content);
+                  androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(icerik, (v, insets) -> {
+                      int klavye = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
+                      v.setPadding(0, 0, 0, klavye);
+                      // Çubuklar geçici görünse de (Google hesap seçici, kenardan kaydırma) sayfa yeniden yerleşmez:
+                      // WebView'a durum/gezinme çubuğu boşluğu hep 0 gider, çentik boşluğu korunur.
+                      return new androidx.core.view.WindowInsetsCompat.Builder(insets)
+                          .setInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars(), androidx.core.graphics.Insets.NONE)
+                          .build();
+                  });
+                  arenaTamEkran();
+              }
+              private void arenaTamEkran() {
+                  androidx.core.view.WindowInsetsControllerCompat c =
+                      androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                  c.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                  c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+              }
+              @Override public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) arenaTamEkran();
+              }
+              @Override public void onResume() {
+                  super.onResume();
+                  arenaTamEkran();
+              }
+          `;
+            const son=a.lastIndexOf('}');
+            a=a.slice(0,son)+m+'\n}\n';
+            fs.writeFileSync(main,a);
+          }
+          console.log(a);
+          NODE
+          grep -n "arenaTamEkran" android/app/src/main/java/$(echo "$ID" | tr . /)/MainActivity.java
+      - name: Paket adını Gradle'a uygula
+        run: |
+          ID=$(node -p "require('./capacitor.config.json').appId")
+          sed -i -E "s/applicationId \"[^\"]*\"/applicationId \"$ID\"/" android/app/build.gradle
+          grep -n applicationId android/app/build.gradle
+
+      - name: Uygulama adını ayarla
+        run: |
+          sed -i -E 's|<string name="app_name">[^<]*</string>|<string name="app_name">ARENA</string>|; s|<string name="title_activity_main">[^<]*</string>|<string name="title_activity_main">ARENA</string>|' android/app/src/main/res/values/strings.xml
+          grep -n app_name android/app/src/main/res/values/strings.xml
+
+      - name: ARENA uygulama logosunu tüm Android simge türlerine uygula
+        run: |
+          set -e
+          RES=android/app/src/main/res
+          BG="#04102c"
+          if ! command -v magick >/dev/null && ! command -v convert >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq imagemagick
+          fi
+          IM=$(command -v magick || command -v convert)
+          test -s icon-512.png
+          test -s icon-foreground.png
+          $IM icon-512.png -resize 512x512^ -gravity center -extent 512x512 \
+            -alpha set \( -size 512x512 xc:none -fill white -draw "circle 256,256 256,8" \) \
+            -compose DstIn -composite logo-round.png
+          rm -f $RES/mipmap-*/ic_launcher*
+          rm -rf $RES/mipmap-anydpi-v26
+          mkdir -p $RES/mipmap-anydpi-v26 $RES/values
+          for d in "mdpi 108 48" "hdpi 162 72" "xhdpi 216 96" "xxhdpi 324 144" "xxxhdpi 432 192"; do
+            set -- $d
+            mkdir -p $RES/mipmap-$1
+            $IM -size ${2}x${2} xc:none \( icon-foreground.png -resize $(( $2 * 72 / 100 ))x$(( $2 * 72 / 100 )) \) -gravity center -composite $RES/mipmap-$1/ic_launcher_foreground.png
+            $IM icon-512.png -resize $3x$3 $RES/mipmap-$1/ic_launcher.png
+            $IM logo-round.png -resize $3x$3 $RES/mipmap-$1/ic_launcher_round.png
+          done
+          echo "<?xml version=\"1.0\" encoding=\"utf-8\"?><resources><color name=\"ic_launcher_background\">$BG</color></resources>" > $RES/values/ic_launcher_background.xml
+          for n in ic_launcher ic_launcher_round; do
+            echo '<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>' > $RES/mipmap-anydpi-v26/$n.xml
+          done
+          test -s $RES/mipmap-xxxhdpi/ic_launcher.png
+          test -s $RES/mipmap-xxxhdpi/ic_launcher_foreground.png
+          ls -l $RES/mipmap-xxxhdpi
+
+      - name: Prepare complete Play-shaped candidate (unsigned build verification only)
+        run: |
+          set -euo pipefail
+          node tools/play-hazirla.js
+          grep -q 'LICENSE_TEST_BUILD = false' android/app/src/main/java/com/fatihkoc/arena/mobile/ArenaBillingPlugin.java
+          grep -q 'ULTRA_VOICE_VERIFIED=false' android/app/src/main/java/com/fatihkoc/arena/mobile/ArenaBillingPlugin.java
+          grep -q 'com.android.vending.BILLING' android/app/src/main/AndroidManifest.xml
+          ! grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' android/app/src/main/AndroidManifest.xml
+          grep -q 'arena-billing-license.js' android/app/src/main/assets/public/index.html
+      - name: Install verified demo-only UMP consent bridge after all native setup
+        run: |
+          set -euo pipefail
+          node tools/arena-ad-consent-install.cjs
+          grep -q 'registerPlugin(ArenaAdConsentPlugin.class)' android/app/src/main/java/com/fatihkoc/arena/mobile/MainActivity.java
+          grep -q 'registerPlugin(ArenaBillingPlugin.class)' android/app/src/main/java/com/fatihkoc/arena/mobile/MainActivity.java
+          grep -q 'ca-app-pub-3940256099942544~3347511713' android/app/src/main/AndroidManifest.xml
+          grep -q 'canRequestAds()' android/app/src/main/java/com/fatihkoc/arena/mobile/ArenaAdConsentPlugin.java
+          cmp tools/arena-play-ads.js android/app/src/main/assets/public/ads.js
+      - name: Install isolated Chromium test runtime
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.57.0 --no-audit --no-fund
+          npx playwright install chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Test-1.0.288
+          run-id: 51393331351
+          github-token: ${{ github.token }}
+          path: exact-test288
+      - name: Owner-only generated build, native cache repair and no live checkout
+        run: |
+          set -euo pipefail
+          F=android/app/src/main/java/com/fatihkoc/arena/mobile/ArenaBillingPlugin.java
+          grep -F 'LICENSE_TEST_BUILD = false' "$F"
+          grep -F 'LIVE_BILLING_BUILD = false' "$F"
+          grep -F 'ULTRA_VOICE_VERIFIED=false' "$F"
+          sed 's/1451/1454/g' tools/arena-parity-1451.py > tools/arena-parity-1454.py
+          sed 's/1451/1454/g;s/1\.0\.292/1.0.295-mediation-test/g' tools/arena-owner-1451.cjs > tools/arena-owner-1454.cjs
+          sed 's/1451/1454/g;s/1\.0\.292/1.0.295-mediation-test/g' tests/arena-owner-1451-browser.cjs > tests/arena-owner-1454-browser.cjs
+          python tools/arena-parity-1454.py exact-test288/ArenaTest.apk
+          ARENA_MEDIATION_BUILD_MODE=OWNER_TEST_SAMPLE_VISIBLE ARENA_MEDIATION_OWNER_TEST_APPROVED=true ARENA_MEDIATION_DASHBOARD_FORCE_TEST_VERIFIED=true ARENA_MEDIATION_ADMOB_TEST_DEVICE_VERIFIED=true ARENA_MEDIATION_PRIVACY_PARTNERS_VERIFIED=true node tools/arena-mediation-install.cjs
+          grep -F 'NETWORK_TEST_ARMED = true' android/app/src/main/java/com/fatihkoc/arena/mobile/ArenaMediationTestPlugin.java
+          grep -F 'com.google.ads.mediation:unity:4.22.0.0' android/app/build.gradle
+          grep -F 'ca-app-pub-8747781588851121~8050175477' android/app/src/main/AndroidManifest.xml
+          ! grep -qF 'ca-app-pub-3940256099942544~3347511713' android/app/src/main/AndroidManifest.xml
+          grep -F 'REWARDED_TEST_UNIT = "ca-app-pub-8747781588851121/6187125931"' android/app/src/main/java/com/fatihkoc/arena/mobile/ArenaMediationTestPlugin.java
+          grep -F 'INTERSTITIAL_TEST_UNIT = "ca-app-pub-8747781588851121/2381768983"' android/app/src/main/java/com/fatihkoc/arena/mobile/ArenaMediationTestPlugin.java
+          cmp tools/arena-play-ads.js android/app/src/main/assets/public/ads.js
+          node tools/arena-owner-1454.cjs
+          sed -i 's/LICENSE_TEST_BUILD = false/LICENSE_TEST_BUILD = true/' "$F"
+          grep -F 'LICENSE_TEST_BUILD = true' "$F"
+          grep -F 'LIVE_BILLING_BUILD = false' "$F"
+          grep -F 'ULTRA_VOICE_VERIFIED=false' "$F"
+          sed -i -E 's/versionCode [0-9]+/versionCode 1454/;s/versionName "[^"]*"/versionName "1.0.295-mediation-test"/' android/app/build.gradle
+          grep -F 'versionCode 1454' android/app/build.gradle
+          WEB=android/app/src/main/assets/public
+          for f in arena-owner-boot-1454.js arena-billing-owner-1454.js ekonomi-owner-1454.js menu-owner-1454.js arena-tasarim-owner-1454.js auth-owner-1454.js oyun-giris-owner-1454.js tank-arena-owner-1454.js; do node --check "$WEB/$f"; done
+          grep -F 'arena-owner-1454.html' android/app/src/main/assets/capacitor.config.json
+          ! grep -q 'window.ARENA_TEST=true' "$WEB/arena-owner-1454.html"
+          grep -F 'SCREEN_ORIENTATION_SENSOR_LANDSCAPE' node_modules/@capacitor/screen-orientation/android/src/main/java/com/capacitorjs/plugins/screenorientation/ScreenOrientation.java
+          ! grep -F 'navigator.serviceWorker.register("sw.js"' "$WEB/arena-owner-1454.html"
+      - name: Actual Chromium with offline stale native asset and Market fixture
+        run: |
+          set -euo pipefail
+          node tests/arena-owner-1454-browser.cjs
+      - name: Build complete unsigned ARENA Android candidate
+        working-directory: android
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/arena-bundleRelease-attempt-$attempt.log"
+            set +e
+            bash ./gradlew --no-daemon :app:bundleRelease 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "$status" = 0 ]; then exit 0; fi
+            # Do not retry compile errors, or switch repositories. Respect Maven's 429.
+            if [ "$attempt" = 3 ] || ! grep -Fq 'Received status code 429 from server: Too Many Requests' "$log"; then exit "$status"; fi
+            delay=$((attempt*60))
+            echo "Maven Central rate limited; waiting ${delay}s before retrying exact dependencies"
+            sleep "$delay"
+          done
+          exit 1
+      - name: Validate exact unsigned owner bundle and archive only
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/arena-owner-1454"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/arena-owner-1454/Arena-Mediation-1454-VISIBLE-SAMPLE-UNSIGNED.aab"
+          T="$RUNNER_TEMP/arena-owner-1454"
+          AAB="$T/Arena-Mediation-1454-VISIBLE-SAMPLE-UNSIGNED.aab"
+          curl --fail --location --retry 2 --silent --show-error -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          echo "2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$AAB"
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$AAB" > "$RUNNER_TEMP/arena1454-manifest.xml"
+          grep -F 'package="com.fatihkoc.arena.mobile"' "$RUNNER_TEMP/arena1454-manifest.xml"
+          grep -F 'versionCode="1454"' "$RUNNER_TEMP/arena1454-manifest.xml"
+          grep -F 'targetSdkVersion="36"' "$RUNNER_TEMP/arena1454-manifest.xml"
+          grep -F 'minSdkVersion="24"' "$RUNNER_TEMP/arena1454-manifest.xml"
+          grep -F 'com.android.vending.BILLING' "$RUNNER_TEMP/arena1454-manifest.xml"
+          ! grep -qE 'REQUEST_INSTALL_PACKAGES|ArenaInstall|ArenaUpdate|debuggable=.true' "$RUNNER_TEMP/arena1454-manifest.xml"
+          unzip -tq "$AAB"
+          unzip -Z1 "$AAB" > "$RUNNER_TEMP/arena1454-assets.txt"
+          ! grep -Ei '(^|/)(worker\.js|arena-billing-server\.mjs|arena-billing-live-adapter\.mjs|arena-billing-live-routes\.mjs|arena-market-v[23]\.mjs|arena-solo-milyoner(-questions)?\.mjs|database_rules\.json|release\.keystore|.*\.jks)$' "$RUNNER_TEMP/arena1454-assets.txt"
+          WEB=android/app/src/main/assets/public
+          for file in arena-owner-1454.html arena-owner-boot-1454.js arena-billing-owner-1454.js ekonomi-owner-1454.js menu-owner-1454.js arena-tasarim-owner-1454.js auth-owner-1454.js oyun-giris-owner-1454.js tank-arena-owner-1454.js; do
+            unzip -p "$AAB" "base/assets/public/$file" | cmp "$WEB/$file" -
+          done
+          unzip -p "$AAB" base/assets/capacitor.config.json | grep -F 'arena-owner-1454.html'
+          cmp "$WEB/assets/tasarim/gezinme5.webp" <(unzip -p "$AAB" base/assets/public/assets/tasarim/gezinme5.webp)
+          for game in tank-savasi-owner-1454.html super-pati-owner-1454.html; do cmp "$WEB/$game" <(unzip -p "$AAB" "base/assets/public/$game"); done
+          for file in arena-mediation-test.js ads.js hesap.js; do unzip -p "$AAB" "base/assets/public/$file" | cmp "$WEB/$file" -; done
+          unzip -p "$AAB" base/assets/public/index.html | grep -F 'arena-mediation-test.js?v=bidding-test1'
+          grep -F 'versionName="1.0.295-mediation-test"' "$RUNNER_TEMP/arena1454-manifest.xml"
+          grep -F 'ca-app-pub-8747781588851121~8050175477' "$RUNNER_TEMP/arena1454-manifest.xml"
+          ! grep -qF 'ca-app-pub-3940256099942544~3347511713' "$RUNNER_TEMP/arena1454-manifest.xml"
+          python - "$AAB" <<'PY'
+          import sys, zipfile, struct, re
+          expected = {b'ca-app-pub-8747781588851121/6187125931', b'ca-app-pub-8747781588851121/2381768983', b'Lcom/fatihkoc/arena/mobile/ArenaMediationTestPlugin;', b'ca-app-pub-3940256099942544/5224354917', b'Lcom/fatihkoc/arena/mobile/ArenaSdkTestHashReader;'}
+          found = set()
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              entries = [n for n in z.namelist() if re.fullmatch(r'base/dex/classes[0-9]*\.dex', n)]
+              assert entries, "No compiled DEX"
+              for name in entries:
+                  data = z.read(name)
+                  assert data.startswith(b'dex\n') and len(data)>=0x70
+                  count, off = struct.unpack_from('<II',data,0x38)
+                  assert count<1500000 and off+count*4<=len(data)
+                  for i in range(count):
+                      p=struct.unpack_from('<I',data,off+i*4)[0]
+                      assert p<len(data)
+                      # string_data_item starts with ULEB128 UTF-16 length, not a printable delimiter.
+                      for _ in range(5):
+                          v=data[p];p+=1
+                          if v<128: break
+                      else: raise AssertionError("Invalid DEX string length")
+                      end=data.index(0,p)
+                      item=data[p:end]
+                      if item in expected: found.add(item)
+          assert found==expected, "Missing exact compiled mediation unit or plugin: "+repr(expected-found)
+          print("Verified exact two mapped ad-unit strings and mediation bridge in compiled DEX")
+          PY
+          (cd "$T" && sha256sum *.aab > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Arena-Mediation-1454-VISIBLE-SAMPLE-UNSIGNED
+          path: ${{ runner.temp }}/arena-owner-1454/
+          if-no-files-found: error
+          retention-days: 7
