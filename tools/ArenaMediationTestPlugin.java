@@ -4,6 +4,8 @@ import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.ads.mediation.unity.UnityMediationAdapter;
 import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AdError;
+import com.google.android.gms.ads.FullScreenContentCallback;
 import com.google.android.gms.ads.RequestConfiguration;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.ResponseInfo;
@@ -14,7 +16,7 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.ump.UserMessagingPlatform;
 import com.google.android.ump.ConsentRequestParameters;
-/** Owner diagnostic; no ad show, reward or wallet mutation; optional one-shot test LOAD only. */
+/** Owner diagnostic: own units remain load-only; explicit Google sample may show; never wallet/reward. */
 @CapacitorPlugin(name="ArenaMediationTest")
 public final class ArenaMediationTestPlugin extends Plugin {
     private static final boolean NETWORK_TEST_ARMED = false;
@@ -22,7 +24,8 @@ public final class ArenaMediationTestPlugin extends Plugin {
     private static final String INTERSTITIAL_TEST_UNIT = "";
     private static final String GOOGLE_SAMPLE_UNIT="ca-app-pub-3940256099942544/5224354917";
     private boolean busy, rewardedAttempted, interstitialAttempted, sampleAttempted;
-    private PluginCall activeBootstrap;
+    private PluginCall activeBootstrap, activeVisible;
+    private boolean visibleAttempted, visibleUnconfirmed, visibleShown;
     private RequestConfiguration priorTestConfig;
     private Runnable restoreTimer;
     private PluginCall activeProbe;
@@ -46,7 +49,7 @@ public final class ArenaMediationTestPlugin extends Plugin {
         if(!Boolean.TRUE.equals(c.getBoolean("explicitTestConsent",false))||!device()||!validActivity()){answer(c,"admob_test_device_required");return;}
         Activity a=getActivity();
         a.runOnUiThread(()->{
-            if(busy||!device()||!validActivity()){answer(c,"busy_or_unverified");return;}
+            if(busy||visibleUnconfirmed||!device()||!validActivity()){answer(c,"busy_or_unverified");return;}
             busy=true;
             try{
                 UnityMediationAdapter.setTestMode(true);
@@ -129,7 +132,7 @@ public final class ArenaMediationTestPlugin extends Plugin {
         if(!Boolean.TRUE.equals(c.getBoolean("explicitSampleConsent",false))){answer(c,"sample_consent_needed");return;}
         Activity a=getActivity();if(a==null){answer(c,"activity_required");return;}
         a.runOnUiThread(()->{
-            if(busy||sampleAttempted||!validActivity()){answer(c,"sample_already_used_or_busy");return;}
+            if(busy||visibleUnconfirmed||sampleAttempted||!validActivity()){answer(c,"sample_already_used_or_busy");return;}
             if(device()){sampleResultAlreadyVerified(c);return;}
             busy=true;activeBootstrap=c;
             main.postDelayed(()->{if(activeBootstrap==c)sampleResult(c,"sample_consent_timeout",false,-1);},120000);
@@ -151,6 +154,82 @@ public final class ArenaMediationTestPlugin extends Plugin {
         JSObject r=new JSObject();r.put("state","sdk_test_ready");r.put("sampleLoaded",false);r.put("code",0);r.put("testOnly",true);r.put("rewardGranted",false);c.resolve(r);
     }
 
+
+    /** Explicit visible official Google DEMO only. No rewarded wallet call or SSV. */
+    private void visibleResult(PluginCall c,String state,int code){
+        if(activeVisible!=c)return;
+        activeVisible=null;busy=false;
+        JSObject r=new JSObject();r.put("state",state);r.put("shown",visibleShown);r.put("code",code);
+        r.put("testOnly",true);r.put("rewardGranted",false);c.resolve(r);
+    }
+    private void visibleFocus(PluginCall c,Activity a,int attempts){
+        if(activeVisible!=c)return;
+        if(!validActivity()){visibleResult(c,"demo_checks_changed",-1);return;}
+        if(a.hasWindowFocus()){visibleLoad(c,a);return;}
+        if(attempts>=8){visibleResult(c,"demo_not_foreground",-1);return;}
+        main.postDelayed(()->visibleFocus(c,a,attempts+1),250);
+    }
+    private void visibleLoad(PluginCall c,Activity a){
+        if(activeVisible!=c)return;
+        if(!enabled()||!validActivity()||!ump()||!UnityMediationAdapter.isTestMode()){
+            visibleResult(c,"demo_privacy_or_test_mode_required",-1);return;
+        }
+        if(visibleAttempted){visibleResult(c,"demo_already_used",-1);return;}
+        visibleAttempted=true;visibleShown=false;
+        final long deadline=android.os.SystemClock.elapsedRealtime()+30000;
+        Runnable timeout=()->visibleResult(c,"demo_load_timeout",-1);
+        main.postDelayed(timeout,30000);
+        try{MobileAds.initialize(a,init->a.runOnUiThread(()->{
+            if(activeVisible!=c)return;
+            if(!enabled()||!validActivity()||!a.hasWindowFocus()||!ump()||!UnityMediationAdapter.isTestMode()||android.os.SystemClock.elapsedRealtime()>deadline){
+                visibleResult(c,"demo_checks_changed",-1);return;
+            }
+            // The sole visible show call always uses Google's fixed public test unit.
+            try{RewardedAd.load(a,GOOGLE_SAMPLE_UNIT,new AdRequest.Builder().build(),new RewardedAdLoadCallback(){
+                @Override public void onAdLoaded(RewardedAd ad){
+                    if(activeVisible!=c)return;
+                    if(!enabled()||!validActivity()||!a.hasWindowFocus()||!ump()||!UnityMediationAdapter.isTestMode()||android.os.SystemClock.elapsedRealtime()>deadline){
+                        visibleResult(c,"demo_checks_changed",-1);return;
+                    }
+                    main.removeCallbacks(timeout);
+                    try{
+                        ad.setFullScreenContentCallback(new FullScreenContentCallback(){
+                            @Override public void onAdShowedFullScreenContent(){if(activeVisible==c)visibleShown=true;}
+                            @Override public void onAdDismissedFullScreenContent(){visibleResult(c,visibleShown?"demo_shown_closed":"demo_not_confirmed",0);}
+                            @Override public void onAdFailedToShowFullScreenContent(AdError error){visibleResult(c,"demo_show_failed",error.getCode());}
+                        });
+                        main.postDelayed(()->{
+                            if(activeVisible==c){visibleUnconfirmed=true;visibleResult(c,"demo_show_timeout",-1);}
+                        },180000);
+                        ad.show(a,rewardItem->{/* Intentional: official Google sample never earns game credits. */});
+                    }catch(RuntimeException e){visibleResult(c,"demo_show_failed",-1);}
+                }
+                @Override public void onAdFailedToLoad(LoadAdError error){visibleResult(c,"demo_load_failed",error.getCode());}
+            });}catch(RuntimeException e){visibleResult(c,"demo_load_failed",-1);}
+        }));}catch(RuntimeException e){visibleResult(c,"demo_load_failed",-1);}
+    }
+    @PluginMethod public void showVisibleSample(PluginCall c){
+        if(!enabled()){answer(c,"network_disabled");return;}
+        if(!Boolean.TRUE.equals(c.getBoolean("explicitVisibleSampleConsent",false))){answer(c,"sample_consent_needed");return;}
+        Activity a=getActivity();if(a==null){answer(c,"activity_required");return;}
+        a.runOnUiThread(()->{
+            if(busy||visibleAttempted||visibleUnconfirmed||!validActivity()){answer(c,"demo_already_used_or_busy");return;}
+            busy=true;activeVisible=c;visibleShown=false;
+            main.postDelayed(()->{if(activeVisible==c&&!visibleAttempted)visibleResult(c,"demo_consent_timeout",-1);},120000);
+            try{
+                UnityMediationAdapter.setTestMode(true);
+                if(!UnityMediationAdapter.isTestMode()){visibleResult(c,"unity_test_required",-1);return;}
+                // Official demo test unit may show without SDK device hash; no own-unit show path.
+                UserMessagingPlatform.getConsentInformation(a).requestConsentInfoUpdate(a,new ConsentRequestParameters.Builder().build(),
+                  ()->UserMessagingPlatform.loadAndShowConsentFormIfRequired(a,error->{
+                    if(activeVisible!=c)return;
+                    if(error!=null||!ump()){visibleResult(c,"ump_required",-1);return;}
+                    visibleFocus(c,a,0);
+                  }),error->{if(activeVisible==c)visibleResult(c,"ump_required",-1);});
+            }catch(RuntimeException e){visibleResult(c,"ump_required",-1);}
+        });
+    }
+
     @PluginMethod public void probeLoad(PluginCall c){
         if(!enabled()){answer(c,"network_disabled");return;}
         String kind=c.getString("kind","");
@@ -159,7 +238,7 @@ public final class ArenaMediationTestPlugin extends Plugin {
         Activity a=getActivity();if(a==null){answer(c,"activity_required");return;}
         a.runOnUiThread(()->{
             boolean reward="rewarded".equals(kind);
-            if(busy||(reward?rewardedAttempted:interstitialAttempted)){answer(c,"test_already_used");return;}
+            if(busy||visibleUnconfirmed||(reward?rewardedAttempted:interstitialAttempted)){answer(c,"test_already_used");return;}
             boolean d=device(),u=ump(),v=validActivity();
             if(!consent||!d||!u||!v){answer(c,ArenaMediationTestGate.blocked(true,consent,d,u,false,v));return;}
             try{
@@ -194,7 +273,7 @@ public final class ArenaMediationTestPlugin extends Plugin {
             String id=getContext().getPackageName();if(!"com.fatihkoc.arena.mobile".equals(id))return false;
             android.content.pm.PackageInfo pi=getContext().getPackageManager().getPackageInfo(id,0);
             long code=android.os.Build.VERSION.SDK_INT>=28?pi.getLongVersionCode():pi.versionCode;
-            return code==1453L&&"1.0.294-mediation-test".equals(pi.versionName);
+            return code==1454L&&"1.0.295-mediation-test".equals(pi.versionName);
         }catch(Exception ex){return false;}
     }
     private boolean device(){try{return new AdRequest.Builder().build().isTestDevice(getContext());}catch(Throwable e){return false;}}
