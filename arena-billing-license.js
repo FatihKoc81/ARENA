@@ -118,6 +118,7 @@
   open(geri);
  }
  function adFree(){return available()&&Date.now()-state.updated<=120000&&state.wallet.adFree===true&&state.wallet.premiumUntil>Date.now()&&(state.mode==="license"||state.wallet.premium===true);}
+ function adEligibility(){if(!available()||!state.updated||Date.now()-state.updated>120000)return "unknown";if(adFree())return "ad-free";if(state.launching||state.syncing||state.pending.has("arena_premium_monthly"))return "unknown";return "allow";}
  function open(geri){
   if(!available())return;
   var s=state,w=s.wallet,ops=[];
@@ -133,7 +134,7 @@
   if(s.status)summary+=" "+s.status;if(!s.checkout)summary+=" Satın alma şu anda kapalı.";
   window.Ekonomi.sor(label(),summary,ops);
  }
- window.ArenaBillingMarket={available,open,refresh,adFree,label,ultraVoice:function(){return false;}};
+ window.ArenaBillingMarket={available,open,refresh,adFree,adEligibility,label,ultraVoice:function(){return false;}};
  // Keep compatibility with existing isolated license fixture; all server mode checks remain explicit.
  window.ArenaBillingLicenseTest=window.ArenaBillingMarket;
  window.addEventListener("focus",function(){void refresh();});

@@ -43,4 +43,7 @@ fs.copyFileSync("tools/ArenaBillingPlugin.java",path.join(SRC,"ArenaBillingPlugi
 degis(SRC + "/MainActivity.java", /super\.onCreate\(savedInstanceState\);/, "registerPlugin(ArenaBillingPlugin.class);\n        super.onCreate(savedInstanceState);");
 yaz("android/app/build.gradle", oku("android/app/build.gradle") + "\ndependencies { implementation 'com.android.billingclient:billing:8.0.0' }\n");
 degis(WEB + "/index.html", /<\/head>/i, '<script src="arena-billing-license.js"></script></head>');
+// Preserve verified Play1442 demo-only consent behavior; normal APK ads.js is untouched.
+fs.copyFileSync("tools/arena-play-ads.js",WEB+"/ads.js");
+require("./arena-ad-consent-install.cjs");
 console.log("Play sürümü hazır:", id);
