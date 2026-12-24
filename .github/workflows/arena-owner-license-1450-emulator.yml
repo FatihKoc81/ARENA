@@ -67,11 +67,21 @@ jobs:
       - name: Boot disposable emulator; block all external network BEFORE installing ARENA
         run: |
           set -euo pipefail
+          BOOTLOG="$RUNNER_TEMP/emutest/emulatorboot.log"
+          trap 'rc=$?; if [ "$rc" != 0 ]; then echo "Emulator boot failure ($rc)"; tail -n 40 "$BOOTLOG" 2>/dev/null || true; adb devices || true; fi' EXIT
           test -c /dev/kvm
           sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          EMU="$ANDROID_HOME/emulator/emulator"
+          test -x "$EMU"
+          "$EMU" -version
+          "$EMU" -accel-check
+          adb start-server
           echo no | avdmanager create avd --force --name arenaoffline --package 'system-images;android-35;google_apis;x86_64' --device 'pixel_5'
-          nohup emulator -avd arenaoffline -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emutest/emulatorboot.log" 2>&1 </dev/null &
-          timeout 150 adb wait-for-device
+          nohup "$EMU" -avd arenaoffline -port 5554 -memory 2048 -cores 2 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$BOOTLOG" 2>&1 </dev/null &
+          EPID=$!
+          for n in $(seq 1 90); do kill -0 "$EPID" || exit 1; if adb devices | grep -q '^emulator-5554[[:space:]]'; then break; fi; sleep 2; done
+          timeout 90 adb wait-for-device
           for n in $(seq 1 75); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb root >/dev/null
