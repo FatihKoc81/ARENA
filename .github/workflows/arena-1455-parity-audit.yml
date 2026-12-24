@@ -1,0 +1,43 @@
+name: ARENA exact Test288 versus 1454 packaged asset parity audit (NO PLAY)
+on:
+  push:
+    branches: [verify/arena-1455-closed-demo-parity]
+    paths: [.github/workflows/arena-1455-parity-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: '51393331351'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.288
+          path: old
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: '51684175842'
+          github-token: ${{ github.token }}
+          name: ARENA-Mediation-1454-VISIBLE-SAMPLE-SIGNED-NO-PLAY-UPLOAD
+          path: new
+      - name: Audit exact artifacts all public assets and logos
+        run: |
+          set -euo pipefail
+          echo '299282f780038471860658bfe660445086f966a1877464bd5a3bc6dc16b5a549  old/ArenaTest.apk' | sha256sum -c
+          echo 'b0022314cb027fa05eb4e1591d9e45d0667e4844702994a9344b05edb1941b42  new/Arena-Mediation-1454-VISIBLE-SAMPLE.aab' | sha256sum -c
+          python - <<'PY'
+          import hashlib,zipfile
+          def hashes(z,prefix):
+            return {n[len(prefix):]:hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.startswith(prefix) and not n.endswith('/')}
+          with zipfile.ZipFile('old/ArenaTest.apk') as a,zipfile.ZipFile('new/Arena-Mediation-1454-VISIBLE-SAMPLE.aab') as b:
+            x,y=hashes(a,'assets/public/'),hashes(b,'base/assets/public/')
+            common=set(x)&set(y);diff=sorted(k for k in common if x[k]!=y[k]);missing=sorted(set(x)-set(y));extra=sorted(set(y)-set(x))
+            print('Test288',len(x),'1454',len(y),'byte-identical',len(common)-len(diff))
+            for label,items in [('CHANGED',diff),('MISSING',missing),('EXTRA',extra)]:
+              print(label,len(items));print('\n'.join(items))
+            for k in ('assets/tasarim/gezinme5.webp','arena-tasarim.js','menu.js','oyun-giris.js','tank-arena.js','tank-savasi.html','super-pati.html','index.html'):
+              print('FEATURE',k,x.get(k),y.get(k))
+          PY
