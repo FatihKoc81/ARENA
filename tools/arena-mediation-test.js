@@ -1,0 +1,35 @@
+/* Isolated mediation verification; normal source and production ads remain untouched. */
+(function(w){
+ "use strict";
+ if(!w||!w.Capacitor?.isNativePlatform?.())return;
+ const c=w.Capacitor;
+ function notice(m){try{w.alert(m);}catch{}}
+ function get(){try{return c.Plugins?.ArenaMediationTest||c.registerPlugin?.("ArenaMediationTest");}catch{return null;}}
+ // Do not request even sample ads or alter balances in this exact verification artifact.
+ // Nonrewarded transitions continue without blocking the game.
+ w.cemberReklam=(kind,done)=>{if(typeof done==="function")done(kind!=="odul");};
+ w.arenaReklamOnayi=()=>{notice("Reklam bağlantı doğrulaması: ağ kapalı, hiçbir reklam isteği gönderilmedi.");return Promise.resolve(false);};
+ w.arenaReklamDurum=()=>"AdMob + Unity Ads · doğrulama sürümü · reklam isteği kapalı";
+ let busy=false;
+ w.arenaMediationTest=async()=>{
+  if(busy)return false;busy=true;
+  try{
+   let p=get();if(!p){notice("Reklam doğrulama eklentisi yok.");return false;}
+   const s=await p.status();
+   if(s?.testOnly!==true||s?.rewardGranted!==false||s?.adapterPresent!==true){notice("AdMob/Unity bağdaştırıcısı doğrulanamadı.");return false;}
+   if(s.networkArmed!==true){notice("AdMob + Unity Ads bağdaştırıcısı yüklü. Test ağı kapalı. Reklam isteği veya ödül yok.");return false;}
+   if(w.confirm("Yalnızca kayıtlı test cihazında reklam tanılamasını aç. Gerçek ödül yok.")!==true)return false;
+   const prep=await p.prepareConsent({explicitTestConsent:true});
+   const messages={consent_ready:"İzin doğrulandı.",admob_test_device_required:"AdMob test cihazı doğrulanamadı.",ump_required:"Reklam gizlilik izni henüz doğrulanmadı.",unity_test_required:"Unity test modu doğrulanamadı.",network_disabled:"Test ağı kapalı."};
+   if(prep?.testOnly!==true||prep?.rewardGranted!==false||prep.state!=="consent_ready"){notice(messages[prep?.state]||"Reklam tanılama kullanılabilir değil.");return false;}
+   const results=[];
+   for(const [kind,label] of [["rewarded","Ödüllü"],["interstitial","Geçiş"]]){
+    const r=await p.probeLoad({kind,explicitTestConsent:true});
+    if(r?.testOnly!==true||r?.rewardGranted!==false){notice("Güvenli doğrulama yanıtı alınamadı.");return false;}
+    const network={unity:"Unity",admob:"AdMob",other_or_unknown:"Bilinmeyen ağ"}[r.network];
+    results.push(label+": "+(r.state==="loaded_no_show"&&network?network+" yüklendi (gösterilmedi)":(messages[r.state]||"Yükleme yok / hata "+(Number.isInteger(r.code)?r.code:""))));
+   }
+   notice(results.join("\n")+"\nReklam gösterilmedi. Gerçek ödül yok.");return true;
+  }catch{notice("AdMob/Unity tanılama yapılamadı.");return false;}finally{busy=false;}
+ };
+})(typeof window==="undefined"?null:window);
