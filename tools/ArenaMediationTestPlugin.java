@@ -4,6 +4,7 @@ import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.ads.mediation.unity.UnityMediationAdapter;
 import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.RequestConfiguration;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.ResponseInfo;
 import com.google.android.gms.ads.rewarded.RewardedAd;
@@ -19,7 +20,11 @@ public final class ArenaMediationTestPlugin extends Plugin {
     private static final boolean NETWORK_TEST_ARMED = false;
     private static final String REWARDED_TEST_UNIT = "";
     private static final String INTERSTITIAL_TEST_UNIT = "";
-    private boolean busy, rewardedAttempted, interstitialAttempted;
+    private static final String GOOGLE_SAMPLE_UNIT="ca-app-pub-3940256099942544/5224354917";
+    private boolean busy, rewardedAttempted, interstitialAttempted, sampleAttempted;
+    private PluginCall activeBootstrap;
+    private RequestConfiguration priorTestConfig;
+    private Runnable restoreTimer;
     private PluginCall activeProbe;
     private final android.os.Handler main=new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean unitsConfigured(){return REWARDED_TEST_UNIT.matches("ca-app-pub-[0-9]{16}/[0-9]{10}")&&INTERSTITIAL_TEST_UNIT.matches("ca-app-pub-[0-9]{16}/[0-9]{10}");}
@@ -33,6 +38,7 @@ public final class ArenaMediationTestPlugin extends Plugin {
     private void probeResult(PluginCall c,String state,String network,int code){
         if(activeProbe!=c)return;
         activeProbe=null;busy=false;
+        if(rewardedAttempted&&interstitialAttempted)restoreTestConfig();
         JSObject r=new JSObject();r.put("state",state);r.put("network",network);r.put("code",code);r.put("testOnly",true);r.put("rewardGranted",false);c.resolve(r);
     }
     @PluginMethod public void prepareConsent(PluginCall c){
@@ -50,6 +56,101 @@ public final class ArenaMediationTestPlugin extends Plugin {
             }catch(RuntimeException e){busy=false;answer(c,"ump_required");}
         });
     }
+
+    /** Only documented SDK test hash, not AAID or Android_ID. Local process memory only. */
+    private boolean registerSdkHash(String token){
+        if(device())return true;
+        if(token==null||!token.matches("[A-F0-9]{32}"))return false;
+        RequestConfiguration previous=null;
+        try {
+            previous=MobileAds.getRequestConfiguration();
+            java.util.ArrayList<String> ids=new java.util.ArrayList<>(previous.getTestDeviceIds());
+            if(!ids.contains(token))ids.add(token);
+            MobileAds.setRequestConfiguration(previous.toBuilder().setTestDeviceIds(ids).build());
+            if(!device()){MobileAds.setRequestConfiguration(previous);return false;}
+            priorTestConfig=previous;
+            restoreTimer=this::restoreTestConfig;
+            main.postDelayed(restoreTimer,600000);
+            return true;
+        }catch(RuntimeException e){if(previous!=null)try{MobileAds.setRequestConfiguration(previous);}catch(RuntimeException ignored){}return false;}
+    }
+    private void restoreTestConfig(){
+        if(restoreTimer!=null){main.removeCallbacks(restoreTimer);restoreTimer=null;}
+        RequestConfiguration old=priorTestConfig;priorTestConfig=null;
+        if(old!=null)try{MobileAds.setRequestConfiguration(old);}catch(RuntimeException ignored){}
+    }
+    @Override protected void handleOnDestroy(){restoreTestConfig();super.handleOnDestroy();}
+    private void sampleResult(PluginCall c,String state,boolean loaded,int code){
+        if(activeBootstrap!=c)return;
+        activeBootstrap=null;busy=false;
+        JSObject r=new JSObject();r.put("state",state);r.put("sampleLoaded",loaded);r.put("code",code);
+        r.put("testOnly",true);r.put("rewardGranted",false);c.resolve(r);
+    }
+    private void recoverHash(PluginCall c,String since,boolean loaded,int code){
+        if(activeBootstrap!=c)return;
+        new Thread(()->{
+            final String token=ArenaSdkTestHashReader.readSince(since);
+            main.post(()->{
+                if(activeBootstrap!=c)return;
+                // Even the exact SDK diagnostic is insufficient unless local SDK confirms it.
+                boolean verified=enabled()&&validActivity()&&ump()&&UnityMediationAdapter.isTestMode()&&registerSdkHash(token)&&device();
+                sampleResult(c,verified?"sdk_test_ready":(loaded?"sample_only_sdk_unverified":"sample_failed_sdk_unverified"),loaded,code);
+            });
+        },"arena-own-sdk-test-only").start();
+    }
+    private void sampleLoad(PluginCall c,Activity a){
+        if(activeBootstrap!=c)return;
+        if(!enabled()||!validActivity()||!ump()||!UnityMediationAdapter.isTestMode()){
+            sampleResult(c,"ump_or_test_mode_required",false,-1);return;
+        }
+        if(sampleAttempted){sampleResult(c,"sample_already_used",false,-1);return;}
+        sampleAttempted=true;
+        final String since=new java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS",java.util.Locale.US).format(new java.util.Date());
+        main.postDelayed(()->{if(activeBootstrap==c)sampleResult(c,"sample_timeout",false,-1);},50000);
+        try{
+            MobileAds.initialize(a,init->a.runOnUiThread(()->{
+                if(activeBootstrap!=c)return;
+                if(!enabled()||!validActivity()||!ump()||!UnityMediationAdapter.isTestMode()){
+                    sampleResult(c,"ump_or_test_mode_required",false,-1);return;
+                }
+                // Google sample ID is safe without SDK device registration. This is NOT an own unit request.
+                // No show, no reward, no fallback or retry.
+                try{
+                    RewardedAd.load(a,GOOGLE_SAMPLE_UNIT,new AdRequest.Builder().build(),new RewardedAdLoadCallback(){
+                        @Override public void onAdLoaded(RewardedAd ad){recoverHash(c,since,true,0);}
+                        @Override public void onAdFailedToLoad(LoadAdError error){recoverHash(c,since,false,error.getCode());}
+                    });
+                }catch(RuntimeException e){sampleResult(c,"sample_unavailable",false,-1);}
+            }));
+        }catch(RuntimeException e){sampleResult(c,"sample_unavailable",false,-1);}
+    }
+    @PluginMethod public void bootstrapSample(PluginCall c){
+        if(!enabled()){answer(c,"network_disabled");return;}
+        if(!Boolean.TRUE.equals(c.getBoolean("explicitSampleConsent",false))){answer(c,"sample_consent_needed");return;}
+        Activity a=getActivity();if(a==null){answer(c,"activity_required");return;}
+        a.runOnUiThread(()->{
+            if(busy||sampleAttempted||!validActivity()){answer(c,"sample_already_used_or_busy");return;}
+            if(device()){sampleResultAlreadyVerified(c);return;}
+            busy=true;activeBootstrap=c;
+            main.postDelayed(()->{if(activeBootstrap==c)sampleResult(c,"sample_consent_timeout",false,-1);},120000);
+            try{
+                UnityMediationAdapter.setTestMode(true);
+                if(!UnityMediationAdapter.isTestMode()){sampleResult(c,"unity_test_required",false,-1);return;}
+                // Privacy consent only, never an own unit load until device() returns true.
+                UserMessagingPlatform.getConsentInformation(a).requestConsentInfoUpdate(a,new ConsentRequestParameters.Builder().build(),
+                  ()->UserMessagingPlatform.loadAndShowConsentFormIfRequired(a,error->{
+                      if(activeBootstrap!=c)return;
+                      if(error!=null||!ump()){sampleResult(c,"ump_required",false,-1);return;}
+                      sampleLoad(c,a);
+                  }),
+                  error->{if(activeBootstrap==c)sampleResult(c,"ump_required",false,-1);});
+            }catch(RuntimeException e){sampleResult(c,"ump_required",false,-1);}
+        });
+    }
+    private void sampleResultAlreadyVerified(PluginCall c){
+        JSObject r=new JSObject();r.put("state","sdk_test_ready");r.put("sampleLoaded",false);r.put("code",0);r.put("testOnly",true);r.put("rewardGranted",false);c.resolve(r);
+    }
+
     @PluginMethod public void probeLoad(PluginCall c){
         if(!enabled()){answer(c,"network_disabled");return;}
         String kind=c.getString("kind","");
@@ -93,7 +194,7 @@ public final class ArenaMediationTestPlugin extends Plugin {
             String id=getContext().getPackageName();if(!"com.fatihkoc.arena.mobile".equals(id))return false;
             android.content.pm.PackageInfo pi=getContext().getPackageManager().getPackageInfo(id,0);
             long code=android.os.Build.VERSION.SDK_INT>=28?pi.getLongVersionCode():pi.versionCode;
-            return code==1452L&&"1.0.293-mediation-test".equals(pi.versionName);
+            return code==1453L&&"1.0.294-mediation-test".equals(pi.versionName);
         }catch(Exception ex){return false;}
     }
     private boolean device(){try{return new AdRequest.Builder().build().isTestDevice(getContext());}catch(Throwable e){return false;}}
