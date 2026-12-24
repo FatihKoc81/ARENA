@@ -1,0 +1,175 @@
+name: Offline Android owner 1450 exact AAB upgrade smoke (NO PLAY UPLOAD)
+on:
+  push:
+    branches: [verify/arena-owner-license-1450-emulator]
+    paths: ['.github/workflows/arena-owner-license-1450-emulator.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android-offline:
+    if: (github.repository == 'FatihKoc81/ARENA' || github.repository == 'FatihKoc81/Arena') && github.ref == 'refs/heads/verify/arena-owner-license-1450-emulator'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools emulator system-images;android-35;google_apis;x86_64'
+          accept-android-sdk-licenses: false
+      - name: Require original exact successful artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/Arena
+          test "$(gh api repos/$repo/actions/runs/51626552773 --jq .head_sha)" = eb634e7b72b9641b4d82903d36154be5431776c9
+          test "$(gh api repos/$repo/actions/runs/51626552773 --jq .conclusion)" = success
+          test "$(gh api repos/$repo/actions/runs/51560923575 --jq .head_sha)" = de10bfbcbe7dd7e16853b3280b20e434a13e7fbe
+          test "$(gh api repos/$repo/actions/runs/51560923575 --jq .conclusion)" = success
+          gh api repos/$repo/actions/runs/51626552773/artifacts --jq '.artifacts[]|select(.id==17784218705 and .digest=="sha256:d534d25f09dafd3e04b5ec23f19cb643e77fa43d8638bcae735baa38c5fe003e" and .expired==false)|.id' | grep -Fx 17784218705
+          gh api repos/$repo/actions/runs/51560923575/artifacts --jq '.artifacts[]|select(.id==17758270736 and .digest=="sha256:289d017b2d9c45ab21189daaf10e32016c719a98f99ac11886f09eace89ad83f" and .expired==false)|.id' | grep -Fx 17758270736
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: '51626552773'
+          github-token: ${{ github.token }}
+          name: ARENA-OwnerLicense-1450-SIGNED-NO-PLAY-UPLOAD
+          path: exact1450
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: '51560923575'
+          github-token: ${{ github.token }}
+          name: ARENA-OwnerLicense-1447-SIGNED-NO-PLAY-UPLOAD
+          path: exact1447
+      - name: Verify untouched AABs and build disposable emulator-only APKs
+        run: |
+          set -euo pipefail
+          echo '73f9958979be540905fac7c70ceef1d411142c5cb10b0d431f90a41f6c1b36c9  exact1450/Arena-OwnerLicense-1450.aab' | sha256sum -c
+          echo 'ca161db7ada70d25724ba9de8c86641bbd395eb7ad929b720a5da0a4bd347760  exact1447/Arena-OwnerLicense-1447.aab' | sha256sum -c
+          curl --fail --location --retry 2 --silent --show-error -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          echo "2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+          # Fresh disposable emulator key, never the existing production/upload key. No APK is retained for delivery.
+          umask 077
+          mkdir -p "$RUNNER_TEMP/emutest"
+          keytool -genkeypair -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Offline CI fixture' -alias fixture -keystore "$RUNNER_TEMP/emutest/fixture.p12" -storetype PKCS12 -storepass emufixtureonly -keypass emufixtureonly >/dev/null
+          for code in 1447 1450; do
+            aab="exact$code/Arena-OwnerLicense-$code.aab"
+            jarsigner -verify "$aab" | grep 'jar verified'
+            keytool -printcert -jarfile "$aab" | grep -i 'SHA256:' | tr -d ': ' | tr 'A-F' 'a-f' | grep -F '22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a'
+            java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$aab" --output="$RUNNER_TEMP/emutest/$code.apks" --mode=universal --ks="$RUNNER_TEMP/emutest/fixture.p12" --ks-key-alias=fixture --ks-pass=pass:emufixtureonly --key-pass=pass:emufixtureonly
+            unzip -p "$RUNNER_TEMP/emutest/$code.apks" universal.apk > "$RUNNER_TEMP/emutest/$code.apk"
+            test -s "$RUNNER_TEMP/emutest/$code.apk"
+          done
+          rm -f "$RUNNER_TEMP/emutest/fixture.p12"
+      - name: Boot disposable emulator; block all external network BEFORE installing ARENA
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod 666 /dev/kvm
+          echo no | avdmanager create avd --force --name arenaoffline --package 'system-images;android-35;google_apis;x86_64' --device 'pixel_5'
+          nohup emulator -avd arenaoffline -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emutest/emulatorboot.log" 2>&1 </dev/null &
+          timeout 150 adb wait-for-device
+          for n in $(seq 1 75); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb root >/dev/null
+          timeout 40 adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell 'iptables -I OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -I OUTPUT ! -o lo -j REJECT'
+          adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          echo 'Disposable test device offline, no real account entered.'
+      - name: Install existing 1447, exercise its native entry, upgrade in place to exact 1450
+        env:
+          ART: ${{ runner.temp }}/emutest
+        run: |
+          set -euo pipefail
+          adb install "$ART/1447.apk"
+          adb shell dumpsys package com.fatihkoc.arena.mobile | grep -m1 'versionCode=1447'
+          adb shell am start -W -n com.fatihkoc.arena.mobile/.MainActivity
+          sleep 12
+          adb shell input keyevent NOOP || true
+          adb exec-out screencap -p > "$ART/old1447.png"
+          # Keep all app data intact; same disposable APK signer and identical package. No clear/uninstall.
+          adb shell am force-stop com.fatihkoc.arena.mobile
+          adb install -r "$ART/1450.apk"
+          adb shell dumpsys package com.fatihkoc.arena.mobile | grep -m1 'versionCode=1450'
+          adb shell am start -W -n com.fatihkoc.arena.mobile/.MainActivity
+          adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+          python - <<'PY'
+          import os,re,subprocess,time,xml.etree.ElementTree as ET
+          ART=os.environ['ART']
+          def adb(*args):return subprocess.run(['adb',*args],capture_output=True,check=True,timeout=25).stdout
+          def snapshot():
+              adb('shell','uiautomator','dump','--compressed','/sdcard/arena-offline.xml')
+              return ET.fromstring(adb('shell','cat','/sdcard/arena-offline.xml'))
+          def vals(node):return [node.get('text',''),node.get('content-desc','')]
+          def has(root,term):return any(term in v for node in root.iter('node') for v in vals(node))
+          def click(root,match):
+              for node in root.iter('node'):
+                  if any(match(v.strip()) for v in vals(node) if v.strip()):
+                      b=re.findall(r'\d+',node.get('bounds',''))
+                      if len(b)!=4:continue
+                      x,y,x2,y2=map(int,b)
+                      if x2<=x or y2<=y:continue
+                      adb('shell','input','tap',str((x+x2)//2),str((y+y2)//2));return True
+              return False
+          def find(predicate,deadline=65):
+              until=time.monotonic()+deadline
+              while time.monotonic()<until:
+                  try:
+                      t=snapshot()
+                      if predicate(t):return t
+                  except (subprocess.SubprocessError,ET.ParseError):pass
+                  time.sleep(2)
+              raise AssertionError('Expected offline native UI not observed')
+          def screen(name):
+              with open(ART+'/'+name+'.png','wb') as f:f.write(adb('exec-out','screencap','-p'))
+          try:
+              root=find(lambda t:has(t,'Market') or has(t,'Misafir Olarak Devam Et'))
+              if has(root,'Misafir Olarak Devam Et'):
+                  click(root,lambda s:s=='Misafir Olarak Devam Et')
+              match_market=lambda v:bool(re.fullmatch(r'(?:🏪\s*)?Market',v.strip()))
+              root=find(lambda t:any(any(match_market(v) for v in vals(n)) for n in t.iter('node')))
+              assert click(root,match_market)
+              root=find(lambda t:has(t,'Market · 1450') or has(t,'Bu bölüm sonraki geliştirme aşamasında'))
+              assert has(root,'Market · 1450'), 'stale market placeholder'
+              assert not has(root,'Bu bölüm sonraki geliştirme aşamasında')
+              screen('market1450')
+              assert click(root,lambda v:'Ödeme bağlantısı · ARENA 1450' in v)
+              root=find(lambda t:has(t,'login_required') or has(t,'native_missing') or has(t,'native_version_mismatch'))
+              assert has(root,'Sürüm: 1450'), 'Missing build marker'
+              assert has(root,'login_required'), 'Expected auth-denying native diagnostic'
+              assert has(root,'Google Publisher: henüz doğrulanmadı'), 'No live Publisher success permitted'
+              assert not has(root,'Test · 1.000 altın')
+              screen('offline-diagnostic1450')
+              print('PASS: upgraded installed 1447 -> 1450 without data reset, actual Android native Market 1450 and protected login-required diagnostic, no checkout.')
+          finally:
+              screen('final1450')
+          PY
+          # Native Bridge logged startup origin/path; exact match only, never print arbitrary logs.
+          if adb logcat -d -s Capacitor | grep -F -m1 'https://localhost/arena-owner-1450.html'; then echo 'Native startup path directly observed.'; else echo 'Release log has no path; version-specific UI and immutable packaged config are the direct evidence.'; fi
+          echo '73f9958979be540905fac7c70ceef1d411142c5cb10b0d431f90a41f6c1b36c9  exact1450/Arena-OwnerLicense-1450.aab' | sha256sum -c
+      - name: Stop emulator and discard disposable APKs
+        if: always()
+        run: |
+          adb emu kill || true
+          rm -f "$RUNNER_TEMP/emutest/1447.apk" "$RUNNER_TEMP/emutest/1450.apk" "$RUNNER_TEMP/emutest/1447.apks" "$RUNNER_TEMP/emutest/1450.apks" "$RUNNER_TEMP/emutest/fixture.p12"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena-1450-offline-emulator-screens-only
+          path: ${{ runner.temp }}/emutest/*.png
+          if-no-files-found: ignore
+          retention-days: 2
