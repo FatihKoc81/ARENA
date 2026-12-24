@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import vm from "node:vm";
 const source=readFileSync(new URL("../arena-billing-license.js",import.meta.url),"utf8");
 const account={license:"a".repeat(64),live:"b".repeat(64)},skus=["arena_gold_1000","arena_diamonds_20","arena_premium_monthly","arena_ultra_monthly"];
-function setup(mode,{checkout=true,allowed=["arena_premium_monthly"],pending=[],verifyStatus=200,solo=false}={}){
+function setup(mode,{checkout=true,allowed=mode==="license"?["arena_gold_1000","arena_diamonds_20","arena_premium_monthly"]:["arena_premium_monthly"],pending=[],verifyStatus=200,solo=false}={}){
  let auth={uid:"fixture-owner",isAnonymous:false,getIdToken:async force=>{assert.equal(force,true);return "fixture.login.token";}},handler,authChange,orders=pending,verify=verifyStatus,balance=0;
  const calls=[],launches=[],dialogs=[],events={},syncCalls=[];
  const w=()=>({testOnly:mode==="license",gold:balance,diamonds:0,continues:0,premiumUntil:balance?Date.now()+60000:0,ultraUntil:0,adFree:!!balance,premium:!!balance,goldDebt:0,diamondsDebt:0,voiceAvailable:false});
@@ -26,7 +26,7 @@ function setup(mode,{checkout=true,allowed=["arena_premium_monthly"],pending=[],
   if(end==="spend"){assert.equal(mode,"license");return {ok:true,json:async()=>w()};}throw Error(end);
  }};
  vm.runInNewContext(source,ctx);const api=window.ArenaBillingMarket;
- return {api,window,calls,launches,dialogs,syncCalls,events,setOrders:x=>orders=x,setVerify:x=>verify=x,setAuth:async u=>{auth=u;await authChange();},setCheckout:x=>checkout=x};
+ return {api,window,calls,launches,dialogs,syncCalls,events,setOrders:x=>orders=x,setVerify:x=>verify=x,setAuth:async u=>{auth=u;await authChange();},setCheckout:x=>checkout=x,setAllowed:x=>allowed=x};
 }
 const p=(id="arena_premium_monthly",state="purchased")=>({productId:id,kind:id.includes("monthly")?"subs":"inapp",state,...(state==="purchased"?{purchaseToken:"fixture-only-receipt"}:{})});
 const options=x=>x.dialogs.at(-1).ops;
@@ -40,3 +40,5 @@ test("cross-mode or mismatched account callbacks cannot verify or expose Ultra",
 test("signed-out or anonymous account cannot access previous market",async()=>{const x=setup("live");await x.api.refresh();assert.equal(x.api.available(),true);await x.setAuth({uid:"guest",isAnonymous:true});assert.equal(x.api.available(),false);assert.equal(x.api.adFree(),false);});
 
 test("verified solo entry is server-gated, mode-scoped and fresh-token-only",async()=>{const x=setup("live",{solo:true});let context;x.window.ArenaSoloMarket={open:c=>{context=c;}};await x.api.refresh();x.api.open();options(x).find(x=>x.t.includes("Güvenli tek kişilik")).f();assert.equal(context.mode,"live");assert.equal(context.valid(),true);await context.request("/solo/state");assert.ok(x.calls.at(-1)[0].endsWith("/billing/live/v1/solo/state"));await assert.rejects(()=>context.request("/spend",{}));await x.setAuth({uid:"guest",isAnonymous:true});assert.equal(context.valid(),false);await assert.rejects(()=>context.request("/solo/state"));});
+
+test("staged license only permits explicit gold; missing and revoked allowlists fail closed",async()=>{const x=setup("license",{allowed:["arena_gold_1000"]});await x.api.refresh();x.api.open();assert.equal(options(x).filter(x=>x.t.includes("SDK-")).length,1);assert.ok(options(x).some(x=>x.t.includes("SDK-0")));assert.ok(!options(x).some(x=>/Ultra|Premium \(aylık\)|SDK-1|SDK-2|SDK-3/.test(x.t)));options(x).find(x=>x.t.includes("SDK-0")).f();x.setAllowed([]);await options(x)[0].f();assert.equal(x.launches.length,0);x.setAllowed(undefined);await x.api.refresh();x.api.open();assert.ok(!options(x).some(x=>x.t.includes("SDK-")));assert.equal(x.window.Ekonomi.altin(),77);});

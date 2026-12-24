@@ -42,7 +42,7 @@
     if(!accountValid(a.accountId)||typeof a.checkoutEnabled!=="boolean"||e!==epoch||!validUser(u))return;
     var w=wallet(mode,await call(mode,"/balance",null,u));if(e!==epoch||!validUser(u))return;
     // A live SKU cannot be shown for sale unless the server explicitly authorizes its delivery.
-    var allowed=mode==="license"?Object.keys(labels):Array.isArray(a.allowedProducts)?a.allowedProducts.filter(known):[];
+    var allowed=Array.isArray(a.allowedProducts)?a.allowedProducts.filter(known):[];
     var old=state&&state.uid===u.uid&&state.mode===mode&&state.account===a.accountId?state:null;
     state={uid:u.uid,mode,account:a.accountId,epoch:e,wallet:w,updated:Date.now(),checkout:a.checkoutEnabled===true,soloEnabled:a.soloEnabled===true,
         items:(Array.isArray(l.items)?l.items:[]).filter(x=>known(x.id)&&allowed.includes(x.id)&&typeof x.price==="string"&&x.price.trim()&&x.price.length<=64&&!x.blocked&&(x.id==="arena_premium_monthly"?x.kind==="subs":x.kind==="inapp")),
@@ -105,7 +105,7 @@
    if(!same(s)||s.launching||s.syncing||s.pending.size||!validUser(u))return;s.launching=true;
    try{
     var a=await call(s.mode,"/config",null,u);
-    if(!same(s)||a.checkoutEnabled!==true||a.accountId!==s.account||(s.mode==="live"&&(!Array.isArray(a.allowedProducts)||!a.allowedProducts.includes(id))))throw Error("checkout_denied");
+    if(!same(s)||a.checkoutEnabled!==true||a.accountId!==s.account||(!Array.isArray(a.allowedProducts)||!a.allowedProducts.includes(id)))throw Error("checkout_denied");
     var login=await fresh(u);if(!same(s))throw Error("account_changed");
     await native().launch({mode:s.mode,productId:id,accountId:s.account,firebaseIdToken:login,testCardConfirmed:test,livePurchaseConfirmed:!test});
    }catch{if(same(s)){s.launching=false;s.status="Google Play satın alma başlatılamadı; ücret doğrulanmadı.";window.Ekonomi.sor("Ödeme başlatılamadı","Google Play işlemini ve bağlantıyı kontrol et. Makbuz doğrulanmadan yeniden ödeme yapma.",[{t:"Kapat",f:function(){}}]);}}
