@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fb45dcd79b4f6762d123fa55137f0e0708216dd5
+          ref: 4bacaf9b3f37f5880388eca0157f7bf8460c4592
           fetch-depth: 10
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -21,7 +21,7 @@ jobs:
       - name: Syntax and exact source scope
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = fb45dcd79b4f6762d123fa55137f0e0708216dd5
+          test "$(git rev-parse HEAD)" = 4bacaf9b3f37f5880388eca0157f7bf8460c4592
           for f in worker.js arena-billing-*.mjs arena-market-v*.mjs arena-solo-milyoner*.mjs arena-ultra-voice-license.mjs arena-billing-license.js arena-solo-market.js ekonomi.js tools/play-hazirla.js; do node --check "$f"; done
           grep -F 'LICENSE_TEST_BUILD = false' tools/ArenaBillingPlugin.java
           grep -F 'LIVE_BILLING_BUILD = false' tools/ArenaBillingPlugin.java
