@@ -11,6 +11,19 @@
  w.arenaReklamOnayi=()=>{notice("Reklam bağlantı doğrulaması: ağ kapalı, hiçbir reklam isteği gönderilmedi.");return Promise.resolve(false);};
  w.arenaReklamDurum=()=>"AdMob + Unity Ads · doğrulama sürümü · reklam isteği kapalı";
  let busy=false;
+ w.arenaVisibleSampleTest=async()=>{
+  if(busy)return false;busy=true;
+  try{
+   const p=get(),s=p&&await p.status();
+   if(s?.testOnly!==true||s?.networkArmed!==true||s?.rewardGranted!==false){notice("Google örnek TEST reklamı bu sürümde kapalı.");return false;}
+   if(w.confirm("Google örnek TEST reklamı ekranda gösterilecek. Bu gerçek gelir veya oyun ödülü değildir. Reklama tıklamayın; test bitince kapatın. Devam edilsin mi?")!==true)return false;
+   const r=await p.showVisibleSample({explicitVisibleSampleConsent:true});
+   if(r?.testOnly!==true||r?.rewardGranted!==false){notice("Güvenli TEST sonucu alınamadı.");return false;}
+   if(r.state==="demo_shown_closed"&&r.shown===true){notice("Google örnek TEST reklamı gösterildi ve kapandı. Gerçek gelir veya ödül yok.");return true;}
+   const m={ump_required:"Reklam gizlilik izni doğrulanamadı; TEST reklamı gösterilmedi.",demo_privacy_or_test_mode_required:"Gizlilik veya test modu sağlanmadı.",demo_already_used_or_busy:"Bu oturumda TEST reklamı zaten denendi veya işlem devam ediyor.",demo_load_timeout:"Google örnek TEST reklamı zaman aşımına uğradı.",demo_not_foreground:"Uygulama ön planda değildi; reklam gösterilmedi.",demo_show_timeout:"TEST reklamının kapanışı doğrulanamadı.",demo_not_confirmed:"TEST reklam gösterimi doğrulanamadı."}[r.state]||("Google örnek TEST reklamı gösterilemedi"+(Number.isInteger(r.code)&&r.code>=0?" (kod "+r.code+")":"."));
+   notice(m);return false;
+  }catch{notice("Google örnek TEST reklamı tamamlanmadı.");return false;}finally{busy=false;}
+ };
  w.arenaMediationTest=async()=>{
   if(busy)return false;busy=true;
   try{
