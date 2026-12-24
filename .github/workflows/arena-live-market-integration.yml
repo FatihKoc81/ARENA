@@ -1,0 +1,32 @@
+name: ARENA live billing and non-wager solo verification, no deploy
+on:
+  push:
+    branches: [verify/arena-live-market-integration]
+    paths: ['.github/workflows/arena-live-market-integration.yml']
+permissions:
+  contents: read
+jobs:
+  billing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a789a0c5e1da6711bcd193240e101c7968f9c234
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and exact source scope
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = a789a0c5e1da6711bcd193240e101c7968f9c234
+          for f in worker.js arena-billing-*.mjs arena-market-v*.mjs arena-solo-milyoner*.mjs arena-ultra-voice-license.mjs arena-billing-license.js arena-solo-market.js ekonomi.js tools/play-hazirla.js; do node --check "$f"; done
+          grep -F 'LICENSE_TEST_BUILD = false' tools/ArenaBillingPlugin.java
+          grep -F 'LIVE_BILLING_BUILD = false' tools/ArenaBillingPlugin.java
+          git show 78926e022c62deaa21f4a24d0b38cc1b4cd01946:worker.js > "$RUNNER_TEMP/arena-original-worker.mjs"
+          echo "ARENA_ORIGINAL_WORKER_PATH=$RUNNER_TEMP/arena-original-worker.mjs" >> "$GITHUB_ENV"
+      - name: Synthetic verified receipt, real Worker route auth, complete solo wallet delivery, and prior regressions
+        run: |
+          node --experimental-default-type=module --test arena-billing-live-adapter.test.mjs tests/arena-billing-gate.test.mjs tests/arena-billing-verifier.test.mjs tests/arena-market-v2.test.mjs tests/arena-license-preflight.test.mjs tests/arena-ultra-voice-license.test.mjs tests/arena-billing-auth.test.mjs tests/arena-billing-live-routes.test.mjs tests/arena-billing-live-worker.test.mjs tests/arena-solo-milyoner.test.mjs tests/arena-market-client.test.mjs tests/arena-solo-client.test.mjs
