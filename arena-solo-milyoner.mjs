@@ -31,7 +31,7 @@ function shuffled(){const ids=SOLO_QUESTIONS.map((_,i)=>i);let random=crypto.get
 function failValue(error){return {next:null,value:{error}};}
 function finish(mode,value){return value?.error?result(409,{testOnly:isTest(mode),...value}):result(200,value);}
 function knownAction(r,id,signature){if(!own(r.actions,id))return null;return r.actions[id]===signature?"duplicate":"conflict";}
-export const SOLO_ITEMS=Object.freeze({...CONTINUES,diamond_to_gold:Object.freeze({diamonds:5,gold:250})});
+export function soloItems(){return Object.freeze({...CONTINUES,diamond_to_gold:Object.freeze({diamonds:5,gold:250})});}
 export async function soloState({uid,mode},d,now=Date.now()){
  if(!validMode(d,mode)||!uidOk(uid)||!int(now))return result(403,{error:"solo_unavailable"});
  try{return finish(mode,await d.walletCAS(uid,"",prior=>({next:null,value:view(ledger(prior,mode),mode,now)})));}catch{return result(503,{error:"solo_unavailable"});}
@@ -75,8 +75,9 @@ export async function soloContinue({uid,mode,actionId,runId:id,lossId},d,now=Dat
  }));}catch{return result(503,{error:"solo_continue_pending"});}
 }
 export async function soloExchange({uid,mode,actionId,item},d,now=Date.now()){
- if(!validMode(d,mode)||!uidOk(uid)||!ident(actionId)||typeof item!=="string"||!own(SOLO_ITEMS,item)||!int(now))return result(400,{error:"invalid_solo_exchange"});
- const p=SOLO_ITEMS[item],hash=await digest("exchange:"+actionId);
+ const items=soloItems();
+ if(!validMode(d,mode)||!uidOk(uid)||!ident(actionId)||typeof item!=="string"||!own(items,item)||!int(now))return result(400,{error:"invalid_solo_exchange"});
+ const p=items[item],hash=await digest("exchange:"+actionId);
  try{return finish(mode,await d.walletCAS(uid,hash,prior=>{
   const w=ledger(prior,mode),old=w.spends[hash];if(old)return old.item===item?{next:null,value:view(w,mode,now,{duplicate:true})}:failValue("solo_action_conflict");
   if(w.goldDebt||w.diamondsDebt)return failValue("wallet_debt");

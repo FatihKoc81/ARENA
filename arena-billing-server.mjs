@@ -1,5 +1,5 @@
 import {CATALOG,PREMIUM,ULTRA,CONTINUES,verifyMarketPurchase,exchangeContinues,verifyPremium,marketBalance} from "./arena-market-v2.mjs";
-import {routeSolo,SOLO_ITEMS} from "./arena-solo-milyoner.mjs";
+import {routeSolo,soloItems} from "./arena-solo-milyoner.mjs";
 // ARENA one-time Google Play gold purchase verifier. Intentionally not activated.
 const APK="com.fatihkoc.arena.mobile";
 export const GOLD_PACKS=Object.freeze({altin100:100,altin550:550,altin1200:1200});
@@ -139,7 +139,7 @@ export async function serveBilling(request,env,{uid,dbAccessToken,databaseUrl}) 
  const u=new URL(request.url);
  const v2=u.pathname.startsWith("/billing/v2/");
  if(v2&&env.ARENA_MARKET_V2_LICENSE_TEST!=="true")return response(503,{error:"market_v2_not_enabled"});
- if(v2&&u.pathname==="/billing/v2/config"&&request.method==="GET")return response(200,{testOnly:true,checkoutEnabled:checkoutArmed(env,uid),accountId:await accountId(uid),catalog:CATALOG,premium:PREMIUM,ultra:ULTRA,soloEnabled:true,continues:SOLO_ITEMS});
+ if(v2&&u.pathname==="/billing/v2/config"&&request.method==="GET")return response(200,{testOnly:true,checkoutEnabled:checkoutArmed(env,uid),accountId:await accountId(uid),catalog:CATALOG,premium:PREMIUM,ultra:ULTRA,soloEnabled:true,continues:soloItems()});
  if(u.pathname==="/billing/config"&&request.method==="GET")return response(200,{testOnly:true,accountId:await accountId(uid)});
  if(v2&&u.pathname==="/billing/v2/preflight"&&request.method==="POST"){
    let b;try{const raw=await request.text();if(raw.length>512)return response(413,{error:"large_request"});b=JSON.parse(raw);}catch{return response(400,{error:"bad_json"});}

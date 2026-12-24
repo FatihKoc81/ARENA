@@ -2,7 +2,7 @@
 import {CATALOG,PREMIUM,ULTRA} from "./arena-market-v2.mjs";
 import {liveAccountId,verifyLiveMarketPurchase,verifyLivePremium,reconcileLiveBilling,liveMarketBalance} from "./arena-market-v3.mjs";
 import {createLiveBillingAdapter} from "./arena-billing-live-adapter.mjs";
-import {routeSolo,SOLO_ITEMS} from "./arena-solo-milyoner.mjs";
+import {routeSolo,soloItems} from "./arena-solo-milyoner.mjs";
 const R="/billing/live/v1";
 const result=(status,result)=>({status,result});
 const own=(o,k)=>typeof k==="string"&&Object.hasOwn(o,k);
@@ -44,7 +44,7 @@ export async function serveLiveBilling(request,env,{uid,dbAccessToken,databaseUr
  if(solo){const sub=path.slice((R+"/solo").length);const parsed=post?await jsonBody(request,1024):{body:null};if(post&&!parsed.body)return result(parsed.status,{error:"invalid_request"});return routeSolo({uid,mode:"live",method:request.method,path:sub,body:parsed.body},d,now);}
  if(get&&path===R+"/config"){
   const allowedProducts=await authorizedProducts(env,d,now);
-  return result(200,{testOnly:false,checkoutEnabled:allowedProducts.length>0,allowedProducts,accountId:await liveAccountId(uid),catalog:CATALOG,premium:PREMIUM,ultra:{...ULTRA,voiceVerified:false},soloEnabled:true,continues:SOLO_ITEMS});
+  return result(200,{testOnly:false,checkoutEnabled:allowedProducts.length>0,allowedProducts,accountId:await liveAccountId(uid),catalog:CATALOG,premium:PREMIUM,ultra:{...ULTRA,voiceVerified:false},soloEnabled:true,continues:soloItems()});
  }
  if(get)try{return result(200,{testOnly:false,...await liveMarketBalance(uid,d,now)});}catch{return result(503,{error:"wallet_unavailable"});}
  const preflight=path===R+"/preflight",parsed=await jsonBody(request,preflight?512:7000);if(!parsed.body)return result(parsed.status,{error:"invalid_request"});
