@@ -20,6 +20,8 @@ public final class ArenaMediationTestPlugin extends Plugin {
     private static final String REWARDED_TEST_UNIT = "";
     private static final String INTERSTITIAL_TEST_UNIT = "";
     private boolean busy, rewardedAttempted, interstitialAttempted;
+    private PluginCall activeProbe;
+    private final android.os.Handler main=new android.os.Handler(android.os.Looper.getMainLooper());
     private boolean unitsConfigured(){return REWARDED_TEST_UNIT.matches("ca-app-pub-[0-9]{16}/[0-9]{10}")&&INTERSTITIAL_TEST_UNIT.matches("ca-app-pub-[0-9]{16}/[0-9]{10}");}
     private boolean enabled(){return NETWORK_TEST_ARMED&&properPackage()&&unitsConfigured();}
     private String network(ResponseInfo info){
@@ -29,7 +31,8 @@ public final class ArenaMediationTestPlugin extends Plugin {
         return "other_or_unknown";
     }
     private void probeResult(PluginCall c,String state,String network,int code){
-        busy=false;
+        if(activeProbe!=c)return;
+        activeProbe=null;busy=false;
         JSObject r=new JSObject();r.put("state",state);r.put("network",network);r.put("code",code);r.put("testOnly",true);r.put("rewardGranted",false);c.resolve(r);
     }
     @PluginMethod public void prepareConsent(PluginCall c){
@@ -61,9 +64,10 @@ public final class ArenaMediationTestPlugin extends Plugin {
             try{
                 UnityMediationAdapter.setTestMode(true);
                 if(!ArenaMediationTestGate.allowed(true,consent,d,u,UnityMediationAdapter.isTestMode(),v)){answer(c,"unity_test_required");return;}
-                busy=true;if(reward)rewardedAttempted=true;else interstitialAttempted=true;
+                busy=true;activeProbe=c;if(reward)rewardedAttempted=true;else interstitialAttempted=true;
+                main.postDelayed(()->{if(activeProbe==c)probeResult(c,"test_timeout","none",-1);},45000);
                 MobileAds.initialize(a,init->a.runOnUiThread(()->{
-                    if(!busy)return;
+                    if(activeProbe!=c)return;
                     AdRequest req=new AdRequest.Builder().build();
                     if(!ArenaMediationTestGate.allowed(true,consent,req.isTestDevice(a),ump(),UnityMediationAdapter.isTestMode(),validActivity())){
                         probeResult(c,"test_checks_changed","none",-1);return;
@@ -80,7 +84,7 @@ public final class ArenaMediationTestPlugin extends Plugin {
                         });
                     }catch(RuntimeException ex){probeResult(c,"test_unavailable","none",-1);}
                 }));
-            }catch(RuntimeException ex){busy=false;answer(c,"test_unavailable");}
+            }catch(RuntimeException ex){if(activeProbe==c)probeResult(c,"test_unavailable","none",-1);else{busy=false;answer(c,"test_unavailable");}}
         });
     }
     private boolean validActivity(){Activity a=getActivity();return a!=null&&!a.isFinishing()&&!a.isDestroyed();}
