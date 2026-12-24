@@ -110,7 +110,7 @@ jobs:
             adb shell am force-stop com.fatihkoc.arena.mobile
             adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
             adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
-            timeout 130 adb shell am instrument -w com.fatihkoc.arena.fixture/.OfflineMediationInstrumentation | tee "$A/$run.txt"
+            timeout 130 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.OfflineMediationInstrumentation | tee "$A/$run.txt"
             grep -F 'PASS exact 1452 offline WebView/native binding' "$A/$run.txt"
             grep -F 'INSTRUMENTATION_CODE: -1' "$A/$run.txt"
             ! grep -F 'FAIL offline fixture' "$A/$run.txt"
