@@ -1,0 +1,100 @@
+name: Sign exact verified ARENA owner-license 1447 AAB (no Play upload)
+on:
+  push:
+    branches: [verify/arena-owner-license-1447-sign]
+    paths: ['.github/workflows/arena-owner-license-1447-sign-only.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sign-owner:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/verify/arena-owner-license-1447-sign' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4bacaf9b3f37f5880388eca0157f7bf8460c4592
+          persist-credentials: false
+          sparse-checkout: release.keystore.enc
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Require exact compile and test gates plus immutable artifact digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/Arena
+          test "$(gh api repos/$repo/actions/runs/51560089368 --jq .head_sha)" = d9e35609d77b8473fbedca88eac8b8a4787568f1
+          test "$(gh api repos/$repo/actions/runs/51560089368/jobs --jq '.jobs[]|select(.name=="compile")|.conclusion')" = success
+          test "$(gh api repos/$repo/actions/runs/51559927849 --jq .head_sha)" = a19406ffbd44d714cce0c78abca9409f326d584e
+          test "$(gh api repos/$repo/actions/runs/51559927849 --jq .conclusion)" = success
+          test "$(gh api repos/$repo/actions/runs/51557544728 --jq .head_sha)" = 97be82012cc1112d633d78049829016ee45fd4b3
+          test "$(gh api repos/$repo/actions/runs/51557544728 --jq .conclusion)" = success
+          gh api repos/$repo/actions/runs/51560089368/artifacts --jq '.artifacts[]|select(.id==17757092166 and .name=="arena-1447-unsigned-off-and-owner-license" and .digest=="sha256:2a5061c5cccc3a50b0bb969aa4506cb327ab15ab0c36bf686ad2fdb144580143" and .expired==false)|.id' | grep -Fx 17757092166
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: '51560089368'
+          github-token: ${{ github.token }}
+          name: arena-1447-unsigned-off-and-owner-license
+          path: unsigned
+      - name: Verify exact owner license unsigned AAB
+        run: |
+          set -euo pipefail
+          echo 'cae6bd4ec599daa8ac497d575416f49b4dc81812855da5d6b73457da04005c21  unsigned/Arena-OwnerLicense-1447-UNSIGNED.aab' | sha256sum --check --strict
+          (cd unsigned && sha256sum --check --strict SHA256SUMS)
+      - name: Sign only verified owner license AAB with existing upload key
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          test -n "${KEYSTORE_PASS:-}"
+          T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in release.keystore.enc -out "$T/release.keystore"
+          echo 'Dedicated existing upload key decrypted in isolated runner temp.'
+          keytool -J-Duser.language=en -list -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS > "$T/aliases.txt"
+          ALIAS=$(awk -F, '/PrivateKeyEntry/{print $1; exit}' "$T/aliases.txt")
+          test -n "$ALIAS"
+          actual=$(keytool -exportcert -alias "$ALIAS" -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS | sha256sum | cut -d' ' -f1)
+          expected=22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a
+          test "${#expected}" = 64
+          test "$actual" = "$expected"
+          echo 'Exact original public Play upload certificate verified.'
+          cp unsigned/Arena-OwnerLicense-1447-UNSIGNED.aab Arena-OwnerLicense-1447.aab
+          jarsigner -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS -sigalg SHA256withRSA -digestalg SHA-256 Arena-OwnerLicense-1447.aab "$ALIAS" >/dev/null
+          unset KEYSTORE_PASS
+          jarsigner -verify Arena-OwnerLicense-1447.aab | grep 'jar verified'
+          sha256sum Arena-OwnerLicense-1447.aab | tee Arena-OwnerLicense-1447.sha256
+      - name: Verify signed upload certificate, exact manifest and no server files
+        run: |
+          set -euo pipefail
+          keytool -printcert -jarfile Arena-OwnerLicense-1447.aab > "$RUNNER_TEMP/arena-cert.txt"
+          grep -i 'SHA256:' "$RUNNER_TEMP/arena-cert.txt" | tr -d ': ' | tr 'A-F' 'a-f' | grep -F '22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a'
+          sha256sum --check --strict Arena-OwnerLicense-1447.sha256
+          curl --fail --location --retry 2 --silent --show-error -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          echo "2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=Arena-OwnerLicense-1447.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=Arena-OwnerLicense-1447.aab > "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'package="com.fatihkoc.arena.mobile"' "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'versionCode="1447"' "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'targetSdkVersion="36"' "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'minSdkVersion="24"' "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'com.android.vending.BILLING' "$RUNNER_TEMP/arena-manifest.xml"
+          ! grep -qE 'REQUEST_INSTALL_PACKAGES|ArenaInstall|ArenaUpdate|debuggable=.true' "$RUNNER_TEMP/arena-manifest.xml"
+          unzip -Z1 Arena-OwnerLicense-1447.aab > "$RUNNER_TEMP/arena-assets.txt"
+          grep -Fx 'base/assets/public/arena-billing-license.js' "$RUNNER_TEMP/arena-assets.txt"
+          grep -Fx 'base/assets/public/arena-solo-market.js' "$RUNNER_TEMP/arena-assets.txt"
+          ! grep -Ei '(^|/)(worker\.js|arena-billing-server\.mjs|arena-billing-live-adapter\.mjs|arena-billing-live-routes\.mjs|arena-market-v[23]\.mjs|arena-solo-milyoner(-questions)?\.mjs|database_rules\.json|release\.keystore|.*\.jks)$' "$RUNNER_TEMP/arena-assets.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-OwnerLicense-1447-SIGNED-NO-PLAY-UPLOAD
+          path: |
+            Arena-OwnerLicense-1447.aab
+            Arena-OwnerLicense-1447.sha256
+          if-no-files-found: error
+          retention-days: 7
