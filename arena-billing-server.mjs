@@ -119,8 +119,11 @@ async function playToken(env){
 // Separate human-verified license tester and opt-in arming flags. These do NOT
 // prove which Google account is selected in the Play sheet; the owner must
 // use an explicitly labelled test card and cancel if a real instrument appears.
+export function licenseProductIds(env){
+ return [...new Set((env.ARENA_PLAY_BILLING_LICENSE_TEST_PRODUCTS||"").split(",").map(x=>x.trim()).filter(id=>Object.hasOwn(CATALOG,id)||id===PREMIUM.id))];
+}
 export function checkoutArmed(env,uid){
- return env.ARENA_PLAY_BILLING_LICENSE_TEST==="true" &&
+ return licenseProductIds(env).length>0 && env.ARENA_PLAY_BILLING_LICENSE_TEST==="true" &&
    env.ARENA_MARKET_V2_LICENSE_TEST==="true" &&
    env.ARENA_PLAY_BILLING_CHECKOUT_ARMED==="true" &&
    !!env.ARENA_PLAY_BILLING_SERVICE_ACCOUNT &&
@@ -129,7 +132,7 @@ export function checkoutArmed(env,uid){
 }
 export async function checkoutPreflight(env,uid,productId){
  if(!checkoutArmed(env,uid))return response(403,{error:"license_checkout_not_armed"});
- if(!Object.hasOwn(CATALOG,productId)&&productId!==PREMIUM.id)return response(403,{error:"checkout_product_not_allowed"});
+ if(!licenseProductIds(env).includes(productId))return response(403,{error:"checkout_product_not_allowed"});
  return response(200,{testOnly:true,checkoutEnabled:true,accountId:await accountId(uid),productId});
 }
 // Only one-time LICENSE TEST receipts are accepted by this development stage.
@@ -139,7 +142,7 @@ export async function serveBilling(request,env,{uid,dbAccessToken,databaseUrl}) 
  const u=new URL(request.url);
  const v2=u.pathname.startsWith("/billing/v2/");
  if(v2&&env.ARENA_MARKET_V2_LICENSE_TEST!=="true")return response(503,{error:"market_v2_not_enabled"});
- if(v2&&u.pathname==="/billing/v2/config"&&request.method==="GET")return response(200,{testOnly:true,checkoutEnabled:checkoutArmed(env,uid),accountId:await accountId(uid),catalog:CATALOG,premium:PREMIUM,ultra:ULTRA,soloEnabled:true,continues:soloItems()});
+ if(v2&&u.pathname==="/billing/v2/config"&&request.method==="GET")return response(200,{testOnly:true,checkoutEnabled:checkoutArmed(env,uid),allowedProducts:checkoutArmed(env,uid)?licenseProductIds(env):[],accountId:await accountId(uid),catalog:CATALOG,premium:PREMIUM,ultra:ULTRA,soloEnabled:true,continues:soloItems()});
  if(u.pathname==="/billing/config"&&request.method==="GET")return response(200,{testOnly:true,accountId:await accountId(uid)});
  if(v2&&u.pathname==="/billing/v2/preflight"&&request.method==="POST"){
    let b;try{const raw=await request.text();if(raw.length>512)return response(413,{error:"large_request"});b=JSON.parse(raw);}catch{return response(400,{error:"bad_json"});}

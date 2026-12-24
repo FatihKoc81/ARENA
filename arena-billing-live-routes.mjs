@@ -10,7 +10,8 @@ const productAllowed=id=>id===PREMIUM.id||own(CATALOG,id);
 const validReceipt=t=>typeof t==="string"&&t.length>=12&&t.length<=4096&&!/[\s\x00-\x1f]/.test(t);
 export function isLiveBillingPath(path){return path===R||path.startsWith(R+"/");}
 export function liveBillingEnabled(env){return env?.ARENA_MARKET_V3_LIVE_FULFILLMENT==="true";}
-export function liveCheckoutRequested(env){let sa;try{sa=JSON.parse(env?.ARENA_PLAY_BILLING_SERVICE_ACCOUNT||"");}catch{return false;}return typeof sa?.client_email==="string"&&!!sa.client_email&&typeof sa.private_key==="string"&&!!sa.private_key&&env.ARENA_PLAY_BILLING_LIVE_RECONCILIATION_ENABLED==="true"&&liveBillingEnabled(env)&&env.ARENA_PLAY_BILLING_LIVE_CHECKOUT_ARMED==="true"&&env.ARENA_PLAY_BILLING_LIVE_LICENSE_VERIFIED==="true"&&env.ARENA_PLAY_BILLING_LIVE_RECONCILIATION_VERIFIED==="true"&&env.ARENA_PLAY_BILLING_LIVE_SOLO_DELIVERY_VERIFIED==="true";}
+export function liveProductIds(env){return [...new Set((env?.ARENA_PLAY_BILLING_LIVE_PRODUCTS||"").split(",").map(x=>x.trim()).filter(productAllowed))];}
+export function liveCheckoutRequested(env){let sa;try{sa=JSON.parse(env?.ARENA_PLAY_BILLING_SERVICE_ACCOUNT||"");}catch{return false;}return liveProductIds(env).length>0&&typeof sa?.client_email==="string"&&!!sa.client_email&&typeof sa.private_key==="string"&&!!sa.private_key&&env.ARENA_PLAY_BILLING_LIVE_RECONCILIATION_ENABLED==="true"&&liveBillingEnabled(env)&&env.ARENA_PLAY_BILLING_LIVE_CHECKOUT_ARMED==="true"&&env.ARENA_PLAY_BILLING_LIVE_LICENSE_VERIFIED==="true"&&env.ARENA_PLAY_BILLING_LIVE_RECONCILIATION_VERIFIED==="true"&&env.ARENA_PLAY_BILLING_LIVE_SOLO_DELIVERY_VERIFIED==="true";}
 // Both currency products now have an isolated, server-owned, non-ranked Milyoner
 // continuation redemption path. It never feeds local/free game chips. Checkout is
 // still gated by verified actual delivery + license test + reconciliation.
@@ -18,7 +19,7 @@ const fulfilProducts=new Set([...Object.keys(CATALOG),PREMIUM.id]);
 export async function authorizedProducts(env,d,now=Date.now()){
  if(!liveCheckoutRequested(env)||!d||d.mode!=="live"||typeof d.billingHealth!=="function")return [];
  try{const h=await d.billingHealth(now);if(h?.publisherReady!==true||h?.dbReady!==true||h?.reconciliationFresh!==true)return [];
-  return [...Object.keys(CATALOG),...(env.ARENA_PLAY_BILLING_LIVE_PREMIUM_DELIVERY_VERIFIED==="true"?[PREMIUM.id]:[])];
+  return liveProductIds(env).filter(id=>id!==PREMIUM.id||env.ARENA_PLAY_BILLING_LIVE_PREMIUM_DELIVERY_VERIFIED==="true");
  }catch{return [];}
 }
 async function jsonBody(request,max){
