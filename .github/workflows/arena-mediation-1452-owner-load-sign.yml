@@ -1,0 +1,104 @@
+name: ARENA 1452 exact own-mapped test-load signing only (NO PLAY UPLOAD)
+on:
+  push:
+    branches: [verify/arena-unity-bidding-test]
+    paths: [.github/workflows/arena-mediation-1452-owner-load-sign.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sign-owner-license:
+    if: (github.repository == 'FatihKoc81/ARENA' || github.repository == 'FatihKoc81/Arena') && github.ref == 'refs/heads/verify/arena-unity-bidding-test' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4bacaf9b3f37f5880388eca0157f7bf8460c4592
+          persist-credentials: false
+          sparse-checkout: release.keystore.enc
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Retrieve exact prior verified unsigned artifact, never rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +x
+          set -euo pipefail
+          T="$RUNNER_TEMP/arena-mediation-artifact.zip"
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' -o "$T" https://api.github.com/repos/FatihKoc81/Arena/actions/artifacts/17800922640/zip
+          unset GH_TOKEN
+          echo "757fa9987485eaef0fd481d8d4c5142d41d9fb145d408aef30b54d4dd165578d  $T" | sha256sum --check --strict
+          unzip -Z1 "$T" | sort > "$RUNNER_TEMP/arena-mediation-artifact-entries.json"
+          printf '%s\n' Arena-Mediation-1452-OWNER-LOAD-UNSIGNED.aab SHA256SUMS | sort | cmp - "$RUNNER_TEMP/arena-mediation-artifact-entries.json"
+          mkdir unsigned
+          unzip -q "$T" -d unsigned
+          rm -f "$T"
+      - name: Verify compile artifact checksum
+        run: |
+          set -euo pipefail
+          (cd unsigned && sha256sum --check --strict SHA256SUMS)
+      - name: Sign verified owner-only candidate using original upload key
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          test -n "${KEYSTORE_PASS:-}"
+          T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in release.keystore.enc -out "$T/release.keystore"
+          keytool -J-Duser.language=en -list -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS > "$T/aliases.txt"
+          ALIAS=$(awk -F, '/PrivateKeyEntry/{print $1; exit}' "$T/aliases.txt")
+          test -n "$ALIAS"
+          actual=$(keytool -exportcert -alias "$ALIAS" -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS | sha256sum | cut -d' ' -f1)
+          expected=22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a
+          test "$actual" = "$expected"
+          cp unsigned/Arena-Mediation-1452-OWNER-LOAD-UNSIGNED.aab Arena-Mediation-1452-OWNER-LOAD.aab
+          jarsigner -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS -sigalg SHA256withRSA -digestalg SHA-256 Arena-Mediation-1452-OWNER-LOAD.aab "$ALIAS" >/dev/null
+          unset KEYSTORE_PASS
+          jarsigner -verify Arena-Mediation-1452-OWNER-LOAD.aab | grep 'jar verified'
+          sha256sum Arena-Mediation-1452-OWNER-LOAD.aab | tee Arena-Mediation-1452-OWNER-LOAD.sha256
+      - name: Verify signed upload certificate and manifest
+        run: |
+          set -euo pipefail
+          keytool -printcert -jarfile Arena-Mediation-1452-OWNER-LOAD.aab > "$RUNNER_TEMP/arena-cert.txt"
+          grep -i 'SHA256:' "$RUNNER_TEMP/arena-cert.txt" | tr -d ': ' | tr 'A-F' 'a-f' | grep -F '22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a'
+          sha256sum --check --strict Arena-Mediation-1452-OWNER-LOAD.sha256
+          curl --fail --location --retry 2 --silent --show-error -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          echo "2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=Arena-Mediation-1452-OWNER-LOAD.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=Arena-Mediation-1452-OWNER-LOAD.aab > "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'package="com.fatihkoc.arena.mobile"' "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'versionCode="1452"' "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'versionName="1.0.293-mediation-test"' "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'ca-app-pub-8747781588851121~8050175477' "$RUNNER_TEMP/arena-manifest.xml"
+          ! grep -qF 'ca-app-pub-3940256099942544~3347511713' "$RUNNER_TEMP/arena-manifest.xml"
+          python - <<'PY'
+          import zipfile, re
+          with zipfile.ZipFile('unsigned/Arena-Mediation-1452-OWNER-LOAD-UNSIGNED.aab') as original, zipfile.ZipFile('Arena-Mediation-1452-OWNER-LOAD.aab') as signed:
+              a={n for n in original.namelist() if not n.endswith('/')}
+              b={n for n in signed.namelist() if not n.endswith('/')}
+              assert a<=b
+              for n in a-{'META-INF/MANIFEST.MF'}:
+                  assert original.read(n)==signed.read(n), n
+              assert all(re.fullmatch(r'META-INF/(MANIFEST\.MF|[A-Za-z0-9_-]+\.(SF|RSA|DSA|EC))',n) for n in b-a)
+          print("All pre-existing non-signature archive entries identical")
+          PY
+          unzip -p Arena-Mediation-1452-OWNER-LOAD.aab base/assets/public/arena-mediation-test.js | grep -F 'networkArmed!==true'
+          unzip -p Arena-Mediation-1452-OWNER-LOAD.aab base/assets/public/ads.js | grep -F 'initializeForTesting: true'
+          grep -F 'targetSdkVersion="36"' "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'minSdkVersion="24"' "$RUNNER_TEMP/arena-manifest.xml"
+          ! grep -qE 'REQUEST_INSTALL_PACKAGES|ArenaInstall|ArenaUpdate|debuggable=.true' "$RUNNER_TEMP/arena-manifest.xml"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-Mediation-1452-OWNER-LOAD-SIGNED-NO-PLAY-UPLOAD
+          path: |
+            Arena-Mediation-1452-OWNER-LOAD.aab
+            Arena-Mediation-1452-OWNER-LOAD.sha256
+          if-no-files-found: error
+          retention-days: 7
+
