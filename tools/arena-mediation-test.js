@@ -19,8 +19,22 @@
    if(s?.testOnly!==true||s?.rewardGranted!==false||s?.adapterPresent!==true){notice("AdMob/Unity bağdaştırıcısı doğrulanamadı.");return false;}
    if(s.networkArmed!==true){notice("AdMob + Unity Ads bağdaştırıcısı yüklü. Test ağı kapalı. Reklam isteği veya ödül yok.");return false;}
    if(w.confirm("Yalnızca kayıtlı test cihazında reklam tanılamasını aç. Gerçek ödül yok.")!==true)return false;
-   const prep=await p.prepareConsent({explicitTestConsent:true});
+   let prep=await p.prepareConsent({explicitTestConsent:true});
    const messages={consent_ready:"İzin doğrulandı.",admob_test_device_required:"AdMob test cihazı doğrulanamadı.",ump_required:"Reklam gizlilik izni henüz doğrulanmadı.",unity_test_required:"Unity test modu doğrulanamadı.",network_disabled:"Test ağı kapalı."};
+   if(prep?.testOnly!==true||prep?.rewardGranted!==false){notice("Güvenli doğrulama yanıtı alınamadı.");return false;}
+   if(prep.state==="admob_test_device_required"){
+    if(w.confirm("AdMob cihazı henüz SDK tarafından doğrulanmadı. Google'ın resmi örnek test reklamı yalnızca bir kez YÜKLENSİN (gösterim/ödül yok). İzninle sadece bu uygulamadaki SDK test kodu cihazda doğrulanmaya çalışılır; kod kaydedilmez veya gönderilmez.")!==true)return false;
+    const sample=await p.bootstrapSample({explicitSampleConsent:true});
+    if(sample?.testOnly!==true||sample?.rewardGranted!==false){notice("Güvenli örnek test sonucu alınamadı.");return false;}
+    if(sample.state!=="sdk_test_ready"){
+      let msg=sample.sampleLoaded===true?"Google örnek test reklamı yüklendi (gösterilmedi).":"Google örnek test reklamı yüklenemedi.";
+      if(sample.state==="ump_required")msg="Reklam gizlilik izni henüz doğrulanmadı. Örnek reklam istenmedi.";
+      else if(sample.state==="sample_only_sdk_unverified"||sample.state==="sample_failed_sdk_unverified")msg+=" AdMob SDK test cihazı doğrulanamadı; kendi reklam birimleri denenmedi.";
+      else msg+=" Kendi reklam birimleri denenmedi.";
+      notice(msg);return false;
+    }
+    prep=await p.prepareConsent({explicitTestConsent:true});
+   }
    if(prep?.testOnly!==true||prep?.rewardGranted!==false||prep.state!=="consent_ready"){notice(messages[prep?.state]||"Reklam tanılama kullanılabilir değil.");return false;}
    const results=[];let loaded=0;
    for(const [kind,label] of [["rewarded","Ödüllü"],["interstitial","Geçiş"]]){
