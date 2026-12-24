@@ -65,6 +65,15 @@ public final class OfflineMediationInstrumentation extends Instrumentation {
    for(String k:new String[]{"native","armed","deniedReward","deniedTransition","consentDenied","sampleDenied","rewarded","transition","uiDecline"})require(result.optBoolean(k,false),"assertion failed: "+k);
    // Observe SDK's local automatic emulator test-device status and consent state, no IDs.
    ClassLoader loader=context.getClassLoader();
+   // Verify the real bounded own-process reader with synthetic input only; no real SDK hash.
+   String synthetic="0123456789ABCDEF0123456789ABCDEF";
+   String since=new java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS",java.util.Locale.US).format(new java.util.Date());
+   android.util.Log.i("Ads","Use RequestConfiguration.Builder.setTestDeviceIds(Arrays.asList(\""+synthetic+"\")) to get test ads on this device.");
+   Class<?> reader=Class.forName("com.fatihkoc.arena.mobile.ArenaSdkTestHashReader",true,loader);
+   java.lang.reflect.Method read=reader.getDeclaredMethod("readSince",String.class);read.setAccessible(true);
+   boolean ownReader=synthetic.equals(read.invoke(null,since));
+   require(ownReader,"own-PID SDK test diagnostic parser/reader did not match synthetic message");
+
    Class<?> b=Class.forName("com.google.android.gms.ads.AdRequest$Builder",true,loader);
    Object request=b.getConstructor().newInstance();request=b.getMethod("build").invoke(request);
    boolean device=(Boolean)request.getClass().getMethod("isTestDevice",Context.class).invoke(request,context);
@@ -72,7 +81,7 @@ public final class OfflineMediationInstrumentation extends Instrumentation {
    Object consent=ump.getMethod("getConsentInformation",Context.class).invoke(null,context);
    Class<?> consentInterface=Class.forName("com.google.android.ump.ConsentInformation",true,loader);
    boolean umpAllowed=(Boolean)consentInterface.getMethod("canRequestAds").invoke(consent);
-   out.putString("stream","\nPASS exact 1453 offline WebView/native binding: "+result+"; local emulator test device="+device+"; local UMP allows="+umpAllowed+"\n");
+   out.putString("stream","\nPASS exact 1453 offline WebView/native binding: "+result+"; own SDK diagnostic reader synthetic=true; local emulator test device="+device+"; local UMP allows="+umpAllowed+"\n");
    finish(Activity.RESULT_OK,out);
   }catch(Throwable e){
    out.putString("stream","\nFAIL offline fixture: "+e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())+"\n");
