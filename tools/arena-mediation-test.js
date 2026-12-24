@@ -22,14 +22,15 @@
    const prep=await p.prepareConsent({explicitTestConsent:true});
    const messages={consent_ready:"İzin doğrulandı.",admob_test_device_required:"AdMob test cihazı doğrulanamadı.",ump_required:"Reklam gizlilik izni henüz doğrulanmadı.",unity_test_required:"Unity test modu doğrulanamadı.",network_disabled:"Test ağı kapalı."};
    if(prep?.testOnly!==true||prep?.rewardGranted!==false||prep.state!=="consent_ready"){notice(messages[prep?.state]||"Reklam tanılama kullanılabilir değil.");return false;}
-   const results=[];
+   const results=[];let loaded=0;
    for(const [kind,label] of [["rewarded","Ödüllü"],["interstitial","Geçiş"]]){
     const r=await p.probeLoad({kind,explicitTestConsent:true});
     if(r?.testOnly!==true||r?.rewardGranted!==false){notice("Güvenli doğrulama yanıtı alınamadı.");return false;}
     const network={unity:"Unity",admob:"AdMob",other_or_unknown:"Bilinmeyen ağ"}[r.network];
+    if(r.state==="loaded_no_show"&&network)loaded++;
     results.push(label+": "+(r.state==="loaded_no_show"&&network?network+" yüklendi (gösterilmedi)":(messages[r.state]||"Yükleme yok / hata "+(Number.isInteger(r.code)?r.code:""))));
    }
-   notice(results.join("\n")+"\nReklam gösterilmedi. Gerçek ödül yok.");return true;
+   notice(results.join("\n")+"\nReklam gösterilmedi. Gerçek ödül yok.");return loaded===2;
   }catch{notice("AdMob/Unity tanılama yapılamadı.");return false;}finally{busy=false;}
  };
 })(typeof window==="undefined"?null:window);
