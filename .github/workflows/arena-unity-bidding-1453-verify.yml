@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7269886661f596c392dbaeb2e887fc35dcd79ca9
+          ref: afa4cea9d25e4856c57d0159c2c4c9f0afe4db93
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -31,7 +31,7 @@ jobs:
       - name: Verify exact source and synthetic WebView contract
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 7269886661f596c392dbaeb2e887fc35dcd79ca9
+          test "$(git rev-parse HEAD)" = afa4cea9d25e4856c57d0159c2c4c9f0afe4db93
           node --check arena-billing-license.js
           node --check ekonomi.js
           node --check tools/play-hazirla.js
