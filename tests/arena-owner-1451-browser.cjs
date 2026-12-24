@@ -48,7 +48,10 @@ const server=http.createServer(async(req,res)=>{
  await page.evaluate(()=>window.arenaOpenMenu());
  await page.locator('[data-ar-menu-market]').click();
  const fromMenu=await page.locator('.ek-ov.show').innerText();assert(fromMenu.includes('Market · 1451'));
+ // Existing dialog intentionally suppresses trusted taps during its first 700 ms.
+ await page.waitForTimeout(750);
  await page.getByText('🛒 Market ürünleri · Önizleme',{exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('.ek-ov.show h3')?.textContent==='Market ürünleri');
  const catalog=await page.locator('.ek-ov.show').innerText();assert(catalog.includes('1.000 altın'));assert(catalog.includes('400 elmas'));assert(catalog.includes('Satın alma kapalı'));assert(!catalog.includes('29,99'));
  await page.evaluate(()=>window.Ekonomi.sorKapat());
  // Exact current Test game routes open their own difficulty menus directly.
