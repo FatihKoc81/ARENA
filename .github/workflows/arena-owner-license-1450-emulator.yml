@@ -1,4 +1,4 @@
-name: Offline Android owner 1450 exact AAB upgrade smoke (NO PLAY UPLOAD)
+name: Offline Android owner 1450 supported emulator harness (NO PLAY UPLOAD)
 on:
   push:
     branches: [verify/arena-owner-license-1450-emulator]
@@ -18,7 +18,7 @@ jobs:
           java-version: 17
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools emulator system-images;android-35;google_apis;x86_64'
+          packages: 'platform-tools build-tools;36.0.0'
           accept-android-sdk-licenses: false
       - name: Require original exact successful artifacts
         env:
@@ -64,32 +64,21 @@ jobs:
             test -s "$RUNNER_TEMP/emutest/$code.apk"
           done
           rm -f "$RUNNER_TEMP/emutest/fixture.p12"
-      - name: Install missing official Ubuntu emulator runtime dependency
+      - name: Prepare official Ubuntu runtime dependency and KVM
         run: |
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libpulse0
-          ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep -F 'libpulse.so.0'
-      - name: Boot disposable emulator; block all external network BEFORE installing ARENA
-        run: |
-          set -euo pipefail
-          BOOTLOG="$RUNNER_TEMP/emutest/emulatorboot.log"
-          trap 'rc=$?; if [ "$rc" != 0 ]; then echo "Emulator boot failure ($rc)"; tail -n 40 "$BOOTLOG" 2>/dev/null || true; adb devices || true; fi' EXIT
           test -c /dev/kvm
           sudo chmod 666 /dev/kvm
-          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-          EMU="$ANDROID_HOME/emulator/emulator"
-          test -x "$EMU"
-          "$EMU" -version
-          "$EMU" -accel-check
-          adb start-server
-          echo no | avdmanager create avd --force --name arenaoffline --package 'system-images;android-35;google_apis;x86_64' --device 'pixel_5'
-          nohup "$EMU" -avd arenaoffline -port 5554 -memory 2048 -cores 2 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$BOOTLOG" 2>&1 </dev/null &
-          EPID=$!
-          for n in $(seq 1 90); do kill -0 "$EPID" || exit 1; if adb devices | grep -q '^emulator-5554[[:space:]]'; then break; fi; sleep 2; done
-          timeout 90 adb wait-for-device
-          for n in $(seq 1 75); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+      - name: Prepare exact artifact offline test script
+        run: |
+          cat > "$RUNNER_TEMP/emutest/smoke.sh" <<'BASH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          export ART="$RUNNER_TEMP/emutest"
+          # The supported harness supplies a fresh API 35 Google APIs test emulator.
+          # Prevent every external packet before app installation or launch.
           adb root >/dev/null
           timeout 40 adb wait-for-device
           test "$(adb shell id -u | tr -d '\r')" = 0
@@ -100,26 +89,20 @@ jobs:
           adb shell 'ip6tables -I OUTPUT ! -o lo -j REJECT'
           adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
           adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
-          adb shell input keyevent 82
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
-          echo 'Disposable test device offline, no real account entered.'
-      - name: Install existing 1447, exercise its native entry, upgrade in place to exact 1450
-        env:
-          ART: ${{ runner.temp }}/emutest
-        run: |
+          echo 'Network blocked before ARENA launch.'
           set -euo pipefail
-          adb install "$ART/1447.apk"
-          adb shell dumpsys package com.fatihkoc.arena.mobile | grep -m1 'versionCode=1447'
+          adb install --no-incremental "$ART/1447.apk"
+          adb shell dumpsys package com.fatihkoc.arena.mobile > "$ART/pkg1447.txt"
+          grep -m1 'versionCode=1447' "$ART/pkg1447.txt"
           adb shell am start -W -n com.fatihkoc.arena.mobile/.MainActivity
           sleep 12
           adb shell input keyevent NOOP || true
           adb exec-out screencap -p > "$ART/old1447.png"
           # Keep all app data intact; same disposable APK signer and identical package. No clear/uninstall.
           adb shell am force-stop com.fatihkoc.arena.mobile
-          adb install -r "$ART/1450.apk"
-          adb shell dumpsys package com.fatihkoc.arena.mobile | grep -m1 'versionCode=1450'
+          adb install -r --no-incremental "$ART/1450.apk"
+          adb shell dumpsys package com.fatihkoc.arena.mobile > "$ART/pkg1450.txt"
+          grep -m1 'versionCode=1450' "$ART/pkg1450.txt"
           adb shell am start -W -n com.fatihkoc.arena.mobile/.MainActivity
           adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
           adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
@@ -177,10 +160,20 @@ jobs:
           # Native Bridge logged startup origin/path; exact match only, never print arbitrary logs.
           if adb logcat -d -s Capacitor | grep -F -m1 'https://localhost/arena-owner-1450.html'; then echo 'Native startup path directly observed.'; else echo 'Release log has no path; version-specific UI and immutable packaged config are the direct evidence.'; fi
           echo '73f9958979be540905fac7c70ceef1d411142c5cb10b0d431f90a41f6c1b36c9  exact1450/Arena-OwnerLicense-1450.aab' | sha256sum -c
-      - name: Stop emulator and discard disposable APKs
+          BASH
+          bash -n "$RUNNER_TEMP/emutest/smoke.sh"
+      - name: Actual Android offline upgrade with the previously successful PlayTest harness
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim
+          disable-animations: true
+          script: bash "$RUNNER_TEMP/emutest/smoke.sh"
+      - name: Discard disposable emulator APKs
         if: always()
         run: |
-          adb emu kill || true
           rm -f "$RUNNER_TEMP/emutest/1447.apk" "$RUNNER_TEMP/emutest/1450.apk" "$RUNNER_TEMP/emutest/1447.apks" "$RUNNER_TEMP/emutest/1450.apks" "$RUNNER_TEMP/emutest/fixture.p12"
       - uses: actions/upload-artifact@v4
         if: always()
