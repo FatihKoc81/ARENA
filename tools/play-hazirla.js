@@ -36,4 +36,11 @@ degis("android/variables.gradle", /targetSdkVersion = \d+/, "targetSdkVersion = 
 degis("android/build.gradle", /com\.android\.tools\.build:gradle:[\d.]+/, "com.android.tools.build:gradle:8.9.1");
 degis("android/gradle/wrapper/gradle-wrapper.properties", /gradle-[\d.]+-(all|bin)\.zip/, "gradle-8.11.1-bin.zip");
 yaz("android/app/build.gradle", oku("android/app/build.gradle") + "\nandroid { lint { checkReleaseBuilds false } }\n");
+// Billing client readiness. Both checkout build gates default OFF; no flag is changed by this script.
+if (id !== "com.fatihkoc.arena.mobile") throw Error("Unexpected ARENA Play package");
+if (!oku(MF).includes('com.android.vending.BILLING')) degis(MF, /<application/, '<uses-permission android:name="com.android.vending.BILLING" />\n<application');
+fs.copyFileSync("tools/ArenaBillingPlugin.java",path.join(SRC,"ArenaBillingPlugin.java"));
+degis(SRC + "/MainActivity.java", /super\.onCreate\(savedInstanceState\);/, "registerPlugin(ArenaBillingPlugin.class);\n        super.onCreate(savedInstanceState);");
+yaz("android/app/build.gradle", oku("android/app/build.gradle") + "\ndependencies { implementation 'com.android.billingclient:billing:8.0.0' }\n");
+degis(WEB + "/index.html", /<\/head>/i, '<script src="arena-billing-license.js"></script></head>');
 console.log("Play sürümü hazır:", id);
