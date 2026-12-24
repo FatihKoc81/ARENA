@@ -14,6 +14,7 @@ let p=fs.readFileSync(path.join(__dirname,'ArenaMediationTestPlugin.java'),'utf8
 if(armed){p=one(p,'NETWORK_TEST_ARMED = false','NETWORK_TEST_ARMED = true');p=one(p,'REWARDED_TEST_UNIT = ""','REWARDED_TEST_UNIT = "'+reward+'"');p=one(p,'INTERSTITIAL_TEST_UNIT = ""','INTERSTITIAL_TEST_UNIT = "'+inter+'"');}
 fs.writeFileSync(src+'/ArenaMediationTestPlugin.java',p);
 fs.copyFileSync(path.join(__dirname,'ArenaMediationTestGate.java'),src+'/ArenaMediationTestGate.java');
+for(const file of ['ArenaSdkTestHash.java','ArenaSdkTestHashReader.java'])fs.copyFileSync(path.join(__dirname,file),src+'/'+file);
 let m=fs.readFileSync(src+'/MainActivity.java','utf8');m=one(m,'super.onCreate(savedInstanceState);','registerPlugin(ArenaMediationTestPlugin.class);\n        super.onCreate(savedInstanceState);');
 fs.writeFileSync(src+'/MainActivity.java',m);
 let g=fs.readFileSync(gradle,'utf8');if(/com\.(unity3d\.ads:unity-ads|google\.ads\.mediation:unity)/.test(g)||!/dependencies\s*\{/.test(g))throw Error('Unexpected existing Unity dependency');
