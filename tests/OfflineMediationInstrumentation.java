@@ -1,6 +1,13 @@
 package com.fatihkoc.arena.fixture;
 import android.app.Activity;
 import android.app.Instrumentation;
+import android.app.AlertDialog;
+import android.os.Handler;
+import android.os.Looper;
+import java.lang.reflect.Method;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -35,7 +42,7 @@ public final class OfflineMediationInstrumentation extends Instrumentation {
    Context context=getTargetContext();
    require("com.fatihkoc.arena.mobile".equals(context.getPackageName()),"wrong target package");
    PackageInfo info=context.getPackageManager().getPackageInfo(context.getPackageName(),0);
-   require(info.getLongVersionCode()==1455L&&"1.0.296-closed-test".equals(info.versionName),"wrong target version");
+   require(info.getLongVersionCode()==1456L&&"1.0.297-closed-test".equals(info.versionName),"wrong target version");
    Intent intent=new Intent(Intent.ACTION_MAIN);
    intent.setClassName(context.getPackageName(),context.getPackageName()+".MainActivity");
    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -47,7 +54,7 @@ public final class OfflineMediationInstrumentation extends Instrumentation {
     "const c=window.Capacitor,p=c.Plugins?.ArenaClosedDemoAds||c.registerPlugin?.('ArenaClosedDemoAds');"+
     "const s=await p.status(),v=await p.showSample({explicitSampleConsent:false});"+
     "let rewarded=null,transition=null,declined;const old=window.confirm,oldAlert=window.alert;try{window.alert=()=>{};window.confirm=()=>false;declined=await window.arenaVisibleSampleTest();window.cemberReklam('odul',x=>rewarded=x);window.cemberReklam('gecis',x=>transition=x);}finally{window.confirm=old;window.alert=oldAlert;}"+
-    "const marker=window.ARENA_CLOSED_BUILD;window.__fixtureMediationResult={native:marker.build===1455&&marker.version==='1.0.296-closed-test',armed:s.sampleEnabled===true&&s.testOnly===true&&s.rewardGranted===false,denied:v.state==='demo_consent_needed'&&v.rewardGranted===false&&v.shown===false,declined:declined===false,rewarded:rewarded===false,transition:transition===true,noOwner:!window.ARENA_OWNER_BUILD&&!window.arenaMediationTest&&!c.isPluginAvailable('ArenaMediationTest')};"+
+    "const marker=window.ARENA_CLOSED_BUILD;window.__fixtureMediationResult={native:marker.build===1456&&marker.version==='1.0.297-closed-test',armed:s.sampleEnabled===true&&s.testOnly===true&&s.rewardGranted===false,denied:v.state==='demo_consent_needed'&&v.rewardGranted===false&&v.shown===false,declined:declined===false,rewarded:rewarded===false,transition:transition===true,noOwner:!window.ARENA_OWNER_BUILD&&!window.arenaMediationTest&&!c.isPluginAvailable('ArenaMediationTest')};"+
     "}catch(e){window.__fixtureMediationResult={error:true};}})();return true;})()";
    require(Boolean.TRUE.equals(eval(web,launch)),"fixture probe did not launch");
    JSONObject result=null;long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(35);
@@ -58,7 +65,42 @@ public final class OfflineMediationInstrumentation extends Instrumentation {
    }
    require(result!=null,"native diagnostic response timeout");
    for(String k:new String[]{"native","armed","denied","declined","rewarded","transition","noOwner"})require(result.optBoolean(k,false),"assertion failed: "+k);
-   out.putString("stream","\nPASS exact 1455 offline WebView/native binding: "+result+"; no network or ad shown\n");
+   // Exercise the actual packaged gate against the real native MainActivity. No SDK request.
+   Class<?> gate=context.getClassLoader().loadClass("com.fatihkoc.arena.mobile.ArenaForegroundGate");
+   Method ready=gate.getMethod("foreground",Activity.class);
+   Method wait=gate.getMethod("await",Activity.class,BooleanSupplier.class,BooleanSupplier.class,long.class,Consumer.class);
+   AtomicReference<Boolean> now=new AtomicReference<>(false);
+   long focusDeadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(8);
+   do{runOnMainSync(()->{try{now.set((Boolean)ready.invoke(null,activity));}catch(Exception e){throw new RuntimeException(e);}});if(Boolean.TRUE.equals(now.get()))break;Thread.sleep(100);}while(System.nanoTime()<focusDeadline);
+   require(Boolean.TRUE.equals(now.get()),"initial native Activity not foreground");
+   AtomicReference<AlertDialog> dialog=new AtomicReference<>();
+   runOnMainSync(()->{AlertDialog d=new AlertDialog.Builder(activity).setMessage("Offline focus race fixture").setPositiveButton("OK",null).create();d.show();dialog.set(d);});
+   long blurDeadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(4);
+   do{runOnMainSync(()->{try{now.set((Boolean)ready.invoke(null,activity));}catch(Exception e){throw new RuntimeException(e);}});if(Boolean.FALSE.equals(now.get()))break;Thread.sleep(100);}while(System.nanoTime()<blurDeadline);
+   require(Boolean.FALSE.equals(now.get()),"real native dialog did not take focus");
+   CountDownLatch restored=new CountDownLatch(1);AtomicReference<Boolean> restoredValue=new AtomicReference<>();AtomicBoolean dismissed=new AtomicBoolean(false);
+   long start=System.nanoTime();
+   wait.invoke(null,activity,(BooleanSupplier)()->true,(BooleanSupplier)()->true,3000L,(Consumer<Boolean>)ok->{restoredValue.set(ok&&dismissed.get());restored.countDown();});
+   new Handler(Looper.getMainLooper()).postDelayed(()->{dismissed.set(true);dialog.get().dismiss();},350);
+   require(restored.await(4,TimeUnit.SECONDS),"native dialog focus stabilization timeout");
+   require(Boolean.TRUE.equals(restoredValue.get())&&System.nanoTime()-start>=TimeUnit.MILLISECONDS.toNanos(350),"did not defer until actual foreground regained");
+   // An abandoned active call is not revived after window focus returns.
+   AtomicBoolean active=new AtomicBoolean(true);AtomicBoolean staleCallback=new AtomicBoolean(false);
+   runOnMainSync(()->{AlertDialog d=new AlertDialog.Builder(activity).setMessage("Offline cancellation fixture").create();d.show();dialog.set(d);});
+   Thread.sleep(250);
+   wait.invoke(null,activity,(BooleanSupplier)()->true,(BooleanSupplier)active::get,1200L,(Consumer<Boolean>)ok->staleCallback.set(true));
+   new Handler(Looper.getMainLooper()).postDelayed(()->{active.set(false);dialog.get().dismiss();},100);
+   Thread.sleep(1500);
+   require(!staleCallback.get(),"cancelled focus gate continued");
+   // Move real task to background; no ad/load callback may proceed there.
+   runOnMainSync(()->activity.moveTaskToBack(true));Thread.sleep(600);
+   runOnMainSync(()->{try{now.set((Boolean)ready.invoke(null,activity));}catch(Exception e){throw new RuntimeException(e);}});
+   require(Boolean.FALSE.equals(now.get()),"actual background lifecycle remained foreground");
+   CountDownLatch background=new CountDownLatch(1);AtomicReference<Boolean> bkg=new AtomicReference<>();
+   wait.invoke(null,activity,(BooleanSupplier)()->true,(BooleanSupplier)()->true,1000L,(Consumer<Boolean>)ok->{bkg.set(ok);background.countDown();});
+   require(background.await(3,TimeUnit.SECONDS)&&Boolean.FALSE.equals(bkg.get()),"background gate did not expire closed");
+   result.put("realDialogRecovered",true);result.put("cancelledNoCallback",true);result.put("realBackgroundDenied",true);
+   out.putString("stream","\nPASS exact 1456 offline WebView/native binding: "+result+"; no network or ad shown\n");
    finish(Activity.RESULT_OK,out);
   }catch(Throwable e){
    out.putString("stream","\nFAIL offline fixture: "+e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())+"\n");
