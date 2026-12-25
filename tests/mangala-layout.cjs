@@ -61,6 +61,35 @@ const server=http.createServer(async(req,res)=>{
   assert.deepEqual(await page.locator('.mgx-ad').allTextContents(),['SEN','BOT']);
   assert.equal(await page.locator('button.mgx-q:not(:disabled)').count(),6);
   assert.deepEqual(await page.evaluate(()=>ArenaOyunlar4.durum().mg.b),[4,4,4,4,4,4,0,4,4,4,4,4,4,0]);
+  // Preserve match-win scores offline; in online mode counters are the same treasury stone counts.
+  const cases=[[0,0],[1,2],[4,6],[24,24],[48,0],[0,48]];
+  for(const viewport of [{width:934,height:420},{width:760,height:342}]){
+    await page.setViewportSize(viewport);await page.waitForTimeout(100);
+    for(const [right,left] of cases){
+      const rest=48-right-left,boardState=Array(14).fill(0);boardState[6]=right;boardState[13]=left;
+      // Include a large regular-pit stack where stones are not all in the treasures.
+      boardState[0]=rest;
+      await page.evaluate(({boardState})=>{
+        const g=ArenaOyunlar4,st=g.ON.mangala.yeni();st.b=boardState;st.sira=0;
+        g.online.ac('mangala',st,{benK:0,adlar:['Fatih Koç','Atacakurt']},{hamle:i=>window.tapped=i,odaya:()=>{},rovans:()=>{}});
+      },{boardState});
+      const info=await page.evaluate(()=>{
+        const measure=el=>Array.from(el.querySelectorAll('.mgx-t'),t=>{
+          const a=el.getBoundingClientRect(),r=t.getBoundingClientRect();
+          return {w:r.width,h:r.height,contained:r.left>=a.left-2&&r.right<=a.right+2&&r.top>=a.top-2&&r.bottom<=a.bottom+2};
+        });
+        return {width:document.querySelector('.mgx-k').getBoundingClientRect().width,stores:[...document.querySelectorAll('.mgx-hz')].map(measure),pits:[...document.querySelectorAll('.mgx-q')].map(measure),scores:[...document.querySelectorAll('.mgx-say')].map(x=>Number(x.textContent)),status:document.querySelector('.mgx-s1').textContent};
+      });
+      assert.deepEqual(info.stores.map(x=>x.length),[left,right]);assert.deepEqual(info.scores,[right,left]);
+      assert(info.status.includes(right+' – '+left));
+      const stones=info.stores.concat(info.pits).flat();
+      assert.equal(stones.length,48);assert(stones.every(x=>Math.abs(x.w-info.width*.0205)<.06&&Math.abs(x.h-x.w*.9)<.06&&x.contained),JSON.stringify({viewport,right,left,stones}));
+      if(process.env.MANGALA_STONE_SCREENSHOT_DIR&&viewport.width===934&&[4,24,48].includes(right)){
+        await page.screenshot({path:path.join(process.env.MANGALA_STONE_SCREENSHOT_DIR,'stones-'+right+'-'+left+'.png')});
+      }
+      console.log('Stone size',viewport.width,right,left,info.stores.map(x=>x.length),stones[0].w);
+    }
+  }
   console.log('PASS: real online and offline Mangala DOM, long names, scores, exact unchanged board geometry, mobile resize and genuine click.');
  }finally{if(b)await b.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
