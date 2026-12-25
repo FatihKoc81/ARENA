@@ -1,0 +1,75 @@
+name: ARENA Raf Eşleştir stock and stable door verification
+on:
+  push:
+    branches: [verify/arena-raf-stock-1457]
+permissions:
+  contents: read
+jobs:
+  raf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e5ddbda98092f91dd4b02d00b34ac763f9e63902
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/oyunlar3.test.js
+      - run: npm install --no-save --ignore-scripts playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise actual game entry, touch and timer
+        run: |
+          cat > raf-browser.cjs <<'JS'
+          const { chromium } = require("playwright");
+          const assert=require("node:assert/strict");
+          (async()=>{
+           const browser=await chromium.launch({headless:true});
+           const page=await browser.newPage({viewport:{width:412,height:915},hasTouch:true,isMobile:true});
+           const errors=[];page.on("pageerror",e=>errors.push(e.message));
+           await page.goto("http://127.0.0.1:8765/");
+           await page.setContent("<!doctype html><html><head><meta name=viewport content='width=device-width,initial-scale=1'></head><body></body></html>");
+           await page.addScriptTag({path:"arena-oyunlar2.js"});
+           await page.addScriptTag({path:"arena-oyunlar3.js"});
+           await page.evaluate(()=>{
+             let seed=46;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+             const RF=ArenaOyunlar3.RF, original=RF.uret;
+             RF.uret=(sev)=>{window.fixturePlan=[];window.fixtureBoard=original(sev,rnd,window.fixturePlan);return window.fixtureBoard;};
+             localStorage.setItem("arenaRafSeviye","1");
+             if(!ArenaMiniOyunlar.ac("matchTriple"))throw Error("entry point absent");
+           });
+           assert.equal(await page.locator("#ao2 .raf").count(),12);
+           assert.equal(await page.locator("#ao2 .sira.arka").count(),12);
+           const firstTime=await page.locator("#ao2 .rfo-sure .sn").innerText();
+           await page.waitForTimeout(1200);assert.notEqual(await page.locator("#ao2 .rfo-sure .sn").innerText(),firstTime);
+           let hadClosed=false,hadReveal=false;
+           const plan=await page.evaluate(()=>window.fixturePlan);
+           for(const m of plan){
+              const details=await page.evaluate(m=>({p:fixtureBoard[m.kr].on.indexOf(m.u),dest:fixtureBoard[m.hr].on.indexOf(null),stock:fixtureBoard.reduce((n,x)=>n+x.arka.length,0)}),m);
+              assert.ok(details.p>=0&&details.dest>=0);
+              await page.locator('#ao2 .sira.on .urun[data-r="'+m.kr+'"][data-p="'+details.p+'"]').tap();
+              await page.locator('#ao2 .sira.on .urun[data-r="'+m.hr+'"][data-p="'+details.dest+'"]').tap();
+              await page.waitForTimeout(720);
+              const st=await page.evaluate(()=>({closed:fixtureBoard.filter(x=>x.kapali).length,stock:fixtureBoard.reduce((n,x)=>n+x.arka.length,0),doors:[...document.querySelectorAll("#ao2 .raf.kasa")].map(x=>({id:x.dataset.raf,anim:getComputedStyle(x).animationName,opacity:getComputedStyle(x).opacity,transform:getComputedStyle(x).transform,txt:x.textContent}))}));
+              if(st.stock<details.stock)hadReveal=true;
+              assert.equal(st.closed,st.doors.length);
+              for(const d of st.doors){assert.equal(d.anim,"none");assert.equal(d.opacity,"1");assert.equal(d.transform,"none");assert.ok(d.txt.includes("TÜKENDİ"));}
+              if(st.closed&&!hadClosed){hadClosed=true;const id=st.doors[0].id;await page.waitForTimeout(1300);const door=page.locator('#ao2 .raf.kasa[data-raf="'+id+'"]');assert.equal(await door.count(),1);assert.equal(await door.evaluate(x=>getComputedStyle(x).animationName),"none");}
+           }
+           assert.ok(hadClosed&&hadReveal);
+           assert.equal(await page.locator("#ao2 .raf.kasa").count(),12);
+           assert.ok((await page.locator("#ao2 .rfo-son").innerText()).includes("tamam!"));
+           assert.equal(await page.evaluate(()=>localStorage.getItem("arenaRafSeviye")),"2");
+           await page.locator('button[data-a="sonraki"]').tap();
+           assert.equal(await page.locator("#ao2 .raf").count(),15);
+           assert.equal(await page.locator("#ao2 .raf.kasa").count(),0);
+           assert.equal(await page.locator("#ao2 .sira.arka").count(),15);
+           assert.deepEqual(errors,[]);
+           console.log("RAF_BROWSER_PASS rear reveal, real touch, stable timer/closed CSS, all doors win and next level");
+           await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          
+          JS
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/raf-http.log 2>&1 &
+          node raf-browser.cjs
