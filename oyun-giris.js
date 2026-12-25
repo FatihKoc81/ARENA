@@ -76,8 +76,10 @@
       "#ogEkran .og-genel h2{margin:14px 0 4px;font:900 min(7vw,30px)/1.1 system-ui,sans-serif;text-shadow:0 2px 10px #000}" +
       "#ogEkran .og-genel p{margin:0;color:#b9c8ea;font-size:min(3.6vw,15px)}" +
       "#ogEkran .og-gerib{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 10px);width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0008;color:#fff;font:700 22px/1 system-ui}" +
-      "#ogEkran .zr-sec{display:flex;gap:6px;width:min(92%,420px);padding:5px;border-radius:999px;background:#0009;border:1px solid #ffffff26}" +
-      "#ogEkran .zr-b{flex:1;min-width:0;height:min(9.5vw,40px);border-radius:999px;border:0;background:transparent;color:#cfd8f0;font:800 min(3.3vw,14px)/1 system-ui;white-space:nowrap}" +
+      // Explicit wrapper width prevents the centered flex child shrinking to intrinsic button text size.
+      "#ogEkran .og-zr{width:min(92%,420px);max-width:100%;min-width:0;box-sizing:border-box}" +
+      "#ogEkran .zr-sec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:clamp(2px,1.4vw,6px);width:100%;box-sizing:border-box;padding:5px;border-radius:999px;background:#0009;border:1px solid #ffffff26}" +
+      "#ogEkran .zr-b{display:flex;align-items:center;justify-content:center;min-width:0;min-height:min(9.5vw,40px);height:auto;box-sizing:border-box;border-radius:999px;border:0;background:transparent;color:#cfd8f0;font:800 min(3.3vw,14px)/1.15 system-ui;padding:4px 2px;text-align:center;white-space:normal;overflow-wrap:anywhere}" +
       "#ogEkran .zr-b.on.z1{background:#1f9d4a;color:#fff}#ogEkran .zr-b.on.z2{background:#d69a12;color:#fff}#ogEkran .zr-b.on.z3{background:#d8452f;color:#fff}#ogEkran .zr-b.on.z4{background:#8a2be2;color:#fff}" +
       "#ogEkran .og-zr-baslik{font:700 min(3.2vw,13px)/1 system-ui;color:#cfd8f0;letter-spacing:.5px;margin-bottom:6px;text-align:center}" +
       "#ogEkran .og-kod{border:0;background:none;color:#9fc3ff;font:700 min(3.6vw,15px)/1 system-ui;text-decoration:underline;padding:6px}" +
@@ -89,7 +91,7 @@
   function ciz() {
     var o = bilgi(sec);
     var btn = function (m) { return '<button class="og-mod ' + m[3] + '" data-og="' + m[0] + '">' + m[2] + "<span>" + m[1] + "</span>" + (m[0] === "kur" && !window.ArenaOda ? "<i>YAKINDA</i>" : "") + "</button>"; };
-    var zr = window.ArenaZorluk && window.ArenaZorluk.var(sec) ? '<div><div class="og-zr-baslik">ZORLUK</div>' + window.ArenaZorluk.html(sec) + "</div>" : "";
+    var zr = window.ArenaZorluk && window.ArenaZorluk.var(sec) ? '<div class="og-zr"><div class="og-zr-baslik">ZORLUK</div>' + window.ArenaZorluk.html(sec) + "</div>" : "";
     var kod = kodAcik ? '<div class="og-kodk"><input id="ogKod" maxlength="5" placeholder="KOD" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-og="katil">Katıl</button></div>' : '<button class="og-kod" data-og="kod">🔑 Kodla odaya katıl</button>';
     var ust = o.genel
       ? '<div class="og-genel"><button class="og-gerib" data-og="geri" aria-label="Geri">←</button><div class="og-resim" id="ogResim" style="background-image:url(assets/kart-ref/' + sec + '.webp)"></div><h2>' + o.ad + "</h2><p>" + o.kural + "</p></div>"
