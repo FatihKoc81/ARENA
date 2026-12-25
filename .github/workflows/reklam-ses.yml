@@ -4,7 +4,7 @@ on:
     branches: ['claude/project-thread-h3e4et']
     paths: ['reklam-video/playtest/ses/isler.json']
 permissions:
-  contents: read
+  contents: write
 jobs:
   ses:
     runs-on: ubuntu-latest
@@ -20,9 +20,9 @@ jobs:
         run: |
           tar czf cikti.tgz cikti
           openssl cms -encrypt -binary -aes256 -outform DER -in cikti.tgz -out ses.cms reklam-video/playtest/ses/cert.pem
-      - uses: actions/upload-artifact@v4
+      - name: Dala koy
         if: always()
-        with:
-          name: ses
-          path: ses.cms
-          retention-days: 3
+        run: |
+          mkdir -p reklam-video/playtest/ses/cikti && cp ses.cms reklam-video/playtest/ses/cikti/ses.cms
+          git config user.name "reklam-ses" && git config user.email "actions@users.noreply.github.com"
+          git add reklam-video/playtest/ses/cikti/ses.cms && git commit -qm "Reklam sesi çıktısı ${{ github.run_id }} (şifreli)" && git pull -q --rebase && git push -q

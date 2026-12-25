@@ -33,10 +33,15 @@ async function dinle(i) {
   return { ...j, kullanim: r.usageMetadata };
 }
 const rapor = {};
-for (const i of isler) {
-  const o = rapor[i.id] = { dil: i.dil, ses: i.ses };
-  try { o.uretim = await seslendir(i); } catch (e) { o.hata = String(e).slice(0, 500); }
-  if (!o.hata) try { o.dinleme = await dinle(i); } catch (e) { o.dinlemeHata = String(e).slice(0, 300); }
-  console.log(i.id, o.hata || 'tamam', o.dinleme ? `doğallık ${o.dinleme.dogallik}` : '');
-  fs.writeFileSync(`${C}/rapor.json`, JSON.stringify(rapor, null, 1)); await bekle(3000);
+try { const v = await (await fetch(T + 'voices?pageSize=1000', { headers: { 'x-goog-api-key': K } })).json(); fs.writeFileSync(`${C}/sesler.json`, JSON.stringify(v)); } catch (e) { console.log('ses listesi yok', String(e).slice(0, 200)); }
+const sira = [...isler];
+async function calis() {
+  for (let i; (i = sira.shift());) {
+    const o = rapor[i.id] = { dil: i.dil, ses: i.ses }, t0 = Date.now();
+    try { o.uretim = await seslendir(i); o.sure1 = Date.now() - t0; } catch (e) { o.hata = String(e).slice(0, 500); }
+    if (!o.hata && i.dinle !== false) try { o.dinleme = await dinle(i); } catch (e) { o.dinlemeHata = String(e).slice(0, 300); }
+    console.log(i.id, o.hata || 'tamam', o.sure1, Date.now() - t0, o.dinleme ? `doğallık ${o.dinleme.dogallik}` : '');
+    fs.writeFileSync(`${C}/rapor.json`, JSON.stringify(rapor, null, 1));
+  }
 }
+await Promise.all(Array.from({ length: 5 }, calis));

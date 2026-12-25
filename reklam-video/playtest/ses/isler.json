@@ -11,74 +11,116 @@
  },
  "isler": [
   {
-   "id": "tr-sulafat",
+   "id": "k-zephyr",
    "dil": "tr",
-   "ses": "Sulafat"
+   "ses": "Zephyr",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "tr-achird",
+   "id": "k-kore",
    "dil": "tr",
-   "ses": "Achird"
+   "ses": "Kore",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "tr-charon",
+   "id": "k-leda",
    "dil": "tr",
-   "ses": "Charon"
+   "ses": "Leda",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "tr-aoede",
+   "id": "k-aoede",
    "dil": "tr",
-   "ses": "Aoede"
+   "ses": "Aoede",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "tr-laomedeia",
+   "id": "k-callirrhoe",
    "dil": "tr",
-   "ses": "Laomedeia"
+   "ses": "Callirrhoe",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "tr-algieba",
+   "id": "k-autonoe",
    "dil": "tr",
-   "ses": "Algieba"
+   "ses": "Autonoe",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "tr-puck",
+   "id": "k-despina",
    "dil": "tr",
-   "ses": "Puck"
+   "ses": "Despina",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "en-sulafat",
-   "dil": "en",
-   "ses": "Sulafat"
+   "id": "k-erinome",
+   "dil": "tr",
+   "ses": "Erinome",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "en-achird",
-   "dil": "en",
-   "ses": "Achird"
+   "id": "k-laomedeia",
+   "dil": "tr",
+   "ses": "Laomedeia",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "en-charon",
-   "dil": "en",
-   "ses": "Charon"
+   "id": "k-achernar",
+   "dil": "tr",
+   "ses": "Achernar",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "en-aoede",
-   "dil": "en",
-   "ses": "Aoede"
+   "id": "k-gacrux",
+   "dil": "tr",
+   "ses": "Gacrux",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "en-laomedeia",
-   "dil": "en",
-   "ses": "Laomedeia"
+   "id": "k-pulcherrima",
+   "dil": "tr",
+   "ses": "Pulcherrima",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "en-algieba",
-   "dil": "en",
-   "ses": "Algieba"
+   "id": "k-vindemiatrix",
+   "dil": "tr",
+   "ses": "Vindemiatrix",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   },
   {
-   "id": "en-puck",
-   "dil": "en",
-   "ses": "Puck"
+   "id": "k-sulafat",
+   "dil": "tr",
+   "ses": "Sulafat",
+   "metin": "Hoş geldin! Yorucu bir gün müydü?",
+   "stil": "",
+   "dinle": false
   }
  ]
 }
