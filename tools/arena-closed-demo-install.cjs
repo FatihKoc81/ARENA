@@ -11,6 +11,7 @@ const app='ca-app-pub-8747781588851121~8050175477';
 let p=fs.readFileSync(path.join(__dirname,'ArenaClosedDemoAdsPlugin.java'),'utf8');
 p=one(p,'CLOSED_SAMPLE_ARMED=false','CLOSED_SAMPLE_ARMED=true');
 fs.writeFileSync(src+'/ArenaClosedDemoAdsPlugin.java',p);
+fs.copyFileSync(path.join(__dirname,'ArenaForegroundGate.java'),src+'/ArenaForegroundGate.java');
 let m=fs.readFileSync(src+'/MainActivity.java','utf8');m=one(m,'super.onCreate(savedInstanceState);','registerPlugin(ArenaClosedDemoAdsPlugin.class);\n        super.onCreate(savedInstanceState);');
 fs.writeFileSync(src+'/MainActivity.java',m);
 let g=fs.readFileSync(gradle,'utf8');if(/com\.(unity3d\.ads:unity-ads|google\.ads\.mediation:unity)/.test(g)||!/dependencies\s*\{/.test(g))throw Error('Unexpected existing Unity dependency');
