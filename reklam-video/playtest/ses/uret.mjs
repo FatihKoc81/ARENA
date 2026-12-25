@@ -6,13 +6,13 @@ const { model, dinleyici, metin, stil, isler } = JSON.parse(fs.readFileSync(new 
 const T = 'https://generativelanguage.googleapis.com/v1beta/';
 const C = 'cikti'; fs.mkdirSync(C, { recursive: true });
 const bekle = ms => new Promise(r => setTimeout(r, ms));
-async function cagir(yol, govde) {
+async function cagir(yol, govde, enCok = 5) {
   for (let d = 0; ; d++) {
-    const r = await fetch(T + yol, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': K }, body: JSON.stringify(govde), signal: AbortSignal.timeout(150000) });
+    const r = await fetch(T + yol, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': K }, body: JSON.stringify(govde), signal: AbortSignal.timeout(100000) });
     const t = await r.text();
     if (r.ok) return JSON.parse(t);
     console.log(yol, r.status, t.slice(0, 500));
-    if (d >= 5 || /per day/.test(t) || ![429, 500, 503].includes(r.status)) throw new Error('istek ' + r.status + (/per day/.test(t) ? ' günlük kota' : ''));
+    if (d >= enCok || /per day/.test(t) || ![429, 500, 503].includes(r.status)) throw new Error('istek ' + r.status + (/per day/.test(t) ? ' günlük kota' : ''));
     await bekle(20000 * (d + 1));
   }
 }
@@ -20,6 +20,10 @@ const enUzun = o => { let b = ''; const g = x => { if (typeof x === 'string') { 
 function wav(pcm, hz = 24000) { const h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(hz, 24); h.writeUInt32LE(hz * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40); return Buffer.concat([h, pcm]); }
 async function seslendir(i) {
   const text = i.metin || metin[i.dil], style = i.stil ?? stil[i.dil];
+  if (i.eski) { // önizleme modeli: tarz metnin başında verilir
+    const r = await cagir(`models/${i.model}:generateContent`, { contents: [{ parts: [{ text: `Read this ad aloud, ${style}:\n\n${text}` }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: i.ses } } } } });
+    const b = Buffer.from(enUzun(r), 'base64'); if (b.length < 20000) throw new Error('ses gelmedi: ' + JSON.stringify(r).slice(0, 400)); fs.writeFileSync(`${C}/${i.id}.wav`, b.subarray(0, 4).toString() === 'RIFF' ? b : wav(b)); return { bayt: b.length, kullanim: r.usageMetadata };
+  }
   const r = await cagir('interactions', { model: i.model || model, input: [{ type: 'user_input', content: [{ type: 'text', text, ...(style ? { annotations: [{ type: 'speech_metadata', style }] } : {}) }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: i.ses }] } });
   let b = Buffer.from(enUzun(r), 'base64'); if (b.length < 20000) throw new Error('ses gelmedi: ' + JSON.stringify(r).slice(0, 400));
   if (b.subarray(0, 4).toString() !== 'RIFF') b = wav(b);
@@ -28,9 +32,11 @@ async function seslendir(i) {
 const SORU = l => `Dinlediğin ses bir reklam seslendirmesi (${l === 'tr' ? 'Türkçe' : 'İngilizce'}). Yalnız duyduğunu değerlendir, tahmin etme. JSON döndür: {"yazi": duyduğun metin aynen, "satirlar":[{"yazi","bas","son"}] cümle cümle saniye olarak, "dogallik":1-10, "insan_gibi":1-10, "enerji":1-10, "aksan": aksan ya da yabancılık varsa ne, "telaffuz_hatalari":[kelime ve nasıl okunduğu], "playtest_okunusu":"", "google_play_okunusu":"", "kusur":"cızırtı, yutma, garip duraklama vb. ya da yok"}`;
 async function dinle(i) {
   const b = fs.readFileSync(`${C}/${i.id}.wav`).toString('base64');
-  const r = await cagir(`models/${dinleyici}:generateContent`, { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/wav', data: b } }, { text: SORU(i.dil) }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } });
+  let r; const g = { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/wav', data: b } }, { text: SORU(i.dil) }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } };
+  for (const m of dinleyici) try { r = await cagir(`models/${m}:generateContent`, g, 1); r.kim = m; break; } catch (e) { console.log('dinleyici', m, String(e).slice(0, 120)); }
+  if (!r) throw new Error('dinleyen yok');
   const t = (r.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join(''); let j; try { j = JSON.parse(t); } catch { j = { ham: t }; }
-  return { ...j, kullanim: r.usageMetadata };
+  return { ...j, kim: r.kim, kullanim: r.usageMetadata };
 }
 const rapor = {};
 // Ücretsiz katman model başına dakikada 3 istek: her modelin işleri 21 sn arayla, modeller yan yana
@@ -42,5 +48,5 @@ await Promise.all(Object.values(kuyruk).map(async l => { for (const [n, i] of l.
   console.log(i.id, o.hata || 'üretildi');
   if (!o.hata && i.dinle !== false) dinlemeler.push((async () => { try { o.dinleme = await dinle(i); } catch (e) { o.dinlemeHata = String(e).slice(0, 300); } console.log(i.id, 'dinlendi', o.dinleme?.dogallik, o.dinlemeHata || ''); })());
 } }));
-await Promise.race([Promise.all(dinlemeler), bekle(150000)]);
+await Promise.race([Promise.all(dinlemeler), bekle(240000)]);
 fs.writeFileSync(`${C}/rapor.json`, JSON.stringify(rapor, null, 1)); process.exit(0);

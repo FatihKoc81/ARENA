@@ -1,6 +1,9 @@
 {
  "model": "gemini-3.8-flash-tts",
- "dinleyici": "gemini-3.8-flash",
+ "dinleyici": [
+  "gemini-3.8-flash",
+  "gemini-3.1-flash-lite"
+ ],
  "metin": {
   "tr": "Uygulaman hazır. Ama Google Play önce on iki testçi istiyor. Hem de on dört gün boyunca.\n\nPeki, on iki kişiyi nereden bulacaksın?\n\nPlayTest'te takasla! Sen bir geliştiricinin uygulamasını test et, o da seninkini etsin.\n\nPazardan bir uygulama seç, takas iste.\n\nKim hangi gün test etmiş, gün gün gör.\n\nTakasa vaktin yoksa, hazır ekip iste.\n\nPlayTest ücretsiz. Adres ekranda. İlk takasını bugün başlat!",
   "en": "Your app is ready. But first, Google Play wants twelve testers, for fourteen days straight.\n\nSo where do you find twelve people?\n\nOn PlayTest, you swap! You test another developer's app, and they test yours.\n\nPick an app from the market, and ask for a swap.\n\nSee who tested, day by day.\n\nNo time to swap? Ask for a ready-made team.\n\nPlayTest is free for Android. Get it at the link on your screen, and start your first swap today!"
@@ -11,52 +14,46 @@
  },
  "isler": [
   {
-   "id": "lite-tr-kore",
-   "dil": "tr",
-   "ses": "Kore",
-   "model": "gemini-3.8-flash-lite-tts"
-  },
-  {
-   "id": "lite-en-kore",
-   "dil": "en",
-   "ses": "Kore",
-   "model": "gemini-3.8-flash-lite-tts"
-  },
-  {
-   "id": "lite-tr-aoede",
+   "id": "g31-tr",
    "dil": "tr",
    "ses": "Aoede",
-   "model": "gemini-3.8-flash-lite-tts"
+   "model": "gemini-3.1-flash-tts-preview",
+   "eski": true
   },
   {
-   "id": "lite-en-aoede",
+   "id": "g31-en",
    "dil": "en",
    "ses": "Aoede",
-   "model": "gemini-3.8-flash-lite-tts"
+   "model": "gemini-3.1-flash-tts-preview",
+   "eski": true
   },
   {
-   "id": "g31-tr-kore",
-   "dil": "tr",
-   "ses": "Kore",
-   "model": "gemini-3.1-flash-tts-preview"
-  },
-  {
-   "id": "g31-en-kore",
-   "dil": "en",
-   "ses": "Kore",
-   "model": "gemini-3.1-flash-tts-preview"
-  },
-  {
-   "id": "g31-tr-aoede",
+   "id": "lite-tr-a",
    "dil": "tr",
    "ses": "Aoede",
-   "model": "gemini-3.1-flash-tts-preview"
+   "model": "gemini-3.8-flash-lite-tts",
+   "stil": "warm, friendly and upbeat, like a friend sharing a great find; natural conversational pace"
   },
   {
-   "id": "g31-en-aoede",
+   "id": "lite-en-a",
    "dil": "en",
    "ses": "Aoede",
-   "model": "gemini-3.1-flash-tts-preview"
+   "model": "gemini-3.8-flash-lite-tts",
+   "stil": "warm, friendly and upbeat, like a friend sharing a great find; natural conversational pace"
+  },
+  {
+   "id": "lite-tr-b",
+   "dil": "tr",
+   "ses": "Aoede",
+   "model": "gemini-3.8-flash-lite-tts",
+   "stil": "smiling and lively product ad voice, bright and sincere, clear diction, slightly brisk pace"
+  },
+  {
+   "id": "lite-en-b",
+   "dil": "en",
+   "ses": "Aoede",
+   "model": "gemini-3.8-flash-lite-tts",
+   "stil": "smiling and lively product ad voice, bright and sincere, clear diction, slightly brisk pace"
   }
  ]
 }
