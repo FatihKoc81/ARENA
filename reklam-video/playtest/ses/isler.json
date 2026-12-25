@@ -3,124 +3,60 @@
  "dinleyici": "gemini-3.8-flash",
  "metin": {
   "tr": "Uygulaman hazır. Ama Google Play önce on iki testçi istiyor. Hem de on dört gün boyunca.\n\nPeki, on iki kişiyi nereden bulacaksın?\n\nPlayTest'te takasla! Sen bir geliştiricinin uygulamasını test et, o da seninkini etsin.\n\nPazardan bir uygulama seç, takas iste.\n\nKim hangi gün test etmiş, gün gün gör.\n\nTakasa vaktin yoksa, hazır ekip iste.\n\nPlayTest ücretsiz. Adres ekranda. İlk takasını bugün başlat!",
-  "en": "Your app is ready. But first, Google Play wants twelve testers, for fourteen days straight.\n\nSo where do you find twelve people?\n\nOn PlayTest, you swap! You test another developer's app, and they test yours.\n\nPick an app from the market, and ask for a swap.\n\nSee who tested, day by day.\n\nNo time to swap? Ask for a ready team.\n\nPlayTest is free for Android. The link is on your screen. Start your first swap today!"
+  "en": "Your app is ready. But first, Google Play wants twelve testers, for fourteen days straight.\n\nSo where do you find twelve people?\n\nOn PlayTest, you swap! You test another developer's app, and they test yours.\n\nPick an app from the market, and ask for a swap.\n\nSee who tested, day by day.\n\nNo time to swap? Ask for a ready-made team.\n\nPlayTest is free for Android. Get it at the link on your screen, and start your first swap today!"
  },
  "stil": {
-  "tr": "warm, confident Turkish ad narrator, smiling, natural conversational pace, native Istanbul Turkish",
-  "en": "warm, confident ad narrator, smiling, natural conversational pace"
+  "tr": "warm, friendly and upbeat, like a friend sharing a great find; natural conversational pace",
+  "en": "warm, friendly and upbeat, like a friend sharing a great find; natural conversational pace"
  },
  "isler": [
   {
-   "id": "k-zephyr",
-   "dil": "tr",
-   "ses": "Zephyr",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
-  },
-  {
-   "id": "k-kore",
+   "id": "lite-tr-kore",
    "dil": "tr",
    "ses": "Kore",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
+   "model": "gemini-3.8-flash-lite-tts"
   },
   {
-   "id": "k-leda",
-   "dil": "tr",
-   "ses": "Leda",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
+   "id": "lite-en-kore",
+   "dil": "en",
+   "ses": "Kore",
+   "model": "gemini-3.8-flash-lite-tts"
   },
   {
-   "id": "k-aoede",
+   "id": "lite-tr-aoede",
    "dil": "tr",
    "ses": "Aoede",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
+   "model": "gemini-3.8-flash-lite-tts"
   },
   {
-   "id": "k-callirrhoe",
-   "dil": "tr",
-   "ses": "Callirrhoe",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
+   "id": "lite-en-aoede",
+   "dil": "en",
+   "ses": "Aoede",
+   "model": "gemini-3.8-flash-lite-tts"
   },
   {
-   "id": "k-autonoe",
+   "id": "g31-tr-kore",
    "dil": "tr",
-   "ses": "Autonoe",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
+   "ses": "Kore",
+   "model": "gemini-3.1-flash-tts-preview"
   },
   {
-   "id": "k-despina",
-   "dil": "tr",
-   "ses": "Despina",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
+   "id": "g31-en-kore",
+   "dil": "en",
+   "ses": "Kore",
+   "model": "gemini-3.1-flash-tts-preview"
   },
   {
-   "id": "k-erinome",
+   "id": "g31-tr-aoede",
    "dil": "tr",
-   "ses": "Erinome",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
+   "ses": "Aoede",
+   "model": "gemini-3.1-flash-tts-preview"
   },
   {
-   "id": "k-laomedeia",
-   "dil": "tr",
-   "ses": "Laomedeia",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
-  },
-  {
-   "id": "k-achernar",
-   "dil": "tr",
-   "ses": "Achernar",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
-  },
-  {
-   "id": "k-gacrux",
-   "dil": "tr",
-   "ses": "Gacrux",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
-  },
-  {
-   "id": "k-pulcherrima",
-   "dil": "tr",
-   "ses": "Pulcherrima",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
-  },
-  {
-   "id": "k-vindemiatrix",
-   "dil": "tr",
-   "ses": "Vindemiatrix",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
-  },
-  {
-   "id": "k-sulafat",
-   "dil": "tr",
-   "ses": "Sulafat",
-   "metin": "Hoş geldin! Yorucu bir gün müydü?",
-   "stil": "",
-   "dinle": false
+   "id": "g31-en-aoede",
+   "dil": "en",
+   "ses": "Aoede",
+   "model": "gemini-3.1-flash-tts-preview"
   }
  ]
 }

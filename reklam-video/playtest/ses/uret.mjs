@@ -8,11 +8,11 @@ const C = 'cikti'; fs.mkdirSync(C, { recursive: true });
 const bekle = ms => new Promise(r => setTimeout(r, ms));
 async function cagir(yol, govde) {
   for (let d = 0; ; d++) {
-    const r = await fetch(T + yol, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': K }, body: JSON.stringify(govde) });
+    const r = await fetch(T + yol, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': K }, body: JSON.stringify(govde), signal: AbortSignal.timeout(150000) });
     const t = await r.text();
     if (r.ok) return JSON.parse(t);
     console.log(yol, r.status, t.slice(0, 500));
-    if (d >= 3 || ![429, 500, 503].includes(r.status)) throw new Error('istek ' + r.status);
+    if (d >= 5 || /per day/.test(t) || ![429, 500, 503].includes(r.status)) throw new Error('istek ' + r.status + (/per day/.test(t) ? ' günlük kota' : ''));
     await bekle(20000 * (d + 1));
   }
 }
@@ -33,15 +33,14 @@ async function dinle(i) {
   return { ...j, kullanim: r.usageMetadata };
 }
 const rapor = {};
-try { const v = await (await fetch(T + 'voices?pageSize=1000', { headers: { 'x-goog-api-key': K } })).json(); fs.writeFileSync(`${C}/sesler.json`, JSON.stringify(v)); } catch (e) { console.log('ses listesi yok', String(e).slice(0, 200)); }
-const sira = [...isler];
-async function calis() {
-  for (let i; (i = sira.shift());) {
-    const o = rapor[i.id] = { dil: i.dil, ses: i.ses }, t0 = Date.now();
-    try { o.uretim = await seslendir(i); o.sure1 = Date.now() - t0; } catch (e) { o.hata = String(e).slice(0, 500); }
-    if (!o.hata && i.dinle !== false) try { o.dinleme = await dinle(i); } catch (e) { o.dinlemeHata = String(e).slice(0, 300); }
-    console.log(i.id, o.hata || 'tamam', o.sure1, Date.now() - t0, o.dinleme ? `doğallık ${o.dinleme.dogallik}` : '');
-    fs.writeFileSync(`${C}/rapor.json`, JSON.stringify(rapor, null, 1));
-  }
-}
-await Promise.all(Array.from({ length: 5 }, calis));
+// Ücretsiz katman model başına dakikada 3 istek: her modelin işleri 21 sn arayla, modeller yan yana
+const kuyruk = {}; for (const i of isler) (kuyruk[i.model || model] ??= []).push(i);
+const dinlemeler = [];
+await Promise.all(Object.values(kuyruk).map(async l => { for (const [n, i] of l.entries()) {
+  if (n) await bekle(21000); const o = rapor[i.id] = { dil: i.dil, ses: i.ses, model: i.model || model };
+  try { o.uretim = await seslendir(i); } catch (e) { o.hata = String(e).slice(0, 500); }
+  console.log(i.id, o.hata || 'üretildi');
+  if (!o.hata && i.dinle !== false) dinlemeler.push((async () => { try { o.dinleme = await dinle(i); } catch (e) { o.dinlemeHata = String(e).slice(0, 300); } console.log(i.id, 'dinlendi', o.dinleme?.dogallik, o.dinlemeHata || ''); })());
+} }));
+await Promise.race([Promise.all(dinlemeler), bekle(150000)]);
+fs.writeFileSync(`${C}/rapor.json`, JSON.stringify(rapor, null, 1)); process.exit(0);
