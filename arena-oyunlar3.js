@@ -35,45 +35,65 @@
     return '<svg viewBox="0 0 40 64" aria-hidden="true">' + d + b + "</svg>";
   }
   var RF = {
-    // Sahip 2026-12-15 videosu: ekranı dolduran çok raflı dolap, her rafta 3 ürün, arka sıra yok; boşalan raf "TÜKENDİ" kasası olur.
-    boyut: function (seviye) { var S = Math.min(15, 9 + 3 * seviye), C = 3; return { S: S - S % C, C: C }; }, // sahip 2026-12-16 videosu: hep 3 sütun, büyük raflar
-    uret: function (seviye, rnd) {
+    // Her satır 3 yuva; arkadaki stok ön sıra tamamen boşalınca öne gelir.
+    boyut: function (seviye) { var S = Math.min(15, 9 + 3 * seviye), C = 3; return { S: S - S % C, C: C }; },
+    uret: function (seviye, rnd, cozum) {
       rnd = rnd || Math.random;
-      var S = RF.boyut(seviye).S, bos = S >= 24 ? 9 : 6, tur = (3 * S - bos) / 3, kume = [];
-      var cesit = karistir(URUN2.map(function (_, i) { return i; }), rnd);
-      for (var t = 0; t < tur; t++) for (var k = 0; k < 3; k++) kume.push(cesit[t % cesit.length]);
-      for (var d = 0; d < 50; d++) {
-        var yuva = karistir(kume.concat(new Array(bos).fill(null)), rnd), raflar = [];
-        for (var r = 0; r < S; r++) raflar.push({ on: yuva.slice(r * 3, r * 3 + 3), arka: [] });
-        if (!RF.eslesen(raflar).length && !RF.sikisti(raflar)) return raflar;
+      var S = RF.boyut(seviye).S, raflar = [], turler = karistir(URUN2.map(function (_, i) { return i; }), rnd), t = 0;
+      for (var r = 0; r < S; r++) raflar.push({ on: [null, null, null], arka: [] });
+      // İki çözüm zinciri: her katmanda altı boş yuva, her tür tam üç kez.
+      // Zincirin sonundaki çift, bir önceki raftan gelen ürünle tamamlanır.
+      // Öndeki katman çözüldükçe arka katman çıkar; başlangıçta boş veya
+      // kendiliğinden eşleşmiş raf yok. Katmanlar bağımsızca karıştırılır.
+      var katman = seviye >= 4 ? 3 : 2;
+      for (var l = 0; l < katman; l++) {
+        var order = karistir(raflar.map(function (_, i) { return i; }), rnd);
+        var cut = Math.floor(S / 2) + (rnd() < .5 ? -1 : 1);
+        [order.slice(0, cut), order.slice(cut)].forEach(function (group) {
+          var ids = [];
+          for (var i = 1; i < group.length; i++) ids.push(turler[t++ % turler.length]);
+          group.forEach(function (r, i) {
+            var row = i === 0 ? [ids[0], null, null] : [ids[i - 1], ids[i - 1], i < group.length - 1 ? ids[i] : null];
+            karistir(row, rnd);
+            if (l === 0) raflar[r].on = row; else raflar[r].arka.push(row);
+          });
+          if (cozum) for (var i = group.length - 2; i >= 0; i--) cozum.push({ kr: group[i], hr: group[i + 1], u: ids[i] });
+        });
       }
       return raflar;
     },
     tasi: function (raflar, kr, kp, hr) {
-      var u = raflar[kr].on[kp]; if (u == null || kr === hr || raflar[hr].kapali) return false;
-      var bos = raflar[hr].on.indexOf(null); if (bos < 0) return false;
-      raflar[kr].on[kp] = null; raflar[hr].on[bos] = u;
+      if (RF.koy(raflar, kr, kp, hr, null) < 0) return false;
       RF.temizle(raflar); return true;
     },
-    // sürükle-bırak: ürünü hedef rafın belirli boş yuvasına koyar (yuva doluysa ilk boş yuva); eşleşmeyi silmez
+    // Sürükle-bırak seçilen boş yuvaya (doluysa ilk boş yuvaya); eşleşme animasyonundan önce silmez.
     koy: function (raflar, kr, kp, hr, hp) {
-      var u = raflar[kr].on[kp]; if (u == null || kr === hr || raflar[hr].kapali) return -1;
-      var h = raflar[hr].on; if (hp == null || h[hp] != null) hp = h.indexOf(null); if (hp < 0) return -1;
-      raflar[kr].on[kp] = null; h[hp] = u; RF.oneAl(raflar[kr]); return hp;
+      var a = raflar[kr], b = raflar[hr];
+      if (!a || !b || a.kapali || b.kapali || kr === hr || kp < 0 || kp > 2) return -1;
+      var u = a.on[kp]; if (u == null) return -1;
+      var h = b.on; if (hp == null || hp < 0 || hp > 2 || h[hp] != null) hp = h.indexOf(null); if (hp < 0) return -1;
+      a.on[kp] = null; h[hp] = u; RF.oneAl(a); return hp;
     },
-    // ön sıra boşalınca arka sıra öne gelir (eşleşmeden de)
-    oneAl: function (x) { var g = false; while (x.on.every(function (v) { return v == null; }) && x.arka.length) { x.on = x.arka.shift(); g = true; } return g; },
-    eslesen: function (raflar) { var o = []; raflar.forEach(function (x, i) { if (x.on[0] != null && x.on[0] === x.on[1] && x.on[1] === x.on[2]) o.push(i); }); return o; },
-    sikisti: function (raflar) { return !RF.eslesen(raflar).length && raflar.every(function (x) { return x.kapali || x.on.indexOf(null) < 0; }); },
+    // Boş ön sıra varsa arka stok öne gelir; hiç stok kalmadıysa kapak
+    // kalıcı olarak kapanır. Taşıma ile boşalan raf da aynı kurala tabidir.
+    oneAl: function (x) {
+      var g = false;
+      if (x.kapali) return false;
+      while (x.on.every(function (v) { return v == null; }) && x.arka.length) { x.on = x.arka.shift(); g = true; }
+      if (x.on.every(function (v) { return v == null; }) && !x.arka.length) x.kapali = true;
+      return g;
+    },
+    eslesen: function (raflar) { var o = []; raflar.forEach(function (x, i) { if (!x.kapali && x.on[0] != null && x.on[0] === x.on[1] && x.on[1] === x.on[2]) o.push(i); }); return o; },
+    sikisti: function (raflar) { return !RF.bitti(raflar) && !RF.eslesen(raflar).length && raflar.every(function (x) { return x.kapali || x.on.indexOf(null) < 0; }); },
     temizle: function (raflar) {
-      var sil = 0;
-      raflar.forEach(function (x) {
-        if (x.on[0] != null && x.on[0] === x.on[1] && x.on[1] === x.on[2]) { x.on = [null, null, null]; sil++; if (!x.arka.length) x.kapali = true; }
-        while (x.on.every(function (v) { return v == null; }) && x.arka.length) x.on = x.arka.shift();
-      });
+      var sil = 0, es;
+      raflar.forEach(RF.oneAl);
+      while ((es = RF.eslesen(raflar)).length) {
+        es.forEach(function (r) { raflar[r].on = [null, null, null]; sil++; RF.oneAl(raflar[r]); });
+      }
       return sil;
     },
-    bitti: function (raflar) { return raflar.every(function (x) { return x.on.every(function (v) { return v == null; }) && !x.arka.length; }); }
+    bitti: function (raflar) { return raflar.every(function (x) { return x.kapali && x.on.every(function (v) { return v == null; }) && !x.arka.length; }); }
   };
 
   // ================================================================== OTOBÜS (araba park)
@@ -351,17 +371,17 @@
       "#ao2 .raf::before{content:'';position:absolute;top:3%;left:36%;right:36%;height:5%;min-height:3px;border-radius:0 0 50% 50%;background:#fff4d0;box-shadow:0 0 6px 2px #ffd27a,0 0 18px 4px #ffb84d88;z-index:4}",
       "#ao2 .raf::after{content:'';position:absolute;left:0;right:0;bottom:0;height:11%;background:linear-gradient(180deg,#f4b874,#c9813f 45%,#8a4a1a);box-shadow:0 -3px 6px #ffb05a55,0 -1px 0 #ffd9a6;z-index:3}",
       "#ao2 .raf.hedef{box-shadow:inset 0 0 0 3px #7cff6b,inset 0 6px 10px -3px #000c}",
-      "#ao2 .raf.kasa{display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(180deg,#e9b87e 0 22%,#d89f62 22% 24%),#e2ad72;box-shadow:inset 0 0 0 2px #c58a4e,inset 0 0 12px #9a5d2a88;animation:rfoKasa .4s ease-out}",
-      "#ao2 .raf.kasa::after{display:none}#ao2 .raf.kasa span{display:flex;align-items:center;gap:3px;padding:3% 7%;border:max(2px,1.6cqw) solid #d43b33;border-radius:999px;color:#d43b33;font-weight:950;font-size:min(14cqw,26cqh);letter-spacing:.5px;transform:rotate(-6deg);background:#fff2}",
-      "#ao2 .raf.kasa small{font-size:.8em}@keyframes rfoKasa{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}",
+      "#ao2 .raf.kasa{display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(180deg,#e9b87e 0 22%,#d89f62 22% 24%),#e2ad72;box-shadow:inset 0 0 0 2px #c58a4e,inset 0 0 12px #9a5d2a88;animation:none;opacity:1;transform:none}",
+      "#ao2 .raf.kasa::before,#ao2 .raf.kasa::after{display:none}#ao2 .raf.kasa span{display:flex;align-items:center;gap:3px;padding:3% 7%;border:max(2px,1.6cqw) solid #d43b33;border-radius:999px;color:#d43b33;font-weight:950;font-size:min(14cqw,26cqh);letter-spacing:.5px;transform:rotate(-6deg);background:#fff2}",
+      "#ao2 .raf.kasa small{font-size:.8em}",
       "#ao2 .urun i.em{font-style:normal;font-size:min(30cqw,62cqh);line-height:1;display:block}#ao2 .rfo-ucan i.em{font-style:normal}",
       "#ao2 .rfo-kombo{height:18px;margin:-4px 0;color:#fff;font-weight:950;text-shadow:0 2px 0 #7a3d17,0 0 8px #ff8a00}",
       "#ao2 .dolap-alan{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;container-type:size}",
       "#ao2 .raf .sira{position:absolute;left:5%;right:5%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}",
       "#ao2 .raf .sira.on{z-index:2;bottom:11%;height:78%;left:3%;right:3%}",
-      "#ao2 .raf .sira.arka{z-index:1;bottom:26%;height:62%;left:12%;right:12%;filter:brightness(.38) saturate(.6);pointer-events:none}",
+      "#ao2 .raf .sira.arka{z-index:1;bottom:30%;height:52%;left:12%;right:12%;filter:brightness(.64) saturate(.78);opacity:.78;pointer-events:none}",
       "#ao2 .urun{display:flex;align-items:flex-end;justify-content:center;height:100%;min-width:0;font-size:min(29cqw,56cqh);line-height:1;touch-action:none;position:relative}",
-      "#ao2 .sira.arka .urun{font-size:min(24cqw,44cqh)}",
+      "#ao2 .sira.arka .urun{font-size:min(22cqw,38cqh)}#ao2 .sira.arka .urun i.em{font-size:min(22cqw,38cqh)}",
       "#ao2 .urun svg{height:96%;width:auto;max-width:100%;display:block}#ao2 .rfo-ucan svg{width:1em;height:1.6em;display:block}",
       "#ao2 .urun b{display:flex;align-items:flex-end;justify-content:center;height:100%;width:100%;font-weight:400;filter:drop-shadow(0 3px 2px #0008);transform-origin:50% 100%;transition:transform .12s}",
       "#ao2 .urun.sec b{transform:translateY(-14%) scale(1.12);filter:drop-shadow(0 0 6px #ffe36b) drop-shadow(0 4px 3px #0008)}",
@@ -437,6 +457,8 @@
     rf.raflar.forEach(function (x, r) {
       if (x.kapali) { h += '<div class="raf kasa" data-raf="' + r + '"><span>TÜKENDİ<small>✕</small></span></div>'; return; }
       h += '<div class="raf" data-raf="' + r + '">';
+      var arka = x.arka[0];
+      if (arka) h += '<div class="sira arka" aria-hidden="true">' + arka.map(function (u) { return '<span class="urun">' + (u != null ? "<b>" + rfUrun(u) + "</b>" : "") + "</span>"; }).join("") + "</div>";
       h += '<div class="sira on' + (rf.one[r] ? " one" : "") + '">';
       x.on.forEach(function (u, p) {
         var c = "urun" + (rf.sec && rf.sec[0] === r && rf.sec[1] === p ? " sec" : "") + (rf.gel && rf.gel[0] === r && rf.gel[1] === p ? " gel" : "");
@@ -445,7 +467,7 @@
       h += "</div></div>";
     });
     h += '</div></div><div class="rfo-alt"><button data-a="yeni"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.05-4.95" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M18 3v5h-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Baştan</button></div>';
-    if (rf.yardim) h += '<div class="rfo-yardim"><div><b>Nasıl oynanır?</b>Bir ürünü parmağınla tutup başka rafın boş yerine sürükle (ya da önce ürüne, sonra boş yere dokun). Aynı rafa aynı 3 ürünü dizince ürünler satılır, raf "TÜKENDİ" olur. Süre bitmeden tüm rafları boşalt; hızlı eşleştirmeler kombo ve ek süre verir.<button data-a="yardimKapat">Anladım</button></div></div>';
+    if (rf.yardim) h += '<div class="rfo-yardim"><div><b>Nasıl oynanır?</b>Bir ürünü parmağınla tutup başka rafın boş yerine sürükle (ya da önce ürüne, sonra boş yere dokun). Aynı rafa aynı 3 ürünü dizince ürünler satılır; varsa arka stok öne gelir. Bütün stok bitince raf kalıcı olarak "TÜKENDİ" olur. Süre bitmeden tüm rafları boşalt; hızlı eşleştirmeler kombo ve ek süre verir.<button data-a="yardimKapat">Anladım</button></div></div>';
     if (rf.son === "kazandi") { var y = rfYildiz(); h += '<div class="rfo-son"><div><b>Seviye ' + rf.sev + ' tamam!</b><i>' + "⭐".repeat(y) + "☆".repeat(3 - y) + "</i><p>" + rf.hamle + " hamle · " + (rf.top - rf.kalan) + ' sn</p><button data-a="sonraki">Sonraki seviye ›</button></div></div>'; }
     else if (rf.son) h += '<div class="rfo-son"><div><b>' + (rf.son === "sure" ? "Süre doldu!" : "Hamle kalmadı!") + "</b><p>Raflarda boş yer kalmadı ya da süre bitti. Yeniden dene.</p><button data-a=\"yeni\">Tekrar dene</button></div></div>";
     A.ciz(h + "</div>");
@@ -492,10 +514,10 @@
     if (!es.length) { if (RF.sikisti(rf.raflar)) { rf.son = "sikisti"; rfCiz(); } return true; }
     var simdi = Date.now(); rf.kombo = simdi - rf.sonEs < 6000 ? rf.kombo + 1 : 1; rf.sonEs = simdi;
     if (rf.kombo > 1) rf.kalan += 2;
-    rf.kilit = true; setTimeout(function () { es.forEach(rfPatlat); }, kxy ? 200 : 0);
+    rf.kilit = true; var oyun = rf; setTimeout(function () { if (rf === oyun && !oyun.son) es.forEach(rfPatlat); }, kxy ? 200 : 0);
     try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
     setTimeout(function () {
-      if (!rf) return;
+      if (rf !== oyun || oyun.son) return;
       es.forEach(function (r) { if (rf.raflar[r].arka.length) rf.one[r] = 1; });
       RF.temizle(rf.raflar); rf.kilit = false;
       if (RF.bitti(rf.raflar)) { rf.son = "kazandi"; var y = rfYildiz(); yaz("arenaRafSeviye", String(rf.sev + 1)); try { var e0 = JSON.parse(oku("arenaRafYildiz") || "{}"); e0[rf.sev] = Math.max(e0[rf.sev] || 0, y); yaz("arenaRafYildiz", JSON.stringify(e0)); } catch (e) {} }
