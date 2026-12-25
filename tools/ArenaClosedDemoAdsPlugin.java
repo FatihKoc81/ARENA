@@ -3,8 +3,6 @@ import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import androidx.lifecycle.Lifecycle;
-import androidx.lifecycle.LifecycleOwner;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.android.gms.ads.*;
@@ -26,12 +24,16 @@ public final class ArenaClosedDemoAdsPlugin extends Plugin {
             String id=getContext().getPackageName();if(!"com.fatihkoc.arena.mobile".equals(id))return false;
             android.content.pm.PackageInfo p=getContext().getPackageManager().getPackageInfo(id,0);
             long c=android.os.Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;
-            return c==1455L&&"1.0.296-closed-test".equals(p.versionName);
+            return c==1456L&&"1.0.297-closed-test".equals(p.versionName);
         }catch(Exception e){return false;}
     }
-    private boolean foreground(Activity a){
-        return a!=null&&getActivity()==a&&!a.isFinishing()&&!a.isDestroyed()&&a.hasWindowFocus()&&a instanceof LifecycleOwner&&
-            ((LifecycleOwner)a).getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED);
+    private boolean foreground(Activity a){return getActivity()==a&&ArenaForegroundGate.foreground(a);}
+    private void awaitForeground(PluginCall c,Activity a,long maxMs,String phase,Runnable next){
+        ArenaForegroundGate.await(a,()->getActivity()==a&&enabled(),()->active==c,maxMs,ok->{
+            if(active!=c)return;
+            if(!ok||!foreground(a)){finish(c,"demo_not_foreground",-1,phase);return;}
+            next.run();
+        });
     }
     private boolean ump(){try{return UserMessagingPlatform.getConsentInformation(getContext()).canRequestAds();}catch(Exception e){return false;}}
     private boolean safe(Activity a){try{return enabled()&&foreground(a)&&ump()&&UnityMediationAdapter.isTestMode();}catch(Throwable e){return false;}}
@@ -56,29 +58,31 @@ public final class ArenaClosedDemoAdsPlugin extends Plugin {
     @PluginMethod public void showSample(PluginCall c){
         if(!enabled()){answer(c,"demo_disabled",false,-1,"gate");return;}
         if(!Boolean.TRUE.equals(c.getBoolean("explicitSampleConsent",false))){answer(c,"demo_consent_needed",false,-1,"gate");return;}
-        Activity a=getActivity();
-        if(!foreground(a)){answer(c,"demo_not_foreground",false,-1,"gate");return;}
-        a.runOnUiThread(()->{
-            if(busy||attempted||unconfirmed||!foreground(a)){answer(c,"demo_already_used_or_busy",false,-1,"gate");return;}
+        // The WebView JS confirm can dismiss before window focus is restored. Never check it from
+        // the bridge thread and immediately reject; settle on the UI thread for this exact invocation.
+        main.post(()->{
+            Activity a=getActivity();
+            if(busy||attempted||unconfirmed){answer(c,"demo_already_used_or_busy",false,-1,"gate");return;}
+            if(!ArenaForegroundGate.alive(a)){answer(c,"demo_not_foreground",false,-1,"pre_consent");return;}
             busy=true;active=c;shown=false;
             main.postDelayed(()->{if(active==c&&!attempted)finish(c,"demo_consent_timeout",-1,"consent");},120000);
-            try{
-                UnityMediationAdapter.setTestMode(true);
-                if(!UnityMediationAdapter.isTestMode()){finish(c,"unity_test_required",-1,"gate");return;}
-                UserMessagingPlatform.getConsentInformation(a).requestConsentInfoUpdate(a,new ConsentRequestParameters.Builder().build(),
-                  ()->UserMessagingPlatform.loadAndShowConsentFormIfRequired(a,error->{
-                    if(active!=c)return;
-                    if(error!=null||!ump()){finish(c,"ump_required",error==null?-1:error.getErrorCode(),"consent");return;}
-                    waitLoad(c,a,0);
-                  }),error->{if(active==c)finish(c,"ump_required",error.getErrorCode(),"consent");});
-            }catch(RuntimeException e){finish(c,"ump_required",-1,"consent");}
+            awaitForeground(c,a,5000,"pre_consent",()->requestConsent(c,a));
         });
     }
-    private void waitLoad(PluginCall c,Activity a,int attempts){
-        if(active!=c)return;
-        if(safe(a)){load(c,a);return;}
-        if(attempts>=8||getActivity()!=a||a.isFinishing()||a.isDestroyed()){finish(c,"demo_not_foreground",-1,"gate");return;}
-        main.postDelayed(()->waitLoad(c,a,attempts+1),250);
+    private void requestConsent(PluginCall c,Activity a){
+        if(active!=c||!foreground(a)){finish(c,"demo_not_foreground",-1,"pre_consent");return;}
+        try{
+            UnityMediationAdapter.setTestMode(true);
+            if(!UnityMediationAdapter.isTestMode()){finish(c,"unity_test_required",-1,"gate");return;}
+            UserMessagingPlatform.getConsentInformation(a).requestConsentInfoUpdate(a,new ConsentRequestParameters.Builder().build(),
+              ()->main.post(()->awaitForeground(c,a,5000,"consent_form",()->{
+                try{UserMessagingPlatform.loadAndShowConsentFormIfRequired(a,error->main.post(()->{
+                    if(active!=c)return;
+                    if(error!=null||!ump()){finish(c,"ump_required",error==null?-1:error.getErrorCode(),"consent");return;}
+                    awaitForeground(c,a,5000,"post_consent",()->load(c,a));
+                }));}catch(RuntimeException e){finish(c,"ump_required",-1,"consent");}
+              })),error->main.post(()->{if(active==c)finish(c,"ump_required",error.getErrorCode(),"consent");}));
+        }catch(RuntimeException e){finish(c,"ump_required",-1,"consent");}
     }
     private void load(PluginCall c,Activity a){
         if(active!=c||!safe(a)){finish(c,"demo_checks_changed",-1,"gate");return;}
@@ -90,21 +94,19 @@ public final class ArenaClosedDemoAdsPlugin extends Plugin {
             MobileAds.disableMediationAdapterInitialization(a);
             MobileAds.initialize(a,init->a.runOnUiThread(()->{
                 if(active!=c)return;
-                if(!safe(a)||SystemClock.elapsedRealtime()>deadline){finish(c,"demo_checks_changed",-1,"gate");return;}
+                if(SystemClock.elapsedRealtime()>deadline){finish(c,"demo_load_timeout",-1,"load");return;}
+                awaitForeground(c,a,Math.min(5000,deadline-SystemClock.elapsedRealtime()),"pre_load",()->{
+                if(active!=c||!safe(a)||SystemClock.elapsedRealtime()>=deadline){finish(c,"demo_checks_changed",-1,"gate");return;}
                 try{RewardedAd.load(a,GOOGLE_SAMPLE_UNIT,new AdRequest.Builder().build(),new RewardedAdLoadCallback(){
-                    @Override public void onAdLoaded(RewardedAd ad){if(active!=c)return;if(SystemClock.elapsedRealtime()>deadline){finish(c,"demo_load_timeout",-1,"load");return;}main.removeCallbacks(timeout);waitShow(c,a,ad,SystemClock.elapsedRealtime()+2000);}
+                    @Override public void onAdLoaded(RewardedAd ad){if(active!=c)return;if(SystemClock.elapsedRealtime()>deadline){finish(c,"demo_load_timeout",-1,"load");return;}main.removeCallbacks(timeout);awaitForeground(c,a,5000,"show_gate",()->show(c,a,ad));}
                     @Override public void onAdFailedToLoad(LoadAdError error){finish(c,"demo_load_failed",error.getCode(),"load");}
                 });}catch(RuntimeException e){finish(c,"demo_load_failed",-1,"load");}
+                });
             }));
         }catch(RuntimeException e){finish(c,"demo_load_failed",-1,"load");}
     }
-    private void waitShow(PluginCall c,Activity a,RewardedAd ad,long deadline){
-        if(active!=c)return;
-        if(SystemClock.elapsedRealtime()>deadline){finish(c,"demo_not_foreground",-1,"show_gate");return;}
-        if(!safe(a)){
-            if(SystemClock.elapsedRealtime()>=deadline||getActivity()!=a||a.isDestroyed()||a.isFinishing()){finish(c,"demo_not_foreground",-1,"show_gate");return;}
-            main.postDelayed(()->waitShow(c,a,ad,deadline),200);return;
-        }
+    private void show(PluginCall c,Activity a,RewardedAd ad){
+        if(active!=c||!safe(a)){finish(c,"demo_not_foreground",-1,"show_gate");return;}
         try{
             ad.setFullScreenContentCallback(new FullScreenContentCallback(){
                 @Override public void onAdShowedFullScreenContent(){if(active==c)shown=true;}
