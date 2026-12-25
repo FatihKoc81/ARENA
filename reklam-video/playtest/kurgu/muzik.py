@@ -62,7 +62,7 @@ def fis(s=.55,v=1,a=500,b=5200): # hava sesi
     t=tt(s)/s; c=lambda q:a*(b/a)**(np.sin(np.pi*min(1,q/s)*.85)); return suzgec(bant(noise(s),180),c)*np.sin(np.pi*t**.7)**2*v
 def tik(v=1): t=tt(.05); return (np.sin(2*np.pi*2300*t)*np.exp(-t*150)+bant(noise(.05),2500,9000)*np.exp(-t*220))*v
 def parmak(v=1): t=tt(.12); return (np.sin(2*np.pi*(320+500*np.exp(-t*90))*t)*np.exp(-t*45)+bant(noise(.12),1500,7000)*np.exp(-t*160)*.7)*v
-F.koy('fx',z['hazir'],pop(62,.55)); F.koy('fx',z['hazir']+.02,fis(.4,.25))
+F.koy('fx',.02,pop(62,.45)); F.koy('fx',.0,fis(.35,.2))
 for i in range(12): F.koy('pop',z['oniki12']+i*.058,pop(pen[i],.42),pan=.6*np.sin(i*np.pi/6))
 for i in range(14): F.koy('pop',z['ondort14']-.12+i*.05,tik(.3+.01*i),pan=-.6+i*.09)
 for i in range(12): F.koy('pop',z['soru']+.1+i*.05,tik(.16),pan=.6*np.sin(i*np.pi/6))

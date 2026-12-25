@@ -20,7 +20,7 @@ const slot = (cx, cy, r, i, don = 0) => { const a = (i * 30 - 90) * PI / 180 + d
 function sorun(x, t, z, d) {
   zemin(x, t, '#140b2b', [[R.mor, .55, 300, 760, 900, .5, 0], [R.mercan, .2, 900, 1500, 760, .42, 2], ['#2b1d72', .8, 900, 300, 800, .37, 4]], { n: 26, a: .32 });
   const tO = z.oniki, tG = z.ondort, tS = z.soru, cik = z.takas - .28;
-  baslik(x, t, d.hazir, { y: 372, t0: z.hazir - .05, t1: tO - .2, p: 142 });
+  baslik(x, t, d.hazir, { y: 372, t0: -.5, t1: tO - .2, p: 142 });
   baslik(x, t, d.ustB, { y: 372, t0: tO - .04, t1: z.oniki12 - .24, p: 128 });
   { const u = E.cik(oran(t, z.oniki12 - .1, z.oniki12 + .2)) * (1 - oran(t, tG - .2, tG - .06)); if (u > 0) { x.save(); x.globalAlpha = u; yazi(x, d.ust, W / 2, 318, 58, 6, '#cfc4f2'); x.restore(); } }
   const on = d.oniki.filter(Boolean);
@@ -30,7 +30,7 @@ function sorun(x, t, z, d) {
   // halka ve uygulama simgesi
   const topla = E.gir(oran(t, cik - .1, z.takas + .02)), yk = E.io(oran(t, tG - .15, tG + .45)), cy = ara(1050, 960, yk), rad = ara(352, 316, yk) * (1 - topla), don = .05 * Math.sin(t * .7) + (t > tS ? .5 * E.io(oran(t, tS, cik)) : 0) + topla * 2.4;
   if (t > tO) { x.save(); x.globalAlpha = .5 * oran(t, z.oniki12, z.oniki12 + .6) * (1 - topla); x.strokeStyle = R.gece3; x.lineWidth = 4; x.beginPath(); x.arc(W / 2, cy, rad, 0, 7); x.stroke(); x.restore(); }
-  const g0 = E.yay(t - z.hazir + .02, 11, .55), nab = 1 + .02 * Math.sin(t * 3.1), ib = ara(300, 268, yk) * g0 * nab * ara(1, .3, topla);
+  const g0 = E.yay(t + .14, 11, .55), nab = 1 + .02 * Math.sin(t * 3.1), ib = ara(300, 268, yk) * g0 * nab * ara(1, .3, topla);
   if (g0 > .01) { const gl = x.createRadialGradient(W / 2, cy, 0, W / 2, cy, 470); gl.addColorStop(0, rgba('#2fbf92', .42 * kis(g0))); gl.addColorStop(1, rgba('#2fbf92', 0)); x.fillStyle = gl; x.fillRect(0, cy - 480, W, 960); ikon(x, 'rota', W / 2, cy + (1 - kis(g0)) * 200, Math.max(1, ib), (1 - g0) * -.5, .55); }
   for (let i = 0; i < 12; i++) {
     const s0 = t - (z.oniki12 + i * .058), v = E.yay(s0, 16, .5); if (s0 <= 0) continue; const [px, py] = slot(W / 2, cy, rad, i, don), q = kis((t - tS - .1 - i * .05) / .3), r = ara(58, 26, topla) * v;
@@ -135,6 +135,6 @@ function kare(x, t, k, z, dil) {
   if (pP > 0 && pK < 1) { if (pG < 1) perde(x, pP, W / 2, 1900, () => pazarZ(x, t)); if (pE < 1) perde(x, pG, 1000, 1000, () => gorevZ(x, t)); perde(x, pE, 80, 1000, () => ekipZ(x, t)); ortakTel(x, t, z);
     if (t < z.gun + .3) pazar(x, t, z, d); if (t > z.gun - .1 && t < z.vakit + .3) gunler(x, t, z, d); if (t > z.vakit - .1) hazirEkip(x, t, z, d); }
   perde(x, pK, W / 2, 1150, () => kapanis(x, t, z, d));
-  if (process.env.GREN) grenle(x, k); if (t < .12) { x.fillStyle = `rgba(20,11,43,${1 - t / .12})`; x.fillRect(0, 0, W, H); }
+  if (process.env.GREN) grenle(x, k); 
 }
 module.exports = { hazirla, kare };
