@@ -1,0 +1,84 @@
+{
+ "model": "gemini-3.8-flash-tts",
+ "dinleyici": "gemini-3.8-flash",
+ "metin": {
+  "tr": "Uygulaman hazır. Ama Google Play önce on iki testçi istiyor. Hem de on dört gün boyunca.\n\nPeki, on iki kişiyi nereden bulacaksın?\n\nPlayTest'te takasla! Sen bir geliştiricinin uygulamasını test et, o da seninkini etsin.\n\nPazardan bir uygulama seç, takas iste.\n\nKim hangi gün test etmiş, gün gün gör.\n\nTakasa vaktin yoksa, hazır ekip iste.\n\nPlayTest ücretsiz. Adres ekranda. İlk takasını bugün başlat!",
+  "en": "Your app is ready. But first, Google Play wants twelve testers, for fourteen days straight.\n\nSo where do you find twelve people?\n\nOn PlayTest, you swap! You test another developer's app, and they test yours.\n\nPick an app from the market, and ask for a swap.\n\nSee who tested, day by day.\n\nNo time to swap? Ask for a ready team.\n\nPlayTest is free for Android. The link is on your screen. Start your first swap today!"
+ },
+ "stil": {
+  "tr": "warm, confident Turkish ad narrator, smiling, natural conversational pace, native Istanbul Turkish",
+  "en": "warm, confident ad narrator, smiling, natural conversational pace"
+ },
+ "isler": [
+  {
+   "id": "tr-sulafat",
+   "dil": "tr",
+   "ses": "Sulafat"
+  },
+  {
+   "id": "tr-achird",
+   "dil": "tr",
+   "ses": "Achird"
+  },
+  {
+   "id": "tr-charon",
+   "dil": "tr",
+   "ses": "Charon"
+  },
+  {
+   "id": "tr-aoede",
+   "dil": "tr",
+   "ses": "Aoede"
+  },
+  {
+   "id": "tr-laomedeia",
+   "dil": "tr",
+   "ses": "Laomedeia"
+  },
+  {
+   "id": "tr-algieba",
+   "dil": "tr",
+   "ses": "Algieba"
+  },
+  {
+   "id": "tr-puck",
+   "dil": "tr",
+   "ses": "Puck"
+  },
+  {
+   "id": "en-sulafat",
+   "dil": "en",
+   "ses": "Sulafat"
+  },
+  {
+   "id": "en-achird",
+   "dil": "en",
+   "ses": "Achird"
+  },
+  {
+   "id": "en-charon",
+   "dil": "en",
+   "ses": "Charon"
+  },
+  {
+   "id": "en-aoede",
+   "dil": "en",
+   "ses": "Aoede"
+  },
+  {
+   "id": "en-laomedeia",
+   "dil": "en",
+   "ses": "Laomedeia"
+  },
+  {
+   "id": "en-algieba",
+   "dil": "en",
+   "ses": "Algieba"
+  },
+  {
+   "id": "en-puck",
+   "dil": "en",
+   "ses": "Puck"
+  }
+ ]
+}

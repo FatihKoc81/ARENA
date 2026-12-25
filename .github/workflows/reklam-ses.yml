@@ -1,0 +1,28 @@
+name: Reklam sesi
+on:
+  push:
+    branches: ['claude/project-thread-h3e4et']
+    paths: ['reklam-video/playtest/ses/isler.json']
+permissions:
+  contents: read
+jobs:
+  ses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Seslendir ve dinlet
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node reklam-video/playtest/ses/uret.mjs
+      - name: Şifrele
+        if: always()
+        run: |
+          tar czf cikti.tgz cikti
+          openssl cms -encrypt -binary -aes256 -outform DER -in cikti.tgz -out ses.cms reklam-video/playtest/ses/cert.pem
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ses
+          path: ses.cms
+          retention-days: 3
