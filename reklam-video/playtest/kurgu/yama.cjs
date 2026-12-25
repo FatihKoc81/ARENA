@@ -1,0 +1,4 @@
+// Pazar ekranını yayındaki 1.3.1'e getirir: satırlardaki düğme "İSTEK"/"AKTİF" hapı
+const fs=require('fs'); const O=require('./ortak.cjs'); (async()=>{ const im=await O.loadImage('/home/user/is/ek/PlayTest-3-pazar.png'),c=O.createCanvas(1080,2400),x=c.getContext('2d'); x.drawImage(im,0,0);
+ const k=2.8125; [[1396,'İSTEK','#edf3ff','#2460cc'],[1662,'AKTİF','#e9fbf0','#12803c'],[1929,'İSTEK','#edf3ff','#2460cc']].forEach(([y,s,z,r])=>{ x.fillStyle='#fff'; x.fillRect(740,y-22,250,150); O.font(x,8,13*k,.01); const w=x.measureText(s).width+21*k,h=29*k; x.fillStyle=z; O.kose(x,979-w,y-14,w,h,15*k); x.fill(); O.yazi(x,s,979-w/2,y-14+h/2+13,13*k,8,r,'center',.01); });
+ fs.writeFileSync('/home/user/is/varlik/pazar-buyuk.png',c.toBuffer('image/png')); const d=O.createCanvas(720,1600),q=d.getContext('2d'); q.imageSmoothingQuality='high'; q.drawImage(c,0,0,720,1600); fs.writeFileSync('/home/user/is/varlik/pazar.png',d.toBuffer('image/png')); })();

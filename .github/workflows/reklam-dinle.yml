@@ -1,0 +1,32 @@
+name: Reklam dinleme denetimi
+on:
+  push:
+    branches: ['claude/project-thread-h3e4et']
+    paths: ['reklam-video/playtest/ses/dinle-istek.txt']
+permissions:
+  contents: write
+jobs:
+  dinle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bu koşuya özel anahtar
+        run: |
+          openssl req -x509 -newkey rsa:3072 -nodes -keyout /tmp/k.pem -out reklam-video/playtest/ses/dinle-cert.pem -days 1 -subj "/CN=dinle" 2>/dev/null
+          git config user.name "reklam-ses" && git config user.email "actions@users.noreply.github.com"
+          rm -f reklam-video/playtest/ses/dinle.cms
+          git add -A reklam-video/playtest/ses && git commit -qm "Dinleme anahtarı ${{ github.run_id }}" && git pull -q --rebase && git push -q
+      - name: Şifreli sesi bekle
+        run: |
+          for i in $(seq 1 50); do git pull -q --rebase; [ -f reklam-video/playtest/ses/dinle.cms ] && break; sleep 7; done
+          mkdir -p /tmp/d && openssl cms -decrypt -inform DER -in reklam-video/playtest/ses/dinle.cms -inkey /tmp/k.pem -out /tmp/d.tgz && tar xzf /tmp/d.tgz -C /tmp/d
+      - name: Dinlet
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node reklam-video/playtest/ses/dinle.mjs /tmp/d
+      - name: Sonucu şifrele
+        run: |
+          openssl cms -encrypt -binary -aes256 -outform DER -in /tmp/d/sonuc.json -out reklam-video/playtest/ses/dinle-sonuc.cms reklam-video/playtest/ses/cert.pem
+          git rm -q --cached reklam-video/playtest/ses/dinle.cms; rm -f reklam-video/playtest/ses/dinle.cms
+          git add -A reklam-video/playtest/ses && git commit -qm "Dinleme sonucu (şifreli)" && git pull -q --rebase && git push -q
