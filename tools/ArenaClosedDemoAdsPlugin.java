@@ -24,7 +24,7 @@ public final class ArenaClosedDemoAdsPlugin extends Plugin {
             String id=getContext().getPackageName();if(!"com.fatihkoc.arena.mobile".equals(id))return false;
             android.content.pm.PackageInfo p=getContext().getPackageManager().getPackageInfo(id,0);
             long c=android.os.Build.VERSION.SDK_INT>=28?p.getLongVersionCode():p.versionCode;
-            return c==1456L&&"1.0.297-closed-test".equals(p.versionName);
+            return c==1457L&&"1.0.298-closed-test".equals(p.versionName);
         }catch(Exception e){return false;}
     }
     private boolean foreground(Activity a){return getActivity()==a&&ArenaForegroundGate.foreground(a);}
