@@ -11,8 +11,7 @@ test("Raf: her ürün 3'ün katı, 3 aynı ürün silinir, arka sıra öne gelir
   }
   const raflar = [{ on: [1, 1, null], arka: [[2, 2, 2]] }, { on: [1, null, null], arka: [] }];
   assert.ok(K.RF.tasi(raflar, 1, 0, 0));
-  assert.deepStrictEqual(raflar[0].on, [null, null, null].length ? raflar[0].on : 0);
-  K.RF.temizle(raflar); // [2,2,2] öne gelip silinir
+  assert.deepStrictEqual(raflar[0].on, [null, null, null]); // arka üçlü de otomatik silinir
   assert.ok(K.RF.bitti(raflar));
 });
 test("Otobüs: üretilen park çözülebilir, yolcu sayısı koltuk sayısına eşit", () => {
@@ -50,22 +49,54 @@ test("Raf: ön sıra taşımayla boşalınca arka sıra öne gelir", () => {
   assert.strictEqual(K.RF.koy(r, 0, 0, 1, 0), 0);
   assert.deepStrictEqual(r[0].on, [1, 2, 3]); assert.strictEqual(r[0].arka.length, 0);
 });
-test("Raf (2026-12-15): çok raf, arka sıra yok, boşalan raf kasa olur ve kullanılamaz", () => {
-  for (let sev = 1; sev <= 12; sev++) {
-    const r = K.RF.uret(sev), say = {};
+function rfSeed(seed) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function stockCount(raflar) { return raflar.flatMap(x => [x.on, ...x.arka]).flat().filter(u => u != null).length; }
+test("Raf: arka stoklu her seviye deterministik çözülür ve tüm raflar kalıcı kapanır", () => {
+  for (let sev = 1; sev <= 40; sev++) for (let seed = 1; seed <= 100; seed++) {
+    const plan = [], r = K.RF.uret(sev, rfSeed(seed), plan), say = {};
     assert.strictEqual(r.length, K.RF.boyut(sev).S);
-    assert.ok(r.every(x => x.arka.length === 0 && x.on.length === 3));
+    assert.ok(r.every(x => x.arka.length >= 1 && x.on.length === 3 && !x.kapali && x.on.some(u => u != null)));
     assert.strictEqual(K.RF.eslesen(r).length, 0);
-    r.forEach(x => x.on.forEach(u => { if (u != null) say[u] = (say[u] || 0) + 1; }));
+    assert.strictEqual(r.flatMap(x => x.on).filter(x => x == null).length, 6);
+    r.flatMap(x => [x.on, ...x.arka]).flat().forEach(u => { if (u != null) say[u] = (say[u] || 0) + 1; });
     Object.values(say).forEach(n => assert.strictEqual(n % 3, 0));
-    assert.ok(r.some(x => x.on.includes(null)));
+    let prev = stockCount(r);
+    for (const m of plan) {
+      const closed = r.map(x => !!x.kapali), p = r[m.kr].on.indexOf(m.u);
+      assert.ok(p >= 0, "planned stock available");
+      assert.ok(K.RF.tasi(r, m.kr, p, m.hr));
+      assert.strictEqual(stockCount(r), prev - 3, "only matched triple removed");
+      prev -= 3;
+      r.forEach((x,i) => {
+        if (closed[i]) assert.ok(x.kapali, "closed shelf never reopens");
+        if (x.kapali) assert.ok(x.on.every(u => u == null) && !x.arka.length);
+      });
+      assert.ok(!K.RF.sikisti(r));
+    }
+    assert.ok(K.RF.bitti(r));
+    assert.ok(r.every(x => x.kapali));
+    assert.strictEqual(stockCount(r), 0);
   }
-  const t = [{ on: [7, 7, 7], arka: [] }, { on: [1, null, null], arka: [] }];
-  K.RF.temizle(t);
-  assert.ok(t[0].kapali);
-  assert.strictEqual(K.RF.koy(t, 1, 0, 0, 0), -1);
-  assert.ok(K.RF.sikisti([{ on: [1, 2, 3], arka: [] }, { on: [null, null, null], arka: [], kapali: true }, { on: [4, 5, 6], arka: [] }]) === true);
-  assert.ok(!K.RF.sikisti([{ on: [1, 2, 3], arka: [] }, { on: [4, null, null], arka: [] }]));
+});
+test("Raf: arka stok tükenmeden kapatma; son ürünü taşıyınca da kapat; iki boş raf kalmasın", () => {
+  const r = [{ on: [7,7,null], arka: [[8,8,null]] }, { on: [7,null,null], arka: [[8,null,null]] }];
+  assert.ok(K.RF.tasi(r,1,0,0)); 
+  assert.deepStrictEqual(r[0].on,[8,8,null]); assert.deepStrictEqual(r[1].on,[8,null,null]);
+  assert.ok(r.every(x => !x.kapali)); assert.strictEqual(stockCount(r),3);
+  assert.ok(K.RF.tasi(r,1,0,0)); assert.ok(r.every(x => x.kapali)); assert.ok(K.RF.bitti(r));
+  assert.strictEqual(K.RF.koy(r,1,0,0,0),-1);
+  const p = [{on:[1,null,null],arka:[]},{on:[2,null,null],arka:[]}];
+  assert.ok(K.RF.tasi(p,0,0,1)); assert.ok(p[0].kapali); assert.strictEqual(stockCount(p),2);
+  assert.strictEqual(K.RF.koy(p,1,0,0,0),-1);
+  assert.ok(K.RF.sikisti([{on:[1,2,3],arka:[]},{on:[null,null,null],arka:[],kapali:true},{on:[4,5,6],arka:[]}]));
+});
+test("Raf: arka sıradaki hazır üçlü zincirleme temizlenir; kapalı kasa animasyonu yeniden başlamaz", () => {
+  const r = [{on:[1,1,1],arka:[[2,2,2],[3,null,null]]},{on:[3,3,null],arka:[]}];
+  assert.strictEqual(K.RF.temizle(r),2); assert.deepStrictEqual(r[0].on,[3,null,null]); assert.ok(!r[0].kapali);
+  assert.ok(K.RF.tasi(r,0,0,1)); assert.ok(K.RF.bitti(r));
+  const src = require("node:fs").readFileSync(require.resolve("../arena-oyunlar3.js"),"utf8");
+  assert.ok(!/animation:rfoKasa/.test(src));
+  assert.ok(src.includes('class="sira arka" aria-hidden="true"'));
 });
 test("Halka Çöz: takılı halka döner, serbest halka çıkar, ipucuyla her tahta biter", () => {
   const o = { R: 1, C: 2, h: [{ a: 0, r: 0 }, { a: 0, r: 1 }] };
