@@ -399,7 +399,12 @@
       "#ao2.mgx .h{display:none}#ao2.mgx .g{position:relative;padding:0;overflow:hidden;justify-content:center;align-items:center}",
       "#ao2 .mgx-k{--w:min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)),calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 2.2235));position:relative;width:var(--w);aspect-ratio:1870/841;flex:none;background:url(assets/mangala/zemin.webp) 0 0/100% 100%;container-type:inline-size;font-family:Georgia,\"Times New Roman\",serif;color:#fff}",
       "#ao2 .mgx-k>*{position:absolute}#ao2 .mgx-h{border:0;padding:0;background:transparent;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}#ao2 .mgx-h:active{background:#ffffff22;box-shadow:0 0 0 2px #ffd34d88}",
-      "#ao2 .mgx-ad{display:flex;align-items:center;justify-content:center;font:700 2.2cqw/1 Georgia,\"Times New Roman\",serif;letter-spacing:.03em;text-shadow:0 .16cqw .22cqw #000,0 0 .12cqw #000;white-space:nowrap;overflow:hidden;pointer-events:none}#ao2 .mgx-ad.uz{font-size:1.45cqw;letter-spacing:0}",
+      // Redesign the complete nameplate interior, preserving the original gilded edges and removing baked icons.
+      "#ao2 .mgx-ad-plate{pointer-events:none;clip-path:polygon(4% 0,96% 0,100% 50%,96% 100%,4% 100%,0 50%);border-radius:1cqw;background:radial-gradient(ellipse at 50% 0,#950d0c,#380704 76%);box-shadow:inset 0 0 .7cqw #240302}#ao2 .mgx-ad-plate.mavi{background:radial-gradient(ellipse at 50% 0,#075a96,#03152a 76%);box-shadow:inset 0 0 .7cqw #030e1f}",
+      "#ao2 .mgx-ad{display:flex;align-items:center;justify-content:center;font:700 2.2cqw/1 Georgia,\"Times New Roman\",serif;text-shadow:0 .16cqw .22cqw #000,0 0 .12cqw #000;white-space:nowrap;overflow:hidden;pointer-events:none}",
+      // Enlarge the exact existing combined lower ornaments horizontally; clip to their outline so no table pixels move.
+      "#ao2 .mgx-alt-plate{pointer-events:none;background:url(assets/mangala/zemin.webp) 50% 95.93%/242.228% 651.938%;clip-path:polygon(0 60%,3% 40%,7% 22%,26% 22%,29% 5%,32% 0,68% 0,71% 5%,74% 22%,93% 22%,97% 40%,100% 60%,97% 81%,93% 100%,7% 100%,3% 81%)}",
+      "#ao2 .mgx-fit>span{display:block;flex:none;white-space:nowrap;letter-spacing:normal}",
       "#ao2 .mgx-say{display:flex;align-items:center;justify-content:center;font:700 2.95cqw/1 Georgia,\"Times New Roman\",serif;color:#f6b52a;background:linear-gradient(180deg,#fff0a6 10%,#f7c13a 50%,#c47806 90%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .14cqw .1cqw #000c);pointer-events:none}",
       "#ao2 .mgx-isik{pointer-events:none;border-radius:1.3cqw;opacity:0;transition:opacity .25s}#ao2 .mgx-isik.sira{opacity:1;animation:mgxIsik 1.6s ease-in-out infinite;box-shadow:0 0 1.3cqw #ffd34dcc,inset 0 0 .9cqw #ffd34d66}@keyframes mgxIsik{50%{opacity:.4}}",
       "#ao2 .mgx-s1{display:flex;align-items:center;justify-content:center;font:700 2.05cqw/1 Georgia,\"Times New Roman\",serif;color:#f7ead0;text-shadow:0 .14cqw .2cqw #000;white-space:nowrap;pointer-events:none}",
@@ -1480,6 +1485,21 @@
       mgCiz(); an.t = setTimeout(adim, n === 1 ? 320 : n === ad.length ? 300 : dt);
     })();
   }
+  // Fit actual rendered text, not character counts: Turkish diacritics and wide glyphs have different widths.
+  // Keep complete text in a single line and restore base font on every resize.
+  function mgMetinSigdir() {
+    var r = kok(); if (!r || !r.classList.contains("mgx")) return;
+    Array.prototype.forEach.call(r.querySelectorAll(".mgx-fit"), function (box) {
+      var t = box.firstElementChild; if (!t) return;
+      t.style.fontSize = "";
+      var max = parseFloat(W.getComputedStyle(box).fontSize), w = box.clientWidth - 4, h = box.clientHeight - 2;
+      var rr = t.getBoundingClientRect();
+      if (!(max > 0 && w > 0 && h > 0 && rr.width > 0 && rr.height > 0)) return;
+      var ratio = Math.min(1, w / rr.width, h / rr.height);
+      if (ratio < 1) t.style.fontSize = Math.max(1, max * ratio * .98) + "px";
+    });
+  }
+  W.addEventListener("resize", mgMetinSigdir);
   function mgCiz() {
     var b = mg.b, uy = mg.sira === 0 && !mg.bitti && !mg.anim, ad0 = mg.ad ? mg.ad[0] : "SEN", ad1 = mg.ad ? mg.ad[1] : "BOT";
     var h = '<div class="mgx-k">' +
@@ -1488,9 +1508,11 @@
       '<button class="mgx-h" style="' + mgK(1741, 12, 92, 92) + '" data-a="mgPen" data-i="2" aria-label="Ayarlar"></button>' +
       '<i class="mgx-isik' + (uy ? " sira" : "") + '" style="' + mgK(492, 212, 360, 78) + '"></i>' +
       '<i class="mgx-isik' + (mg.sira === 1 && !mg.bitti ? " sira" : "") + '" style="' + mgK(1012, 212, 360, 78) + '"></i>' +
-      '<b class="mgx-ad' + (ad0.length > 6 ? " uz" : "") + '" style="' + mgK(622, 226, 128, 48) + '">' + ad0 + "</b>" +
+      '<i class="mgx-ad-plate" aria-hidden="true" style="' + mgK(503, 219, 339, 62) + '"></i>' +
+      '<i class="mgx-ad-plate mavi" aria-hidden="true" style="' + mgK(1023, 219, 339, 62) + '"></i>' +
+      '<b class="mgx-ad mgx-fit" style="' + mgK(514, 226, 226, 48) + '"><span>' + esc(ad0) + '</span></b>' +
       '<b class="mgx-say" style="' + mgK(752, 222, 78, 56) + '">' + mg.skor[0] + "</b>" +
-      '<b class="mgx-ad' + (ad1.length > 6 ? " uz" : "") + '" style="' + mgK(1140, 226, 132, 48) + '">' + ad1 + "</b>" +
+      '<b class="mgx-ad mgx-fit" style="' + mgK(1034, 226, 226, 48) + '"><span>' + esc(ad1) + '</span></b>' +
       '<b class="mgx-say" style="' + mgK(1272, 222, 78, 56) + '">' + mg.skor[1] + "</b>";
     for (var r = 0; r < 6; r++) {
       var k = 12 - r, s = r;
@@ -1499,9 +1521,12 @@
     }
     h += '<div class="mgx-hz' + mgSinif(13) + '" style="' + mgK(345, 368, 145, 180) + '">' + mgHazine(b[13], 0) + "</div>";
     h += '<div class="mgx-hz' + mgSinif(6) + '" style="' + mgK(1385, 368, 135, 180) + '">' + mgHazine(b[6], 1) + "</div>";
-    h += '<b class="mgx-s1" style="' + mgK(800, 697, 266, 44) + '">' + (mg.on && ad0 !== "SEN" ? ad0 : "Sen") + " " + b[6] + " – " + b[13] + " " + (mg.on ? ad1 : "Bot") + "</b>";
-    h += '<span class="mgx-s2" style="' + mgK(640, 750, 590, 50) + '">' + mg.msg + "</span>" + mgPen() + "</div>";
+    h += '<i class="mgx-alt-plate" aria-hidden="true" style="' + mgK(480, 683, 910, 129) + '"></i>';
+    h += '<b class="mgx-s1 mgx-fit" style="' + mgK(744, 697, 382, 44) + '"><span>' + esc(mg.on && mg.izle ? ad0 : "Sen") + " " + b[6] + " – " + b[13] + " " + esc(mg.on ? ad1 : "Bot") + "</span></b>";
+    h += '<span class="mgx-s2 mgx-fit" style="' + mgK(567, 750, 736, 50) + '"><span>' + mg.msg + "</span></span>" + mgPen() + "</div>";
     A.ciz(h); var g = govde(); if (g) g.classList.add("o4"); var rk = kok(); if (rk) rk.classList.add("mgx");
+    mgMetinSigdir();
+
   }
   function mgYatay(yon) { try { var C = W.Capacitor, p = C && C.Plugins && C.Plugins.ScreenOrientation; if (!p && C && typeof C.registerPlugin === "function") p = C.registerPlugin("ScreenOrientation"); if (p && p.lock) { p.lock({ orientation: yon }).catch(function () {}); return; } } catch (e) {} try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock(yon).catch(function () {}); } catch (e) {} }
   function mgOyna(kuyu, o) {
@@ -1526,11 +1551,11 @@
     mgAnDur();
     var st = onl.st, bk = onl.b.benK, ben = bk < 0 ? 0 : bk, b0 = st.b.map(function (x) { return Number(x) || 0; });
     var b = ben ? b0.slice(7).concat(b0.slice(0, 7)) : b0, sirada = st.kz === -1 && st.sira === ben, yine = st.t && st.n, msg;
-    if (st.kz !== -1) msg = onSonuc(st);
+    if (st.kz !== -1) msg = bk < 0 && st.kz !== 2 ? "🏆 " + esc(onAd(st.kz)) + " kazandı" + (st.terk ? " (rakip masadan ayrıldı)" : "") : onSonuc(st);
     else if (sirada && bk >= 0) msg = yine ? "Son taş hazineye düştü: yine sen oyna!" : "Sıra sende: mavi kuyulardan birine dokun.";
-    else msg = esc(kisa(onAd(st.sira), 16)) + (yine ? " yine oynuyor…" : " oynuyor…");
+    else msg = esc(onAd(st.sira)) + (yine ? " yine oynuyor…" : " oynuyor…");
     mg = { b: b, sira: sirada && bk >= 0 ? 0 : 1, son: st.son >= 0 ? (ben ? (st.son + 7) % 14 : st.son) : -1, bitti: st.kz !== -1, msg: msg, skor: [b[6], b[13]],
-      ad: [bk < 0 ? esc(kisa(onAd(0), 10)) : "SEN", esc(kisa(onAd(1 - ben), 10))], on: true, pen: mg && mg.on ? mg.pen : null };
+      ad: [String(onAd(ben)), String(onAd(1 - ben))], izle: bk < 0, on: true, pen: mg && mg.on ? mg.pen : null };
     // Yeni hamle geldiyse (önceki durumdan bir adım ileri) taşların dağılışını göster, sonra son durumu çiz
     var ob = once && Array.isArray(once.b) && once.b.length === 14 ? once.b.map(function (x) { return Number(x) || 0; }) : null, h = Number(st.h);
     if (ob && (st.n | 0) === (once.n | 0) + 1 && once.kz === -1 && h >= 0 && h < 14 && ob[h] > 0 && MG.benim(h, once.sira)) {
