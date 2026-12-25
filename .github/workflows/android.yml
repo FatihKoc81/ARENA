@@ -42,7 +42,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add arena-3d.js
-          if ! git diff --cached --quiet; then git commit -m "build: publish bundled offline 3D game engine"; git push; fi
+          if [ "$GITHUB_REF" = refs/heads/main ] && ! git diff --cached --quiet; then git commit -m "build: publish bundled offline 3D game engine"; git push; fi
 
       - name: Web dosyalarını hazırla
         run: |
@@ -482,7 +482,10 @@ jobs:
               } catch (Exception e) { call.reject("Ses yönlendirme ayarlanamadı: " + e.getMessage()); }
             }
 
+            private static final String GOOGLE_TTS = "com.google.android.tts";
+            private final android.os.Handler ana = new android.os.Handler(android.os.Looper.getMainLooper());
             private TextToSpeech tts;
+            private String motor;
             private volatile boolean hazir = false, baslatildi = false;
             private final List<PluginCall> bekleyen = new ArrayList<>();
             private final Map<String, PluginCall> konusmalar = new ConcurrentHashMap<>();
@@ -491,8 +494,21 @@ jobs:
             private final ExecutorService is = Executors.newSingleThreadExecutor();
 
             @Override public void load() {
-              tts = new TextToSpeech(getContext(), durum -> {
-                hazir = durum == TextToSpeech.SUCCESS;
+              motoruAc(GOOGLE_TTS);
+            }
+
+            private void motoruAc(String tercih) {
+              // Yardımcı motor bulunamazsa Android'in kendi geri dönüşü de olabilir.
+              // Her iki durumda da yalnızca açıkça doğrulanmış Türkçe sesler kullanılır.
+              tts = new TextToSpeech(getContext(), durum -> ana.post(() -> {
+                boolean acildi = durum == TextToSpeech.SUCCESS;
+                if (tercih != null && (!acildi || turkceSesler().isEmpty())) {
+                  tts.shutdown();
+                  motoruAc(null);
+                  return;
+                }
+                motor = tercih == null ? tts.getDefaultEngine() : tercih;
+                hazir = acildi;
                 if (hazir) tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                   @Override public void onStart(String id) {}
                   @Override public void onDone(String id) { bitir(id, true); }
@@ -502,7 +518,30 @@ jobs:
                 List<PluginCall> l;
                 synchronized (bekleyen) { baslatildi = true; l = new ArrayList<>(bekleyen); bekleyen.clear(); }
                 for (PluginCall c : l) sesler(c);
-              });
+              }), tercih);
+            }
+
+            private List<Voice> turkceSesler() {
+              List<Voice> tr = new ArrayList<>();
+              Set<Voice> vs = tts.getVoices();
+              if (vs != null) for (Voice v : vs) {
+                Locale l = v.getLocale();
+                Set<String> oz = v.getFeatures();
+                if (l != null && "tr".equals(l.getLanguage()) &&
+                    (oz == null || !oz.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))) tr.add(v);
+              }
+              tr.sort(Comparator.comparing((Voice v) -> !"TR".equals(v.getLocale().getCountry()))
+                  .thenComparing(Voice::isNetworkConnectionRequired)
+                  .thenComparing(Comparator.comparingInt(Voice::getQuality).reversed())
+                  .thenComparing(Voice::getName));
+              return tr;
+            }
+
+            private boolean sesiSec(Voice v) {
+              if (tts.setVoice(v) != TextToSpeech.SUCCESS) return false;
+              Voice aktif = tts.getVoice();
+              return aktif != null && aktif.getLocale() != null && "tr".equals(aktif.getLocale().getLanguage())
+                  && v.getName().equals(aktif.getName());
             }
 
             private void bitir(String id, boolean tamam) {
@@ -518,11 +557,7 @@ jobs:
               is.execute(() -> {
                 try {
                   SharedPreferences sp = getContext().getSharedPreferences("arena_ses", Context.MODE_PRIVATE);
-                  String motor = tts.getDefaultEngine();
-                  List<Voice> tr = new ArrayList<>();
-                  Set<Voice> vs = tts.getVoices();
-                  if (vs != null) for (Voice v : vs) { Locale l = v.getLocale(); if (l != null && "tr".equals(l.getLanguage())) tr.add(v); }
-                  Collections.sort(tr, (a, b) -> a.getName().compareTo(b.getName()));
+                  List<Voice> tr = turkceSesler();
                   JSArray dizi = new JSArray();
                   int olculen = 0;
                   for (Voice v : tr) {
@@ -530,7 +565,7 @@ jobs:
                     boolean kurulu = oz == null || !oz.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED);
                     String anahtar = "f0|" + motor + "|" + v.getName();
                     float f0 = sp.getFloat(anahtar, -1f);
-                    if (f0 < 0 && kurulu && olculen < 10) { olculen++; f0 = olc(v); if (f0 > 0) sp.edit().putFloat(anahtar, f0).apply(); }
+                    if (f0 < 0 && kurulu && !v.isNetworkConnectionRequired() && olculen < 4) { olculen++; f0 = olc(v); if (f0 > 0) sp.edit().putFloat(anahtar, f0).apply(); }
                     JSObject o = new JSObject();
                     o.put("ad", v.getName()); o.put("f0", (double) f0); o.put("ag", v.isNetworkConnectionRequired());
                     o.put("kalite", v.getQuality()); o.put("kurulu", kurulu);
@@ -549,9 +584,9 @@ jobs:
                 CountDownLatch l = new CountDownLatch(1);
                 dosyalar.put(id, l);
                 int sonuc;
-                synchronized (this) { tts.setVoice(v); sonuc = tts.synthesizeToFile("Merhaba, bugün hava çok güzel. Nasılsın, iyi misin?", new Bundle(), f, id); }
+                synchronized (this) { if (!sesiSec(v)) { dosyalar.remove(id); return -1; } sonuc = tts.synthesizeToFile("Merhaba, bugün hava çok güzel. Nasılsın, iyi misin?", new Bundle(), f, id); }
                 if (sonuc != TextToSpeech.SUCCESS) { dosyalar.remove(id); return -1; }
-                if (!l.await(12, TimeUnit.SECONDS)) { dosyalar.remove(id); return -1; }
+                if (!l.await(2, TimeUnit.SECONDS)) { dosyalar.remove(id); return -1; }
                 Boolean tamam = dosyaTamam.remove(id);
                 if (tamam == null || !tamam) return -1;
                 return perde(f);
@@ -612,11 +647,10 @@ jobs:
               Double hiz = call.getDouble("hiz", 0.9);
               synchronized (this) {
                 boolean bulundu = false;
-                if (ses != null) {
-                  Set<Voice> vs = tts.getVoices();
-                  if (vs != null) for (Voice v : vs) if (v.getName().equals(ses)) { tts.setVoice(v); bulundu = true; break; }
+                for (Voice v : turkceSesler()) {
+                  if ((ses == null || v.getName().equals(ses)) && sesiSec(v)) { bulundu = true; break; }
                 }
-                if (!bulundu) tts.setLanguage(new Locale("tr", "TR"));
+                if (!bulundu) { call.resolve(new JSObject().put("tamam", false)); return; }
                 tts.setSpeechRate(hiz == null ? 0.9f : hiz.floatValue());
                 tts.setPitch(1f);
                 String id = "k-" + System.nanoTime();
@@ -640,6 +674,10 @@ jobs:
           const fs=require('fs');
           const id=process.argv[2], mf='android/app/src/main/AndroidManifest.xml';
           let x=fs.readFileSync(mf,'utf8');
+          if(!x.includes('android.intent.action.TTS_SERVICE')) {
+            const sorgu='<intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>';
+            x=x.includes('<queries>')?x.replace('<queries>','<queries>'+sorgu):x.replace('<application','<queries>'+sorgu+'</queries>\n    <application');
+          }
           if(!x.includes('android.permission.REQUEST_INSTALL_PACKAGES')) x=x.replace('<application','<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application');
           if(!x.includes('ArenaDownloadReceiver')) x=x.replace('</application>', '  <receiver android:name=".ArenaDownloadReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.DOWNLOAD_COMPLETE"/></intent-filter></receiver>\n  <activity android:name=".ArenaInstallActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>\n</application>');
           if(!x.includes('ArenaUpdateProvider')) x=x.replace('</application>', '  <provider android:name=".ArenaUpdateProvider" android:authorities="${applicationId}.arenaupdates" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/arena_update_paths"/></provider>\n</application>');
@@ -981,6 +1019,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: play-v${{ env.SURUM }}
+          target_commitish: ${{ github.sha }}
           name: ARENA Play AAB v${{ env.SURUM }}
           body: "Google Play için imzalı AAB (upload key). versionCode=${{ github.run_number }}, versionName=${{ env.SURUM }}"
           files: Arena-*.aab
