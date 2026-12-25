@@ -1,0 +1,224 @@
+name: ARENA 1456 exact official visible demo signing and offline verification (NO PLAY UPLOAD)
+on:
+  push:
+    branches: [verify/arena-1456-foreground-race]
+    paths: [.github/workflows/arena-mediation-1456-owner-load-sign.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sign-owner-license:
+    if: (github.repository == 'FatihKoc81/ARENA' || github.repository == 'FatihKoc81/Arena') && github.ref == 'refs/heads/verify/arena-1456-foreground-race' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4bacaf9b3f37f5880388eca0157f7bf8460c4592
+          persist-credentials: false
+          sparse-checkout: release.keystore.enc
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Retrieve exact prior verified unsigned artifact, never rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +x
+          set -euo pipefail
+          T="$RUNNER_TEMP/arena-mediation-artifact.zip"
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' -o "$T" https://api.github.com/repos/FatihKoc81/Arena/actions/artifacts/17812259328/zip
+          unset GH_TOKEN
+          echo "571cb87a372db8f3a7a309b882da77379870e0844dbae092f57f9def2a88eb48  $T" | sha256sum --check --strict
+          unzip -Z1 "$T" | sort > "$RUNNER_TEMP/arena-mediation-artifact-entries.json"
+          printf '%s\n' Arena-Mediation-1456-CLOSED-DEMO-UNSIGNED.aab SHA256SUMS | sort | cmp - "$RUNNER_TEMP/arena-mediation-artifact-entries.json"
+          mkdir unsigned
+          unzip -q "$T" -d unsigned
+          rm -f "$T"
+      - name: Verify compile artifact checksum
+        run: |
+          set -euo pipefail
+          (cd unsigned && sha256sum --check --strict SHA256SUMS)
+      - name: Sign verified owner-only candidate using original upload key
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          test -n "${KEYSTORE_PASS:-}"
+          T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in release.keystore.enc -out "$T/release.keystore"
+          keytool -J-Duser.language=en -list -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS > "$T/aliases.txt"
+          ALIAS=$(awk -F, '/PrivateKeyEntry/{print $1; exit}' "$T/aliases.txt")
+          test -n "$ALIAS"
+          actual=$(keytool -exportcert -alias "$ALIAS" -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS | sha256sum | cut -d' ' -f1)
+          expected=22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a
+          test "$actual" = "$expected"
+          cp unsigned/Arena-Mediation-1456-CLOSED-DEMO-UNSIGNED.aab Arena-Mediation-1456-CLOSED-DEMO.aab
+          jarsigner -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS -sigalg SHA256withRSA -digestalg SHA-256 Arena-Mediation-1456-CLOSED-DEMO.aab "$ALIAS" >/dev/null
+          unset KEYSTORE_PASS
+          jarsigner -verify Arena-Mediation-1456-CLOSED-DEMO.aab | grep 'jar verified'
+          sha256sum Arena-Mediation-1456-CLOSED-DEMO.aab | tee Arena-Mediation-1456-CLOSED-DEMO.sha256
+      - name: Verify signed upload certificate and manifest
+        run: |
+          set -euo pipefail
+          keytool -printcert -jarfile Arena-Mediation-1456-CLOSED-DEMO.aab > "$RUNNER_TEMP/arena-cert.txt"
+          grep -i 'SHA256:' "$RUNNER_TEMP/arena-cert.txt" | tr -d ': ' | tr 'A-F' 'a-f' | grep -F '22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a'
+          sha256sum --check --strict Arena-Mediation-1456-CLOSED-DEMO.sha256
+          curl --fail --location --retry 2 --silent --show-error -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          echo "2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=Arena-Mediation-1456-CLOSED-DEMO.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=Arena-Mediation-1456-CLOSED-DEMO.aab > "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'package="com.fatihkoc.arena.mobile"' "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'versionCode="1456"' "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'versionName="1.0.297-closed-test"' "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'ca-app-pub-8747781588851121~8050175477' "$RUNNER_TEMP/arena-manifest.xml"
+          ! grep -qF 'ca-app-pub-3940256099942544~3347511713' "$RUNNER_TEMP/arena-manifest.xml"
+          python - <<'PY'
+          import zipfile, re
+          with zipfile.ZipFile('unsigned/Arena-Mediation-1456-CLOSED-DEMO-UNSIGNED.aab') as original, zipfile.ZipFile('Arena-Mediation-1456-CLOSED-DEMO.aab') as signed:
+              a={n for n in original.namelist() if not n.endswith('/')}
+              b={n for n in signed.namelist() if not n.endswith('/')}
+              assert a<=b
+              for n in a-{'META-INF/MANIFEST.MF'}:
+                  assert original.read(n)==signed.read(n), n
+              assert all(re.fullmatch(r'META-INF/(MANIFEST\.MF|[A-Za-z0-9_-]+\.(SF|RSA|DSA|EC))',n) for n in b-a)
+          print("All pre-existing non-signature archive entries identical")
+          PY
+          unzip -p Arena-Mediation-1456-CLOSED-DEMO.aab base/assets/public/ads.js | grep -F 'sampleEnabled!==true'
+          unzip -p Arena-Mediation-1456-CLOSED-DEMO.aab base/assets/public/ads.js | grep -F 'explicitSampleConsent:true'
+          grep -F 'targetSdkVersion="36"' "$RUNNER_TEMP/arena-manifest.xml"
+          grep -F 'minSdkVersion="24"' "$RUNNER_TEMP/arena-manifest.xml"
+          ! grep -qE 'REQUEST_INSTALL_PACKAGES|ArenaInstall|ArenaUpdate|debuggable=.true' "$RUNNER_TEMP/arena-manifest.xml"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-Mediation-1456-CLOSED-DEMO-SIGNED-NO-PLAY-UPLOAD
+          path: |
+            Arena-Mediation-1456-CLOSED-DEMO.aab
+            Arena-Mediation-1456-CLOSED-DEMO.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+
+  offline-native:
+    needs: sign-owner-license
+    if: (github.repository == 'FatihKoc81/ARENA' || github.repository == 'FatihKoc81/Arena') && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 53da069ea6157bc2849673b4aa660a010abc68af
+          persist-credentials: false
+          sparse-checkout: tests/OfflineMediationInstrumentation.java
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;36.0.0'
+          accept-android-sdk-licenses: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Mediation-1456-CLOSED-DEMO-SIGNED-NO-PLAY-UPLOAD
+          path: exact1456
+      - name: Verify exact just-signed owner test AAB and original certificate
+        run: |
+          set -euo pipefail
+          cd exact1456
+          sha256sum -c Arena-Mediation-1456-CLOSED-DEMO.sha256
+          jarsigner -verify Arena-Mediation-1456-CLOSED-DEMO.aab | grep 'jar verified'
+          keytool -printcert -jarfile Arena-Mediation-1456-CLOSED-DEMO.aab | grep -i SHA256: | tr -d ': ' | tr 'A-F' 'a-f' | grep -F '22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a'
+      - name: Generate temporary fixture-signed APK and instrumentation only
+        run: |
+          set -euo pipefail
+          umask 077
+          T="$RUNNER_TEMP/emutest"
+          mkdir -p "$T/classes" "$T/dex"
+          curl --fail --location --retry 2 --silent --show-error -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          echo "2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+          keytool -genkeypair -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Offline CI fixture' -alias fixture -keystore "$T/fixture.p12" -storetype PKCS12 -storepass emufixtureonly -keypass emufixtureonly >/dev/null
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle=exact1456/Arena-Mediation-1456-CLOSED-DEMO.aab --output="$T/1456.apks" --mode=universal --ks="$T/fixture.p12" --ks-key-alias=fixture --ks-pass=pass:emufixtureonly --key-pass=pass:emufixtureonly
+          unzip -p "$T/1456.apks" universal.apk > "$T/1456.apk"
+          test -s "$T/1456.apk"
+          cat > "$T/AndroidManifest.xml" <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.fatihkoc.arena.fixture">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
+            <application android:label="Offline fixture" android:allowBackup="false"/>
+            <instrumentation android:name=".OfflineMediationInstrumentation" android:targetPackage="com.fatihkoc.arena.mobile" android:functionalTest="true"/>
+          </manifest>
+          XML
+          B="$ANDROID_HOME/build-tools/36.0.0"
+          J="$ANDROID_HOME/platforms/android-35/android.jar"
+          javac -source 8 -target 8 -cp "$J" -d "$T/classes" tests/OfflineMediationInstrumentation.java
+          jar cf "$T/testclasses.jar" -C "$T/classes" .
+          "$B/d8" --min-api 24 --lib "$J" --output "$T/dex" "$T/testclasses.jar"
+          "$B/aapt2" link -I "$J" --manifest "$T/AndroidManifest.xml" -o "$T/fixture-unsigned.apk"
+          zip -q -j "$T/fixture-unsigned.apk" "$T/dex/classes.dex"
+          "$B/zipalign" -f 4 "$T/fixture-unsigned.apk" "$T/fixture-aligned.apk"
+          "$B/apksigner" sign --ks "$T/fixture.p12" --ks-type PKCS12 --ks-key-alias fixture --ks-pass pass:emufixtureonly --key-pass pass:emufixtureonly --out "$T/fixture.apk" "$T/fixture-aligned.apk"
+          "$B/apksigner" verify "$T/fixture.apk"
+          "$B/apksigner" verify "$T/1456.apk"
+          rm -f "$T/fixture.p12"
+      - name: Prepare official Ubuntu runtime dependency and KVM
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libpulse0
+          test -c /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: Prepare offline test script
+        run: |
+          cat > "$RUNNER_TEMP/emutest/mediation-offline.sh" <<'BASH'
+          set -euo pipefail
+          A="$RUNNER_TEMP/emutest"
+          adb root >/dev/null
+          timeout 40 adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb shell settings put global anr_show_background 0
+          adb shell 'iptables -I OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -I OUTPUT ! -o lo -j REJECT'
+          adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+          echo 'All non-loopback external traffic blocked before install and launch.'
+          adb install --no-incremental "$A/1456.apk"
+          adb install -t --no-incremental "$A/fixture.apk"
+          adb shell dumpsys package com.fatihkoc.arena.mobile > "$A/pkg.txt"
+          grep -m1 'versionCode=1456' "$A/pkg.txt"
+          grep -m1 'versionName=1.0.297-closed-test' "$A/pkg.txt"
+          for run in first restart; do
+            adb shell am force-stop com.fatihkoc.arena.mobile
+            adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+            adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+            timeout 130 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.OfflineMediationInstrumentation | tee "$A/$run.txt"
+            grep -F 'PASS exact 1456 offline WebView/native binding' "$A/$run.txt"
+            grep -F 'INSTRUMENTATION_CODE: -1' "$A/$run.txt"
+            ! grep -F 'FAIL offline fixture' "$A/$run.txt"
+          done
+          adb shell am force-stop com.fatihkoc.arena.mobile
+          adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+          echo 'Two offline launches/restarts verified; no app network, no ad show/load/reward, no real account.'
+          BASH
+          bash -n "$RUNNER_TEMP/emutest/mediation-offline.sh"
+      - name: Actual exact 1456 offline install and restart
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim
+          disable-animations: true
+          script: bash "$RUNNER_TEMP/emutest/mediation-offline.sh"
+      - name: Discard disposable APKs and signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/emutest"
