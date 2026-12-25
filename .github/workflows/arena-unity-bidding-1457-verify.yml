@@ -1,7 +1,7 @@
 name: ARENA 1457 explicit Google demo visible verification (NO PLAY UPLOAD)
 on:
   push:
-    branches: [verify/arena-1457-combined-regressions]
+    branches: [verify/arena-1457-final-combined]
     paths: [.github/workflows/arena-unity-bidding-1457-verify.yml]
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8a54079b261bb817b3e012917fc502f11ff5cae8
+          ref: 0b4ee858d35d886e0f814c1d0ff89131d04354d9
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -31,7 +31,7 @@ jobs:
       - name: Verify exact source and synthetic WebView contract
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 8a54079b261bb817b3e012917fc502f11ff5cae8
+          test "$(git rev-parse HEAD)" = 0b4ee858d35d886e0f814c1d0ff89131d04354d9
           node --check arena-billing-license.js
           node --check ekonomi.js
           node --check tools/play-hazirla.js
