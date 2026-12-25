@@ -1,14 +1,14 @@
 name: ARENA 1457 exact official visible demo signing and offline verification (NO PLAY UPLOAD)
 on:
   push:
-    branches: [verify/arena-1457-combined-regressions]
+    branches: [verify/arena-1457-final-combined]
     paths: [.github/workflows/arena-mediation-1457-owner-load-sign.yml]
 permissions:
   contents: read
   actions: read
 jobs:
   sign-owner-license:
-    if: (github.repository == 'FatihKoc81/ARENA' || github.repository == 'FatihKoc81/Arena') && github.ref == 'refs/heads/verify/arena-1457-combined-regressions' && github.run_attempt == 1
+    if: (github.repository == 'FatihKoc81/ARENA' || github.repository == 'FatihKoc81/Arena') && github.ref == 'refs/heads/verify/arena-1457-final-combined' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -29,9 +29,9 @@ jobs:
           set +x
           set -euo pipefail
           T="$RUNNER_TEMP/arena-mediation-artifact.zip"
-          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' -o "$T" https://api.github.com/repos/FatihKoc81/Arena/actions/artifacts/17813656033/zip
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' -o "$T" https://api.github.com/repos/FatihKoc81/Arena/actions/artifacts/17813781060/zip
           unset GH_TOKEN
-          echo "5e92e4f1da34b99f4ee5c2cbf277cf93feddab89ab58035d7e0a7f3b30f5d62a  $T" | sha256sum --check --strict
+          echo "011a1367fbf666cf968178931ff89ba73c3e67ca33d1642952b056c4536d6aa4  $T" | sha256sum --check --strict
           unzip -Z1 "$T" | sort > "$RUNNER_TEMP/arena-mediation-artifact-entries.json"
           printf '%s\n' Arena-Mediation-1457-CLOSED-DEMO-UNSIGNED.aab SHA256SUMS | sort | cmp - "$RUNNER_TEMP/arena-mediation-artifact-entries.json"
           mkdir unsigned
@@ -95,7 +95,7 @@ jobs:
           ! grep -qE 'REQUEST_INSTALL_PACKAGES|ArenaInstall|ArenaUpdate|debuggable=.true' "$RUNNER_TEMP/arena-manifest.xml"
       - uses: actions/upload-artifact@v4
         with:
-          name: ARENA-Mediation-1457-CLOSED-DEMO-SIGNED-NO-PLAY-UPLOAD
+          name: ARENA-Mediation-1457-FINAL-CLOSED-DEMO-SIGNED-NO-PLAY-UPLOAD
           path: |
             Arena-Mediation-1457-CLOSED-DEMO.aab
             Arena-Mediation-1457-CLOSED-DEMO.sha256
@@ -125,7 +125,7 @@ jobs:
           accept-android-sdk-licenses: false
       - uses: actions/download-artifact@v4
         with:
-          name: ARENA-Mediation-1457-CLOSED-DEMO-SIGNED-NO-PLAY-UPLOAD
+          name: ARENA-Mediation-1457-FINAL-CLOSED-DEMO-SIGNED-NO-PLAY-UPLOAD
           path: exact1457
       - name: Verify exact just-signed owner test AAB and original certificate
         run: |
