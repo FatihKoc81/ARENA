@@ -49,4 +49,9 @@ await Promise.all(Object.values(kuyruk).map(async l => { for (const [n, i] of l.
   if (!o.hata && i.dinle !== false) dinlemeler.push((async () => { try { o.dinleme = await dinle(i); } catch (e) { o.dinlemeHata = String(e).slice(0, 300); } console.log(i.id, 'dinlendi', o.dinleme?.dogallik, o.dinlemeHata || ''); })());
 } }));
 await Promise.race([Promise.all(dinlemeler), bekle(240000)]);
+// aynı dildeki okumaları yan yana dinletip sıralat
+for (const l of ['tr', 'en']) { const k = isler.filter(i => i.dil === l && !rapor[i.id]?.hata); if (k.length < 2) continue;
+  const parts = k.flatMap((i, n) => [{ text: `Kayıt ${n + 1}:` }, { inline_data: { mime_type: 'audio/wav', data: fs.readFileSync(`${C}/${i.id}.wav`).toString('base64') } }]);
+  parts.push({ text: `Bunlar aynı reklam metninin ${l === 'tr' ? 'Türkçe' : 'İngilizce'} okumaları. Ana dili ${l === 'tr' ? 'Türkçe' : 'İngilizce'} olan titiz bir seslendirme yönetmeni gibi karşılaştır: doğal vurgu, sıcaklık, akıcılık, yapaylık, telaffuz. JSON: {"siralama":[en iyiden kötüye kayıt numaraları],"notlar":[{"kayit":1,"puan":1-10,"iyi":"","kotu":""}]}` });
+  for (const m of dinleyici) try { const r = await cagir(`models/${m}:generateContent`, { contents: [{ role: 'user', parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } }, 1); rapor['sira-' + l] = { kim: m, kayitlar: k.map(i => i.id), sonuc: JSON.parse(r.candidates[0].content.parts.map(p => p.text || '').join('')) }; break; } catch (e) { console.log('sıralama', l, m, String(e).slice(0, 160)); } }
 fs.writeFileSync(`${C}/rapor.json`, JSON.stringify(rapor, null, 1)); process.exit(0);

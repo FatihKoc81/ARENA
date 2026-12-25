@@ -14,46 +14,52 @@
  },
  "isler": [
   {
-   "id": "g31-tr",
+   "id": "g31-tr-1",
    "dil": "tr",
    "ses": "Aoede",
    "model": "gemini-3.1-flash-tts-preview",
-   "eski": true
+   "eski": true,
+   "stil": "warm, friendly and upbeat, like a friend sharing a great find, at a natural conversational pace, native Istanbul Turkish"
   },
   {
-   "id": "g31-en",
+   "id": "g31-en-1",
    "dil": "en",
    "ses": "Aoede",
    "model": "gemini-3.1-flash-tts-preview",
-   "eski": true
+   "eski": true,
+   "stil": "warm, friendly and upbeat, like a friend sharing a great find, at a natural conversational pace"
   },
   {
-   "id": "lite-tr-a",
+   "id": "g31-tr-2",
    "dil": "tr",
    "ses": "Aoede",
-   "model": "gemini-3.8-flash-lite-tts",
-   "stil": "warm, friendly and upbeat, like a friend sharing a great find; natural conversational pace"
+   "model": "gemini-3.1-flash-tts-preview",
+   "eski": true,
+   "stil": "smiling, sincere and lively, clear diction, confident ending, native Istanbul Turkish"
   },
   {
-   "id": "lite-en-a",
+   "id": "g31-en-2",
    "dil": "en",
    "ses": "Aoede",
-   "model": "gemini-3.8-flash-lite-tts",
-   "stil": "warm, friendly and upbeat, like a friend sharing a great find; natural conversational pace"
+   "model": "gemini-3.1-flash-tts-preview",
+   "eski": true,
+   "stil": "smiling, sincere and lively, clear diction, confident ending"
   },
   {
-   "id": "lite-tr-b",
+   "id": "g31-tr-3",
    "dil": "tr",
    "ses": "Aoede",
-   "model": "gemini-3.8-flash-lite-tts",
-   "stil": "smiling and lively product ad voice, bright and sincere, clear diction, slightly brisk pace"
+   "model": "gemini-3.1-flash-tts-preview",
+   "eski": true,
+   "stil": "relaxed and warm, close to the microphone, natural intonation, light smile, native Istanbul Turkish"
   },
   {
-   "id": "lite-en-b",
+   "id": "g31-en-3",
    "dil": "en",
    "ses": "Aoede",
-   "model": "gemini-3.8-flash-lite-tts",
-   "stil": "smiling and lively product ad voice, bright and sincere, clear diction, slightly brisk pace"
+   "model": "gemini-3.1-flash-tts-preview",
+   "eski": true,
+   "stil": "relaxed and warm, close to the microphone, natural intonation, light smile"
   }
  ]
 }
