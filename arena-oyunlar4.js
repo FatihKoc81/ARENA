@@ -1440,23 +1440,29 @@
   // Üst sıra (kırmızı) soldan sağa bot kuyuları 12…7, alt sıra (mavi) oyuncu kuyuları 0…5; sağ hazine oyuncunun (6), sol hazine botun (13).
   function mgK(x, y, w, h) { return "left:" + (x / 18.7).toFixed(3) + "%;top:" + (y / 8.41).toFixed(3) + "%;width:" + (w / 18.7).toFixed(3) + "%;height:" + (h / 8.41).toFixed(3) + "%"; }
   var MGU = [586, 725, 865, 1010, 1148, 1287], MGA = [557, 710, 861, 1015, 1166, 1319];
+  // One physical stone diameter for every pit, independent of stone count. Overlap
+  // the arrangement instead of scaling down individual stones as the pit fills.
+  var MG_TAS_CAPI = 2.05; // cqw: the original four-stone pit diameter
   function mgTaslar(n, ust) {
-    var g = Math.min(n, 20); if (!g) return "";
-    var s = g <= 4 ? 2.05 : g <= 6 ? 1.8 : g <= 9 ? 1.6 : g <= 12 ? 1.4 : 1.2, kol = g <= 4 ? 2 : g <= 9 ? 3 : g <= 12 ? 4 : 5, sat = Math.ceil(g / kol), h = "";
+    var g = Math.min(n, 48); if (!g) return "";
+    var s = MG_TAS_CAPI, kol = g <= 4 ? 2 : g <= 9 ? 3 : g <= 16 ? 4 : 5, sat = Math.ceil(g / kol), h = "";
+    var dx = Math.min(s * .98, 4.3 / Math.max(1, kol - 1)), dy = g <= 4 ? s * .78 : Math.min(s * .78, 1.35 / Math.max(1, sat - 1));
     for (var i = 0; i < g; i++) {
       var r = Math.floor(i / kol), c = i % kol, bu = r === sat - 1 ? g - r * kol : kol;
-      var x = (c - (bu - 1) / 2) * s * 0.98 + ((i * 37) % 5 - 2) * 0.04, y = (r - (sat - 1) / 2) * s * 0.78 + ((i * 53) % 5 - 2) * 0.03;
+      var x = (c - (bu - 1) / 2) * dx + ((i * 37) % 5 - 2) * .04, y = (r - (sat - 1) / 2) * dy + ((i * 53) % 5 - 2) * .03;
       h += '<i class="mgx-t" style="--s:' + s + "cqw;left:calc(50% + " + x.toFixed(2) + "cqw);top:calc(" + (ust ? 58 : 60) + "% + " + y.toFixed(2) + 'cqw)"></i>';
     }
     return h;
   }
   function mgHazine(n, sag) {
-    var g = Math.min(n, 40), h = "";
+    var g = Math.min(n, 48), h = "";
+    // Fill from the bottom upward in overlapping layers, following the slanted
+    // original treasure trough. The lowest layer never moves as new stones arrive.
     for (var i = 0; i < g; i++) {
-      // alttan yukarı dolar; hazine çukuru eğik: soldakinin üstü sağa, sağdakinin üstü sola kayık
-      var r = Math.floor(i / 4), c = i % 4, u = (r + 0.5) / 10, orta = sag ? 59 - u * 26 : 39 + u * 24;
-      var x = orta + (c - 1.5) * (sag ? 16.6 : 15.5) + ((i * 29) % 3 - 1) * 0.8;
-      h += '<i class="mgx-t" style="--s:1.2cqw;left:' + x.toFixed(1) + "%;top:" + (92 - u * 84).toFixed(1) + '%"></i>';
+      var r = Math.floor(i / 4), c = i % 4, u = r / 11, orta = sag ? 60 - u * 24 : 40 + u * 24;
+      var x = orta + [-.5, .5, -1.5, 1.5][c] * (sag ? 13.1 : 14) + ((i * 29) % 7 - 3) * .55 + (r % 2 ? 1.2 : -1.2), y = 84 - r * 6.1 + ((i * 17) % 7 - 3) * .38;
+      x = Math.max(15.2, Math.min(84.8, x));
+      h += '<i class="mgx-t" style="--s:' + MG_TAS_CAPI + "cqw;left:" + x.toFixed(1) + "%;top:" + y.toFixed(1) + '%"></i>';
     }
     return h + (n ? '<span class="mgx-n mgx-hn">' + n + "</span>" : "");
   }
