@@ -42,7 +42,7 @@ public final class OfflineMediationInstrumentation extends Instrumentation {
    Context context=getTargetContext();
    require("com.fatihkoc.arena.mobile".equals(context.getPackageName()),"wrong target package");
    PackageInfo info=context.getPackageManager().getPackageInfo(context.getPackageName(),0);
-   require(info.getLongVersionCode()==1456L&&"1.0.297-closed-test".equals(info.versionName),"wrong target version");
+   require(info.getLongVersionCode()==1457L&&"1.0.298-closed-test".equals(info.versionName),"wrong target version");
    Intent intent=new Intent(Intent.ACTION_MAIN);
    intent.setClassName(context.getPackageName(),context.getPackageName()+".MainActivity");
    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -54,7 +54,7 @@ public final class OfflineMediationInstrumentation extends Instrumentation {
     "const c=window.Capacitor,p=c.Plugins?.ArenaClosedDemoAds||c.registerPlugin?.('ArenaClosedDemoAds');"+
     "const s=await p.status(),v=await p.showSample({explicitSampleConsent:false});"+
     "let rewarded=null,transition=null,declined;const old=window.confirm,oldAlert=window.alert;try{window.alert=()=>{};window.confirm=()=>false;declined=await window.arenaVisibleSampleTest();window.cemberReklam('odul',x=>rewarded=x);window.cemberReklam('gecis',x=>transition=x);}finally{window.confirm=old;window.alert=oldAlert;}"+
-    "const marker=window.ARENA_CLOSED_BUILD;window.__fixtureMediationResult={native:marker.build===1456&&marker.version==='1.0.297-closed-test',armed:s.sampleEnabled===true&&s.testOnly===true&&s.rewardGranted===false,denied:v.state==='demo_consent_needed'&&v.rewardGranted===false&&v.shown===false,declined:declined===false,rewarded:rewarded===false,transition:transition===true,noOwner:!window.ARENA_OWNER_BUILD&&!window.arenaMediationTest&&!c.isPluginAvailable('ArenaMediationTest')};"+
+    "const marker=window.ARENA_CLOSED_BUILD;window.__fixtureMediationResult={native:marker.build===1457&&marker.version==='1.0.298-closed-test',armed:s.sampleEnabled===true&&s.testOnly===true&&s.rewardGranted===false,denied:v.state==='demo_consent_needed'&&v.rewardGranted===false&&v.shown===false,declined:declined===false,rewarded:rewarded===false,transition:transition===true,noOwner:!window.ARENA_OWNER_BUILD&&!window.arenaMediationTest&&!c.isPluginAvailable('ArenaMediationTest')};"+
     "}catch(e){window.__fixtureMediationResult={error:true};}})();return true;})()";
    require(Boolean.TRUE.equals(eval(web,launch)),"fixture probe did not launch");
    JSONObject result=null;long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(35);
@@ -100,7 +100,7 @@ public final class OfflineMediationInstrumentation extends Instrumentation {
    wait.invoke(null,activity,(BooleanSupplier)()->true,(BooleanSupplier)()->true,1000L,(Consumer<Boolean>)ok->{bkg.set(ok);background.countDown();});
    require(background.await(3,TimeUnit.SECONDS)&&Boolean.FALSE.equals(bkg.get()),"background gate did not expire closed");
    result.put("realDialogRecovered",true);result.put("cancelledNoCallback",true);result.put("realBackgroundDenied",true);
-   out.putString("stream","\nPASS exact 1456 offline WebView/native binding: "+result+"; no network or ad shown\n");
+   out.putString("stream","\nPASS exact 1457 offline WebView/native binding: "+result+"; no network or ad shown\n");
    finish(Activity.RESULT_OK,out);
   }catch(Throwable e){
    out.putString("stream","\nFAIL offline fixture: "+e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage())+"\n");
