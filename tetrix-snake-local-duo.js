@@ -6,7 +6,7 @@
 let session=null;
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 const txt=(e,v)=>{if(e.textContent!==String(v))e.textContent=String(v)};
-const TC=9,TR=20,TH=2,TV=TR-TH;
+const TC=12,TR=22,TH=2,TV=TR-TH;
 const COLORS=['','#ff7a3d','#2fd6b0','#ffc93a','#ff5fa8','#6f8bff','#b6e04a','#b67aff','#5fd0ff','#ff5a5a'];
 const RAW=[[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],[[1,1],[1,1]],[[0,1,0],[1,1,1],[0,0,0]],[[0,1,1],[1,1,0],[0,0,0]],[[1,1,0],[0,1,1],[0,0,0]],[[1,0,0],[1,1,1],[0,0,0]],[[0,0,1],[1,1,1],[0,0,0]],[[1,0],[1,1]],[[0,0,0],[1,1,1],[0,0,0]]];
 const PIECES=RAW.map((m,k)=>m.map(r=>r.map(v=>v?k+1:0)));
@@ -18,7 +18,7 @@ function tetrix(seed){
  const random=rng(seed),b=Array.from({length:TR},()=>Array(TC).fill(0));let bag=[],x=0,y=0,p=[],kind=-1,rotation=0,hold=-1,used=false,score=0,lines=0,level=1,combo=-1,b2b=false,done=false,placed=0,t=0,lockTime=0,lockReset=0,lastRotate=false,lastKick=0,next=-1;
  function pull(){if(!bag.length){bag=[0,1,2,3,4,5,6,7,8];for(let i=8;i>0;i--){let j=Math.floor(random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}return bag.pop()}
  function fits(m,nx,ny){return m.every((r,j)=>r.every((v,i)=>!v||(nx+i>=0&&nx+i<TC&&ny+j<TR&&(ny+j<0||!b[ny+j][nx+i]))))}
- function spawn(k){kind=k;p=copy(PIECES[k]);x=(k===1||k===7)?4:3;y=0;rotation=0;t=0;lockTime=0;lockReset=0;lastRotate=false;if(!fits(p,x,y))done=true;else if(fits(p,x,y+1))y++}
+ function spawn(k){kind=k;p=copy(PIECES[k]);x=Math.floor((TC-p[0].length)/2);y=0;rotation=0;t=0;lockTime=0;lockReset=0;lastRotate=false;if(!fits(p,x,y))done=true;else if(fits(p,x,y+1))y++}
  function advance(){spawn(next);next=pull();used=false}
  next=pull();advance();
  function renew(){if(lockReset<15&&!fits(p,x,y+1)){lockTime=0;lockReset++}}

@@ -1,0 +1,71 @@
+package com.fatihkoc.arena.fixture;
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.os.Bundle;
+import android.view.InputDevice;
+import android.webkit.WebView;
+import org.json.JSONObject;
+import org.json.JSONArray;
+import org.json.JSONTokener;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+/* Disposable fixture only, runs the actual candidate WebView offline. Virtual pads are explicitly
+ * injected JavaScript fixtures; no claim that USB dongle hardware is attached to the emulator. */
+public final class OfflineGamepads301Instrumentation extends Instrumentation {
+ @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+ private static void req(boolean ok,String text){if(!ok)throw new AssertionError(text);}
+ private Object eval(WebView web,String js)throws Exception{
+  CountDownLatch l=new CountDownLatch(1);AtomicReference<String> r=new AtomicReference<>();
+  runOnMainSync(()->web.evaluateJavascript(js,v->{r.set(v);l.countDown();}));
+  req(l.await(12,TimeUnit.SECONDS),"WebView eval timed out");
+  return new JSONTokener(r.get()==null?"null":r.get()).nextValue();
+ }
+ private void until(WebView w,String js,long ms,String failure)throws Exception{
+  long end=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(ms);
+  while(System.nanoTime()<end){if(Boolean.TRUE.equals(eval(w,"Boolean("+js+")")))return;Thread.sleep(200);}
+  throw new AssertionError(failure);
+ }
+ private void checkpoint(String s){Bundle b=new Bundle();b.putString("stream","\nCHECKPOINT "+s+"\n");sendStatus(1,b);}
+ private JSONObject json(WebView w,String js)throws Exception{
+  Object v=eval(w,"JSON.stringify("+js+")");req(v instanceof String,"missing JSON state: "+js);return new JSONObject((String)v);
+ }
+ @Override public void onStart(){Bundle out=new Bundle();try{
+  Context c=getTargetContext();PackageInfo info=c.getPackageManager().getPackageInfo(c.getPackageName(),0);
+  req("com.fatihkoc.arena.mobile.test".equals(c.getPackageName())&&info.getLongVersionCode()==1462L&&"1.0.301".equals(info.versionName),"wrong Test package or version");
+  int physical=0;for(int id:InputDevice.getDeviceIds()){InputDevice d=InputDevice.getDevice(id);if(d!=null&&(d.supportsSource(InputDevice.SOURCE_GAMEPAD)||d.supportsSource(InputDevice.SOURCE_JOYSTICK)))physical++;}
+  Intent intent=new Intent(Intent.ACTION_MAIN);intent.setClassName(c.getPackageName(),"com.fatihkoc.arena.mobile.MainActivity");intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+  Activity a=startActivitySync(intent);Object bridge=a.getClass().getMethod("getBridge").invoke(a);WebView w=(WebView)bridge.getClass().getMethod("getWebView").invoke(bridge);
+  until(w,"window.ArenaHub&&window.ArenaTankBattleCity&&window.ArenaLocalPads",90000,"Actual native WebView did not load local controller entry");
+  req(Boolean.TRUE.equals(eval(w,"typeof navigator.getGamepads==='function'")),"Actual Android WebView does not expose Gamepad API");checkpoint("Actual Android WebView Gamepad API available; physical devices="+physical);
+  req(Boolean.TRUE.equals(eval(w,"(function(){window.__fixturePads=[];window.__setFixturePads=(a,b)=>{window.__fixturePads=[a,b].map((v,i)=>v===null?null:{id:'Fixture identical HID',index:v.index??i,mapping:v.mapping??'standard',connected:true,axes:v.axis||[0,0,0,0],buttons:Array.from({length:17},(_,j)=>({pressed:(v.b||[]).includes(j),value:(v.b||[]).includes(j)?1:0}))})};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>window.__fixturePads});__setFixturePads({},{});window.__padManager=ArenaLocalPads.create();__padManager.poll();return __padManager.states().every(s=>s.ready)})()")),"two unique fixture devices failed");
+  req(Boolean.TRUE.equals(eval(w,"(function(){__setFixturePads({axis:[-1,0,0,0],b:[0]},{axis:[1,0,0,0],b:[2]});let a=__padManager.poll();return a[0].index===0&&a[1].index===1&&a[0].left&&!a[0].right&&a[1].right&&!a[1].left&&a[0].a&&!a[1].a&&a[1].x&&!a[0].x})()")),"Android WebView pad independence failed");checkpoint("Two separate virtual HID indexes and independent D-pad/axis/button states");
+  req(Boolean.TRUE.equals(eval(w,"(function(){__setFixturePads({},null);let a=__padManager.poll();return a[0].connected&&!a[1].connected&&!a[1].fire})()")),"disconnect did not clear pad");
+  req(Boolean.TRUE.equals(eval(w,"(()=>{window.__g=(a,b)=>__setFixturePads(...[a,b].map(v=>v===null?null:{mapping:'',axis:[0,0,0,0,-1],...v}));window.__fixtureClock=0;window.__gManager=ArenaLocalPads.create({now:()=>__fixtureClock});const poll=(a,b)=>{__g(a,b);__fixtureClock+=100;return __gManager.poll()};for(let i=0;i<4;i++)poll({},{});if(__gManager.ready()||!__gManager.describe().includes('Kalibrasyon'))return false;const x=[{axis:[0,0,-1,0,-1]},{axis:[0,0,1,0,-1]},{axis:[0,0,0,-1,-1]},{axis:[0,0,0,1,-1]},{b:[6]},{b:[3]},{b:[9]},{b:[1]},{b:[12]},{b:[7]}];for(const d of x){poll(d,d);poll(d,d);for(let i=0;i<3;i++)poll({},{});}for(let i=0;i<3;i++)poll({},{});if(!__gManager.ready())return false;const a=poll({axis:[0,0,0,-1,-1],b:[6]},{axis:[0,0,0,1,-1],b:[9]});if(!a[0].left||!a[0].a||!a[1].right||!a[1].x||a[0].x||a[1].a)return false;poll({},null);poll({},{index:5});poll({},{index:5});poll({},{index:5,b:[3]});const reclaimed=poll({},{index:5,b:[3]});if(reclaimed[1].index!==5||reclaimed[1].ready||reclaimed[1].b)return false;poll({},{index:5});return __gManager.ready()})()")),"WebView actual generic calibration/any-button reconnection failed");
+  checkpoint("Actual Android WebView nonstandard axis/button calibration and B-button new-index neutral-gated reconnect");
+  eval(w,"__g({},{});ArenaGamepadSettings.open();document.querySelector('[data-ags=gamepad]').click();document.querySelector('[data-ags=tetrisPro]').click();true");
+  until(w,"document.querySelector('.ts-action')&&!document.querySelector('.ts-action').disabled",20000,"Tetrix Gamepad Plus start not ready");
+  eval(w,"document.querySelector('.ts-action').click();true");
+  until(w,"ArenaTetrixSnakeDuo.state()?.phase==='playing'&&ArenaTetrixSnakeDuo.state().data.every(d=>d.cols===12&&d.visibleRows===20&&d.board.length===22&&d.board.every(r=>r.length===12))",12000,"Two actual 12x20 boards not launched");
+  JSONArray before=json(w,"ArenaTetrixSnakeDuo.state()").getJSONArray("data");double p1=before.getJSONObject(0).getDouble("x"),p2=before.getJSONObject(1).getDouble("x");
+  eval(w,"__g({axis:[0,0,0,-1,-1]},{axis:[0,0,0,1,-1]});true");
+  until(w,"ArenaTetrixSnakeDuo.state().data[0].x<"+p1+"&&ArenaTetrixSnakeDuo.state().data[1].x>"+p2,12000,"Independent 12x20 board movement failed");
+  eval(w,"__g({},{});true");Thread.sleep(400);eval(w,"__g({b:[1]},{});true");
+  until(w,"ArenaTetrixSnakeDuo.state().data[0].score>0&&ArenaTetrixSnakeDuo.state().data[1].score===0",10000,"Independent score drop failed");
+  checkpoint("Actual Android WebView dual 12x20 boards move/drop independently");
+  eval(w,"__g({},null);true");until(w,"ArenaTetrixSnakeDuo.state().phase==='paused'",10000,"Tetrix disconnect did not pause");
+  eval(w,"__g(null,null);ArenaTetrixSnakeDuo.close();ArenaGamepadSettings.close();ArenaHub.launchGame('tetrisPro');true");
+  until(w,"document.querySelector('#arenaIframeLayer iframe')?.contentWindow?.__blok?.durum().sayfa==='oyun'",35000,"Actual solo Tetrix did not launch");
+  String solo="document.querySelector('#arenaIframeLayer iframe').contentWindow.__blok";
+  until(w,solo+".durum().alan.length===22&&"+solo+".durum().alan.every(r=>r.length===12)",12000,"Solo 12x20 board mismatch");
+  eval(w,"(()=>{const g="+solo+";const a=Array.from({length:22},()=>Array(12).fill(0));a[21].fill('T',0,8);g.set({alan:a,parca:{t:'I',r:0,x:8,y:10}});g.eylem('sert',true);return true})()");
+  until(w,solo+".durum().satir===1&&"+solo+".durum().parca",16000,"Native solo 12-wide row clear failed");
+  checkpoint("Actual Android WebView 12-wide solo row clear");
+  out.putString("stream","\nPASS actual Android WebView Gamepad API and two distinct virtual HID inputs, actual generic calibration, 12x20 Tetrix solo row clear and 2-pad independent movement/score/disconnect, changed-index any-button reconnect. Android hardware gamepads enumerated="+physical+" (virtual JS fixture, not physical dongle verification).\n");
+  finish(Activity.RESULT_OK,out);
+ }catch(Throwable e){out.putString("stream","\nFAIL Android local gamepad fixture: "+e.getClass().getSimpleName()+": "+e.getMessage()+"\n");finish(Activity.RESULT_CANCELED,out);}}
+}
