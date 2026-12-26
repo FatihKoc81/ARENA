@@ -1,5 +1,5 @@
 /* ARENA yeni oyunlar 3. grup (sahip 2026-12-16 ekran kayıtları, "Bunları da ekle"; oynanış türü örnek, görünüm ARENA'nın):
-   kuleZipla = Kule Zıpla (dönen kuleden aşağı zıpla), renkYolu = Renk Yolu (noktadan yıldıza, tüm kareleri doldur),
+   kuleZipla = Helix Drop (dönen kuleden aşağı zıpla), renkYolu = Renk Yolu (noktadan yıldıza, tüm kareleri doldur),
    kartParti = Kart Partisi (renk/sayı eşle, +2 / +4 / yön / engel kartları, 3 bota karşı), bilardo = 8 top bilardo (bota karşı),
    mangala = Mangala (Türk mangalası, bota karşı).
    Kurallar saf fonksiyonlar (Kural); testler tests/oyunlar4.test.js. */
@@ -335,7 +335,7 @@
   // ---------------------------------------------------------------- çevrimiçi maç (Oyun Odası köprüsü) ve skor yarışı
   // onl: { oyun, b: { benK (-1 izleyici), adlar: [ad0, ad1] }, k: köprü { hamle(m, hata), rovans(), odaya() }, st: son durum, ekran, bekliyor }
   var onl = null;
-  // yr: skor yarışı (Kule Zıpla, Renk Yolu): { oyun, rnd: ortak tohumlu rastgele, api: { ilerle, bitti, elendi }, cozulen }
+  // yr: skor yarışı (Helix Drop, Renk Yolu): { oyun, rnd: ortak tohumlu rastgele, api: { ilerle, bitti, elendi }, cozulen }
   var yr = null;
   function onAcilis(id) {
     if (onl && onl.oyun === id && onl.bekliyor) { onl.bekliyor = false; onl.ekran = true; return true; }
@@ -450,7 +450,7 @@
     var t = tuvalKur("kuleZipla", '<div class="o4-ust"><span id="kzSev">Seviye 1</span><span id="kzPuan">0</span><span id="kzEn">En iyi 0</span></div>');
     kz.t = t; kzBilgi();
     if (yrAktif("kuleZipla")) katman(t.kap, "<b>Yarış başladı!</b><p>Herkese aynı kule. Ekrana dokun ve kuleyi döndür.<br>Kırmızıya değersen yarış senin için biter.</p><button class=\"o4-btn\" data-a=\"kzBasla\">Başla</button>");
-    else katman(t.kap, "<b>Kule Zıpla</b><p>Kuleyi parmağınla sağa sola döndür.<br>Top boşluklardan aşağı düşsün, kırmızıya değmesin!</p><button class=\"o4-btn\" data-a=\"kzBasla\">Başla</button>");
+    else katman(t.kap, "<b>Helix Drop</b><p>Kuleyi parmağınla sağa sola döndür.<br>Top boşluklardan aşağı düşsün, kırmızıya değmesin!</p><button class=\"o4-btn\" data-a=\"kzBasla\">Başla</button>");
     var son = null;
     t.cv.addEventListener("pointerdown", function (e) { son = e.clientX; try { t.cv.setPointerCapture(e.pointerId); } catch (x) {} if (kz.durum === "bekle" && !t.kap.querySelector(".o4-kat")) kz.durum = "oyun"; });
     t.cv.addEventListener("pointermove", function (e) { if (son == null) return; kz.rot += (e.clientX - son) * 0.012; son = e.clientX; });
@@ -555,7 +555,7 @@
       if (iz && iz.indexOf(k) >= 0) { a = a0 + A12 / 2; var r2 = (R + ri) / 2; c.fillStyle = "#38d6f0cc"; c.beginPath(); c.ellipse(cx + Math.cos(a) * r2, sy + Math.sin(a) * r2 * ry, 16, 6, 0, 0, Math.PI * 2); c.fill(); }
     }
   }
-  A.ekle("kuleZipla", { ad: "Kule Zıpla", alt: "Kuleyi döndür, boşluktan düş, kırmızıdan kaç" }, function () { kz = null; kzYeni(); kzBasla(); }, function (a) {
+  A.ekle("kuleZipla", { ad: "Helix Drop", alt: "Kuleyi döndür, boşluktan düş, kırmızıdan kaç" }, function () { kz = null; kzYeni(); kzBasla(); }, function (a) {
     if (a === "kzTekrar" && yrAktif("kuleZipla")) return;
     if (a === "kzBasla") { katman(kz.t.kap, ""); kz.durum = "oyun"; return; }
     if (a === "kzTekrar") { var t = kz.t; kzYeni(kz.sev); kz.t = t; kz.puan = 0; kzBilgi(); katman(t.kap, ""); kz.durum = "oyun"; return; }
@@ -1613,12 +1613,12 @@
     kapat: function () { var o = onl; onl = null; if (o && aktif(o.oyun) && o.ekran && W.ArenaMiniOyunlar) W.ArenaMiniOyunlar.kapat(); }
   };
 
-  // ================================================================== Skor yarışı (Oyun Odası "herkes aynı anda"): Kule Zıpla, Renk Yolu
-  // Aynı tohum: herkese aynı kule / aynı bölümler. Kule Zıpla puanı, Renk Yolu çözülen bölüm sayısı yarışır.
+  // ================================================================== Skor yarışı (Oyun Odası "herkes aynı anda"): Helix Drop, Renk Yolu
+  // Aynı tohum: herkese aynı kule / aynı bölümler. Helix Drop puanı, Renk Yolu çözülen bölüm sayısı yarışır.
   var OY = W.ArenaOyunlari = W.ArenaOyunlari || {};
   ["kuleZipla", "renkYolu"].forEach(function (id) {
     OY[id] = {
-      ad: id === "kuleZipla" ? "Kule Zıpla" : "Renk Yolu",
+      ad: id === "kuleZipla" ? "Helix Drop" : "Renk Yolu",
       baslat: function (d, api) { yr = { oyun: id, rnd: tohumlu(d && d.seed), api: api, cozulen: 0, sev: 1 }; if (W.ArenaMiniOyunlar) W.ArenaMiniOyunlar.ac(id); },
       dur: function () { if (yr && yr.oyun === id) yr = null; if (id === "kuleZipla" && kz && aktif(id)) kz.durum = "bitti"; if (id === "renkYolu" && ry && aktif(id)) { ry.bitti = true; ry.cizen = -1; } }
     };

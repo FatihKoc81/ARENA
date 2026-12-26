@@ -198,7 +198,7 @@
     // Embedded code pinned by this build's signed AndroidManifest and CI badging;
     // native App.getInfo remains the preferred source. Repack workflows must
     // advance this value with versionCode, just like the manifest.
-    var TEST_BUILD = 1452;
+    var TEST_BUILD = 1453;
     function testYukluSurum() {
       var C=kok.Capacitor;
       if(!C || !C.isNativePlatform || !C.isNativePlatform()) return Promise.reject(Error("Test APK gerekli."));

@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="tr" class="az-acilis">
+<head>
+<script>window.ARENA_PLAY=true;window.ARENA_TEST=true;</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light">
+<style>:root,html,body,#cm{color-scheme:only light!important}</style>
+<script>window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();});</script>
+<title>ARENA</title>
+<link rel="stylesheet" href="style.css?v=20261104a">
+<link rel="stylesheet" href="masa-premium.css?v=20261112-greenbaize1">
+<link rel="stylesheet" href="yarisma-arena.css?v=20261216-logo">
+<link rel="stylesheet" href="masa-dunya.css?v=20261115-exitfix1">
+<link rel="stylesheet" href="arena-tasarim.css?v=20261218-tasarim">
+<style id="acilisGizle">html.az-acilis,html.az-acilis body{background:#04060d!important}html.az-acilis body{opacity:0!important}</style><!-- yeni ana ekran (arena-tasarim.js) hazır olana kadar tüm sayfa koyu zeminde gizli: eski başlık/alt çubuk bir an bile görünmesin -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#080c20">
+<link rel="icon" type="image/png" href="icon-192.png?v=6">
+<link rel="apple-touch-icon" href="icon-192.png?v=6">
+<style id="arenaYeni">
+h1{display:grid!important;grid-template-columns:1fr auto 1fr;justify-content:normal!important}h1 .hl{font-style:normal;justify-self:end;margin-right:.3em}h1 .hl.hs{justify-self:start;margin:0 0 0 .3em;transform:scaleX(-1)}
+#soruMetni{height:4.4em!important;min-height:0!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;overflow:visible;line-height:1.28!important;text-align:center}
+#soruMetni .sl{display:block;white-space:nowrap;font-size:var(--qs,1em)}
+#gecis{display:none;position:fixed;inset:0;z-index:9999;flex-direction:column;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;color:#fff;overflow-x:hidden;overflow-y:auto;background:radial-gradient(circle at 50% 38%,#17b0ee 0%,#0b78c2 34%,#06457f 70%,#041f3d 100%)}
+#gecis.ac{display:flex}
+#gKonfeti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.g-ust{width:100%;display:flex;justify-content:space-between}
+.g-pil{background:#062a52;border:2px solid #2d5a8a;border-radius:24px;padding:6px 16px;font-size:24px;font-weight:900}
+.g-bas{margin:3vh -.3em 2vh 0;font-size:clamp(28px,9vw,44px);font-weight:300;letter-spacing:.3em;color:#a9def7}
+.g-daire{width:min(54vw,230px);aspect-ratio:1;flex:none;border-radius:50%;background:rgba(255,255,255,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:gPop .8s cubic-bezier(.2,1.6,.4,1) both,gHalka 1.6s .8s ease-out infinite}
+.g-daire b{font-size:clamp(64px,22vw,104px);line-height:1;font-weight:900}
+.g-daire span{font-size:clamp(20px,6vw,30px);font-weight:900;letter-spacing:.04em}
+@keyframes gPop{0%{transform:scale(.2) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes gHalka{0%{box-shadow:0 0 0 0 rgba(255,214,64,.65)}100%{box-shadow:0 0 0 34px rgba(255,214,64,0)}}
+.g-soz{margin:2.5vh 0 1vh;text-align:center;font-size:clamp(22px,6.5vw,30px);font-weight:900;color:#ffe27a;text-shadow:0 2px 0 rgba(0,0,0,.35);animation:gSoz .6s .5s both}
+.g-soz small{display:block;font-size:.55em;font-weight:700;color:#d8f0ff;margin-top:4px}
+@keyframes gSoz{0%{transform:translateY(16px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+.g-et{margin:1.6vh 0 4px;font-size:clamp(16px,4.6vw,22px);font-weight:900;letter-spacing:.05em}
+.g-bar{position:relative;flex:none;width:76%;max-width:420px;height:clamp(34px,6vh,46px);border:4px solid #3b5878;border-radius:26px;background:#02142b}
+.g-bar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:22px;background:linear-gradient(#5cf03d,#2fb81c);transition:width 1.1s cubic-bezier(.2,.9,.3,1)}
+.g-bar em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:clamp(18px,5vw,26px);z-index:1}
+.g-bar u{position:absolute;right:-16px;top:50%;transform:translateY(-50%);font-size:44px;text-decoration:none;z-index:1}
+.g-alt{margin-top:auto;padding-top:16px;width:100%;max-width:520px;display:flex;align-items:center;gap:12px}
+.g-btn{flex:1;border:0;border-radius:40px;padding:14px 0;background:linear-gradient(#41dc27,#2db816);color:#fff;font-size:clamp(28px,8vw,42px);font-weight:900;box-shadow:0 7px 0 #1d7d10;animation:gNab 1.2s 1.4s ease-in-out infinite}
+.g-btn:active{animation:none;transform:translateY(4px);box-shadow:0 3px 0 #1d7d10}
+@keyframes gNab{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.g-ev{width:68px;height:68px;flex:none;border-radius:50%;border:3px solid #44627f;background:rgba(0,0,0,.35);font-size:32px}
+</style>
+
+<style id="arenaMiniTTSLayout">
+#oyun .jokerler{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important}
+
+#oyun .jokerler #jYarim{grid-column:1;grid-row:1}#oyun .jokerler #jSeyirci{grid-column:2;grid-row:1}#oyun .jokerler #jTelefon{grid-column:3;grid-row:1}
+#oyun .oyun-footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:8px;margin-top:12px}
+#oyun .oyun-pill{box-sizing:border-box;min-width:0;min-height:42px;border:2px solid #4a5a9a;border-radius:24px;background:#101a38;color:#fff;padding:7px 5px;font:800 13px/1.15 system-ui,sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#oyun button.oyun-pill{cursor:pointer;outline:none;box-shadow:none;-webkit-tap-highlight-color:transparent}#oyun button.oyun-pill:focus,#oyun button.oyun-pill:focus-visible{outline:none;box-shadow:none}
+#oyun .oyun-pill.gold{border-color:#ffb300;color:#ffe27a;background:#171b2c}
+#oyun .oyun-pill.voice{border-color:#4a78ba;color:#bfe7ff;background:#102443}
+#oyun .oyun-pill.player{display:flex;align-items:center;justify-content:center}
+</style>
+<script src="arena-billing-license.js"></script></head>
+<body>
+<h1><i class="hl">⚡</i><span>ARENA</span><i class="hl hs">⚡</i></h1>
+
+<main class="kart" id="ana">
+<div class="pill" id="seviye">Seviye 1</div>
+
+<button class="btn" id="basla">🎯 Oyuna Başla</button>
+<button class="btn ikinci" id="sifirla">🔄 İlerlemeyi Sıfırla</button>
+</main>
+
+<section class="kart hidden ya-sahne ya-dunya" id="oyun">
+<div class="ya-cerceve">
+<div class="ya-bas">
+<button type="button" class="ya-yuvarlak ya-menu" data-ya="menu" aria-label="Ana Menü"><svg viewBox="0 0 24 24" fill="#fff"><rect x="3" y="5" width="18" height="2.6" rx="1.3"/><rect x="3" y="10.7" width="18" height="2.6" rx="1.3"/><rect x="3" y="16.4" width="18" height="2.6" rx="1.3"/></svg></button>
+<img class="ya-logo" src="assets/yarisma/logo.webp" alt="ARENA Oyun Platformu" decoding="async">
+<div class="ya-sag"><button type="button" class="ya-yuvarlak" data-ya="zil" aria-label="Bildirimler"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg><b class="ya-rozet"></b></button><button type="button" class="ya-yuvarlak" data-ya="ayar" aria-label="Ayarlar"><svg viewBox="0 0 24 24" fill="#fff"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.9h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button></div>
+</div>
+<div class="ust ya-durum"><b id="oSeviye"></b><span id="oCan"></span><span id="sayac"></span></div>
+<div class="cubuk ya-ilerleme"><div id="bar"></div></div>
+<div class="ya-pano"><div class="ya-pano-resim"></div><div class="ya-pano-kutu"><p id="soruMetni" class="ya-soru"></p><i class="ya-ayrac"></i></div></div>
+<div id="secenekler" class="ya-siklar"></div>
+<div class="jokerler ya-jokerler">
+<button class="jok ya-jok" id="jYarim"><i class="ya-ikon ya-i-yarim"></i>50:50</button>
+<button class="jok ya-jok ya-bronz" id="jSeyirci"><i class="ya-ikon ya-i-seyirci"></i>Seyirci</button>
+<button class="jok ya-jok" id="jTelefon"><i class="ya-ikon ya-i-telefon"></i>Telefon</button>
+</div>
+<div class="oyun-footer ya-alt">
+<button type="button" id="oyunAltinBtn" class="oyun-pill gold ya-pil ya-altin" aria-label="Altın satın al"></button>
+<div class="oyun-pill player ya-pil ya-oyuncu" id="oyunOyuncu"></div>
+<button type="button" id="oyunSesToggle" class="oyun-pill voice ya-pil" aria-label="Soruları sesli oku"></button>
+<button type="button" hidden style="display:none" id="oyunMikrofon" class="oyun-pill voice ya-pil" aria-label="Cevabı konuşarak ver"></button>
+</div>
+<div class="ya-susleme"></div>
+</div>
+</section>
+
+<section class="kart hidden" id="son">
+<h2 id="sBaslik"></h2>
+<p class="alt" id="sMetin"></p>
+<button class="btn hidden" id="sReklam">📺 Reklam izle, Devam et</button>
+<button class="btn" id="sDevam"></button>
+<button class="btn ikinci" id="sMenu">Ana menü</button>
+</section>
+
+<script src="tts-bridge.js?v=20261126-ses4"></script>
+<script src="sesli-yarisma.js?v=20261127-whisper1"></script>
+<script src="telefon-jokeri.js?v=20261126-tel4"></script>
+<script src="sorular.js?v=20261218-bank2"></script>
+<script src="sorular-2.js?v=20261218-bank2"></script>
+<script src="sorular-3.js?v=20261218-bank2"></script>
+<script src="seriler.js?v=20261218-bank2"></script>
+<script src="ekonomi.js?v=20261223-market-preview"></script>
+<script src="puan.js?v=20261218-tum"></script>
+<script src="zorluk.js?v=entry291"></script>
+<script src="eslesme.js?v=20261219-zr"></script>
+<script>
+// milyonerSorulari {seviye1:[{soru,secenekler,cevap}]} -> SORULAR [[soru,[secenekler],dogruIndex]]
+var SORULAR = (function () {
+  if (typeof milyonerSorulari === "undefined") return typeof window.SORULAR !== "undefined" ? window.SORULAR : [];
+  return Object.keys(milyonerSorulari)
+    .sort((a, b) => parseInt(a.replace(/\D/g, "")) - parseInt(b.replace(/\D/g, "")))
+    .map(k => milyonerSorulari[k].map(q => {
+      const sec = q.secenekler || q.seceler || q.secenek || q.siklar || [];
+      let d = sec.findIndex(s => String(s).trim() === String(q.cevap).trim());
+      if (d < 0) d = 0;
+      return [q.soru, sec, d];
+    }));
+})();
+// 20 seri x 100 seviye: seriler.js yoksa ya da soru havuzu değiştiyse eski sıralı düzene döner
+var HAVUZ = (typeof milyonerSorulari !== "undefined") ? SORULAR.flat() : [];
+var SERI = (typeof MILYONER_SERILER !== "undefined" && MILYONER_SERILER.havuz === HAVUZ.length) ? MILYONER_SERILER.seri : null;
+var SEVIYE_SAYISI = SERI ? SERI[0].length : SORULAR.length;
+var SERI_SAYISI = SERI ? SERI.length : 1;
+function seviyeSorulari(seri, seviye) {
+  if (!SERI) return SORULAR[seviye - 1];
+  return SERI[seri % SERI.length][seviye - 1].map(function (i) { return HAVUZ[i]; });
+}
+</script>
+<script>
+const KEY = "arenaMobileProgress";
+const $ = id => document.getElementById(id);
+let st = { seviye: 1, seri: 0 };
+try { st = JSON.parse(localStorage.getItem(KEY)) || st; } catch (e) {}
+if (typeof st.seri !== "number") st.seri = 0;
+if (typeof st.puan !== "number") st.puan = 0; // eski sistem (doğru cevap başına +10); yeni puanlama puan.js'de
+if (Puan.ilk && st.puan > 0) Puan.ekle("milyoner", Math.round(st.puan / 10)); // eski puanı yeni sisteme taşı (bir kez)
+if (typeof st.biten !== "number") st.biten = 0; // tamamlanan bölüm sayısı
+if (typeof st.bonus !== "number") st.bonus = 0; // her 3 bölümde kazanılan, sonraki bölüme taşınan can
+const kaydet = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+let lv, soru, kilit, jok, butonlar, telefonda = false, telefonEkran = null;
+let soruSesAcik = (()=>{try{return localStorage.getItem('arena_question_voice')!=='0';}catch(e){return true;}})();
+let soruSesToken = 0, cevapRecognition=null;
+function soruSesDurdur(){soruSesToken++;try{if(window.ArenaSesli)window.ArenaSesli.durdur();}catch(e){}try{if(cevapRecognition){cevapRecognition.onend=null;cevapRecognition.stop();cevapRecognition=null;}}catch(e){}try{if(window.ArenaTTS)window.ArenaTTS.stop();}catch(e){}try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}}
+async function soruSesOku(){
+ if(!soruSesAcik||!lv||!lv[soru]||$("oyun").classList.contains("hidden"))return;
+ const token=++soruSesToken,q=lv[soru],letters=["A","B","C","D"];
+ if(window.ArenaSesli){const acik=q[1].map((t,i)=>butonlar&&butonlar[i]&&(butonlar[i].disabled||butonlar[i].classList.contains("gizli"))?null:t);try{await Promise.race([window.ArenaSesli.oku(q[0],acik,undefined,false),new Promise(r=>setTimeout(r,30000))]);}catch(e){}return;}
+ if(window.ArenaTTS&&typeof window.ArenaTTS.speakParts==="function"){try{await window.ArenaTTS.speakParts(q[0],[]);if(token!==soruSesToken)window.ArenaTTS.stop();return;}catch(e){}}
+ if(!("speechSynthesis"in window)||!("SpeechSynthesisUtterance"in window))return;
+ try{
+  window.speechSynthesis.cancel();const voices=window.speechSynthesis.getVoices()||[],tr=voices.find(v=>/^tr([-_]|$)/i.test(v.lang));
+  const say=text=>new Promise(resolve=>{const u=new SpeechSynthesisUtterance(text);u.lang="tr-TR";u.rate=.80;u.pitch=1;u.volume=1;if(tr)u.voice=tr;u.onend=resolve;u.onerror=resolve;window.speechSynthesis.speak(u);});
+  await say("Soru. "+q[0]);if(token!==soruSesToken)return;
+  
+ }catch(e){}
+}
+
+
+// CAN: her bölüm CAN_MAX canla başlar. Yanlış cevap 1 can götürür ve aynı sıraya sonraki seriden yeni soru gelir.
+// Can bitince: KAYIP_BEDEL altınla devam / reklamla +1 can / bir alt bölümün 1. sorusundan başla.
+window.arenaCanSiniri=function(u){
+ if(arguments.length===0){try{u=window.firebase&&firebase.apps&&firebase.apps.length?firebase.auth().currentUser:null;}catch(_){u=null;}}
+ return u&&!u.isAnonymous?3:2;
+};
+let CAN_MAX=window.arenaCanSiniri(), canAkis=0;
+const KAYIP_BEDEL = 50, BONUS_ARALIK = 3; // existing in-game free gold / bonus rule
+let can = CAN_MAX;
+const canYaz = () => { $("oCan").textContent = "❤️ " + can; };
+
+// SÜRELİ SORULAR: her seviyenin ilk SURELI_SORU sorusu SURE_SN saniye sürelidir (süre dolunca yanlış sayılır)
+const SURE_SN = 20, SURELI_SORU = 5;
+let sureT = null, kalan = 0;
+function sayacYaz() {
+  const el = $("sayac");
+  el.textContent = "Soru " + (soru + 1) + "/" + lv.length + (sureT ? " · ⏱ " + kalan : "");
+  el.classList.toggle("az", !!sureT && kalan <= 5);
+}
+function sureDurdur() { if (sureT) { clearInterval(sureT); sureT = null; } }
+function sureBaslat(devam) {
+  sureDurdur();
+  if (soru >= SURELI_SORU) return;
+  if (!devam || kalan <= 0) kalan = SURE_SN;
+  sureT = setInterval(() => {
+    kalan--;
+    if (kalan <= 0) { sureDurdur(); sureBitti(); return; }
+    sayacYaz();
+  }, 1000);
+  sayacYaz();
+}
+// Soruyu bildir (soru-bildir.js) için: ekrandaki soru ve süreyi durdurup sürdürme
+window.ArenaAktifSoru = function () {
+  if (!lv || !lv[soru] || $("oyun").classList.contains("hidden")) return null;
+  const q = lv[soru];
+  return { metin: q[0], siklar: q[1], dogru: q[2], no: HAVUZ.indexOf(q), oyun: "milyoner" };
+};
+window.ArenaSureDuraklat = function () {
+  const calisiyor = !!sureT; sureDurdur();
+  return function () { if (calisiyor && !kilit && !telefonda && !$("oyun").classList.contains("hidden")) sureBaslat(true); };
+};
+function sureBitti() {
+  if (kilit) return;
+  kilit = true;
+  soruSesDurdur();
+  butonlar[lv[soru][2]].classList.add("dogru");
+  $("sayac").textContent = "⏰ Süre doldu";
+  const akis=canAkis; setTimeout(()=>{if(akis===canAkis&&!$("oyun").classList.contains("hidden"))yanlisCan();},1300);
+}
+
+// DÜELLO (arena.js): iki oyuncu AYNI seviyeyi aynı anda oynar, bitirmeyi ilk başaran kazanır.
+// Yanlış cevap 1 can götürür (soru değişir); canı bitenin düellosu biter.
+let duel = null;
+(window.ArenaOyunlari = window.ArenaOyunlari || {}).milyoner = {
+  ad: "Trilyoner",
+  baslat: function (d, api) {
+    const seviye = Math.min(1 + (d.seed % 10), SEVIYE_SAYISI), seri = d.seed % SERI_SAYISI;
+    duel = { api: api, seviye: seviye, dSeri: seri }; telefonKapat();
+    lv = seviyeSorulari(seri, seviye);
+    canAkis++; CAN_MAX=3; soru = 0; can = CAN_MAX; canYaz(); // existing equal duel lives
+    jok = { yarim: 1, seyirci: 1, telefon: 1 };
+    $("oSeviye").textContent = "⚔️ Düello";
+    ["jYarim", "jSeyirci", "jTelefon"].forEach(j => $(j).disabled = false);
+    api.ilerle(0, lv.length);
+    ekran("oyun");
+    goster();
+  },
+  dur: function () { duel = null; sureDurdur(); }
+};
+document.addEventListener("anasayfa", () => { canAkis++; sureDurdur(); soruSesDurdur(); telefonKapat(); duel = null; });
+
+function ekran(id) {
+  ["ana", "oyun", "son"].forEach(e => $(e).classList.toggle("hidden", e !== id));
+}
+
+function menu() {
+  canAkis++; sureDurdur();
+  $("seviye").textContent = st.seviye > SEVIYE_SAYISI ? "Tamamlandı 🏆" : "Seviye " + st.seviye;
+  ekran("ana");
+  Ekonomi.barYaz();
+}
+
+function baslat() {
+  canAkis++; CAN_MAX=window.arenaCanSiniri();
+  if (st.seviye > SEVIYE_SAYISI) { st.seviye = 1; st.seri = (st.seri + 1) % SERI_SAYISI; kaydet(); }
+  // Yarım bırakılan bölüme geri dönünce aynı sorular gelmesin (ve süre hilesi olmasın): her girişte sonraki seri
+  if (st.acik) st.seri = (st.seri + 1) % SERI_SAYISI;
+  st.acik = true;
+  telefonKapat();
+  lv = seviyeSorulari(st.seri, st.seviye);
+  soru = 0;
+  can = CAN_MAX + st.bonus; st.bonus = 0; kaydet(); canYaz();
+  jok = { yarim: 1, seyirci: 1, telefon: 1 };
+  $("oSeviye").textContent = "Seviye " + st.seviye;
+  ["jYarim", "jSeyirci", "jTelefon"].forEach(j => $(j).disabled = false);
+  ekran("oyun");
+  goster();
+}
+
+// Soruyu ortadan bölür: üst satır alttan uzun olmaz
+function bol(metin) {
+  const orta = Math.floor(metin.length / 2);
+  const i = metin.lastIndexOf(" ", orta);
+  if (i === -1) return metin;
+  return metin.slice(0, i) + "<br>" + metin.slice(i + 1);
+}
+
+function goster() {
+  const q = lv[soru];
+  kilit = false;
+  sureDurdur(); sayacYaz();
+  $("bar").style.width = (soru / lv.length * 100) + "%";
+  soruYaz(q[0]);
+  const kutu = $("secenekler");
+  kutu.innerHTML = "";
+  butonlar = q[1].map((t, i) => {
+    const b = document.createElement("button");
+    b.className = "sec ya-sik";
+    const h = document.createElement("b"); h.className = "ya-harf"; h.textContent = "ABCD"[i] + ")";
+    const m = document.createElement("span"); m.className = "ya-metin"; m.textContent = t;
+    b.append(h, " ", m);
+    b.onclick = () => cevapla(i);
+    kutu.append(b);
+    return b;
+  });
+  
+  window.ArenaYarismaRozet($("oyun"));
+  const altinBtn=$("oyunAltinBtn"),oyuncuEl=$("oyunOyuncu"),sesToggle=$("oyunSesToggle");
+  if(altinBtn){altinBtn.textContent="🪙 "+(window.Ekonomi&&Ekonomi.altin?Number(Ekonomi.altin()).toLocaleString("tr-TR"):"0")+" +";altinBtn.onclick=()=>{if(window.Ekonomi&&Ekonomi.dukkan)Ekonomi.dukkan();};}
+  if(oyuncuEl)oyuncuEl.textContent="👤 "+((window.Ekonomi&&Ekonomi.ad)?Ekonomi.ad():"Oyuncu");
+  if(sesToggle){sesYaz();sesToggle.onclick=()=>{soruSesAcik=!soruSesAcik;try{localStorage.setItem("arena_question_voice",soruSesAcik?"1":"0");}catch(e){}sesYaz();if(soruSesAcik){sesliAkis(false);}else{soruSesDurdur();micYaz("hazir");cevapDinlemeBaslat();}};}
+  const mic=$("oyunMikrofon");
+  if(mic){micYaz("hazir");mic.onclick=()=>{
+   if(!window.ArenaSesli){return;}
+   if(!sesliCevap){sesliCevap=true;ArenaSesli.cevapAyarla(true);ArenaSesli.bildir("Sesli cevap açık: cevabını söyle.");cevapDinlemeBaslat(true);return;}
+   if(micDurum==="dinliyor"){sesliCevap=false;ArenaSesli.cevapAyarla(false);ArenaSesli.cevapDinlemeKes();micYaz("hazir");ArenaSesli.bildir("Sesli cevap kapatıldı. Açmak için “Cevapla”ya bas.");return;}
+   try{ArenaSesli.okumayiKes();}catch(e){}cevapDinlemeBaslat(true); // okurken basıldı: okuma susar, hemen dinler
+  };}
+  // Sesli modda süre, soru ve şıklar okunduktan sonra başlar (okuma süresi cevap süresinden yemesin).
+  // Mikrofon soru okunurken de açıktır: oyuncu okuma bitmeden cevabını söyleyebilir.
+  if(soruSesAcik)sesliAkis(true);else{sureBaslat();const s0=soru,l0=lv;setTimeout(()=>{if(soru===s0&&lv===l0)cevapDinlemeBaslat();},350);}
+}
+let okuyor=false,okumaSon=0;
+function sesliAkis(sureyle){
+  const s0=soru,l0=lv;
+  setTimeout(()=>{
+    if(soru!==s0||lv!==l0||kilit||telefonda)return;
+    okuyor=true;
+    Promise.resolve(soruSesOku()).catch(()=>{}).then(()=>{okuyor=false;okumaSon=Date.now();if(sureyle&&soru===s0&&lv===l0&&!kilit)sureBaslat();});
+    cevapDinlemeBaslat();
+  },200);
+}
+// SESLİ CEVAP: açılışta açık (ayar Dini İmtihan ile ortak). Soru okunduktan sonra mikrofon kendiliğinden açılır.
+let sesliCevap = false, micDurum = "hazir";
+function sesYaz(){const b=$("oyunSesToggle");if(!b)return;b.textContent=soruSesAcik?"🔊 Sesli":"🔇 Sessiz";b.classList.toggle("ya-acik",soruSesAcik);b.classList.toggle("ya-kapali",!soruSesAcik);}
+function micYaz(d){micDurum=d;const b=$("oyunMikrofon");if(!b)return;b.textContent=!sesliCevap?"🎙️ Kapalı":d==="dinliyor"?"🎙️ Dinliyor…":"🎙️ Cevapla";b.classList.toggle("dinliyor",sesliCevap&&d==="dinliyor");b.classList.toggle("ya-acik",sesliCevap);b.classList.toggle("ya-kapali",!sesliCevap);}
+function cevapDinlemeBaslat(elle){
+  if(!window.ArenaSesli||!sesliCevap||kilit||telefonda||!lv||$("oyun").classList.contains("hidden"))return;
+  const s0=soru,l0=lv;
+  ArenaSesli.cevapDinle({
+    secenekler:()=>lv[soru][1],
+    gecerli:()=>soru===s0&&lv===l0&&!kilit&&!telefonda&&sesliCevap&&!$("oyun").classList.contains("hidden"),
+    elendi:i=>!!(butonlar[i]&&(butonlar[i].disabled||butonlar[i].classList.contains("gizli"))),
+    durum:micYaz,
+    okunuyor:()=>okuyor||Date.now()-okumaSon<800,
+    tekrar:elle?1:2,
+    cevapla:i=>cevapla(i)
+  });
+}
+
+function sonraki() {
+  soru++;
+  if (duel) {
+    duel.api.ilerle(Math.min(soru, lv.length), lv.length);
+    if (soru >= lv.length) { sureDurdur(); duel.api.bitti(); return; }
+    goster(); return;
+  }
+  soru >= lv.length ? bitir(true) : goster();
+}
+
+function cevapla(i) {
+  if (kilit || telefonda) return;
+  const dogru = lv[soru][2];
+
+  kilit = true;
+  soruSesDurdur();
+  sureDurdur();
+  butonlar[dogru].classList.add("dogru");
+  if (i === dogru) { Puan.ekle("milyoner"); if (soruSesAcik && window.ArenaSesli) window.ArenaSesli.soyle("Doğru cevap!"); return void setTimeout(sonraki, soruSesAcik ? 1300 : 900); }
+  butonlar[i].classList.add("yanlis");
+  if (soruSesAcik && window.ArenaSesli) window.ArenaSesli.soyle("Yanlış. Doğru cevap " + "ABCD"[dogru] + " şıkkı: " + lv[soru][1][dogru] + ".");
+  const akis=canAkis; setTimeout(()=>{if(akis===canAkis&&!$("oyun").classList.contains("hidden"))yanlisCan();},soruSesAcik ? 2600 : 1300);
+}
+
+function bitir() {
+  $("bar").style.width = "100%";
+  st.seviye++; st.biten++; st.acik = false;
+  const bonus = st.biten % BONUS_ARALIK === 0;
+  if (bonus) st.bonus++;
+  kaydet();
+  const hepsi = st.seviye > SEVIYE_SAYISI;
+  $("sBaslik").textContent = hepsi ? "🏆 Büyük ödül senin!" : "🎉 Seviye geçildi!";
+  $("sMetin").textContent = (hepsi ? "Tüm seviyeleri tamamladın." : "Sıradaki: Seviye " + st.seviye) +
+    (bonus ? " ❤️ +1 can kazandın: sıradaki bölüme " + (CAN_MAX + st.bonus) + " canla başlıyorsun." : " Yeni bölüme " + CAN_MAX + " canla başlarsın.");
+  $("sDevam").textContent = hepsi ? "Baştan oyna" : "Sonraki seviye";
+  $("sReklam").classList.add("hidden");
+  $("sDevam").classList.remove("ikinci");
+  ekran("son");
+  Ekonomi.barYaz();
+  gecisAc(hepsi, bonus);
+}
+
+// Yanlış cevap: 1 can gider; seri ilerler (aynı sıraya yeni soru gelir)
+function yanlisCan() {
+  if(can<=0)return; can--; canYaz();
+  if (duel) { // düello: aynı sıraya başka bir soru gelir, can bitince elenir
+    if (can > 0) {
+      duel.dSeri = (duel.dSeri + 1) % SERI_SAYISI;
+      const yeni = seviyeSorulari(duel.dSeri, duel.seviye)[soru];
+      lv = lv.slice(); if (yeni) lv[soru] = yeni;
+      goster();
+    } else { sureDurdur(); duel.api.elendi(); }
+    return;
+  }
+  st.seri = (st.seri + 1) % SERI_SAYISI; kaydet();
+  if (can > 0) { lv = seviyeSorulari(st.seri, st.seviye); goster(); }
+  else kayipSor();
+}
+// Kaldığın sorudan devam: yeni seriden yeni soru, jokerler korunur
+function devamEt(n) {
+  if(can!==0||duel||$("oyun").classList.contains("hidden"))return;
+  canAkis++; can=n; canYaz();
+  lv = seviyeSorulari(st.seri, st.seviye);
+  ekran("oyun"); goster();
+}
+function altBolum() {
+  if (st.seviye > 1) st.seviye--;
+  kaydet(); baslat();
+}
+function kayipSor() {
+  if(can!==0||duel||$("oyun").classList.contains("hidden"))return;
+  const akis=canAkis, uygun=()=>akis===canAkis&&can===0&&!duel&&!$("oyun").classList.contains("hidden"); let reklamBekliyor=false;
+  const alt = st.seviye > 1;
+  Ekonomi.sor("Canın bitti! 💔",
+    "Altınla ya da reklam izleyerek kaldığın sorudan devam edebilir, ya da " + (alt ? "bir alt bölümün 1. sorusundan" : "bölümün 1. sorusundan") + " başlayabilirsin.", [
+    { h: '<span class="ek-chip">🪙 ' + KAYIP_BEDEL + '</span>Devam et', f: () => {
+      if(!uygun())return;
+      if (Ekonomi.altin() >= KAYIP_BEDEL) { Ekonomi.ekle(-KAYIP_BEDEL); devamEt(CAN_MAX); }
+      else Ekonomi.dukkan(kayipSor, "Altının yetmiyor");
+    } },
+    { h: '<span class="ek-chip">📺</span>Can kazan', c: "alt", f: () => {
+      if(!uygun()||reklamBekliyor)return; reklamBekliyor=true; let tamamlandi=false;
+      Ekonomi.reklam("odul", ok => { if(tamamlandi||!uygun())return; tamamlandi=true; if(ok===true)devamEt(1);else kayipSor(); });
+    } },
+    { t: alt ? "⬇️ Bir alt bölümden başla" : "🔄 Bölümü baştan başla", c: "gri", f: altBolum },
+    { t: "Ana menü", c: "gri", f: menu }
+  ]);
+}
+
+function guvenliBaslat() {
+  try {
+    if (typeof SORULAR === "undefined" || !SORULAR.length) {
+      alert("Sorular yüklenemedi. Sayfayı yenileyip tekrar dene.");
+      return;
+    }
+    baslat();
+  } catch (e) {
+    alert("Trilyoner hatası: " + e.message);
+  }
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("#basla") || e.target.closest("#sDevam")) guvenliBaslat();
+});
+window.ArenaLaunchMilyoner = function(){ try { guvenliBaslat(); var g=document.getElementById("oyun"); return !!(g && !g.classList.contains("hidden")); } catch(e) { console.error("Trilyoner başlatılamadı",e); return false; } };
+
+$("jYarim").onclick = () => {
+  if (kilit || !jok.yarim) return;
+  jok.yarim = 0;
+  $("jYarim").disabled = true;
+  const dogru = lv[soru][2];
+  const yanlislar = [0, 1, 2, 3].filter(i => i !== dogru).sort(() => Math.random() - .5);
+  yanlislar.slice(0, 2).forEach(i => butonlar[i].classList.add("gizli"));
+};
+
+$("jSeyirci").onclick = () => {
+  if (kilit || !jok.seyirci) return;
+  jok.seyirci = 0;
+  $("jSeyirci").disabled = true;
+  const dogru = lv[soru][2];
+  const acik = [0, 1, 2, 3].filter(i => !butonlar[i].classList.contains("gizli"));
+  let kalan = 100;
+  const d = 45 + Math.floor(Math.random() * 30);
+  const yuzde = {};
+  yuzde[dogru] = d;
+  kalan -= d;
+  const digerleri = acik.filter(i => i !== dogru);
+  digerleri.forEach((i, n) => {
+    const p = n === digerleri.length - 1 ? kalan : Math.floor(Math.random() * kalan);
+    yuzde[i] = p;
+    kalan -= p;
+  });
+  acik.forEach(i => {
+    const s = document.createElement("span");
+    s.textContent = " %" + yuzde[i];
+    butonlar[i].append(s);
+  });
+};
+
+// TELEFON JOKERİ: 3 rastgele kişiden biri aranır, söylediği şık %85 doğrudur (telefon-jokeri.js).
+// Görüşme sürerken süre durur, okuma ve dinleme kesilir; görüşme bitince süre kaldığı yerden devam eder.
+function telefonKapat() { if (telefonEkran) { const e = telefonEkran; telefonEkran = null; try { e.kapat(); } catch (x) {} } telefonda = false; }
+$("jTelefon").onclick = () => {
+  if (kilit || telefonda || !jok.telefon || !window.ArenaTelefon) return;
+  const s0 = soru, l0 = lv, sureVardi = !!sureT;
+  telefonda = true;
+  sureDurdur(); soruSesDurdur(); okuyor = false;
+  if (window.ArenaSesli) ArenaSesli.cevapDinlemeKes();
+  micYaz("hazir");
+  const acik = [0, 1, 2, 3].filter(i => butonlar[i] && !butonlar[i].classList.contains("gizli") && !butonlar[i].disabled);
+  telefonEkran = ArenaTelefon.ac({
+    secenekler: lv[soru][1], dogru: lv[soru][2], acik: acik,
+    secildi: () => { jok.telefon = 0; $("jTelefon").disabled = true; },
+    bitti: i => {
+      telefonEkran = null; telefonda = false;
+      if (soru !== s0 || lv !== l0 || kilit || $("oyun").classList.contains("hidden")) return;
+      if (i >= 0 && butonlar[i]) { const s = document.createElement("span"); s.className = "ya-telefon-oneri"; s.textContent = " 📞"; butonlar[i].append(s); }
+      sureBaslat(sureVardi); // süre işliyorsa kaldığı yerden; okuma yarıda kesildiyse tam süreyle başlar
+      cevapDinlemeBaslat();
+    }
+  });
+};
+
+$("sMenu").onclick = menu;
+
+// Yarışma ekranının üst düğmeleri: ☰ ana menü, zil ve ayarlar ana ekrandaki düğmelerle aynı işi yapar.
+window.ArenaYarismaUst = function (eylem) {
+  if (eylem === "menu") { const b = Array.from(document.querySelectorAll("#oyun > .btn.ikinci")).find(x => /Ana Menü/i.test(x.textContent)); if (b) b.click(); else if (window.ArenaHub && typeof ArenaHub.goHome === "function") ArenaHub.goHome(); else menu(); return; }
+  const hedef = document.querySelector(eylem === "zil" ? '[data-az="notifications"]' : '[data-az="settings"]');
+  if (hedef) hedef.click();
+};
+window.ArenaYarismaRozet = function (kok) {
+  const r = kok && kok.querySelector(".ya-rozet"), k = document.getElementById("azRozet");
+  if (r) r.textContent = k ? (k.textContent || "").trim() : "";
+};
+$("oyun").addEventListener("click", e => { const b = e.target.closest("[data-ya]"); if (b) window.ArenaYarismaUst(b.dataset.ya); });
+const seviyeYazi = () => "🏁 Seviye " + Math.min(st.seviye, SEVIYE_SAYISI);
+Ekonomi.bar($("ana"), seviyeYazi, "in");
+// Oyun içi ekonomi çubuğu kaldırıldı: altın ve profil oyun-footer içinde zaten gösteriliyor.
+Ekonomi.dock($("ana"), () => Puan.toplam(), seviyeYazi, () => (window.Arena ? Arena.siraYazi() : "Puan")); // ana sayfanın altı: ad+seviye, altın, premium, toplam puan + sıra
+menu();
+</script>
+
+<div id="gecis" aria-hidden="true">
+<canvas id="gKonfeti"></canvas>
+<div class="g-ust"><span class="g-pil">⭐ <span id="gPuan">0</span></span><span class="g-pil"><span id="gSeri">0</span> 🔥</span></div>
+<div class="g-bas" id="gBaslik">TRİLYONER</div>
+<div class="g-daire"><b id="gNo">1</b><span>SEVİYE</span></div>
+<p class="g-soz" id="gSoz"></p>
+<div class="g-et">BONUS CAN</div>
+<div class="g-bar"><i id="gB1"></i><em id="gT1"></em><u>🎁</u></div>
+<div class="g-et" id="gEt2">SERİ 1</div>
+<div class="g-bar"><i id="gB2"></i><em id="gT2"></em><u>🏆</u></div>
+<div class="g-alt"><button class="g-ev" id="gMenu">🏠</button><button class="g-btn" id="gDevam">SEVİYE 2</button></div>
+</div>
+<script>
+// ===== Soru metni: dengeli satırlar (üst satır alttan uzun olmaz), uzunsa sadece o soruda küçülür; kutu sabit yükseklikte =====
+function bolN(w, n, o) {
+  let en = null, ek = 1e18;
+  (function rec(i, acc) {
+    const kalan = n - acc.length;
+    if (kalan === 1) {
+      const s = acc.concat(w.slice(i).join(" ")), g = s.map(o), mx = Math.max.apply(null, g);
+      const ort = g.reduce((a, x) => a + x, 0) / n;
+      let k = mx + g.reduce((a, x) => a + Math.abs(x - ort), 0) * .5;
+      if (n === 2 && g[0] > g[1]) k += 1e4;
+      if (k < ek) { ek = k; en = s; }
+      return;
+    }
+    for (let j = i + 1; j <= w.length - kalan + 1; j++) rec(j, acc.concat(w.slice(i, j).join(" ")));
+  })(0, []);
+  return en;
+}
+function soruYaz(m) {
+  const el = $("soruMetni"); el._m = m;
+  const W = el.clientWidth - 6, H = el.clientHeight;
+  if (W < 60 || /[<&]/.test(m)) { el.innerHTML = bol(m); return; }
+  el.style.removeProperty("--qs");
+  const cs = getComputedStyle(el), b = parseFloat(cs.fontSize);
+  const c = (soruYaz.c = soruYaz.c || document.createElement("canvas").getContext("2d"));
+  c.font = cs.fontWeight + " " + b + "px " + cs.fontFamily;
+  const o = s => c.measureText(s).width, w = m.split(" ");
+  let sat = [m], ol = Math.min(1, W / o(m));
+  if (o(m) > W * .95) {
+    let en = -1;
+    for (let n = 2; n <= 4 && n <= w.length; n++) {
+      const s = bolN(w, n, o);
+      const x = Math.min(1, W / Math.max.apply(null, s.map(o)), H / (n * b * 1.28));
+      if (x > en + .001) { en = x; sat = s; ol = x; }
+      if (x >= .85) break;
+    }
+  }
+  el.style.setProperty("--qs", Math.max(ol, .6).toFixed(3) + "em");
+  el.innerHTML = sat.map(s => '<span class="sl">' + s + "</span>").join("");
+}
+window.addEventListener("resize", () => { const e = $("soruMetni"); if (e._m && e.offsetParent) soruYaz(e._m); });
+
+// ===== Seviye geçildi: kutlama ekranı =====
+const GOZ = ["Harikasın! 🔥", "Durdurulamıyorsun! 💪", "Bilgin konuşuyor! 🧠", "Zirve biraz daha yakın! 🏔️", "Arena seni tanıdı! ⚔️", "Bu seviye senin oldu! 🎯"];
+function konfeti() {
+  const cv = $("gKonfeti"), x = cv.getContext("2d"), d = window.devicePixelRatio || 1;
+  cv.width = innerWidth * d; cv.height = innerHeight * d; x.scale(d, d);
+  const R = ["#ffd23f", "#ff4d6d", "#4dd2ff", "#7cfc00", "#ffffff", "#ff9f1c"];
+  const P = Array.from({ length: 110 }, () => ({ x: innerWidth / 2, y: innerHeight * .42, vx: (Math.random() - .5) * 16, vy: -Math.random() * 16 - 4, s: 5 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: R[Math.random() * R.length | 0] }));
+  let f = 0;
+  (function ciz() {
+    x.clearRect(0, 0, innerWidth, innerHeight);
+    P.forEach(p => { p.vy += .35; p.vx *= .992; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .6); x.restore(); });
+    if (++f < 170 && $("gecis").classList.contains("ac")) requestAnimationFrame(ciz); else x.clearRect(0, 0, innerWidth, innerHeight);
+  })();
+}
+function gecisAc(hepsi, bonus) {
+  const no = hepsi ? SEVIYE_SAYISI : st.seviye - 1, k = st.biten % BONUS_ARALIK, yapilan = Math.min(st.seviye - 1, SEVIYE_SAYISI);
+  $("gSeri").textContent = st.biten;
+  $("gBaslik").textContent = hepsi ? "BÜYÜK ÖDÜL" : "TRİLYONER";
+  $("gNo").textContent = no;
+  $("gSoz").innerHTML = bonus ? "❤️ +1 can kazandın!<small>Sıradaki bölüme " + (CAN_MAX + st.bonus) + " canla başlıyorsun</small>" : GOZ[Math.floor(Math.random() * GOZ.length)];
+  $("gT1").textContent = (bonus ? BONUS_ARALIK : k) + "/" + BONUS_ARALIK;
+  $("gEt2").textContent = "SERİ " + (st.seri + 1);
+  $("gT2").textContent = yapilan + "/" + SEVIYE_SAYISI;
+  $("gDevam").textContent = hepsi ? "BAŞTAN OYNA" : "SEVİYE " + st.seviye;
+  $("gB1").style.width = "0"; $("gB2").style.width = "0";
+  $("gecis").classList.add("ac");
+  setTimeout(() => {
+    $("gB1").style.width = (bonus ? 100 : k / BONUS_ARALIK * 100) + "%";
+    $("gB2").style.width = Math.max(yapilan / SEVIYE_SAYISI * 100, 3) + "%";
+  }, 450);
+  let hedef = 0; try { hedef = Puan.toplam() || 0; } catch (e) {}
+  const t0 = performance.now();
+  (function say(t) { const q = Math.min(1, (t - t0) / 900); $("gPuan").textContent = Math.round(hedef * q); if (q < 1) requestAnimationFrame(say); })(t0);
+  konfeti();
+  try { navigator.vibrate && navigator.vibrate([70, 50, 70, 50, 140]); } catch (e) {}
+}
+function gKapat() { $("gecis").classList.remove("ac"); }
+$("gDevam").onclick = () => { gKapat(); guvenliBaslat(); };
+$("gMenu").onclick = () => { gKapat(); menu(); };
+document.addEventListener("anasayfa", gKapat);
+</script>
+<script src="ortak.js?v=20261217-tr"></script>
+<script src="passaparola.js?v=20261219-zr"></script>
+<script src="kelime.js?v=20261219-zr"></script>
+<script src="kelimelerim.js?v=20261104a"></script>
+<script src="islem.js?v=20261219-zr"></script>
+<script src="ads.js?v=20261218-hata"></script>
+<script src="rotasyon.js?v=20261219-zr"></script>
+<script src="masa.js?v=20261217-pk"></script>
+<script src="masa-cozucu.js?v=20261125-gm1"></script>
+<script src="hazir-mesaj.js?v=20261217-hm"></script>
+<script src="masa-gercek.js?v=20261219-zr"></script>
+<script src="arena-3d.js?v=20261124-kompakt1"></script>
+<script src="sudoku-pro.js?v=20261218-2"></script>
+<script src="mini-oyunlar.js?v=entry291"></script>
+<script src="tank-arena.js?v=entry291"></script>
+<script src="arcade-eklentisi.js?v=20261115-carjam-triple1"></script>
+<script src="arena-oyunlar2.js?v=20261219-zr"></script>
+<script src="arena-oyunlar3.js?v=20261220-halka"></script>
+<script src="arena-oyunlar4.js?v=entry292"></script>
+<script src="satranc.js?v=20261222-bot"></script>
+<script src="bk-bulmaca.js?v=20261203-1"></script>
+<script src="lacivert-tema.js?v=20261216-sig"></script>
+<script src="gunluk-seri.js?v=20261218-tum"></script>
+<script src="soru-bildir.js?v=20261217-tr"></script>
+<script src="bulmaca-ek.js?v=20261219-zr"></script>
+<script src="yapboz.js?v=20261215-yz"></script>
+<script src="mat-bulmaca.js?v=20261215-mb"></script>
+<script src="tavla-motor.js?v=20261123-salon1"></script>
+<script src="canli-salon.js?v=20261219-zr"></script>
+<script src="zihin-meydani.js?v=entry291"></script>
+<script src="guncelleme.js?v=entry292"></script>
+<script src="menu.js?v=entry292"></script>
+<script src="arena-tasarim.js?v=entry292"></script>
+<script src="arena-fx.js?v=20261215-seri"></script>
+<script src="oda-kural.js?v=20261203-sz1"></script>
+<script src="testci.js?v=20261218-2"></script>
+<script src="sesli-sohbet.js?v=20261218-ss1"></script>
+<script src="oyun-odasi.js?v=entry291"></script>
+<script src="arkadas.js?v=20261214-ark7"></script>
+<script src="okey101-motor.js?v=20261219-zr"></script>
+<script src="okey101.js?v=20261219-zr"></script>
+<script src="salon-lobi.js?v=20261219-zr"></script>
+<link id="ogCss" rel="stylesheet" href="oyun-giris.css?v=entry290">
+<script src="oyun-giris-art.js?v=entry291"></script>
+<script src="oyun-giris.js?v=entry292"></script>
+<script>window.ARENA_APP="arena";</script><!-- sıralama/düello verileri bu adla ayrı tutulur -->
+<script src="firebase-config.js?v=20261104a"></script>
+<script src="assets/firebase/firebase-app-compat.js?v=10.12.2"></script>
+<script src="assets/firebase/firebase-auth-compat.js?v=10.12.2"></script>
+<script src="auth.js?v=20261223-login282"></script>
+<script src="assets/firebase/firebase-database-compat.js?v=10.12.2"></script>
+<script src="assets/firebase/firebase-messaging-compat.js?v=10.12.2"></script>
+<script src="arena.js?v=20261218-lig2"></script>
+<script>
+// Sayfa kaymasın (menü, oyun, sonuç ekranları) + sol alta APK indirme / güncelleme butonu
+// Tarayıcıda "⬇ APK", uygulamanın içinde aynı yerde "⬇ Güncelle" yazar.
+(function () {
+  var APK_ADRES = "https://github.com/FatihKoc81/Arena/releases/latest/download/Arena.apk"; // doğrudan indirme: sürüm sayfası açılmaz
+  var apkUygulamasi = !!window.Capacitor;
+  var uygulamaIci = !!(apkUygulamasi || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
+  var stl = document.createElement("style");
+  stl.textContent =
+    ".apk-btn{}" +
+    ".ar-pg{height:60px!important;min-height:60px!important;font-size:19px!important;border-radius:16px!important}" +
+    ".surum{display:none!important}" +
+    ".apk-btn:active{opacity:.7}.apk-btn.gizli{display:none}" +
+    "html.menu-kilit,html.menu-kilit body{overflow:hidden!important;overscroll-behavior:none!important;height:100%!important}" +
+    "html.menu-kilit body{position:fixed!important;top:0;left:0;right:0;width:100%}" +
+    // Kısa ekranlarda (tarayıcı çubukları açıkken) oyun ekranı sığsın diye boşlukları azalt
+    "@media (max-height:800px){#oyun,#son{margin-top:8px!important;padding-top:14px!important;padding-bottom:14px!important}#oyun .sec,#son .btn{padding-top:10px!important;padding-bottom:10px!important}}" +
+    "body:has(#ana.hidden) .apk-btn,body:has(#ana.hidden) #altSatir,body:has(#ana.hidden) .ar-adb{display:none!important}" +
+    // Sahip 2026-11-28: oyun ekranlarında ARENA başlığı en üstte sabit (gövdedeki 58 px pay başlık akışta kaldığı için
+    // üstte boşluk bırakıyor, klavye açılınca başlık kayıyordu).
+    "html:not(.arena-home-fixed):not(.az-home) body>h1{position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;z-index:60!important;margin:0!important}" +
+    // Sahip 2026-11-28 "üstteki Arena ve yanlarındaki butonlar net değil": başlık 691×108 px tek resimdi ve gerilerek
+    // büyütülüyordu; artık vektör katmanlar (assets/baslik, tools/baslik-svg.py): her çözünürlükte keskin, logo oranı bozulmaz.
+    "html body>h1{background:url(assets/baslik/menu.svg) left 2.5% center/auto 56% no-repeat,url(assets/baslik/ayar.svg) right 2% center/auto 54% no-repeat,url(assets/baslik/zil.svg) right 13.5% center/auto 54% no-repeat,url(assets/baslik/logo.svg) center/auto 94% no-repeat,url(assets/baslik/zemin.svg) center/100% 100% no-repeat #030a1d!important}" +
+    // Sahip 2026-11-28 "bunları ortasına al": LexiDuel / LexiLoop giriş ve sonuç kartı başlığın altındaki alanın ortasında.
+    "#kk:not(.hidden):has(>#kkOyun.hidden),#pp:not(.hidden):has(>#ppOyun.hidden){position:fixed!important;left:0!important;right:0!important;margin:0 auto!important;top:calc(50% + (58px + env(safe-area-inset-top)) / 2)!important;transform:translateY(-50%)!important;max-height:calc(100dvh - 70px - env(safe-area-inset-top));overflow-y:auto;z-index:5}" +
+    "body.ppOyunda{padding-top:calc(58px + env(safe-area-inset-top))!important}" +
+    // Kelime Oyunu: başlık Passaparola ile aynı; kart içeriğe göre kısalır (boşluklar azaltıldı)
+    "body.kkOyunda{padding-top:calc(58px + env(safe-area-inset-top))!important;padding-bottom:10px!important}" +
+    "body.kkOyunda #kk{margin-top:0!important}" +
+    "body.kkOyunda #kkHeks{margin-top:4px;margin-bottom:4px}" +
+    "body.kkOyunda #kkIpucu{margin-top:6px;margin-bottom:8px;padding:0}" +
+    // Altıgenlerin üstünde kaç harfli olduğu yazar (sayıyı CSS sayacı hesaplar)
+    "#kkHeks{counter-reset:kkh}#kkHeks .kkH{counter-increment:kkh}" +
+    "#kkHeks::after{content:counter(kkh) \" Harfli\";order:-1;flex:0 0 100%;text-align:center;color:#8e9bc4;font-size:15px;font-weight:700;margin-bottom:4px}" +
+    "";
+  document.head.appendChild(stl);
+  // Kelime Oyunu ekranı açıkken body'ye kkOyunda sınıfı ekle
+  var kk = document.getElementById("kk"), ko = document.getElementById("kkOyun");
+  function kkG() {
+    document.body.classList.toggle("kkOyunda", !!(kk && ko && !kk.classList.contains("hidden") && !ko.classList.contains("hidden")));
+  }
+  if (kk && ko) {
+    new MutationObserver(kkG).observe(kk, { attributes: true, attributeFilter: ["class"] });
+    new MutationObserver(kkG).observe(ko, { attributes: true, attributeFilter: ["class"] });
+  }
+  var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var a = null;
+  // APK uygulamasında "Güncelle", tarayıcıda "APK"; yüklenmiş web uygulamasında (PWA) görünmez
+  if (!ios && (apkUygulamasi || !uygulamaIci)) {
+    a = document.createElement("a");
+    a.className = "apk-btn gizli";
+    a.href = APK_ADRES;
+    a.removeAttribute("target");
+    a.textContent = apkUygulamasi ? "⬇ Güncelle" : "⬇ APK";
+    a.setAttribute("aria-label", apkUygulamasi ? "ARENA güncellemesini hemen indir" : "ARENA APK dosyasını indir");
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (apkUygulamasi && window.arenaGuncellemeKarti) { window.arenaGuncellemeKarti(); return; }
+      if (apkUygulamasi && window.Capacitor && window.Capacitor.Plugins &&
+          window.Capacitor.Plugins.ArenaUpdater &&
+          typeof window.Capacitor.Plugins.ArenaUpdater.startDownload === "function") {
+        var eskiYazi = a.textContent;
+        a.textContent = "İndiriliyor…";
+        a.style.pointerEvents = "none";
+        window.Capacitor.Plugins.ArenaUpdater.startDownload({ url: APK_ADRES })
+          .then(function (r) {
+            a.textContent = "APK indiriliyor";
+            if (window.Ekonomi && Ekonomi.sor) {
+              Ekonomi.sor("ARENA güncellemesi", "Yeni APK indiriliyor. İndirme tamamlanınca Android bildirimine dokunup kurulumu onaylayın.", [{t:"Tamam",c:"mavi"}]);
+            }
+          })
+          .catch(function (err) {
+            a.textContent = eskiYazi;
+            a.style.pointerEvents = "";
+            alert("Güncelleme başlatılamadı: " + (err && err.message ? err.message : err));
+          });
+      } else {
+        // Tarayıcı/PWA: doğrudan son APK dosyasını indir.
+        window.location.assign(APK_ADRES);
+      }
+    });
+    (window.altSatir ? window.altSatir() : document.body).appendChild(a);
+  }
+  // Passaparola oyunda başlık, ana sayfadaki yerine ölçülerek hizalanır
+  var homeTop = null, ppSet = false;
+  function ppHizala() {} // başlık artık CSS ile sabit; kaydırma/ölçme gerekmiyor
+  // Kilit kararı sadece ekran/yükseklik değişince verilir (sürekli açıp kapatma titremeye ve yazıların kaybolmasına yol açıyordu)
+  var sonAnahtar = "";
+  function guncelle() {
+    ppHizala();
+    var ana = document.getElementById("ana");
+    var gor = !!(ana && !ana.classList.contains("hidden") && getComputedStyle(ana).display !== "none");
+    if (a) a.classList.toggle("gizli", !gor);
+    // Ana menüde alt bölüm artık belge akışındadır; ekranı kilitlemek kaydırmayı engeller.
+    // İçerik sığmıyorsa doğal sayfa kaydırmasıyla tüm oyun kartları ve alt butonlar görünür.
+    if (gor) {
+      // Menü tek ekrana sığıyorsa kaymayı kilitle; içerik uzunsa doğal kaydırmaya izin ver.
+      var tasiyor = document.documentElement.scrollHeight > window.innerHeight + 4;
+      document.documentElement.classList.toggle("menu-kilit", !tasiyor);
+      sonAnahtar = "";
+      return;
+    }
+    var gorunen = [];
+    document.querySelectorAll(".kart").forEach(function (k) {
+      if (k.classList.contains("hidden") || getComputedStyle(k).display === "none") return;
+      gorunen.push(k.id + ":" + k.offsetHeight);
+    });
+    var anahtar = window.innerHeight + "|" + gorunen.join(",");
+    if (anahtar === sonAnahtar) return;
+    sonAnahtar = anahtar;
+    var kl = document.documentElement.classList;
+    kl.remove("menu-kilit"); // doğal yerleşimi ölç
+    var alt = 0;
+    document.querySelectorAll(".kart").forEach(function (k) {
+      if (k.classList.contains("hidden") || getComputedStyle(k).display === "none") return;
+      alt = Math.max(alt, k.getBoundingClientRect().bottom + window.scrollY);
+    });
+    // Ekrana sığıyorsa sayfa kaymasın; sığmıyorsa (çok küçük ekran) kaydırmaya izin ver
+    var pay = gor ? 56 : 12;
+    var kilit = alt > 0 && (alt + pay <= window.innerHeight + 24);
+    kl.toggle("menu-kilit", kilit);
+    if (kilit && window.scrollY) window.scrollTo(0, 0);
+  }
+  // Zıplamanın asıl sebebi: ekran açılınca hizalama 500 ms'lik zamanlayıcıyı bekliyordu.
+  // Artık body sınıfı değişir değişmez (ilk çizimden önce) hemen hizalanır.
+  new MutationObserver(ppHizala).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", guncelle);
+  window.addEventListener("scroll", function () {
+    if (document.documentElement.classList.contains("menu-kilit") && document.documentElement.scrollHeight <= window.innerHeight + 4 && window.scrollY) window.scrollTo(0, 0);
+  });
+  // Sayfa kilitliyken bile kaydırılabilir bir liste (Sıralama, pencereler) içindeki kaydırma engellenmez
+  function kayanVar(el) {
+    for (; el && el !== document.body && el.nodeType === 1; el = el.parentElement) {
+      var cs = getComputedStyle(el);
+      if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) return true;
+    }
+    return false;
+  }
+  document.addEventListener("touchmove", function (e) {
+    if (document.documentElement.classList.contains("menu-kilit") && document.documentElement.scrollHeight <= window.innerHeight + 4 && !(e.target.closest && e.target.closest("input,textarea")) && !kayanVar(e.target)) e.preventDefault();
+  }, { passive: false });
+  guncelle();
+  setInterval(guncelle, 500);
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  const eskiKontrol = navigator.serviceWorker.controller;
+  let yenilendi = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!eskiKontrol || yenilendi) return;
+    yenilendi = true;
+    location.reload();
+  });
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+      .then(reg => {
+        reg.update();
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden) reg.update();
+        });
+      })
+      .catch(() => {});
+  });
+}
+</script>
+<script>
+// Tüm oyun dosyaları menüye butonlarını ekleyip bitirince (load) ana menü bir kerede görünür.
+(function () {
+  var d = document.documentElement;
+  function ac() { d.classList.remove("az-acilis"); var s = document.getElementById("acilisGizle"); if (s) s.remove(); }
+  function hazirsaAc() { if (d.classList.contains("az-on")) ac(); }
+  window.addEventListener("load", function () { requestAnimationFrame(function () { requestAnimationFrame(ac); }); });
+  setTimeout(hazirsaAc, 3000); // yavaş ağ: yeni tasarım kurulduysa göster
+  setTimeout(ac, 8000); // güvenlik: bir dosya yüklenemezse sayfa yine de açılır
+})();
+</script>
+
+<script src="sigdir.js?v=20261203-1"></script>
+<script src="gamepad.js?v=20261203-1"></script>
+</body>
+</html>

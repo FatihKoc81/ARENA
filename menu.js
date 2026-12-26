@@ -13,7 +13,7 @@ const defs={
 tankBattleCity:{name:'Tank Savaşı',icon:'🛡️',desc:'Üssünü koru, tankları vur · 2 kişi online',re:/__arena_tank_battle_city__/i},
 tetrisPro:{name:'Blok Ustası',icon:'💎',desc:'9 parça, mücevher bloklar, 5 mod',re:/__arena_blok_ustasi__/i},
 superPati:{name:'Süper Pati',icon:'🐾',desc:'5 bölge · 20 bölüm · boss · gamepad',re:/__arena_super_pati__/i},
-kuleZipla:{name:'Kule Zıpla',icon:'🌀',desc:'Kuleyi döndür, boşluktan düş',re:/__arena_kz_never__/i},
+kuleZipla:{name:'Helix Drop',icon:'🌀',desc:'Kuleyi döndür, boşluktan düş',re:/__arena_kz_never__/i},
 renkYolu:{name:'Renk Yolu',icon:'🟩',desc:'Noktayı yıldıza bağla, her kare dolsun',re:/__arena_ry_never__/i},
 kartParti:{name:'Kart Partisi',icon:'🃏',desc:'Rengi ya da sayıyı eşle, kartlarını bitir',re:/__arena_kp_never__/i},
 bilardo:{name:'Bilardo',icon:'🎱',desc:'8 top bilardo, bota karşı',re:/__arena_bl_never__/i},
@@ -391,8 +391,8 @@ function category(id,push){
  const KART3D=new Set(["ballSort", "blokKaydir", "blokbulmaca", "carJam", "colorMemory", "colorSort", "game2048", "halkalar", "islem", "kelime", "kumblok", "liquidSort", "matchTriple", "mathSprint", "memory", "miniSudoku", "okbulmaca", "passaparola", "reflexTap", "renkBlok", "rotasyon", "satranc", "snake", "solitaire", "superPati", "tankBattleCity", "tetrisPro", "ticTacToe", "wordScramble", "yapboz"]);
  // Açılış hızı: kategori kartlarının 3B görselleri ana sayfa açıldıktan sonra boşta sırayla önbelleğe alınır, kategori açılınca beklenmez
  if(!window.__kart3dOnYukle)(function(){window.__kart3dOnYukle=1;const sira=Array.from(KART3D);let i=0;const bosta=window.requestIdleCallback||function(f){return setTimeout(f,200);};function sonraki(){if(i>=sira.length)return;const im=new Image();im.decoding='async';im.onload=im.onerror=function(){bosta(sonraki);};im.src='assets/kart3d/'+sira[i++]+'.webp?v=3';}function basla(){setTimeout(function(){bosta(sonraki);},1500);}if(document.readyState==='complete')basla();else window.addEventListener('load',basla,{once:true});})();
- const logoSharp=new Set(["hizliKarar", "passaparola", "rotasyon", "wordScramble", "islem", "colorMemory", "game2048", "blokbulmaca", "blokKaydir", "yapboz", "matBulmaca", "halkalar", "solitaire", "memory", "mathSprint", "okbulmaca"]);
- const cards=live.map((g,n)=>{const src=logoSharp.has(g.id)?'assets/game-logo/'+g.id+'.webp?v=291':'assets/game-art/'+(OYUN_SIMGE.has(g.id)?'oyun-'+g.id:(gameArt[g.id]||categoryArt))+'.svg';
+ const logoSharp=new Set(["kuleZipla","hizliKarar", "passaparola", "rotasyon", "wordScramble", "islem", "colorMemory", "game2048", "blokbulmaca", "blokKaydir", "yapboz", "matBulmaca", "halkalar", "solitaire", "memory", "mathSprint", "okbulmaca"]);
+ const cards=live.map((g,n)=>{const src=logoSharp.has(g.id)?'assets/game-logo/'+g.id+'.webp?v=292':'assets/game-art/'+(OYUN_SIMGE.has(g.id)?'oyun-'+g.id:(gameArt[g.id]||categoryArt))+'.svg';
   if(!vitrin)return '<button class="ar-game-card'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" data-launch="'+g.id+'"><i class="ar-game-art"><img loading="eager" decoding="async" src="'+src+'" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span></button>';
   const r=KRENK[n===0?0:1+((n-1)%3)];
   return '<button class="ar-game-card ar-kart-vitrin'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" style="--kr:'+r+'" data-launch="'+g.id+'"><b class="akv-sahne'+(KART3D.has(g.id)?' akv-3d':'')+'" aria-hidden="true"><img loading="eager" decoding="async" src="'+(g.id==='okbulmaca'?src:KART3D.has(g.id)?'assets/kart3d/'+g.id+'.webp?v=3':src)+'" alt=""></b><i class="ar-game-art"><img loading="eager" decoding="async" src="'+src+'" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span><em class="akv-oyna" aria-hidden="true"></em><u class="akv-alt" aria-hidden="true"><b>🏆</b><s></s></u></button>';}).join('');

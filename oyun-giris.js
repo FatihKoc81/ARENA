@@ -1,4 +1,4 @@
-/* Oyun giriş ekranı (sahip 2026-12-16: Bilardo, Mangala, Kart Partisi, Kule Zıpla, Renk Yolu için tasarım görseli, "Bunları uygula").
+/* Oyun giriş ekranı (sahip 2026-12-16: Bilardo, Mangala, Kart Partisi, Helix Drop, Renk Yolu için tasarım görseli, "Bunları uygula").
    Üstte oyunun sahibin görselinden kesilmiş afişi (geri + ayarlar görselin içinde, üstlerine görünmez düğme), altta üç mod düğmesi ve
    Sıralama / Kurallar / Başarımlar. Düğmeler yalnız gerçekten var olan modları çalıştırır; online modu olmayan oyunlarda "Yakında".
    Sahip 2026-12-19: bütün oyunlar bu girişten açılır. Afişi olmayan oyunlarda kart resmi + ad. Modlar yalnız iki:
@@ -14,7 +14,7 @@
     bilardo: { ad: "Bilardo", arka: "#010e19", tur: "bot", kural: "8 top bilardo: bota karşı ya da online iki kişi.<br>Nişan için hedef topa dokun ya da parmağını masada kaydır; vurmak için soldaki ıstakayı aşağı çekip bırak. Sağ üstteki beyaz toptan vuruş noktasını seç, soldaki ıstaka standına dokunup ıstakanı değiştir.<br>İlk soktuğun tür (düz renkli ya da çizgili) senin grubun olur; önce kendi topuna vurmalısın.<br>Kendi toplarını bitirince siyah 8'i sok. Siyah erken girerse kaybedersin." },
     mangala: { ad: "Mangala", arka: "#16060d", tur: "bot", kural: "Türk mangalası: bota karşı ya da online iki kişi.<br>Kendi kuyularından birine dokun; taşlar sırayla birer birer dağıtılır.<br>Oyun bitince hazinesinde en çok taş olan kazanır." },
     kartParti: { ad: "Kart Partisi", arka: "#10051a", tur: "bot", kural: "3 bota karşı ya da online iki kişi.<br>Ortadaki kartın rengini ya da sayısını eşle.<br>+2, +4, yön ve engel kartlarıyla rakiplerini zorla; renk kartı rengi seçtirir.<br>Elindeki kartları ilk bitiren kazanır." },
-    kuleZipla: { ad: "Kule Zıpla", arka: "#060a1c", tur: "solo", kural: "Kuleyi parmağınla sağa sola döndür.<br>Top boşluklardan aşağı düşsün; kırmızı katlara değerse oyun biter.<br>Dibe ulaşınca sonraki seviyeye geçersin.<br>Online: herkes aynı kuleyle aynı anda başlar, en yüksek puan kazanır." },
+    kuleZipla: { ad: "Helix Drop", arka: "#060a1c", tur: "solo", kural: "Kuleyi parmağınla sağa sola döndür.<br>Top boşluklardan aşağı düşsün; kırmızı katlara değerse oyun biter.<br>Dibe ulaşınca sonraki seviyeye geçersin.<br>Online: herkes aynı kuleyle aynı anda başlar, en yüksek puan kazanır." },
     renkYolu: { ad: "Renk Yolu", arka: "#090816", tur: "solo", kural: "Noktadan başla, parmağınla yol çiz ve yıldıza ulaş.<br>Bölüm, tüm kareler dolduğunda biter.<br>Online: herkese aynı bölümler gelir, süre bitince en çok bölüm çözen kazanır." }
   };
   // Kendi girişi olan ya da tek ekranlı oyunlar bu ekranı kullanmaz
