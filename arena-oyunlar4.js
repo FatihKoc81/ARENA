@@ -13,18 +13,30 @@
   // Kat: 12 dilim; 0 boşluk, 1 zemin, 2 tehlike, 3 bitiş. İlk kat tehlikesiz, son kat bitiş.
   var KZ = {
     DILIM: 12,
-    kat: function (i, sev, son) {
+    // Gentle initial challenge, then a smooth bounded hazard curve and a longer tower every level.
+    // Preserve a contiguous gap of at least two sectors and a safe normal sector on each side.
+    profil: function (sev, tier) {
+      sev = Math.max(1, Math.floor(Number(sev) || 1)); tier = Math.max(.76, Math.min(1.42, Number(tier) || 1));
+      var p = (sev - 1) * tier;
+      return { kat: Math.min(600, Math.max(17, Math.floor(18 + p * 3 + (tier - 1) * 3))),
+        dar: Math.min(.94, .18 * tier + .72 * (1 - Math.exp(-p / 8))),
+        tehlike: Math.min(5, 1.8 + .2 * tier + 2.8 * (1 - Math.exp(-p / 11))) };
+    },
+    kat: function (i, sev, son, tier) {
       var d = []; for (var k = 0; k < 12; k++) d.push(son ? 3 : 1);
       if (son) return d;
-      var bas = rastgele(12), bos = sev < 3 ? 3 : 2 + rastgele(2);
+      var profil = KZ.profil(sev, tier), bas = rastgele(12);
+      // Balanced stagger gives the stage a steady difficulty profile without random sudden spikes.
+      var q = ((i * 0.618033988749895) % 1), bos = i === 0 || q >= profil.dar ? 3 : 2;
       for (k = 0; k < bos; k++) d[(bas + k) % 12] = 0;
       if (i > 0) {
-        var teh = Math.min(5, 1 + Math.floor(sev / 2) + rastgele(2)), dene = 0;
-        while (teh > 0 && dene++ < 50) { var j = rastgele(12); if (d[j] === 1 && d[(j + 11) % 12] !== 0 && d[(j + 1) % 12] !== 0) { d[j] = 2; teh--; } }
+        var teh = Math.floor(profil.tehlike) + ((((i * 0.7548776662466927) % 1) < profil.tehlike % 1) ? 1 : 0), aday = [];
+        for (k = 0; k < 12; k++) if (d[k] === 1 && d[(k + 11) % 12] !== 0 && d[(k + 1) % 12] !== 0) aday.push(k);
+        while (teh-- > 0 && aday.length) d[aday.splice(rastgele(aday.length), 1)[0]] = 2;
       }
       return d;
     },
-    seviye: function (sev) { var n = 14 + sev * 3, a = []; for (var i = 0; i < n; i++) a.push(KZ.kat(i, sev, i === n - 1)); return a; },
+    seviye: function (sev, tier) { var n = KZ.profil(sev, tier).kat, a = []; for (var i = 0; i < n; i++) a.push(KZ.kat(i, sev, i === n - 1, tier)); return a; },
     dilim: function (aci) { var t = Math.PI * 2; aci = ((aci % t) + t) % t; return Math.floor(aci / (t / 12)) % 12; }
   };
 
@@ -440,7 +452,7 @@
     if (yrAktif("kuleZipla")) sev = yr.sev || 1;
     var orj = Math.random, kat0;
     if (yrAktif("kuleZipla")) Math.random = yr.rnd;   // yarışta herkese aynı kule
-    try { kat0 = KZ.seviye(yrAktif("kuleZipla") ? sev : Math.max(1, sev + ZR("kuleZipla", [-2, 0, 2, 4]))); } finally { Math.random = orj; }
+    try { kat0 = KZ.seviye(sev, yrAktif("kuleZipla") ? 1 : ZR("kuleZipla", [.76, 1, 1.22, 1.42])); } finally { Math.random = orj; }
     var katlar = kat0.map(function (d, i) { return { y: i * KZ_SP, d: d, kir: 0, iz: [] }; });
     kz = kz || {};
     var t = kz.t;
@@ -453,7 +465,7 @@
     kz.durum = "oyun";
     var son = null;
     t.cv.addEventListener("pointerdown", function (e) { son = e.clientX; try { t.cv.setPointerCapture(e.pointerId); } catch (x) {} if (kz.durum === "bekle" && !t.kap.querySelector(".o4-kat")) kz.durum = "oyun"; });
-    t.cv.addEventListener("pointermove", function (e) { if (son == null) return; kz.rot += (e.clientX - son) * 0.012; son = e.clientX; });
+    t.cv.addEventListener("pointermove", function (e) { if (son == null) return; kz.rot -= (e.clientX - son) * 0.012; son = e.clientX; });
     t.cv.addEventListener("pointerup", function () { son = null; });
     t.cv.addEventListener("pointercancel", function () { son = null; });
     kz.son = 0; requestAnimationFrame(kzDongu);
