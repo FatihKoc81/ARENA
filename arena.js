@@ -100,10 +100,12 @@
   // Düellosu olmayan oyunlar Oyun Odası üzerinden (oda kodu) oynanır.
   function odaOyunlari() { try { return (window.ArenaOda && ArenaOda.oyunlar) ? ArenaOda.oyunlar() : []; } catch (e) { return []; } }
   function odaOyunu(id) { return !OYUN[id] && odaOyunlari().some(function (o) { return o.id === id; }); }
-  function oyunVar(id) { return !!id && (!!OYUN[id] || odaOyunu(id)); }
+  function retired(id){return id==="colorMemory"||id==="game2048";}
+  function oyunVar(id) { return !!id && !retired(id) && (!!OYUN[id] || odaOyunu(id)); }
   // Sıralama/istek paneli açık kalırsa başlayan oyunun önünde durur: oyuna/odaya girerken kapatılır
   function panelKapat() { try { if (panel) panel.classList.remove("show"); } catch (e) {} }
   function oyunaGir(v) {
+    if(!v||retired(v.oyun))return;
     panelKapat();
     if (v.duel) { duelAc(v.duel); return; }
     if (v.oda && window.ArenaOda) ArenaOda.katil(v.oda);
@@ -523,6 +525,7 @@
     }).catch(function () { ref.update({ durum: "red" }).catch(function () {}); toast("Oda kurulamadı, tekrar dene."); });
   }
   function davetGonder(hedef, hedefAd, oyun) {
+    if(retired(oyun))return;
     var ref = kok.child("invites/" + hedef).push(), bitti = false;
     ref.set({ from: uid, fromAd: adim(), oyun: oyun, oyunAd: oyunAd(oyun), durum: "bekliyor", t: ts() }).then(function () {
       pushGonder(hedef, "invite", ref.key);
@@ -548,7 +551,7 @@
     });
   }
   function davetGeldi(s) {
-    var v = s.val(); if (!v) return;
+    var v = s.val(); if (!v||retired(v.oyun)) return;
     if (v.durum !== "bekliyor" || simdi() - (v.t || 0) > DAVET_SN * 1000) { s.ref.remove(); return; }
     if (!oyunVar(v.oyun)) { s.ref.update({ durum: "red" }); return; }
     var kabulEdildi = false, kapat = function () {};
@@ -633,7 +636,7 @@
     if (t === "invite_accepted" && id && from && kok) {
       kok.child("invites/" + from + "/" + id).once("value").then(function (s) {
         var v = s.val();
-        if (kurulanDavet[id]) return;
+        if (retired(v&&v.oyun)||kurulanDavet[id]) return;
         if (v && v.durum === "kabul" && !v.duel && !v.oda && !OYUN[v.oyun]) davetOdaKur(s.ref, v);
         else if (v && (v.duel || v.oda)) { s.ref.remove().catch(function () {}); oyunaGir(v); }
         else if (!duelAktif) ac("siralama");
@@ -660,6 +663,7 @@
     oyunKartlari("📨 " + hedefAd, "İstek 48 saat geçerli.<br>Kabul ederse sana haber gelir.", function (id) { istekGonder(hedef, hedefAd, id); });
   }
   function istekGonder(hedef, hedefAd, oyun) {
+    if(retired(oyun))return;
     var o = { from: uid, fromAd: adim(), to: hedef, toAd: hedefAd, oyun: oyun || "", oyunAd: oyun ? oyunAd(oyun) : "", durum: "bekliyor", t: ts(), bitis: simdi() + ISTEK_MS };
     kok.child("istekler/" + uid + "_" + hedef).set(o).then(function () {
       pushGonder(hedef, "request", uid + "_" + hedef);
@@ -703,7 +707,7 @@
   }
   function istekGelenIsle(s) {
     var v = s.val(), k = s.key;
-    if (!v) { delete istekGelen[k]; yenile(); return; }
+    if (!v||retired(v.oyun)) { delete istekGelen[k]; yenile(); return; }
     if (istekSure(v) || v.durum === "red" || v.durum === "iptal" || (v.durum === "basla" && simdi() - (v.baslaT || 0) > 10 * 60000)) {
       s.ref.remove().catch(function () {}); delete istekGelen[k]; yenile(); return;
     }
@@ -731,7 +735,7 @@
   }
   function istekGidenIsle(s) {
     var v = s.val(), k = s.key;
-    if (!v) { delete istekGiden[k]; yenile(); return; }
+    if (!v||retired(v.oyun)) { delete istekGiden[k]; yenile(); return; }
     if (istekSure(v) || v.durum === "iptal") { s.ref.remove().catch(function () {}); delete istekGiden[k]; yenile(); return; }
     if (v.durum === "red") {
       s.ref.remove().catch(function () {}); delete istekGiden[k]; yenile();
@@ -1057,7 +1061,7 @@
   function duelGuncelle(s) {
     var D = duelAktif; if (!D || D.id !== s.key) return;
     var v = s.val();
-    if (!v) { duelKapat(); return; }
+    if (!v||retired(v.oyun)) { duelKapat(); return; }
     var ilk = !D.v;
     D.v = v; D.rakip = v.a === uid ? v.b : v.a; D.rakipAd = (v.ad && v.ad[D.rakip]) || "Rakip";
     if (ilk) {
