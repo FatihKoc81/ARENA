@@ -24,7 +24,8 @@
     nonogram:["#45466a","#3e395b","#1c2039",""],
     mathSprint:["#4b3b65","#255273","#151c35","mathSprint"],
     game2048:["#665346","#23545c","#1c2735","game2048"],
-    halkalar:["#573f76","#314d78","#191f37",""],
+    halkalar:["#b7680b","#eeb84f","#4b280a",""],
+    ipUstasi:["#58391c","#ad7135","#261709",""],
     satranc:["#66513d","#293343","#191b25","satranc"],
     xox:["#2e5b79","#3b3867","#142238",""],
     blokbulmaca:["#72482b","#493b31","#251b24","blokbulmaca"],
@@ -133,7 +134,7 @@
   function scene(id){
     const t=theme[id];if(!t)return null;
     const [top,mid,bottom,asset]=t;
-    const branded=["tetrisPro","blokbulmaca","blokKaydir"].includes(id);
+    const branded=["tetrisPro","blokbulmaca","blokKaydir","halkalar","ipUstasi"].includes(id);
     let stars="";
     for(let i=0;i<42;i++){const x=(i*173+29)%900,y=(i*101+16)%1500,r=1.3+(i%4)*.7;stars+=circle(x,y,r,"#fff4d8","opacity='"+(.13+(i%5)*.035)+"'");}
     const svg='<svg viewBox="0 0 900 2000" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+
@@ -149,7 +150,7 @@
       '<path d="M0 1300 180 1220 340 1290 560 1190 750 1280 900 1220V2000H0Z" fill="#0a1727" opacity=".28"/>'+
       stars+'<ellipse cx="450" cy="1120" rx="398" ry="83" fill="#080d1d" opacity=".22"/>'+(asset||branded?"":custom(id))+'</svg>';
     if(id==="bilardo")return {svg:"",fullImage:"assets/entry-art/bilardo.webp",top,mid,bottom};
-    return {svg, image:branded?"assets/game-art/oyun-"+id+".svg?v=293":asset?"assets/kart-ref/"+asset+".webp":"", top, mid, bottom};
+    return {svg, image:branded?"assets/game-art/oyun-"+id+".svg?v=294":asset?"assets/kart-ref/"+asset+".webp":"", top, mid, bottom};
   }
   window.ArenaEntryArt={scene,ids:Object.keys(theme)};
 })();
