@@ -90,6 +90,7 @@
     if (k) tus("keyup", k);
   }
   function bekle() {
+    if (W.ArenaTetrixSnakeDuo && W.ArenaTetrixSnakeDuo.active()) return true; // ayrı fiziksel yerel kolları klavye olaylarıyla birleştirme
     if (D.querySelector("[data-arena-iframe]")) return true;          // iframe oyunları (Tank, Süper Pati) kolu kendi okur
     var a = D.activeElement; if (a && a.tagName === "IFRAME") return true;
     return D.hidden;

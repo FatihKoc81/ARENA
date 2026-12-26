@@ -1,0 +1,73 @@
+package com.fatihkoc.arena.fixture;
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.os.Bundle;
+import android.view.InputDevice;
+import android.webkit.WebView;
+import org.json.JSONObject;
+import org.json.JSONTokener;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+/* Disposable fixture only, runs the actual candidate WebView offline. Virtual pads are explicitly
+ * injected JavaScript fixtures; no claim that USB dongle hardware is attached to the emulator. */
+public final class OfflineGamepads298Instrumentation extends Instrumentation {
+ @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+ private static void req(boolean ok,String text){if(!ok)throw new AssertionError(text);}
+ private Object eval(WebView web,String js)throws Exception{
+  CountDownLatch l=new CountDownLatch(1);AtomicReference<String> r=new AtomicReference<>();
+  runOnMainSync(()->web.evaluateJavascript(js,v->{r.set(v);l.countDown();}));
+  req(l.await(12,TimeUnit.SECONDS),"WebView eval timed out");
+  return new JSONTokener(r.get()==null?"null":r.get()).nextValue();
+ }
+ private void until(WebView w,String js,long ms,String failure)throws Exception{
+  long end=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(ms);
+  while(System.nanoTime()<end){if(Boolean.TRUE.equals(eval(w,"Boolean("+js+")")))return;Thread.sleep(200);}
+  throw new AssertionError(failure);
+ }
+ private JSONObject json(WebView w,String js)throws Exception{
+  Object v=eval(w,"JSON.stringify("+js+")");req(v instanceof String,"missing JSON state: "+js);return new JSONObject((String)v);
+ }
+ @Override public void onStart(){Bundle out=new Bundle();try{
+  Context c=getTargetContext();PackageInfo info=c.getPackageManager().getPackageInfo(c.getPackageName(),0);
+  req("com.fatihkoc.arena.mobile.test".equals(c.getPackageName())&&info.getLongVersionCode()==1459L&&"1.0.298".equals(info.versionName),"wrong Test package or version");
+  int physical=0;for(int id:InputDevice.getDeviceIds()){InputDevice d=InputDevice.getDevice(id);if(d!=null&&(d.supportsSource(InputDevice.SOURCE_GAMEPAD)||d.supportsSource(InputDevice.SOURCE_JOYSTICK)))physical++;}
+  Intent intent=new Intent(Intent.ACTION_MAIN);intent.setClassName(c.getPackageName(),"com.fatihkoc.arena.mobile.MainActivity");intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+  Activity a=startActivitySync(intent);Object bridge=a.getClass().getMethod("getBridge").invoke(a);WebView w=(WebView)bridge.getClass().getMethod("getWebView").invoke(bridge);
+  until(w,"window.ArenaHub&&window.ArenaTankBattleCity&&window.ArenaLocalPads",90000,"Actual native WebView did not load local controller entry");
+  req(Boolean.TRUE.equals(eval(w,"typeof navigator.getGamepads==='function'")),"Actual Android WebView does not expose Gamepad API");
+  req(Boolean.TRUE.equals(eval(w,"(function(){window.__fixturePads=[];window.__setFixturePads=(a,b)=>{window.__fixturePads=[a,b].map((v,i)=>v===null?null:{id:'Fixture identical HID',index:i,mapping:'standard',connected:true,axes:v.axis||[0,0,0,0],buttons:Array.from({length:17},(_,j)=>({pressed:(v.b||[]).includes(j),value:(v.b||[]).includes(j)?1:0}))})};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>window.__fixturePads});__setFixturePads({},{});window.__padManager=ArenaLocalPads.create();__padManager.poll();return __padManager.states().every(s=>s.ready)})()")),"two unique fixture devices failed");
+  req(Boolean.TRUE.equals(eval(w,"(function(){__setFixturePads({axis:[-1,0,0,0],b:[0]},{axis:[1,0,0,0],b:[2]});let a=__padManager.poll();return a[0].index===0&&a[1].index===1&&a[0].left&&!a[0].right&&a[1].right&&!a[1].left&&a[0].a&&!a[1].a&&a[1].x&&!a[0].x})()")),"Android WebView pad independence failed");
+  req(Boolean.TRUE.equals(eval(w,"(function(){__setFixturePads({},null);let a=__padManager.poll();return a[0].connected&&!a[1].connected&&!a[1].fire})()")),"disconnect did not clear pad");
+  eval(w,"__setFixturePads({},{});ArenaTankBattleCity.ac('tankBattleCity');true");
+  until(w,"document.querySelector('#arenaTankLayer iframe')?.contentWindow?.__tankTest",35000,"Tank actual iframe did not load");
+  eval(w,"(()=>{let f=document.querySelector('#arenaTankLayer iframe').contentDocument;[...f.querySelectorAll('button')].find(b=>b.textContent.includes('Gamepad Plus')).click();return true})()");
+  until(w,"document.querySelector('#arenaTankLayer iframe')?.contentDocument?.querySelector('#yanBasla')&&!document.querySelector('#arenaTankLayer iframe').contentDocument.querySelector('#yanBasla').disabled",12000,"Tank did not detect two distinct virtual controls");
+  eval(w,"document.querySelector('#arenaTankLayer iframe').contentDocument.querySelector('#yanBasla').click();true");
+  until(w,"document.querySelector('#arenaTankLayer iframe').contentWindow.__tankTest.d().players.length===2",12000,"Tank does not start two real players");
+  Thread.sleep(3500);
+  String tank="document.querySelector('#arenaTankLayer iframe').contentWindow.__tankTest.d()";
+  JSONObject first=json(w,tank);req("yan".equals(first.optString("mod")),"wrong local mode");
+  double x1=first.getJSONArray("players").getJSONObject(0).getDouble("x"),x2=first.getJSONArray("players").getJSONObject(1).getDouble("x");
+  eval(w,"__setFixturePads({axis:[-1,0,0,0]},{axis:[1,0,0,0]});true");
+  Thread.sleep(950);JSONObject moved=json(w,tank);
+  req(moved.getJSONArray("players").getJSONObject(0).getDouble("x")<x1&&moved.getJSONArray("players").getJSONObject(1).getDouble("x")>x2,"Native Tank simultaneous independent movement failed");
+  eval(w,"__setFixturePads({},null);true");until(w,tank+".paused",5000,"Tank native disconnect not paused");
+  eval(w,"__setFixturePads({},{});ArenaTankBattleCity.kapat();ArenaTankBattleCity.ac('superPati');true");
+  until(w,"document.querySelector('#arenaIframeLayer iframe')?.contentWindow?.SuperPati",35000,"Pati actual iframe did not load");
+  eval(w,"(()=>{let f=document.querySelector('#arenaIframeLayer iframe').contentDocument;[...f.querySelectorAll('button')].find(b=>b.textContent.includes('Gamepad Plus')).click();return true})()");
+  until(w,"document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelector('.duo-start')&&!document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelector('.duo-start').disabled",15000,"Pati did not detect two virtual pads");
+  eval(w,"document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelector('.duo-start').click();true");
+  String pati="document.querySelector('#arenaIframeLayer iframe').contentWindow.ArenaPatiDuo.state()";
+  until(w,pati+"?.phase==='playing'",35000,"Pati split engines not started");
+  Thread.sleep(3500);eval(w,"__setFixturePads({axis:[1,0,0,0]},{});true");Thread.sleep(900);JSONObject q=json(w,pati);
+  req(q.getJSONArray("data").getJSONObject(0).getDouble("x")>q.getJSONArray("data").getJSONObject(1).getDouble("x")+4,"Native Pati independent engines movement failed");
+  eval(w,"__setFixturePads({},null);true");until(w,pati+"?.phase==='paused'",5000,"Pati native disconnect did not pause");
+  out.putString("stream","\nPASS actual Android WebView Gamepad API and two distinct virtual HID inputs, actual Tank/Pati independent movement and disconnect. Android hardware gamepads enumerated="+physical+" (virtual JS fixture, not physical dongle verification).\n");
+  finish(Activity.RESULT_OK,out);
+ }catch(Throwable e){out.putString("stream","\nFAIL Android local gamepad fixture: "+e.getClass().getSimpleName()+": "+e.getMessage()+"\n");finish(Activity.RESULT_CANCELED,out);}}
+}
