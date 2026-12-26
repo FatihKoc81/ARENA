@@ -53,7 +53,9 @@ public final class OfflineGamepads299Instrumentation extends Instrumentation {
   eval(w,"document.querySelector('#arenaTankLayer iframe').contentDocument.querySelector('#yanBasla').click();true");
   until(w,"document.querySelector('#arenaTankLayer iframe').contentWindow.__tankTest.d().players.length===2",12000,"Tank does not start two real players");checkpoint("Tank local two real players created");
   String tank="document.querySelector('#arenaTankLayer iframe').contentWindow.__tankTest.d()";
-  until(w,tank+".local.every(d=>d.ready)",20000,"Tank local controllers not neutral-ready");checkpoint("Tank local controllers neutral-ready");
+  checkpoint("Tank initial generic state="+json(w,tank));
+  eval(w,"__g({},{});true");Thread.sleep(300);
+  until(w,tank+".local.every(d=>d.ready)",25000,"Tank local controllers not neutral-ready: "+json(w,tank));checkpoint("Tank local controllers neutral-ready");
   if(json(w,tank).optBoolean("paused")){eval(w,"__g({b:[12]},{});true");Thread.sleep(350);eval(w,"__g({},{});true");}
   until(w,"!"+tank+".paused",10000,"Tank paused after orientation or resume");checkpoint("Tank not paused");
   // The 110-simulation-frame intro can be much slower than wall time in emulator.
