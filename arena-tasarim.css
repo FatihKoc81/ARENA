@@ -206,3 +206,11 @@ html.az-nav #azNav{display:block}
  letter-spacing:calc(-.4*var(--u));color:#fff;text-align:center}
 #azHome .az-oyunk>span.az-etiket.iki{height:33%;bottom:3%;border-radius:calc(44*var(--u))}
 #azHome .az-oyunk>span.az-etiket.iki>b{white-space:normal;font-size:calc(34*var(--u));line-height:1}
+
+/* Tetrix approved artwork: fill only its own home card, without another inset. The label remains the existing live title. */
+#azHome .az-oyunk[data-az-oyun="tetrisPro"] .az-ok-res{left:0;right:0;top:0;bottom:25%}
+#azHome .az-oyunk[data-az-oyun="tetrisPro"] .az-ok-res.svg img{inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;transform:none;border-radius:0}
+
+/* The five owner-approved square logo cards fill their own artwork area; no secondary inset. */
+#azHome .az-oyunk:is([data-az-oyun="halkalar"],[data-az-oyun="ipUstasi"],[data-az-oyun="renkYolu"],[data-az-oyun="blokbulmaca"],[data-az-oyun="blokKaydir"]) .az-ok-res{left:0;right:0;top:0;bottom:25%}
+#azHome .az-oyunk:is([data-az-oyun="halkalar"],[data-az-oyun="ipUstasi"],[data-az-oyun="renkYolu"],[data-az-oyun="blokbulmaca"],[data-az-oyun="blokKaydir"]) .az-ok-res.svg img{inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;transform:none;border-radius:0}
