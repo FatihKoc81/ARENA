@@ -379,13 +379,13 @@
   function xpYaz(kap, p) { var ih = Motor.seviyeIhtiyac(p.lv); kap.querySelector(".lvr").textContent = p.lv; kap.querySelector(".xpp span").textContent = "Lv." + p.lv; kap.querySelector(".xpp em").textContent = p.xp + "/" + ih; kap.querySelector(".xpp i").style.width = Math.round(100 * Math.min(1, p.xp / ih)) + "%"; }
   function altinYaz(n) { root.querySelectorAll(".alt2 b").forEach(function (e) { e.textContent = n; e.parentNode.classList.remove("pop"); void e.offsetWidth; e.parentNode.classList.add("pop"); }); }
 
-  function ac() {
+  function ac(direct) {
     css();
     if (!root) { root = D.createElement("div"); root.id = "mbk"; D.body.appendChild(root); }
     root.style.display = "flex";
     root.onclick = tikla;
     root.onpointerdown = tutBasla;
-    acilis(); saatBaslat();
+    if(direct){var z=W.ArenaZorluk&&W.ArenaZorluk.al?ZORLUKLAR[W.ArenaZorluk.al("matBulmaca")-1]:oku("arenaMatBulmacaZorluk","Kolay");basla(ZORLUKLAR.indexOf(z)>=0?z:"Kolay",false);}else acilis(); saatBaslat();
     W.addEventListener("resize", boyut);
     try { W.dispatchEvent(new CustomEvent("arena:game-start", { detail: { id: "matBulmaca" } })); } catch (e) {}
     return true;
@@ -412,6 +412,7 @@
   }
 
   function basla(z, meydan) {
+    durdur();
     if (!meydan) yaz("arenaMatBulmacaZorluk", z);
     st = meydan ? Motor.yeniBulmaca("Orta", Motor.tohumRng(Motor.gunTohum(Motor.gunAnahtar()))) : Motor.yeniBulmaca(z);
     st.meydan = !!meydan; z = st.zorluk; sure = 0; odak = "izgara"; havuzSec = 0;
@@ -675,7 +676,7 @@
 
   W.ArenaMatBulmaca = { ac: ac, kapat: kapat, acik: acik, motor: Motor, durum: function () { return st; } };
   W.ArenaMiniOyunlar = Object.assign({}, prev || {}, {
-    ac: function (k) { if (k === "matBulmaca") return ac(); return prev && prev.ac ? prev.ac(k) : false; },
+    ac: function (k) { if (k === "matBulmaca") return ac(true); return prev && prev.ac ? prev.ac(k) : false; },
     varMi: function (k) { return k === "matBulmaca" || !!(prev && prev.varMi && prev.varMi(k)); },
     kapat: function () { if (acik()) kapat(); else if (prev && prev.kapat) prev.kapat(); },
     liste: function () { var l = prev && prev.liste ? prev.liste() : []; return l.indexOf("matBulmaca") < 0 ? l.concat("matBulmaca") : l; }
