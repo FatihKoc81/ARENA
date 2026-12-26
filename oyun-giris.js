@@ -25,7 +25,7 @@
   function bilgi(id) {
     var o = OYUN[id]; if (o) return o;
     var d = (H().defs || {})[id]; if (!d) return null;
-    return { ad: d.name, ikon: d.icon || "🎮", arka: "#0a0f24", tur: RAKIP[id] ? "rakip" : "solo", kural: d.desc || "", genel: true };
+    return { ad: d.name, ikon: d.icon || "🎮", arka: "#0a0f24", tur: RAKIP[id] ? "rakip" : "solo", kural: id === "passaparola" ? "28 harf, orta zorlukta 240 saniye. Her harfin sorusunu bil, bilemezsen pas geç; pas geçilenlere sonra tekrar dönersin." : (d.desc || ""), genel: true };
   }
 
   function H() { return window.ArenaHub || {}; }
