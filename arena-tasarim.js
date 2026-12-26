@@ -224,7 +224,7 @@ var IZ_KUTU=IZ_RENK_ID;/* ilk sayfadaki 20 oyunun hepsi */
 var IZ_IKI={};
 var IZ_SHARP={"kuleZipla":1,"hizliKarar":1,"passaparola":1,"rotasyon":1,"wordScramble":1,"islem":1,"blokbulmaca":1,"blokKaydir":1,"yapboz":1,"matBulmaca":1,"halkalar":1,"solitaire":1,"memory":1,"mathSprint":1};
 function izResim(id){
- if(["renkYolu","tetrisPro","blokbulmaca","blokKaydir"].includes(id))return {src:"assets/game-art/oyun-"+id+".svg?v=293",cls:"svg"};
+ if(["renkYolu","tetrisPro","blokbulmaca","blokKaydir","halkalar","ipUstasi"].includes(id))return {src:"assets/game-art/oyun-"+id+".svg?v=294",cls:"svg"};
  if(id==="okbulmaca")return {src:"assets/game-logo/okbulmaca.webp?v=291",cls:"svg"};
  if(IZ_SHARP[id])return {src:"assets/game-logo/"+id+".webp?v=292",cls:"ref"};
  if(IZ_KUTU[id])return {src:A+'kutu-'+id+'.webp?v=1',cls:'ref kutu'};
