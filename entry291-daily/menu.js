@@ -4,8 +4,8 @@
 const ana=document.getElementById('ana'),title=document.querySelector('body>h1');
 if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
-{id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','hizliKarar','genelKultur','passaparola','rotasyon','wordScramble','islem'],planned:[]},
-{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','colorSort','matchTriple','colorHunt','colorMemory','kuleZipla','renkYolu','bilardo'],planned:[]},
+{id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','hizliKarar','passaparola','rotasyon','wordScramble','islem'],planned:[]},
+{id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','colorSort','matchTriple','colorMemory','kuleZipla','renkYolu','bilardo'],planned:[]},
 {id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','ticTacToe','kelime','miniSudoku','game2048','blokbulmaca','okbulmaca','blokKaydir','yapboz','matBulmaca','halkalar','solitaire','memory','mathSprint','mangala','kartParti'],planned:[]},
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla ve Batak masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','checkers'],planned:[]},
 ];
@@ -31,7 +31,6 @@ wordle:{name:'Kelime Dedektifi',icon:'🟩',desc:'Altı denemede beş harfli kel
 snake:{name:'Neon Yılan',icon:'🐍',desc:'Yemleri topla, büyü, duvarlara çarpma',re:/__arena_snake__/i},
 checkers:{name:'Dama',icon:'⚫',desc:'Türk daması: taşlar düz ve yana gider',re:/__arena_checkers__/i},
 hizliKarar:{name:'Hızlı Karar',icon:'⏱️',desc:'Sınırlı sürede doğru cevabı bul',re:/__arena_hizli_karar__/i},
-genelKultur:{name:'Genel Kültür',icon:'🌍',desc:'Tüm konulardan seçme sorular',re:/__arena_genel_kultur__/i},
 canliSalon:{name:'Canlı Salon · Tavla',icon:'🎙️',desc:'Arkadaşlarınla farklı şehirlerden sesli, çevrimiçi tavla',re:/__arena_canli_salon__/i},
 miniSudoku:{name:'Sudoku Pro',icon:'🔢',desc:'1–9 rakamlarıyla klasik Sudoku çöz',re:/__arena_extra_sudoku__/i},
 nonogram:{name:'Piksel Bulmaca',icon:'🧩',desc:'Satır ve sütun ipuçlarıyla resmi çöz',re:/__arena_nonogram__/i},
@@ -49,7 +48,7 @@ connectFour:{name:'Dörtlü Düello',icon:'🔴',desc:'Dört taşı yan yana get
 minesweeper:{name:'Mayın Avcısı',icon:'💣',desc:'Sayı ipuçlarıyla mayınları bul',re:/__arena_extra_mines__/i},
 colorSort:{name:'Renk Tüpleri',icon:'🧪',desc:'200 giderek zorlaşan seviyede parlak topları ayır',re:/__arena_extra_color__/i},
 matchTriple:{name:'Raf Eşleştir',icon:'🛒',desc:'Aynı 3 ürünü aynı rafa diz',re:/__arena_match_triple__/i},
-colorMemory:{name:'Renk Hafızası',icon:'🧠',desc:'Renk dizisini ezberle · 20 seviye',re:/__arena_extra_cmemory__/i},colorHunt:{name:'Ton Avı',icon:'🎨',desc:'Farklı renk tonunu bul · 20 seviye',re:/__arena_extra_chunt__/i},
+colorMemory:{name:'Renk Hafızası',icon:'🧠',desc:'Renk dizisini ezberle · 20 seviye',re:/__arena_extra_cmemory__/i},
 memory:{name:'Eşleştirme Ustası',icon:'🧠',desc:'Aynı sembolleri eşleştir',re:/__arena_extra_memory__/i},
 
 };
@@ -372,9 +371,9 @@ function category(id,push){
  const panel=home.querySelector('.ar-categories');if(!panel)return;
  const live=c.games.filter(canli).map(k=>({id:k,...defs[k]}));
  const categoryArt={bilgi:'knowledge',kelime:'words',masa:'table',sudoku:'logic',sayi:'numbers',renk:'colors',dikkat:'memory',refleks:'reflex',zeka:'logic',klasik:'numbers',kart:'table',strateji:'logic',aksiyon:'reflex',diger:'colors'}[id]||'knowledge';
- const gameArt={passaparola:'words',kelime:'words',wordle:'words',rotasyon:'words',wordScramble:'words',miniSudoku:'logic',nonogram:'logic',game2048:'logic',minesweeper:'logic',memory:'numbers',islem:'numbers',matBulmaca:'numbers',mathSprint:'numbers',snake:'reflex',reflexTap:'reflex',carJam:'reflex',colorSort:'colors',liquidSort:'colors',ballSort:'colors',matchTriple:'colors',colorHunt:'colors',colorMemory:'colors'};
+ const gameArt={passaparola:'words',kelime:'words',wordle:'words',rotasyon:'words',wordScramble:'words',miniSudoku:'logic',nonogram:'logic',game2048:'logic',minesweeper:'logic',memory:'numbers',islem:'numbers',matBulmaca:'numbers',mathSprint:'numbers',snake:'reflex',reflexTap:'reflex',carJam:'reflex',colorSort:'colors',liquidSort:'colors',ballSort:'colors',matchTriple:'colors',colorMemory:'colors'};
  // Sahip 2026-11-28: her oyunun kendi simgesi (tools/oyun-simgeleri.py → assets/game-art/oyun-<id>.svg).
- const OYUN_SIMGE=new Set(['tankBattleCity','superPati','tetrisPro','halkalar','kumblok','satranc','blokbulmaca','okbulmaca','blokKaydir','yapboz','halkalar','solitaire','okey','yuzbir','canliSalon','batak','checkers','connectFour','ticTacToe','passaparola','kelime','wordle','rotasyon','wordScramble','miniSudoku','game2048','memory','islem','mathSprint','snake','reflexTap','colorSort','matchTriple','colorHunt','colorMemory']);
+ const OYUN_SIMGE=new Set(['tankBattleCity','superPati','tetrisPro','halkalar','kumblok','satranc','blokbulmaca','okbulmaca','blokKaydir','yapboz','halkalar','solitaire','okey','yuzbir','canliSalon','batak','checkers','connectFour','ticTacToe','passaparola','kelime','wordle','rotasyon','wordScramble','miniSudoku','game2048','memory','islem','mathSprint','snake','reflexTap','colorSort','matchTriple','colorMemory']);
  if(!document.getElementById('arKategoriSimetri')){const st=document.createElement('style');st.id='arKategoriSimetri';
   // Sahip 2026-11-28 "Oyunları yukarı alma. Simetrik olsun. Tüm kategoriler için": kartlar başlık ile alt menü arasında dikeyde ortalanır; sığmazsa üstten kayar (safe).
   st.textContent='html body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list.ar-inline-game-list{flex:1 1 auto!important;min-height:0!important;align-content:safe center!important;overflow-y:auto!important;padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))}';
@@ -389,13 +388,13 @@ function category(id,push){
  // Sahip 2026-12-13: masa hariç tüm kategorilerde vitrin kartı (renkli parlak çerçeve, büyük sahne görseli, köşe simgesi, oynat düğmesi, yıldız + çizgi).
  const vitrin=id!=='masa',KRENK=['#3ee06a','#ffb627','#a65bff','#2f9bff'];
  // Sahip 2026-12-13 "3 boyutlu olsun": her oyunun 3B sahne görseli (tools/kart3d-studio.js → assets/kart3d/<id>.webp).
- const KART3D=new Set(["ballSort", "blokKaydir", "blokbulmaca", "carJam", "colorHunt", "colorMemory", "colorSort", "game2048", "halkalar", "islem", "kelime", "kumblok", "liquidSort", "matchTriple", "mathSprint", "memory", "miniSudoku", "okbulmaca", "passaparola", "reflexTap", "renkBlok", "rotasyon", "satranc", "snake", "solitaire", "superPati", "tankBattleCity", "tetrisPro", "ticTacToe", "wordScramble", "yapboz"]);
+ const KART3D=new Set(["ballSort", "blokKaydir", "blokbulmaca", "carJam", "colorMemory", "colorSort", "game2048", "halkalar", "islem", "kelime", "kumblok", "liquidSort", "matchTriple", "mathSprint", "memory", "miniSudoku", "okbulmaca", "passaparola", "reflexTap", "renkBlok", "rotasyon", "satranc", "snake", "solitaire", "superPati", "tankBattleCity", "tetrisPro", "ticTacToe", "wordScramble", "yapboz"]);
  // Açılış hızı: kategori kartlarının 3B görselleri ana sayfa açıldıktan sonra boşta sırayla önbelleğe alınır, kategori açılınca beklenmez
  if(!window.__kart3dOnYukle)(function(){window.__kart3dOnYukle=1;const sira=Array.from(KART3D);let i=0;const bosta=window.requestIdleCallback||function(f){return setTimeout(f,200);};function sonraki(){if(i>=sira.length)return;const im=new Image();im.decoding='async';im.onload=im.onerror=function(){bosta(sonraki);};im.src='assets/kart3d/'+sira[i++]+'.webp?v=3';}function basla(){setTimeout(function(){bosta(sonraki);},1500);}if(document.readyState==='complete')basla();else window.addEventListener('load',basla,{once:true});})();
- const cards=live.map((g,n)=>{const src='assets/game-art/'+(OYUN_SIMGE.has(g.id)?'oyun-'+g.id:(gameArt[g.id]||categoryArt))+'.svg';
+ const cards=live.map((g,n)=>{const src=g.id==='okbulmaca'?'assets/game-logo/okbulmaca.webp?v=291':'assets/game-art/'+(OYUN_SIMGE.has(g.id)?'oyun-'+g.id:(gameArt[g.id]||categoryArt))+'.svg';
   if(!vitrin)return '<button class="ar-game-card'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" data-launch="'+g.id+'"><i class="ar-game-art"><img loading="eager" decoding="async" src="'+src+'" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span></button>';
   const r=KRENK[n===0?0:1+((n-1)%3)];
-  return '<button class="ar-game-card ar-kart-vitrin'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" style="--kr:'+r+'" data-launch="'+g.id+'"><b class="akv-sahne'+(KART3D.has(g.id)?' akv-3d':'')+'" aria-hidden="true"><img loading="eager" decoding="async" src="'+(KART3D.has(g.id)?'assets/kart3d/'+g.id+'.webp?v=3':src)+'" alt=""></b><i class="ar-game-art"><img loading="eager" decoding="async" src="'+src+'" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span><em class="akv-oyna" aria-hidden="true"></em><u class="akv-alt" aria-hidden="true"><b>🏆</b><s></s></u></button>';}).join('');
+  return '<button class="ar-game-card ar-kart-vitrin'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" style="--kr:'+r+'" data-launch="'+g.id+'"><b class="akv-sahne'+(KART3D.has(g.id)?' akv-3d':'')+'" aria-hidden="true"><img loading="eager" decoding="async" src="'+(g.id==='okbulmaca'?src:KART3D.has(g.id)?'assets/kart3d/'+g.id+'.webp?v=3':src)+'" alt=""></b><i class="ar-game-art"><img loading="eager" decoding="async" src="'+src+'" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span><em class="akv-oyna" aria-hidden="true"></em><u class="akv-alt" aria-hidden="true"><b>🏆</b><s></s></u></button>';}).join('');
  const planned=c.planned.map(n=>'<div class="ar-game-card soon"><i>🔒</i><span><strong>'+n+'</strong><small>Yakında eklenecek</small></span></div>').join('');
  panel.classList.add('is-open');panel.classList.remove('ac-yeni');panel.dataset.openCategory=id;
  const zihin=id==='bilgi'&&window.ArenaZihinMeydani;

@@ -13,7 +13,7 @@
   // Zorluğun gerçekten bir ayara bağlı olduğu oyunlar (giriş ekranı seçiciyi yalnız bunlarda gösterir).
   var VAR = {};
   ("ticTacToe xox connectFour checkers satranc mangala kartParti bilardo canliSalon okey yuzbir batak " +
-   "snake tetrisPro superPati kuleZipla renkYolu tankBattleCity mathSprint hizliKarar genelKultur colorHunt colorMemory " +
+   "snake tetrisPro superPati kuleZipla renkYolu tankBattleCity mathSprint hizliKarar colorMemory " +
    "minesweeper miniSudoku memory nonogram wordle wordScramble game2048 solitaire matBulmaca colorSort okbulmaca " +
    "passaparola kelime islem rotasyon halkalar blokbulmaca matchTriple").split(" ").forEach(function (k) { if (k) VAR[k] = 1; });
 

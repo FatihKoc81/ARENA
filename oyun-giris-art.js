@@ -20,7 +20,6 @@
     snake:["#16453a","#1c2e46","#09192a",""],
     checkers:["#693b21","#3d302c","#201520","checkers"],
     hizliKarar:["#245862","#274d51","#142635","hizliKarar"],
-    genelKultur:["#245785","#2c4672","#141c3a","genelKultur"],
     miniSudoku:["#235985","#193758","#101f3d","miniSudoku"],
     nonogram:["#45466a","#3e395b","#1c2039",""],
     mathSprint:["#4b3b65","#255273","#151c35","mathSprint"],
@@ -40,7 +39,6 @@
     colorSort:["#4c3977","#25496b","#1a203c","colorSort"],
     matchTriple:["#66513b","#3e3f44","#23222b","matchTriple"],
     colorMemory:["#2e466d","#533574","#191e3c","colorMemory"],
-    colorHunt:["#385d80","#523d7f","#172237",""],
     memory:["#593769","#3e3d74","#191c35","memory"]
   };
   const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
@@ -108,9 +106,6 @@
         b+=group('<ellipse cx="'+x+'" cy="'+y+'" rx="'+r+'" ry="67" fill="none" stroke="#111b38" stroke-width="43" opacity=".9"/><ellipse cx="'+x+'" cy="'+(y-8)+'" rx="'+r+'" ry="67" fill="none" stroke="'+c+'" stroke-width="37"/><ellipse cx="'+x+'" cy="'+(y-14)+'" rx="'+(r-3)+'" ry="62" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="8"/>',"rotate("+rot+" "+x+" "+y+")");
       });
       a=shadow(b+rect(310,863,280,132,30,"#255a81","stroke='#85dffc' stroke-width='6' opacity='.72'")+rect(323,873,254,112,25,"url(#shine)"));
-    }else if(id==="colorHunt"){
-      a=shadow(rect(127,376,646,646,36,"#1a2b4d","stroke='#83b9ed' stroke-width='5'")+grid(5,5,151,400,121,(i,j,x,y)=>tile(x,y,111,111,(i===3&&j===2)?"#58c7d8":"#3eb8cf")));
-      a+=circle(570,697,51,"none","stroke='#e4fbff' stroke-opacity='.58' stroke-width='5' stroke-dasharray='9 12'");
     }else if(id==="nonogram"){
       let p=["0011100","0111110","1111111","1111111","0111110","0011100","0001000"];
       a=shadow(rect(145,370,610,650,31,"#29344e","stroke='#c7b8ed' stroke-width='6'")+grid(7,7,199,456,74,(i,j,x,y)=>tile(x,y,67,67,p[j][i]==="1"?"#a77ad9":"#edf0e6",""))+[3,5,7,7,5,3,1].map((v,i)=>txt(231+i*74,426,v,25)).join(""));

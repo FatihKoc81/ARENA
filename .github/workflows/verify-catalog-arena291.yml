@@ -1,0 +1,75 @@
+name: ARENA Test291 catalogue and gameplay pre-sign QA
+on:
+  push:
+    branches: [candidate/arena-test-entry-291]
+    paths: ['.github/workflows/verify-catalog-arena291.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compile:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-entry-291'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify exact released Test predecessor and source contract
+        run: |
+          set -euo pipefail
+          node --test tests/arena-test-firebase.test.cjs
+          curl --fail --location --retry 3 --max-time 180 --silent --show-error https://github.com/FatihKoc81/ARENA/releases/download/arena-test-google-289/ArenaTest.apk -o BaseArenaTest.apk
+          echo 'b7aae04a8eed50bbb05cf4144028c2662e36369595c38ee20376b63b1d1f01e8  BaseArenaTest.apk' | sha256sum --check --strict
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs BaseArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/aapt" dump badging BaseArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1450' versionName='1.0.289'"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '51882119017'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.290-signed
+          path: verified290
+      - name: Require immutable verified Test290 artifact
+        run: |
+          set -euo pipefail
+          echo '99e51e8b1d25ba855507af41a2935c3928587be585ce46153ba11f0b9c6ab1dd  verified290/ArenaTest.apk' | sha256sum --check --strict
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs verified290/ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging verified290/ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1451' versionName='1.0.290'"
+      - name: Apply Test-only entry and Aslan removal patch
+        run: |
+          set -euo pipefail
+          python tools/arena-test-entry291.py verified290/ArenaTest.apk ArenaTest-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -f -P 16 4 ArenaTest-unsigned.apk ArenaTest-aligned.apk
+      - name: Real catalog card entry routing and responsive labels
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts playwright
+          npx playwright install --with-deps chromium
+          python - <<'PY2'
+          import zipfile
+          for file,folder in [('BaseArenaTest.apk','entry-old'),('ArenaTest-unsigned.apk','entry-new')]:
+              with zipfile.ZipFile(file) as z:
+                  for n in z.namelist():
+                      if n.startswith('assets/public/'):z.extract(n,folder)
+          PY2
+          node tools/arena-entry-runtime291.cjs
+          PATI_QA_ROOT="$PWD/entry-new/assets/public" node tools/arena-dedicated-runtime291.cjs
+          RENK_QA_ROOT="$PWD/entry-new/assets/public" RENK_QA_OUT="$PWD/entry291-qa" node tools/arena-renk-runtime291.cjs
+          HIZLI_QA_ROOT="$PWD/entry-new/assets/public" HIZLI_QA_OUT="$PWD/entry291-qa" node tools/arena-hizli-runtime291.cjs
+          cp entry-new/assets/public/*-menu-960x432.png entry291-qa/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: entry291-presign-visual-and-routing
+          path: entry291-qa/
+          if-no-files-found: error

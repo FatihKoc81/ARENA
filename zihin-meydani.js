@@ -1,7 +1,6 @@
 // zihin-meydani.js — "Zihin Meydanı" kategorisi: tasarımdaki 7 kartlı görünüm + iki yeni bilgi oyunu.
 //  - window.ArenaZihinMeydani.html()  : kategori açıldığında menu.js'nin gösterdiği kart ızgarası
 //  - Hızlı Karar  : her soruya 8 saniye, 3 can; canlar bitene kadar seri yap
-//  - Genel Kültür : Kolay / Orta / Zor seçip 10 soruluk tur
 // Sorular sorular.js içindeki milyonerSorulari bankasından alınır (her seviyede 15 soru, kolaydan zora).
 (function () {
   "use strict";
@@ -10,7 +9,6 @@
   var KARTLAR = [
     { id: "milyoner", ad: "Trilyoner", alt: "Genel kültür ve bilgi yarışması", resim: "milyoner", renk: "mor" },
     { id: "hizliKarar", ad: "Hızlı Karar", alt: "Sınırlı sürede doğru cevabı bul", resim: "hizli", renk: "kizil" },
-    { id: "genelKultur", ad: "Genel Kültür", alt: "Tüm konulardan seçme sorular", resim: "genel", renk: "erguvan" }
   ];
 
 
@@ -98,6 +96,7 @@
     ".zq-buton{display:block;width:100%;min-height:52px;margin-top:10px;border-radius:16px;border:1px solid #f5cf62;background:linear-gradient(145deg,#f7d46b,#c18a1d 55%,#8a5a0c);color:#2b1800;font:900 16px system-ui,sans-serif;cursor:pointer}",
     ".zq-buton.ikinci{border-color:#6a8fe0;background:linear-gradient(145deg,#1d4a8c,#0d2550);color:#fff}",
     ".zq-zorluk{display:flex;flex-direction:column;gap:10px;width:min(100%,420px);margin:18px auto 0}",
+    "#zmOyun.hk{background:radial-gradient(ellipse at 50% -15%,#50255f 0,#1b2546 42%,#0a1429 100%);padding:max(8px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));gap:clamp(7px,1.5vh,13px);overflow:auto;align-items:center}#zmOyun.hk>.zq-ust+*{margin-top:0!important}#zmOyun.hk>:last-child{margin-bottom:0!important}#zmOyun.hk>.zq-ust{width:min(100%,520px);min-height:54px}#zmOyun.hk .zq-btn-ikon{width:50px;height:50px;border-radius:14px;background:linear-gradient(#4d4569,#262c4a);box-shadow:inset 0 2px #ffffff33,0 3px 6px #0007;font-size:23px}#zmOyun.hk .zq-ust h2{font-size:clamp(24px,7vw,34px)}#zmOyun.hk .hk-hero{position:relative;flex:none;width:min(100%,520px);height:clamp(98px,21dvh,195px);display:grid;place-items:center;overflow:hidden;border-radius:20px;border:1px solid #bf9a58;background:radial-gradient(ellipse at 50% 50%,#57334b 0,#292b4f 45%,#15213c 100%);box-shadow:inset 0 1px #fff2,0 5px 13px #0005}#zmOyun.hk .hk-hero svg{height:94%;width:auto;max-width:90%;filter:drop-shadow(0 3px 8px #0008)}#zmOyun.hk .zq-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(100%,520px);margin:0;flex:none}#zmOyun.hk .zq-cip{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 3px;min-height:clamp(52px,8vh,70px);border-radius:12px;background:linear-gradient(#384764,#182b49);border:1px solid #d1ad6a;box-shadow:inset 0 1px #fff2,0 3px 6px #0006;color:#fff4d2;font:850 clamp(13px,4.2vw,19px)/1.08 system-ui;white-space:nowrap}#zmOyun.hk .zq-cip small{font:750 clamp(10px,3.1vw,13px)/1 system-ui;color:#e6cc9a}#zmOyun.hk .hk-timer{width:min(100%,520px);display:flex;align-items:center;gap:8px;flex:none}#zmOyun.hk .zq-sure{height:13px;flex:1;width:auto;margin:0;border:1px solid #7593a9;background:#0e2036}#zmOyun.hk #zqKalan{flex:none;min-width:43px;text-align:center;font:900 16px system-ui;color:#ffe2a0}#zmOyun.hk .zq-soru{width:min(100%,520px);flex:1 1 0;min-height:90px;margin:0;padding:12px 10px;border-radius:17px;border:1px solid #e5b95f;background:linear-gradient(#384365,#212b48);color:#fff6df;font:850 clamp(16px,4.8vw,24px)/1.3 system-ui;box-shadow:inset 0 1px #fff2,0 5px 12px #0006;overflow-wrap:anywhere}#zmOyun.hk .zq-secenekler{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;gap:9px;margin:0;flex:none;width:min(100%,520px)}#zmOyun.hk .zq-sec{min-height:clamp(53px,9vh,78px);padding:8px 12px;border-radius:14px;border:2px solid #d7bc79;background:linear-gradient(#315a75,#193751);box-shadow:inset 0 2px #ffffff26,0 4px 8px #0007;font:800 clamp(15px,4.6vw,21px)/1.15 system-ui;text-align:left;overflow-wrap:anywhere}#zmOyun.hk .zq-sec b{display:grid;place-items:center;flex:none;width:34px;height:34px;min-width:34px;border-radius:9px;background:#183047;color:#ffe2a0;border:1px solid #baa269;font:900 17px system-ui}#zmOyun.hk .zq-sec span{min-width:0;flex:1;text-align:center}#zmOyun.hk .zq-sec.dogru{background:linear-gradient(#1b9367,#0a4e3b);border-color:#80f0b0}#zmOyun.hk .zq-sec.yanlis{background:linear-gradient(#9e354d,#681b2d);border-color:#ff91a7}#zmOyun.hk .zq-sonuc{margin:auto!important}#zmOyun.hk .zq-ust h2+span{width:50px!important}@media(max-height:620px){#zmOyun.hk{gap:6px}#zmOyun.hk .hk-hero{height:100px}#zmOyun.hk>.zq-ust{min-height:48px}#zmOyun.hk .zq-btn-ikon{width:46px;height:46px}#zmOyun.hk .zq-soru{min-height:75px}}",
     ".zq-zorluk p{text-align:center;color:#dfe6ff;margin:0 0 4px}"
   ].join("\n");
 
@@ -178,12 +177,11 @@
   }
 
   function ac(id) {
+    if(id!=="hizliKarar")return false;
     kur();
     if (!soruBankasi().length) return false;
     root.classList.add("ac");
-    if (id === "hizliKarar") hizliBaslat();
-    else if (window.ArenaZorluk) genelBaslat(window.ArenaZorluk.al("genelKultur") - 1); // zorluk giriş ekranında seçildi (sahip 2026-12-19)
-    else genelSecim();
+    hizliBaslat();
     return true;
   }
 
@@ -193,38 +191,23 @@
     oyun = { tur: "hizliKarar", baslik: "Hızlı Karar", resim: "hizli", sorular: soruSec(120, 0, 9, true), i: 0, puan: 0, can: ZR("hizliKarar", [5, 3, 2, 1]), canMax: ZR("hizliKarar", [5, 3, 2, 1]), sure: ZR("hizliKarar", [11000, 8000, 6000, 4500]) };
     soruGoster();
   }
-  // Genel Kültür: zorluk seçimi
-  function genelSecim() {
-    oyun = null;
-    root.innerHTML = ust("Genel Kültür") + '<div class="zq-res" style="background-image:url(assets/zihin/genel.webp)"></div>' +
-      '<div class="zq-zorluk"><p>Zorluk seç · 10 soru · en iyi: <b>' + enIyi("genelKultur") + "/10</b></p>" +
-      '<button class="zq-buton ikinci" data-zq="zorluk" data-z="0">🌱 Kolay</button>' +
-      '<button class="zq-buton ikinci" data-zq="zorluk" data-z="1">🔥 Orta</button>' +
-      '<button class="zq-buton" data-zq="zorluk" data-z="2">👑 Zor</button></div>';
-  }
-  function genelBaslat(z) {
-    var araliklar = [[0, 4], [5, 9], [10, 14], [12, 14]], a = araliklar[z] || araliklar[0];
-    oyun = { tur: "genelKultur", baslik: "Genel Kültür", resim: "genel", sorular: soruSec(10, a[0], a[1]), i: 0, puan: 0, can: -1, sure: 0, z: z };
-    soruGoster();
-  }
-
   function soruGoster() {
     var o = oyun; if (!o) return;
     clearInterval(o.tik); clearTimeout(o.bekle);
     if (o.i >= o.sorular.length || o.can === 0) { bitir(); return; }
     var q = o.sorular[o.i], harf = ["A", "B", "C", "D"];
-    var cip = o.tur === "hizliKarar"
-      ? '<span class="zq-cip">' + "❤️".repeat(o.can) + "🖤".repeat(Math.max(0, (o.canMax || 3) - o.can)) + '</span><span class="zq-cip">⭐ ' + o.puan + '</span><span class="zq-cip">🏆 ' + enIyi("hizliKarar") + "</span>"
-      : '<span class="zq-cip">Soru ' + (o.i + 1) + " / " + o.sorular.length + '</span><span class="zq-cip">✅ ' + o.puan + "</span>";
-    root.innerHTML = ust(o.baslik) + '<div class="zq-res" style="background-image:url(assets/zihin/' + o.resim + '.webp)"></div>' +
-      '<div class="zq-bar">' + cip + "</div>" + (o.sure ? '<div class="zq-sure"><i id="zqSure"></i></div>' : "") +
-      '<div class="zq-soru">' + esc(q.soru) + '</div><div class="zq-secenekler">' +
-      q.secenekler.map(function (s, k) { return '<button class="zq-sec" data-zq="cevap" data-k="' + k + '"><b>' + harf[k] + ")</b><span>" + esc(s) + "</span></button>"; }).join("") + "</div>";
+    root.classList.add("hk");
+    var cip='<span class="zq-cip"><small>CAN</small><b>♥ '+o.can+' / '+o.canMax+'</b></span><span class="zq-cip"><small>PUAN</small><b>★ '+o.puan+'</b></span><span class="zq-cip"><small>REKOR</small><b>🏆 '+enIyi("hizliKarar")+'</b></span>';
+    var hero='<div class="hk-hero" aria-hidden="true"><svg viewBox="0 0 260 210" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="hkFace" cx=".32" cy=".2" r=".95"><stop stop-color="#c95c70"/><stop offset=".6" stop-color="#772b51"/><stop offset="1" stop-color="#301839"/></radialGradient><linearGradient id="hkMetal" x2="1" y2="1"><stop stop-color="#fff5b7"/><stop offset=".45" stop-color="#c49548"/><stop offset=".8" stop-color="#fff0ad"/><stop offset="1" stop-color="#8c5923"/></linearGradient></defs><path d="M12 113h42M17 135h31M205 88h38M211 108h37" fill="none" stroke="#f8cb70" stroke-width="5" stroke-linecap="round" opacity=".75"/><path d="M128 13c-13 0-13 17 0 17s13-17 0-17z" fill="none" stroke="url(#hkMetal)" stroke-width="8"/><rect x="115" y="31" width="28" height="18" rx="5" fill="url(#hkMetal)"/><rect x="185" y="47" width="17" height="19" rx="4" fill="url(#hkMetal)" transform="rotate(40 193 56)"/><circle cx="129" cy="121" r="77" fill="#161b30" stroke="url(#hkMetal)" stroke-width="9"/><circle cx="129" cy="121" r="64" fill="url(#hkFace)" stroke="#f9db94" stroke-width="3"/>';
+    for(var tick=0;tick<12;tick++){var t=tick*Math.PI/6, x=Math.sin(t),y=-Math.cos(t);hero+='<line x1="'+(129+x*49)+'" y1="'+(121+y*49)+'" x2="'+(129+x*58)+'" y2="'+(121+y*58)+'" stroke="#ffe2a0" stroke-width="3" stroke-linecap="round"/>';}
+    hero+='<path d="M129 121 172 86" fill="none" stroke="#ffd15d" stroke-width="7" stroke-linecap="round"/><path d="M129 121 111 139" stroke="#f3af58" stroke-width="5" stroke-linecap="round"/><circle cx="129" cy="121" r="8" fill="#fff1c0" stroke="#bf883e" stroke-width="3"/><path d="m220 42-23 42h18l-14 40 37-51h-20z" fill="#f7ca66" stroke="#ffe9ac" stroke-width="2"/></svg></div>';
+    root.innerHTML=ust(o.baslik)+hero+'<div class="zq-bar">'+cip+'</div><div class="hk-timer"><div class="zq-sure" role="progressbar" aria-label="Kalan süre" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="zqSure"></i></div><b id="zqKalan">'+Math.ceil(o.sure/1000)+' sn</b></div>'+
+      '<div class="zq-soru">'+esc(q.soru)+'</div><div class="zq-secenekler">'+q.secenekler.map(function(s,k){return '<button class="zq-sec" data-zq="cevap" data-k="'+k+'"><b>'+harf[k]+'</b><span>'+esc(s)+'</span></button>';}).join("")+'</div>';
     if (o.sure) {
-      var bas = Date.now(), cubuk = root.querySelector("#zqSure");
+      var bas = Date.now(), cubuk = root.querySelector("#zqSure"), zamanYazi=root.querySelector("#zqKalan");
       o.tik = setInterval(function () {
         var kalan = Math.max(0, 1 - (Date.now() - bas) / o.sure);
-        if (cubuk) cubuk.style.transform = "scaleX(" + kalan + ")";
+        if (cubuk) {cubuk.style.transform = "scaleX(" + kalan + ")";cubuk.parentElement.setAttribute("aria-valuenow",String(Math.round(kalan*100)));} if(zamanYazi)zamanYazi.textContent=Math.ceil(kalan*o.sure/1000)+" sn";
         if (kalan <= 0) { clearInterval(o.tik); cevapla(-1); }
       }, 50);
     }
@@ -254,15 +237,14 @@
     var a = b.dataset.zq;
     if (a === "kapat") kapat();
     else if (a === "cevap") cevapla(Number(b.dataset.k));
-    else if (a === "zorluk") genelBaslat(Number(b.dataset.z));
-    else if (a === "tekrar") { var t = oyun && oyun.tur; if (t === "hizliKarar") hizliBaslat(); else if (oyun && oyun.z != null) genelBaslat(oyun.z); else genelSecim(); }
+    else if (a === "tekrar") hizliBaslat();
   }
 
   window.ArenaZihinMeydani = {
     html: html,
     ac: ac,
     kapat: kapat,
-    varMi: function (id) { return id === "hizliKarar" || id === "genelKultur"; },
+    varMi: function (id) { return id === "hizliKarar"; },
     acikMi: function () { return !!(root && root.classList.contains("ac")); }
   };
 })();

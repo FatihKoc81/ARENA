@@ -13,7 +13,7 @@ self.addEventListener("fetch", (e) => {
   if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (u.origin !== self.location.origin) return;
-  if (/aslan[-_]?balon|gunun[-_]?yarismasi/i.test(u.pathname)) { e.respondWith(Promise.resolve(new Response("Oyun kaldırıldı",{status:410}))); return; }
+  if (/aslan[-_]?balon|gunun[-_]?yarismasi|colorhunt|genelkultur|assets\/zihin\/genel\.webp/i.test(u.pathname)) { e.respondWith(Promise.resolve(new Response("Oyun kaldırıldı",{status:410}))); return; }
   e.respondWith(
     fetch(r, { cache: "no-store" })
       .then((res) => {
