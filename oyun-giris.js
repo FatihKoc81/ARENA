@@ -21,7 +21,7 @@
   // Kendi girişi olan ya da tek ekranlı oyunlar bu ekranı kullanmaz
   var HARIC = { okey: 1, yuzbir: 1, batak: 1, canliSalon: 1, milyoner: 1, bilgiDuellosu: 1, tankBattleCity: 1, superPati: 1 };
   // Gerçek iki kişilik (sıra tabanlı) maçı olan oyunlar: Hemen Oyna rakip arar
-  var RAKIP = { ticTacToe: 1, xox: 1, connectFour: 1, checkers: 1, satranc: 1, mangala: 1, kartParti: 1, bilardo: 1 };
+  var RAKIP = { xox: 1, connectFour: 1, checkers: 1, satranc: 1, mangala: 1, kartParti: 1, bilardo: 1 };
   var root = null, sec = null, kodAcik = false;
   function bilgi(id) {
     var o = OYUN[id]; if (o) return o;
