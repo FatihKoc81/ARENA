@@ -100,7 +100,7 @@
   // Düellosu olmayan oyunlar Oyun Odası üzerinden (oda kodu) oynanır.
   function odaOyunlari() { try { return (window.ArenaOda && ArenaOda.oyunlar) ? ArenaOda.oyunlar() : []; } catch (e) { return []; } }
   function odaOyunu(id) { return !OYUN[id] && odaOyunlari().some(function (o) { return o.id === id; }); }
-  function retired(id){return id==="colorMemory"||id==="game2048"||id==="ipUstasi";}
+  function retired(id){return id==="colorMemory"||id==="game2048"||id==="wordScramble"||id==="ticTacToe"||id==="ipUstasi";}
   function oyunVar(id) { return !!id && !retired(id) && (!!OYUN[id] || odaOyunu(id)); }
   // Sıralama/istek paneli açık kalırsa başlayan oyunun önünde durur: oyuna/odaya girerken kapatılır
   function panelKapat() { try { if (panel) panel.classList.remove("show"); } catch (e) {} }
