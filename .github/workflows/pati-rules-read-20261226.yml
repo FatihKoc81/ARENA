@@ -1,0 +1,28 @@
+name: Pati rules read-only backup
+on:
+  push:
+    branches: ['candidate/pati-rules-read-20261226']
+    paths: ['.github/workflows/pati-rules-read-20261226.yml']
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Read current ARENA rules only (no publish)
+        run: node tools/kural-yayinla.mjs
+        env:
+          SA: ${{ secrets.ARENA_FIREBASE_SERVICE_ACCOUNT }}
+          YAYINLA: 'false'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pati-live-rule-only-backup
+          path: kural-yedek.json
+          retention-days: 3
+          if-no-files-found: error
