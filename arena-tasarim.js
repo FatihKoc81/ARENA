@@ -71,7 +71,15 @@ build();
 ana.insertBefore(root,hub);
 
 var nav=document.createElement('nav');nav.id='azNav';nav.setAttribute('aria-label','ARENA alt menü');
-nav.innerHTML='<div class="az-nav-ic"><img src="'+A+'gezinme5.webp?v=1" alt="" decoding="async">'+
+nav.innerHTML='<div class="az-nav-ic"><img src="'+A+'gezinme5.webp?v=20261223-nav" alt="" decoding="async">'+
+ '<img data-az-nav-center="tip" src="'+A+'gezinme5.webp?v=20261223-nav" alt="" aria-hidden="true" decoding="async" style="clip-path:inset(24.342105% 25.370370% 73.684211% 64.074074%);transform:translateY(calc(4*var(--u)))">'+
+ '<img data-az-nav-center="league" src="'+A+'gezinme5.webp?v=20261223-nav" alt="" aria-hidden="true" decoding="async" style="clip-path:inset(24.342105% 65.740741% 33.881579% 22.592593%);transform:translateY(calc(8*var(--u)));mask-image:linear-gradient(to bottom,transparent 24.013158%,black 24.671053%,black 65.460526%,transparent 66.118421%)">'+
+ '<img data-az-nav-center="challenge" src="'+A+'gezinme5.webp?v=20261223-nav" alt="" aria-hidden="true" decoding="async" style="clip-path:inset(24.342105% 25.370370% 33.881579% 64.074074%);transform:translateY(calc(8*var(--u)));mask-image:linear-gradient(to bottom,transparent 24.013158%,black 24.671053%,black 65.460526%,transparent 66.118421%)">'+
+ '<img data-az-nav-center="friends" src="'+A+'gezinme5.webp?v=20261223-nav" alt="" aria-hidden="true" decoding="async" style="clip-path:inset(24.671053% 5.277778% 33.881579% 81.018519%);transform:translateY(calc(8*var(--u)));mask-image:linear-gradient(to bottom,transparent 24.013158%,black 24.671053%,black 65.460526%,transparent 66.118421%)">'+
+ '<img data-az-nav-icon="league" src="'+A+'gezinme5.webp?v=20261223-nav" alt="" aria-hidden="true" decoding="async" style="clip-path:inset(24.671053% 66.018519% 49.013158% 23.055556%);transform-origin:28.518519% 37.828947%;transform:translateY(calc(8*var(--u))) scale(1.14);-webkit-mask-image:linear-gradient(to right,transparent 23.055556%,black 23.333333%,black 33.703704%,transparent 33.981481%),linear-gradient(to bottom,transparent 24.671053%,black 25.657895%,black 50.000000%,transparent 50.986842%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 23.055556%,black 23.333333%,black 33.703704%,transparent 33.981481%),linear-gradient(to bottom,transparent 24.671053%,black 25.657895%,black 50.000000%,transparent 50.986842%);mask-composite:intersect">'+
+ '<img data-az-nav-icon="challenge" src="'+A+'gezinme5.webp?v=20261223-nav" alt="" aria-hidden="true" decoding="async" style="clip-path:inset(24.671053% 26.296296% 48.355263% 64.722222%);transform-origin:69.212963% 38.157895%;transform:translateY(calc(8*var(--u))) scale(1.12);-webkit-mask-image:linear-gradient(to right,transparent 64.722222%,black 65.000000%,black 73.425926%,transparent 73.703704%),linear-gradient(to bottom,transparent 24.671053%,black 25.657895%,black 50.657895%,transparent 51.644737%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 64.722222%,black 65.000000%,black 73.425926%,transparent 73.703704%),linear-gradient(to bottom,transparent 24.671053%,black 25.657895%,black 50.657895%,transparent 51.644737%);mask-composite:intersect">'+
+ '<img data-az-nav-icon="friends" src="'+A+'gezinme5.webp?v=20261223-nav" alt="" aria-hidden="true" decoding="async" style="clip-path:inset(25.986842% 7.037037% 49.671053% 82.777778%);transform-origin:87.870370% 38.157895%;transform:translateY(calc(8*var(--u))) scale(1.14);-webkit-mask-image:linear-gradient(to right,transparent 82.777778%,black 83.055556%,black 92.685185%,transparent 92.962963%),linear-gradient(to bottom,transparent 25.986842%,black 26.973684%,black 49.342105%,transparent 50.328947%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 82.777778%,black 83.055556%,black 92.685185%,transparent 92.962963%),linear-gradient(to bottom,transparent 25.986842%,black 26.973684%,black 49.342105%,transparent 50.328947%);mask-composite:intersect">'+
+
  '<button data-az-nav="home" aria-label="Ana Sayfa"></button><button data-az-nav="league" aria-label="Lig"></button>'+
  '<button class="az-oyna" data-az-nav="play" aria-label="Hemen Oyna"></button><button data-az-nav="challenge" aria-label="Meydan Oku"></button>'+
  '<button data-az-nav="friends" aria-label="Arkadaşlar"></button></div>';
@@ -151,6 +159,17 @@ function dondur(yon){if(yon>0)one.appendChild(one.firstElementChild);else one.in
 function eveDon(){var p=panel();if(p&&p.classList.contains('is-open'))H.restoreCategories();H.goHome();}
 function oyna(id){try{localStorage.setItem('azSonOyun',id);}catch(_){}if(window.ArenaOyunGiris&&ArenaOyunGiris.var(id)&&ArenaOyunGiris.ac(id))return;/* sahip 2026-12-16: oyun giriş ekranı */H.launchGame(id);}
 function sonOyun(){var id='milyoner';try{id=localStorage.getItem('azSonOyun')||id;}catch(_){}if(!H.defs[id])id='milyoner';return id;}
+/* Can is a starting per-game capacity, never a second wallet or a paid grant. */
+function canPaneli(){
+ var E=window.Ekonomi, n=window.arenaCanSiniri();
+ if(!E||typeof E.sor!=='function')return;
+ var msg='<b>❤️ '+n+' / '+n+' başlangıç canı</b><br>'+(n===2?'Misafir: her yeni Trilyoner bölümünde 2 can. Google hesabıyla girişte 3 can.':'Google hesabı: her yeni Trilyoner bölümünde 3 can.')+
+ '<br><br>Oyunda her yanlış cevap 1 can düşürür. Can bitince mevcut oyun içi devam seçenekleri açılır: 50 oyun altınıyla yeniden devam et veya uygun reklam gerçekten tamamlanırsa +1 can kazan. Üç bölüm tamamladığında sonraki bölüme +1 bonus can gelir. Burada bakiye veya ödeme değişmez.';
+ var ops=[{t:'Trilyoner oyna',f:function(){oyna('milyoner');}}];
+ if(n===2)ops.push({t:'Google ile giriş yap',f:function(){if(window.ArenaAuth&&window.ArenaAuth.ac)window.ArenaAuth.ac();else H.account();}});
+ ops.push({t:'Kapat',c:'gri',f:function(){}});
+ E.sor('Can ❤️',msg,ops);
+}
 function eylem(k){
  if(k==='menu'){if(typeof window.arenaOpenMenu==='function')window.arenaOpenMenu();return;}
  if(k==='settings'||k==='profile'||k==='login')return H.account();
@@ -159,7 +178,8 @@ function eylem(k){
  if(k==='tum')return;
  if(k==='onceki')return dondur(-1);
  if(k==='sonraki')return dondur(1);
- if(k==='lives')return H.soon('Can');
+ if(k==='market'&&window.Ekonomi&&typeof Ekonomi.dukkan==='function')return Ekonomi.dukkan();
+ if(k==='lives')return canPaneli();
  return H.soon(KISA_AD[k]||'ARENA');
 }
 root.addEventListener('click',function(e){
@@ -193,7 +213,7 @@ var IZ_ONE={milyoner:1,okey:2,yuzbir:3,canliSalon:4,miniSudoku:5};
 var IZ_KAT={bilgi:'knowledge',kart:'colors',strateji:'logic',masa:'table'};
 var IZ_SVG=['kuleZipla','renkYolu','kartParti','bilardo','mangala','ballSort','batak','blokbulmaca','canliSalon','carJam','checkers','colorHunt','colorMemory','colorSort','connectFour','game2048','halkalar','islem','kelime','kumblok','liquidSort','matchTriple','mathSprint','memory','minesweeper','miniSudoku','nonogram','okbulmaca','okey','passaparola','reflexTap','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','wordle','yuzbir'];
 var IZ_3D=['ballSort','batak','bilgiDuellosu','blokKaydir','blokbulmaca','canliSalon','carJam','checkers','colorHunt','colorMemory','colorSort','diniMilyoner','game2048','genelKultur','halkalar','hizliKarar','islem','kelime','kumblok','liquidSort','matBulmaca','matchTriple','mathSprint','memory','milyoner','miniSudoku','okbulmaca','okey','passaparola','reflexTap','renkBlok','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','yapboz','yuzbir'];
-var IZ_REF={aslanBalon:1,yuzbir:1,okey:1,blokKaydir:1,genelKultur:1,passaparola:1,rotasyon:1,wordScramble:1,islem:1,tankBattleCity:1,superPati:1,ticTacToe:1,blokbulmaca:1,okbulmaca:1,solitaire:1,mathSprint:1,batak:1,checkers:1,satranc:1,yapboz:1,game2048:1,hizliKarar:1,colorMemory:1,colorHunt:1,milyoner:1,canliSalon:1,miniSudoku:1,tetrisPro:1,halkalar:1,colorSort:1,memory:1,matchTriple:1,snake:1,matBulmaca:1};
+var IZ_REF={yuzbir:1,okey:1,blokKaydir:1,genelKultur:1,passaparola:1,rotasyon:1,wordScramble:1,islem:1,tankBattleCity:1,superPati:1,ticTacToe:1,blokbulmaca:1,okbulmaca:1,solitaire:1,mathSprint:1,batak:1,checkers:1,satranc:1,yapboz:1,game2048:1,hizliKarar:1,colorMemory:1,colorHunt:1,milyoner:1,canliSalon:1,miniSudoku:1,tetrisPro:1,halkalar:1,colorSort:1,memory:1,matchTriple:1,snake:1,matBulmaca:1};
 var IZ_TAM={bilardo:1,mangala:1,kartParti:1,gununYarismasi:1,tetrisPro:1,kuleZipla:1,renkYolu:1};
 var IZ_RENK=['mor','kirmizi','turuncu','kirmizi','kirmizi','mavi','mor','camgobegi','mor','turuncu','mor','camgobegi','mor','camgobegi','mor','kirmizi','camgobegi','mor','turuncu','mor'];
 /* sahip 2026-12-18 tasarımı: her kutunun neon rengi ve görselden kesilen kutu resimleri (yazı şeridi canlı yazıyla örtülür) */

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr" class="az-acilis">
 <head>
+<script>window.ARENA_PLAY=true;window.ARENA_TEST=true;</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
@@ -59,7 +60,7 @@ h1{display:grid!important;grid-template-columns:1fr auto 1fr;justify-content:nor
 #oyun .oyun-pill.voice{border-color:#4a78ba;color:#bfe7ff;background:#102443}
 #oyun .oyun-pill.player{display:flex;align-items:center;justify-content:center}
 </style>
-</head>
+<script src="arena-billing-license.js"></script></head>
 <body>
 <h1><i class="hl">⚡</i><span>ARENA</span><i class="hl hs">⚡</i></h1>
 
@@ -111,7 +112,7 @@ h1{display:grid!important;grid-template-columns:1fr auto 1fr;justify-content:nor
 <script src="sorular-2.js?v=20261218-bank2"></script>
 <script src="sorular-3.js?v=20261218-bank2"></script>
 <script src="seriler.js?v=20261218-bank2"></script>
-<script src="ekonomi.js?v=20261218-market"></script>
+<script src="ekonomi.js?v=20261223-market-preview"></script>
 <script src="puan.js?v=20261218-tum"></script>
 <script src="zorluk.js?v=20261219-zr"></script>
 <script src="eslesme.js?v=20261219-zr"></script>
@@ -171,7 +172,12 @@ async function soruSesOku(){
 
 // CAN: her bölüm CAN_MAX canla başlar. Yanlış cevap 1 can götürür ve aynı sıraya sonraki seriden yeni soru gelir.
 // Can bitince: KAYIP_BEDEL altınla devam / reklamla +1 can / bir alt bölümün 1. sorusundan başla.
-const CAN_MAX = 3, KAYIP_BEDEL = 50, BONUS_ARALIK = 3; // BONUS_ARALIK bölümde bir +1 can
+window.arenaCanSiniri=function(u){
+ if(arguments.length===0){try{u=window.firebase&&firebase.apps&&firebase.apps.length?firebase.auth().currentUser:null;}catch(_){u=null;}}
+ return u&&!u.isAnonymous?3:2;
+};
+let CAN_MAX=window.arenaCanSiniri(), canAkis=0;
+const KAYIP_BEDEL = 50, BONUS_ARALIK = 3; // existing in-game free gold / bonus rule
 let can = CAN_MAX;
 const canYaz = () => { $("oCan").textContent = "❤️ " + can; };
 
@@ -211,7 +217,7 @@ function sureBitti() {
   soruSesDurdur();
   butonlar[lv[soru][2]].classList.add("dogru");
   $("sayac").textContent = "⏰ Süre doldu";
-  setTimeout(yanlisCan, 1300);
+  const akis=canAkis; setTimeout(()=>{if(akis===canAkis&&!$("oyun").classList.contains("hidden"))yanlisCan();},1300);
 }
 
 // DÜELLO (arena.js): iki oyuncu AYNI seviyeyi aynı anda oynar, bitirmeyi ilk başaran kazanır.
@@ -223,7 +229,7 @@ let duel = null;
     const seviye = Math.min(1 + (d.seed % 10), SEVIYE_SAYISI), seri = d.seed % SERI_SAYISI;
     duel = { api: api, seviye: seviye, dSeri: seri }; telefonKapat();
     lv = seviyeSorulari(seri, seviye);
-    soru = 0; can = CAN_MAX; canYaz();
+    canAkis++; CAN_MAX=3; soru = 0; can = CAN_MAX; canYaz(); // existing equal duel lives
     jok = { yarim: 1, seyirci: 1, telefon: 1 };
     $("oSeviye").textContent = "⚔️ Düello";
     ["jYarim", "jSeyirci", "jTelefon"].forEach(j => $(j).disabled = false);
@@ -233,20 +239,21 @@ let duel = null;
   },
   dur: function () { duel = null; sureDurdur(); }
 };
-document.addEventListener("anasayfa", () => { sureDurdur(); soruSesDurdur(); telefonKapat(); duel = null; });
+document.addEventListener("anasayfa", () => { canAkis++; sureDurdur(); soruSesDurdur(); telefonKapat(); duel = null; });
 
 function ekran(id) {
   ["ana", "oyun", "son"].forEach(e => $(e).classList.toggle("hidden", e !== id));
 }
 
 function menu() {
-  sureDurdur();
+  canAkis++; sureDurdur();
   $("seviye").textContent = st.seviye > SEVIYE_SAYISI ? "Tamamlandı 🏆" : "Seviye " + st.seviye;
   ekran("ana");
   Ekonomi.barYaz();
 }
 
 function baslat() {
+  canAkis++; CAN_MAX=window.arenaCanSiniri();
   if (st.seviye > SEVIYE_SAYISI) { st.seviye = 1; st.seri = (st.seri + 1) % SERI_SAYISI; kaydet(); }
   // Yarım bırakılan bölüme geri dönünce aynı sorular gelmesin (ve süre hilesi olmasın): her girişte sonraki seri
   if (st.acik) st.seri = (st.seri + 1) % SERI_SAYISI;
@@ -354,7 +361,7 @@ function cevapla(i) {
   if (i === dogru) { Puan.ekle("milyoner"); if (soruSesAcik && window.ArenaSesli) window.ArenaSesli.soyle("Doğru cevap!"); return void setTimeout(sonraki, soruSesAcik ? 1300 : 900); }
   butonlar[i].classList.add("yanlis");
   if (soruSesAcik && window.ArenaSesli) window.ArenaSesli.soyle("Yanlış. Doğru cevap " + "ABCD"[dogru] + " şıkkı: " + lv[soru][1][dogru] + ".");
-  setTimeout(yanlisCan, soruSesAcik ? 2600 : 1300);
+  const akis=canAkis; setTimeout(()=>{if(akis===canAkis&&!$("oyun").classList.contains("hidden"))yanlisCan();},soruSesAcik ? 2600 : 1300);
 }
 
 function bitir() {
@@ -377,7 +384,7 @@ function bitir() {
 
 // Yanlış cevap: 1 can gider; seri ilerler (aynı sıraya yeni soru gelir)
 function yanlisCan() {
-  can--; canYaz();
+  if(can<=0)return; can--; canYaz();
   if (duel) { // düello: aynı sıraya başka bir soru gelir, can bitince elenir
     if (can > 0) {
       duel.dSeri = (duel.dSeri + 1) % SERI_SAYISI;
@@ -393,7 +400,8 @@ function yanlisCan() {
 }
 // Kaldığın sorudan devam: yeni seriden yeni soru, jokerler korunur
 function devamEt(n) {
-  can = n; canYaz();
+  if(can!==0||duel||$("oyun").classList.contains("hidden"))return;
+  canAkis++; can=n; canYaz();
   lv = seviyeSorulari(st.seri, st.seviye);
   ekran("oyun"); goster();
 }
@@ -402,15 +410,19 @@ function altBolum() {
   kaydet(); baslat();
 }
 function kayipSor() {
+  if(can!==0||duel||$("oyun").classList.contains("hidden"))return;
+  const akis=canAkis, uygun=()=>akis===canAkis&&can===0&&!duel&&!$("oyun").classList.contains("hidden"); let reklamBekliyor=false;
   const alt = st.seviye > 1;
   Ekonomi.sor("Canın bitti! 💔",
     "Altınla ya da reklam izleyerek kaldığın sorudan devam edebilir, ya da " + (alt ? "bir alt bölümün 1. sorusundan" : "bölümün 1. sorusundan") + " başlayabilirsin.", [
     { h: '<span class="ek-chip">🪙 ' + KAYIP_BEDEL + '</span>Devam et', f: () => {
+      if(!uygun())return;
       if (Ekonomi.altin() >= KAYIP_BEDEL) { Ekonomi.ekle(-KAYIP_BEDEL); devamEt(CAN_MAX); }
       else Ekonomi.dukkan(kayipSor, "Altının yetmiyor");
     } },
     { h: '<span class="ek-chip">📺</span>Can kazan', c: "alt", f: () => {
-      Ekonomi.reklam("odul", ok => { if (ok) devamEt(1); else kayipSor(); });
+      if(!uygun()||reklamBekliyor)return; reklamBekliyor=true; let tamamlandi=false;
+      Ekonomi.reklam("odul", ok => { if(tamamlandi||!uygun())return; tamamlandi=true; if(ok===true)devamEt(1);else kayipSor(); });
     } },
     { t: alt ? "⬇️ Bir alt bölümden başla" : "🔄 Bölümü baştan başla", c: "gri", f: altBolum },
     { t: "Ana menü", c: "gri", f: menu }
@@ -619,11 +631,11 @@ document.addEventListener("anasayfa", gKapat);
 <script src="arena-3d.js?v=20261124-kompakt1"></script>
 <script src="sudoku-pro.js?v=20261218-2"></script>
 <script src="mini-oyunlar.js?v=20261219-zr"></script>
-<script src="tank-arena.js?v=20261220-balon"></script>
+<script src="tank-arena.js?v=entry290"></script>
 <script src="arcade-eklentisi.js?v=20261115-carjam-triple1"></script>
 <script src="arena-oyunlar2.js?v=20261219-zr"></script>
 <script src="arena-oyunlar3.js?v=20261220-halka"></script>
-<script src="arena-oyunlar4.js?v=20261219-zr"></script>
+<script src="arena-oyunlar4.js?v=entry290"></script>
 <script src="satranc.js?v=20261222-bot"></script>
 <script src="bk-bulmaca.js?v=20261203-1"></script>
 <script src="lacivert-tema.js?v=20261216-sig"></script>
@@ -636,9 +648,9 @@ document.addEventListener("anasayfa", gKapat);
 <script src="tavla-motor.js?v=20261123-salon1"></script>
 <script src="canli-salon.js?v=20261219-zr"></script>
 <script src="zihin-meydani.js?v=20261219-zr"></script>
-<script src="guncelleme.js?v=20261217-play"></script>
-<script src="menu.js?v=20261220-balon"></script>
-<script src="arena-tasarim.js?v=20261220-balon"></script>
+<script src="guncelleme.js?v=entry290"></script>
+<script src="menu.js?v=entry290"></script>
+<script src="arena-tasarim.js?v=entry290"></script>
 <script src="arena-fx.js?v=20261215-seri"></script>
 <script src="oda-kural.js?v=20261203-sz1"></script>
 <script src="testci.js?v=20261218-2"></script>
@@ -648,12 +660,14 @@ document.addEventListener("anasayfa", gKapat);
 <script src="okey101-motor.js?v=20261219-zr"></script>
 <script src="okey101.js?v=20261219-zr"></script>
 <script src="salon-lobi.js?v=20261219-zr"></script>
-<script src="oyun-giris.js?v=20261219-zr"></script>
+<link id="ogCss" rel="stylesheet" href="oyun-giris.css?v=entry290">
+<script src="oyun-giris-art.js?v=entry290"></script>
+<script src="oyun-giris.js?v=entry290"></script>
 <script>window.ARENA_APP="arena";</script><!-- sıralama/düello verileri bu adla ayrı tutulur -->
 <script src="firebase-config.js?v=20261104a"></script>
 <script src="assets/firebase/firebase-app-compat.js?v=10.12.2"></script>
 <script src="assets/firebase/firebase-auth-compat.js?v=10.12.2"></script>
-<script src="auth.js?v=20261218-kemer"></script>
+<script src="auth.js?v=20261223-login282"></script>
 <script src="assets/firebase/firebase-database-compat.js?v=10.12.2"></script>
 <script src="assets/firebase/firebase-messaging-compat.js?v=10.12.2"></script>
 <script src="arena.js?v=20261218-lig2"></script>

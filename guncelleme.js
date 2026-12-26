@@ -8,7 +8,7 @@
   var SON_SURUM = "https://api.github.com/repos/FatihKoc81/Arena/releases/latest";
   // ARENA Test (ayrı uygulama, sahip 2026-12-20): güncellemeyi kendi "arena-test" sürümünden alır
   if (kok.ARENA_TEST) {
-    APK_ADRES = "https://github.com/FatihKoc81/Arena/releases/download/arena-test/ArenaTest.apk";
+    APK_ADRES = ""; // Test URL selected only from verified release feed
     SON_SURUM = "https://api.github.com/repos/FatihKoc81/Arena/releases/tags/arena-test";
   }
   var ERTELE_ANAHTAR = "arena_guncelleme_ertelendi";
@@ -104,6 +104,7 @@
   var izinBekliyor = false, dinleyici = null;
   // F-TRADE gibi: uygulama içinde %0→%100 indir, bitince kurulum ekranını aç
   function indir(btn) {
+    if(kok.ARENA_TEST===true){ if(!APK_ADRES || btn.disabled)return; kapat(); kok.location.assign(APK_ADRES); return; }
     var up = eklenti();
     if (!up) { kapat(); kok.location.assign(APK_ADRES); return; }
     btn.disabled = true;
@@ -171,6 +172,72 @@
     var C = kok.Capacitor, App = C && C.Plugins && C.Plugins.App;
     if (!App || typeof App.getInfo !== "function") return Promise.resolve("");
     return App.getInfo().then(function (i) { return String((i && i.build) || ""); }).catch(function () { return ""; });
+  }
+
+  // Test package update channel: never route to production or older APKs.
+  if (kok.ARENA_TEST === true) {
+    var TEST_LIST = "https://api.github.com/repos/FatihKoc81/ARENA/releases?per_page=100";
+    var TEST_ROOT = "https://github.com/FatihKoc81/ARENA/releases/download/";
+    var TEST_SIGNER = "3d3a3b511a1fff42b148b98ab5bdc31feb58a93e";
+    function testSec(releases, installed) {
+      if (!Array.isArray(releases) || !Number.isSafeInteger(installed) || installed <= 0) throw Error("Sürüm bilgisi alınamadı.");
+      var candidates = releases.map(function (j) {
+        var tag = String(j.tag_name || ""), body = String(j.body || "");
+        if (j.draft || !j.prerelease || !/^arena-test-[a-z0-9-]+-\d+$/.test(tag)) return null;
+        var m = /^versionCode=(\d+)$/m.exec(body), v = /^versionName=(1\.0\.\d+)$/m.exec(body), sum = /^sha256=([a-f0-9]{64})$/m.exec(body);
+        if (!m || !v || !sum || !/^testPackage=com\.fatihkoc\.arena\.mobile\.test$/m.test(body) ||
+            body.split("\n").indexOf("signerSHA1=" + TEST_SIGNER) < 0) return null;
+        var code = Number(m[1]), url = TEST_ROOT + tag + "/ArenaTest.apk";
+        var assets = (j.assets || []).filter(function (a) { return a.name === "ArenaTest.apk" && a.state === "uploaded" && String(a.browser_download_url).toLowerCase() === url.toLowerCase() &&
+            (!a.digest || a.digest === "sha256:" + sum[1]); });
+        if (!Number.isSafeInteger(code) || code <= installed || assets.length !== 1) return null;
+        return { kod: code, surum: v[1], url: url };
+      }).filter(Boolean).sort(function (a,b) { return b.kod-a.kod; });
+      return candidates[0] || null;
+    }
+    // Embedded code pinned by this build's signed AndroidManifest and CI badging;
+    // native App.getInfo remains the preferred source. Repack workflows must
+    // advance this value with versionCode, just like the manifest.
+    var TEST_BUILD = 1451;
+    function testYukluSurum() {
+      var C=kok.Capacitor;
+      if(!C || !C.isNativePlatform || !C.isNativePlatform()) return Promise.reject(Error("Test APK gerekli."));
+      var app=C.Plugins&&C.Plugins.App;
+      if(!app || typeof app.getInfo!=="function")return Promise.resolve(TEST_BUILD);
+      return Promise.race([
+        Promise.resolve().then(function(){return app.getInfo();}).catch(function(){return null;}),
+        new Promise(function(resolve){setTimeout(function(){resolve(null);},3000);})
+      ]).then(function(i){
+        if(i&&i.id&&i.id!=="com.fatihkoc.arena.mobile.test")throw Error("Yanlış uygulama paketi.");
+        var n=Number(i&&i.build);
+        return Number.isSafeInteger(n)&&n>0?Math.max(n,TEST_BUILD):TEST_BUILD;
+      });
+    }
+    var request = 0;
+    kok.arenaGuncellemeKarti = function () {
+      var token = ++request;
+      goster(""); APK_ADRES = ""; yedekAdres = "";
+      var b = katman.querySelector(".ar-gunc-kur");
+      b.disabled=true; b.removeAttribute("data-test-apk");
+      yaziYaz("ARENA Test güncellemesi kontrol ediliyor…");
+      return Promise.all([
+        kok.fetch(TEST_LIST, {headers:{Accept:"application/vnd.github+json"},cache:"no-store"}).then(function(r){if(!r.ok)throw Error("HTTP "+r.status);return r.json();}),
+        testYukluSurum()
+      ]).then(function(s) {
+        if (token!==request || !katman.classList.contains("acik")) return;
+        var latest=testSec(s[0],Number(s[1]));
+        if (!latest) { b.disabled=true; b.textContent="GÜNCEL"; yaziYaz("ARENA Test için daha yeni doğrulanmış sürüm yok."); return; }
+        APK_ADRES=latest.url;
+        b.setAttribute("data-test-apk",APK_ADRES);
+        b.disabled=false; b.textContent="İNDİR VE KUR";
+        yaziYaz("ARENA Test "+latest.surum+" sürümü hazır. İndirip Android kurulum ekranında Güncelle'ye dokun.");
+      }).catch(function() {
+        if(token!==request || !katman.classList.contains("acik"))return;
+        APK_ADRES=""; b.removeAttribute("data-test-apk"); b.disabled=true; b.textContent="İNDİR VE KUR";
+        yaziYaz("Test güncellemesi kontrol edilemedi. Kapatıp tekrar dene.");
+      });
+    };
+    return;
   }
 
   // Google Play sürümü (window.ARENA_PLAY, tools/play-hazirla.js ekler): APK indirilmez, güncelleme Play'den gelir
