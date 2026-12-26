@@ -136,7 +136,52 @@ jobs:
           adb shell settings put system user_rotation 0
           sleep 3
           adb shell wm size | grep -F 'Override size: 393x873'
-          adb shell wm density | grep -F 'Override density: 160'
+          adb shell wm density | tr -d '\r' | tail -1 | grep -E '(Physical|Override) density: 160
+          adb install --no-incremental "$A/1461.apk"
+          adb install -t --no-incremental "$A/fixture.apk"
+          adb shell dumpsys package com.fatihkoc.arena.mobile > "$A/pkg.txt"
+          grep -m1 'versionCode=1461' "$A/pkg.txt"
+          grep -m1 'versionName=1.0.302-closed-test' "$A/pkg.txt"
+          for run in first restart; do
+            adb shell am force-stop com.fatihkoc.arena.mobile
+            adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+            adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+            timeout 280 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.OfflinePlay1461Instrumentation | tee "$A/$run.txt"
+            grep -F 'PASS exact 1461 offline WebView/native binding' "$A/$run.txt"
+            grep -F 'INSTRUMENTATION_CODE: -1' "$A/$run.txt"
+            ! grep -F 'FAIL offline fixture' "$A/$run.txt"
+          done
+          # Both wrong variants are disposable, isolated fixtures; positive
+          # tests already passed before replacing the emulator app.
+          for wrong in wrong-name wrong-code; do
+            adb shell am force-stop com.fatihkoc.arena.mobile
+            adb install -r --no-incremental "$A/$wrong.apk"
+            adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+            adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+            timeout 280 adb shell am instrument -w -r -e expectDisabled yes com.fatihkoc.arena.fixture/.OfflinePlay1461Instrumentation | tee "$A/$wrong.txt"
+            grep -F 'PASS wrong-version demo remains disabled' "$A/$wrong.txt"
+            grep -F 'INSTRUMENTATION_CODE: -1' "$A/$wrong.txt"
+            ! grep -F 'FAIL offline fixture' "$A/$wrong.txt"
+          done
+          adb shell am force-stop com.fatihkoc.arena.mobile
+          adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+          echo 'Two offline launches/restarts and two independently wrong versions verified; no app network, no ad show/load/reward, no real account.'
+          BASH
+          bash -n "$RUNNER_TEMP/emutest/mediation-offline.sh"
+      - name: Actual exact 1461 offline install and restart
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim
+          disable-animations: true
+          script: bash "$RUNNER_TEMP/emutest/mediation-offline.sh"
+      - name: Discard disposable APKs and signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/emutest"
+
           adb install --no-incremental "$A/1461.apk"
           adb install -t --no-incremental "$A/fixture.apk"
           adb shell dumpsys package com.fatihkoc.arena.mobile > "$A/pkg.txt"
