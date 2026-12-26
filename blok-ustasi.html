@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#050817"><title>Blok Ustası</title><style>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#050817"><title>Tetrix</title><style>
 *{box-sizing:border-box;margin:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#04061a;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button{font-family:inherit;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -96,13 +96,29 @@ body.kol #kontrol{display:none}
 .jeton{display:inline-flex;align-items:center;gap:4px;color:#ffd84a;font-weight:900}
 .temaOrnek{display:flex;gap:3px}.temaOrnek i{width:calc(var(--u)*4);height:calc(var(--u)*4);border-radius:3px;display:block}
 input.ad{width:100%;padding:calc(var(--u)*2.6);border-radius:12px;border:2px solid #5b7bff;background:#0a0f3a;color:#fff;font:700 calc(var(--u)*4.4) system-ui;text-align:center;-webkit-user-select:text;user-select:text}
-</style></head><body>
+
+/* Approved full-height gameplay UI only. 9x18 game mechanics and all original controls remain. */
+#oyun{padding:4px 4px 7px;gap:4px;background:radial-gradient(ellipse at 50% 0%,#0a1d3a,#030b1b 58%,#031329)}
+#oyun .oUst{height:clamp(34px,5.1vh,46px);gap:4px;padding:0 7px}
+#oyun .oUst .yb{width:clamp(34px,9.5vw,46px);height:100%;border-radius:11px;border:1.8px solid #4caeff;background:linear-gradient(145deg,#122e57,#020b20);box-shadow:inset 0 1px 2px #91d8ff60,0 0 8px #297cdd44}
+#oyun .oUst .baslik{gap:0;white-space:nowrap;flex:1;justify-content:center}.oUst .baslik .t1,.oUst .baslik .t2{font-size:clamp(17px,5.25vw,32px)!important;letter-spacing:.3px}
+#oyun .cam{border-radius:11px;background:linear-gradient(155deg,#0e2445,#020a1b 68%);border:1.8px solid #4db7ff;box-shadow:inset 0 2px 4px #77c8ff38,0 2px 8px #0e5aa455}
+#oyun #ist{height:clamp(31px,4.5vh,45px);padding:2px 3px;margin:0 4px;border-color:#65bfff;border-bottom-color:#ffc04a;box-shadow:inset 0 2px 5px #60b5ff30,0 2px 5px #9e681f50}
+#oyun #ist>div{gap:5px;border-left:1px solid #5175ad}#oyun #ist>div:first-child{border-left:0}#oyun #ist svg{width:clamp(16px,5.4vw,25px);height:clamp(16px,5.4vw,25px)}#oyun #ist .et{font-size:clamp(10px,2.8vw,14px);font-weight:900;letter-spacing:.2px;line-height:1}#oyun #ist .dg{font-size:clamp(16px,4.6vw,23px);line-height:1.06}
+#oyun #onizle{height:clamp(42px,6.1vh,62px);grid-template-columns:minmax(0,29fr) minmax(0,71fr);gap:5px;margin:0 4px}
+#oyun #onizle .cam{padding:2px 4px 3px;border-bottom-color:#c88c3c}#oyun #onizle h3{font-size:clamp(10px,3vw,15px);margin:0 0 1px;letter-spacing:.4px;line-height:1}#oyun #onizle .pv{background:#030a1b;border-radius:5px;box-shadow:inset 0 0 0 1px #3a5984}
+#oyun #tahtaKutu{margin:0 -2px;align-self:stretch;flex:1 1 0;min-height:0;min-width:0}
+#oyun #kontrol{margin:0 4px;padding:0;gap:5px}#oyun .kSira{gap:5px}#oyun .kSira.ust button{height:clamp(38px,5.3vh,52px);border-radius:13px;gap:6px;font-size:clamp(12px,3.8vw,19px);letter-spacing:.2px}#oyun .kSira.ust svg{width:clamp(17px,5vw,27px);height:clamp(17px,5vw,27px)}
+#oyun #k-hold{border-color:#53aaff;background:linear-gradient(160deg,#16457c,#030c21 80%);box-shadow:inset 0 1px 2px #76d9ff45,0 3px 8px #267ecc55}#oyun #k-sert{border-color:#ffcb44;background:linear-gradient(160deg,#9c5d05,#321601 80%);box-shadow:inset 0 1px 3px #ffeabb60,0 3px 8px #f8aa2255;color:#fff4d3}
+#oyun .kSira.alt button{flex:1 1 0;width:auto;min-width:0;height:clamp(42px,6.2vh,62px);border-radius:12px;border-color:#55afff;background:linear-gradient(155deg,#123568,#030b20 80%);box-shadow:inset 0 1px 2px #76d9ff4a,0 3px 7px #287cd044}#oyun .kSira.alt button svg{width:47%;height:47%}#oyun .kSira.alt #k-ccw{border-color:#d65cff;background:linear-gradient(145deg,#602691,#190725)}#oyun .kSira.alt #k-cw{border-color:#30dbe4;background:linear-gradient(145deg,#125461,#031d2c)}
+@media(max-height:550px) and (orientation:landscape){#oyun{gap:2px;padding:2px}#oyun .oUst{height:27px}#oyun #ist{height:28px}#oyun #onizle{height:34px}#oyun .kSira.ust button{height:27px}#oyun .kSira.alt button{height:29px}}
+.logoKutu .baslik{display:flex;align-items:baseline;gap:0}.logoKutu .baslik .t1,.logoKutu .baslik .t2{font-size:calc(var(--u)*15);margin:0}.logoKutu .baslik:after{display:none}</style></head><body>
 <canvas id="arka"></canvas>
 <div id="sahne">
  <!-- ANA MENÜ -->
  <section class="sayfa" id="ana">
   <div class="ustSira"><div class="sol"><button class="yb" id="cikis" aria-label="ARENA'ya dön" data-svg="geri"></button><button class="yb" id="profilB" aria-label="Profil" data-svg="profil"></button></div><button class="yb" id="ayarB" aria-label="Ayarlar" data-svg="ayar"></button></div>
-  <div class="logoKutu"><canvas id="logoKup"></canvas><div class="baslik"><span class="t1">BLOK</span><span class="t2">USTASI</span></div></div>
+  <div class="logoKutu"><canvas id="logoKup"></canvas><div class="baslik" aria-label="Tetrix"><span class="t1">TET</span><span class="t2">RIX</span></div></div>
   <div id="modlar"></div>
   <div id="altMenu">
    <button class="tile" data-git="rekorlar"><i data-svg="rekor"></i><span>Rekorlar</span></button>
@@ -114,7 +130,7 @@ input.ad{width:100%;padding:calc(var(--u)*2.6);border-radius:12px;border:2px sol
  </section>
  <!-- OYUN EKRANI -->
  <section class="sayfa gizli" id="oyun">
-  <div class="oUst"><button class="yb" id="geri" aria-label="Geri" data-svg="geri"></button><div class="baslik"><span class="t1">BLOK</span><span class="t2">USTASI</span></div><button class="yb" id="dur" aria-label="Duraklat" data-svg="dur"></button></div>
+  <div class="oUst"><button class="yb" id="geri" aria-label="Geri" data-svg="geri"></button><div class="baslik" aria-label="Tetrix"><span class="t1">TET</span><span class="t2">RIX</span></div><button class="yb" id="dur" aria-label="Duraklat" data-svg="dur"></button></div>
   <div class="cam" id="ist">
    <div><i data-svg="kupaK"></i><div><div class="et">SKOR</div><div class="dg" id="dSkor">0</div></div></div>
    <div><i data-svg="tBlok"></i><div><div class="et">SATIR</div><div class="dg" id="dSatir">0</div></div></div>
@@ -358,15 +374,15 @@ function blokCiz(c,x,y,s,renk,alfa,w){const sp=sprite(renk,s),k=w?w/s:1;if(alfa!
 /* ---- Tahta ---- */
 let H=24,CW=24,BX=0,BY=0,BW=240,BHh=480,izgara=null;
 function tahtaBoyut(){const k=$('tahtaKutu');if($('oyun').classList.contains('gizli'))return;const r=k.getBoundingClientRect();if(r.width<10||r.height<10)return;
- const cer=Math.max(6,U*2.2);H=Math.max(8,Math.floor((r.height-cer*2)/GOR));CW=Math.floor((r.width-cer*2)/COLS);if(CW<H)H=Math.max(8,CW);CW=Math.max(H,Math.min(CW,Math.floor(H*1.12)));BW=CW*COLS;BHh=H*GOR;
+ const cer=Math.max(4,U*1.25);const cell=Math.max(1,Math.floor(Math.min((r.height-cer*2)/GOR,(r.width-cer*2)/COLS)));H=CW=cell;BW=CW*COLS;BHh=H*GOR;
  const w=BW+cer*2,h=BHh+cer*2;tahta.style.width=w+'px';tahta.style.height=h+'px';tahta.width=Math.round(w*dpr);tahta.height=Math.round(h*dpr);BX=cer;BY=cer;
  // statik ızgara ve çerçeve önceden çizilir
  izgara=document.createElement('canvas');izgara.width=tahta.width;izgara.height=tahta.height;const c=izgara.getContext('2d');c.scale(dpr,dpr);
  const R=Math.max(6,U*2.5);const yol=(x,y,w2,h2,rr)=>{c.beginPath();c.moveTo(x+rr,y);c.arcTo(x+w2,y,x+w2,y+h2,rr);c.arcTo(x+w2,y+h2,x,y+h2,rr);c.arcTo(x,y+h2,x,y,rr);c.arcTo(x,y,x+w2,y,rr);c.closePath()};
  c.shadowColor='#3aa8ff';c.shadowBlur=cer*1.6;yol(BX-cer*.55,BY-cer*.55,BW+cer*1.1,BHh+cer*1.1,R);c.strokeStyle='#5fc4ff';c.lineWidth=Math.max(2,U*.9);c.stroke();c.shadowBlur=0;
  const ig=c.createLinearGradient(0,BY,0,BY+BHh);ig.addColorStop(0,'#050818');ig.addColorStop(1,'#070b24');c.fillStyle=ig;yol(BX-cer*.4,BY-cer*.4,BW+cer*.8,BHh+cer*.8,R*.8);c.fill();
- c.strokeStyle='#bfe8ff';c.lineWidth=1;yol(BX-cer*.55,BY-cer*.55,BW+cer*1.1,BHh+cer*1.1,R);c.stroke();
- c.strokeStyle='rgba(110,140,255,.16)';c.lineWidth=1;c.beginPath();for(let i=0;i<=COLS;i++){c.moveTo(BX+i*CW+.5,BY);c.lineTo(BX+i*CW+.5,BY+BHh)}for(let j=0;j<=GOR;j++){c.moveTo(BX,BY+j*H+.5);c.lineTo(BX+BW,BY+j*H+.5)}c.stroke();
+ const edge=c.createLinearGradient(0,BY,0,BY+BHh);edge.addColorStop(0,'#b7efff');edge.addColorStop(.78,'#3da8ff');edge.addColorStop(1,'#e9ad4e');c.strokeStyle=edge;c.lineWidth=2;yol(BX-cer*.55,BY-cer*.55,BW+cer*1.1,BHh+cer*1.1,R);c.stroke();
+ c.strokeStyle='rgba(71,106,176,.52)';c.lineWidth=1;c.beginPath();for(let i=0;i<=COLS;i++){c.moveTo(BX+i*CW+.5,BY);c.lineTo(BX+i*CW+.5,BY+BHh)}for(let j=0;j<=GOR;j++){c.moveTo(BX,BY+j*H+.5);c.lineTo(BX+BW,BY+j*H+.5)}c.stroke();
  c.fillStyle='rgba(120,160,255,.10)';for(let i=0;i<=COLS;i++)for(let j=0;j<=GOR;j++)c.fillRect(BX+i*CW-1,BY+j*H-1,2,2)}
 function ciz(){const c=tctx;c.setTransform(dpr,0,0,dpr,0,0);const w=tahta.width/dpr,h=tahta.height/dpr;c.clearRect(0,0,w,h);if(!alan||!izgara)return;
  let sx=0,sy=0;if(sallan>0){sx=(Math.random()-.5)*sallan;sy=(Math.random()-.5)*sallan;sallan*=.85;if(sallan<.3)sallan=0}
