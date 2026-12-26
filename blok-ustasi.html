@@ -369,12 +369,12 @@ function sprite(renk,s){s=Math.max(4,Math.round(s));const key=renk+s+'_'+dpr;if(
  c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.ellipse(ix+IL*.28,iy+IL*.26,s*.07,s*.04,-.7,0,7);c.fill();
  c.strokeStyle=hex(renk,110);c.lineWidth=Math.max(.6,s*.03);cok(d);c.stroke();
  SPR[key]={cv,pad,boy};return SPR[key]}
-function blokCiz(c,x,y,s,renk,alfa,w){const sp=sprite(renk,s),k=w?w/s:1;if(alfa!=null)c.globalAlpha=alfa;c.drawImage(sp.cv,x-sp.pad*k,y-sp.pad,sp.boy*k,sp.boy);if(alfa!=null)c.globalAlpha=1}
+function blokCiz(c,x,y,s,renk,alfa,w){const sp=sprite(renk,s),k=w?Math.min(1,w/s):1,dx=w?(w-s*k)/2:0,dy=w?(s-s*k)/2:0;if(alfa!=null)c.globalAlpha=alfa;c.drawImage(sp.cv,x+dx-sp.pad*k,y+dy-sp.pad*k,sp.boy*k,sp.boy*k);if(alfa!=null)c.globalAlpha=1}
 
 /* ---- Tahta ---- */
 let H=24,CW=24,BX=0,BY=0,BW=240,BHh=480,izgara=null;
 function tahtaBoyut(){const k=$('tahtaKutu');if($('oyun').classList.contains('gizli'))return;const r=k.getBoundingClientRect();if(r.width<10||r.height<10)return;
- const cer=Math.max(4,U*1.25);const cell=Math.max(1,Math.floor(Math.min((r.height-cer*2)/GOR,(r.width-cer*2)/COLS)));H=CW=cell;BW=CW*COLS;BHh=H*GOR;
+ const cer=Math.max(4,U*1.25);const cellH=Math.max(1,Math.floor((r.height-cer*2)/GOR)),cellW=Math.max(1,Math.floor((r.width-cer*2)/COLS));H=Math.min(cellH,cellW);CW=innerWidth<innerHeight?Math.max(H,Math.min(cellW,Math.floor(H*1.48))):H;BW=CW*COLS;BHh=H*GOR;
  const w=BW+cer*2,h=BHh+cer*2;tahta.style.width=w+'px';tahta.style.height=h+'px';tahta.width=Math.round(w*dpr);tahta.height=Math.round(h*dpr);BX=cer;BY=cer;
  // statik ızgara ve çerçeve önceden çizilir
  izgara=document.createElement('canvas');izgara.width=tahta.width;izgara.height=tahta.height;const c=izgara.getContext('2d');c.scale(dpr,dpr);
