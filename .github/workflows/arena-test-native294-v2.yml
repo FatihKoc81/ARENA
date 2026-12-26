@@ -1,0 +1,118 @@
+name: ARENA Test294 exact signed artifact - native visual controls actual IME
+on:
+  push:
+    branches: [candidate/arena-test-entry-294]
+    paths: ['.github/workflows/arena-test-native294-v2.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/native-lexiloop-answers293.cjs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ARENA-Test-1.0.294-signed
+          run-id: 51937682544
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '51934962167'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.293-signed
+          path: verified293
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify exact old and new artifacts
+        run: |
+          set -euo pipefail
+          echo "2cc633680c9d7e9ec77d8c4f0aadf1f76a457e057a25565a3e0cdbe51dd69793  ArenaTest.apk" | sha256sum --check --strict
+          sha256sum --check --strict SHA256SUMS
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd' 
+          curl --fail --location --retry 3 --max-time 180 --silent --show-error https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-292/ArenaTest.apk -o BaseArenaTest.apk
+          echo 'a839bcb3d1dd36e8146c0ff49b7f0514eafae2938dcee770ea03f12bedc01f6e  BaseArenaTest.apk' | sha256sum --check --strict
+          python - <<'PY2'
+          import zipfile,json
+          with zipfile.ZipFile('BaseArenaTest.apk') as old, zipfile.ZipFile('ArenaTest.apk') as new:
+              assert old.read('resources.arsc')==new.read('resources.arsc')
+              assert all(old.read(n)==new.read(n) for n in old.namelist() if n.endswith('.dex'))
+              assert b'1:869287234944:android:fbb8b29033b1caeb7ac565' in new.read('resources.arsc')
+              plugins=json.loads(new.read('assets/capacitor.plugins.json'))
+              assert any(p.get('pkg')=='@capacitor-firebase/authentication' for p in plugins)
+              assert b'nativeAuth.signInWithGoogle()' in new.read('assets/public/hesap.js')
+          print('Exact registered Firebase resources, DEX and real native auth invocation unchanged from verified 292')
+          PY2
+      - name: Install OCR accessibility-independent test harness
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-tur python3-pil
+          tesseract --list-langs | grep -Fx tur
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prepare offline emulator upgrade and native Google initialization test
+        run: |
+          cat > "$RUNNER_TEMP/test-arena-google.sh" <<'SH'
+          set -euo pipefail
+          adb shell cmd connectivity airplane-mode enable || true
+          adb shell svc wifi disable
+          adb shell svc data disable
+          # Isolated emulator only: acknowledge Android system onboarding before the app opens.
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          test "$(adb shell settings get secure immersive_mode_confirmations | tr -d '\r')" = confirmed
+          pkg=com.fatihkoc.arena.mobile.test
+          adb install BaseArenaTest.apk
+          adb shell dumpsys package "$pkg" > old-package.txt
+          grep -F 'versionCode=1453' old-package.txt
+          old_uid=$(grep -m1 -E '^[[:space:]]*(userId|appId)=' old-package.txt | tr -d ' \r')
+          old_time=$(grep -m1 -E '^[[:space:]]*firstInstallTime=' old-package.txt | tr -d '\r')
+          test -n "$old_uid" && test -n "$old_time"
+          echo "743f1a7e425ecb75ca5786facdf105365df436dd84f95191334fd012784bc6bb  verified293/ArenaTest.apk" | sha256sum --check --strict
+          adb install -r verified293/ArenaTest.apk
+          adb shell dumpsys package "$pkg" | grep -F "versionCode=1454"
+          adb install -r ArenaTest.apk
+          adb shell dumpsys package "$pkg" > new-package.txt
+          grep -F 'versionCode=1455' new-package.txt
+          test "$old_uid" = "$(grep -m1 -E '^[[:space:]]*(userId|appId)=' new-package.txt | tr -d ' \r')"
+          test "$old_time" = "$(grep -m1 -E '^[[:space:]]*firstInstallTime=' new-package.txt | tr -d '\r')"
+          adb logcat -b all -c
+          adb shell am start -W -n "$pkg/com.fatihkoc.arena.mobile.MainActivity" | tee launch.txt
+          grep -F 'Status: ok' launch.txt
+          sleep 4
+          adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | grep -F "$pkg"
+          # Ensure actual local Play services package exists, native resource identity and plugin already independently checked.
+          adb shell pm path com.google.android.gms | grep '^package:'
+          app_pid=$(adb shell pidof "$pkg" | tr -d '\r' | awk '{print $1}')
+          [[ "$app_pid" =~ ^[0-9]+$ ]]
+          adb shell ps -p "$app_pid" -o PID,NAME | grep -F "$pkg"
+          adb logcat -b all --pid="$app_pid" -d -s FirebaseApp FirebaseInitProvider AndroidRuntime > firebase-init.txt
+          if grep -E 'Default FirebaseApp failed to initialize|Default FirebaseApp is not initialized|FATAL EXCEPTION' firebase-init.txt;then exit 1;fi
+          echo 'PASS signed upgrade, stable UID/time, actual app process Firebase log check, exact compiled Firebase resources, offline real Activity and Google Play Services availability; no Google account used or login success asserted.'
+          /usr/bin/python3 tools/native-lexiloop294-ocr-v2.py
+          SH
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot-save
+          script: bash "$RUNNER_TEMP/test-arena-google.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: entry294-native-ime-visual-v2
+          path: native294-ocr/
+          if-no-files-found: warn
