@@ -112,7 +112,7 @@
     // Üst şerit menu.js'deki ortak .ar-inline-category-head (Strateji Oyunları ile aynı).
     var h = '<div class="zm"><div class="zm-grid">';
     KARTLAR.forEach(function (k) {
-      h += '<button type="button" class="zm-kart zm-vitrin ' + k.renk + '" data-launch="' + k.id + '"><span class="zm-res" style="background-image:url(assets/zihin/' + k.resim + '.webp)"></span>' +
+      h += '<button type="button" class="zm-kart zm-vitrin ' + k.renk + '" data-launch="' + k.id + '"><span class="zm-res" style="background-image:url(' + (k.id==='hizliKarar'?'assets/game-logo/hizliKarar.webp?v=291':'assets/zihin/' + k.resim + '.webp') + ')"></span>' +
         '<span class="zm-yazi"><b>' + esc(k.ad) + "</b><small>" + esc(k.alt) + '</small></span><em class="akv-oyna" aria-hidden="true"></em><u class="akv-alt" aria-hidden="true"><b>🏆</b><s></s></u></button>';
     });
     h += '<div class="zm-kapi" aria-hidden="true"></div></div></div>';

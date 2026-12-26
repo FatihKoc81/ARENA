@@ -222,8 +222,10 @@ var IZ_RENK_ID={bilardo:'mor',mangala:'turuncu',kartParti:'mavi',snake:'yesil',t
  batak:'mor',canliSalon:'turuncu',okey:'mavi',yuzbir:'kirmizi'};
 var IZ_KUTU=IZ_RENK_ID;/* ilk sayfadaki 20 oyunun hepsi */
 var IZ_IKI={};
+var IZ_SHARP={"hizliKarar":1,"passaparola":1,"rotasyon":1,"wordScramble":1,"islem":1,"colorMemory":1,"game2048":1,"blokbulmaca":1,"blokKaydir":1,"yapboz":1,"matBulmaca":1,"halkalar":1,"solitaire":1,"memory":1,"mathSprint":1};
 function izResim(id){
  if(id==="okbulmaca")return {src:"assets/game-logo/okbulmaca.webp?v=291",cls:"svg"};
+ if(IZ_SHARP[id])return {src:"assets/game-logo/"+id+".webp?v=291",cls:"ref"};
  if(IZ_KUTU[id])return {src:A+'kutu-'+id+'.webp?v=1',cls:'ref kutu'};
  if(IZ_TAM[id])return {src:'assets/kart-ref/'+id+'.webp?v=8',cls:'ref tam'};/* sahip 2026-12-16: yazısı görselin içinde olan hazır kartlar */
  if(IZ_REF[id])return {src:'assets/kart-ref/'+id+'.webp?v=7',cls:id==='snake'?'ref tam':'ref'};/* sahip 2026-12-16: kendi ana sayfa görselinden */
