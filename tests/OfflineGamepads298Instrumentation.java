@@ -49,13 +49,18 @@ public final class OfflineGamepads298Instrumentation extends Instrumentation {
   until(w,"document.querySelector('#arenaTankLayer iframe')?.contentDocument?.querySelector('#yanBasla')&&!document.querySelector('#arenaTankLayer iframe').contentDocument.querySelector('#yanBasla').disabled",12000,"Tank did not detect two distinct virtual controls");
   eval(w,"document.querySelector('#arenaTankLayer iframe').contentDocument.querySelector('#yanBasla').click();true");
   until(w,"document.querySelector('#arenaTankLayer iframe').contentWindow.__tankTest.d().players.length===2",12000,"Tank does not start two real players");
-  Thread.sleep(3500);
   String tank="document.querySelector('#arenaTankLayer iframe').contentWindow.__tankTest.d()";
+  until(w,tank+".local.every(d=>d.ready)",20000,"Tank local controllers not neutral-ready");
+  if(json(w,tank).optBoolean("paused")){eval(w,"__setFixturePads({b:[9]},{});true");Thread.sleep(350);eval(w,"__setFixturePads({},{});true");}
+  until(w,"!"+tank+".paused",10000,"Tank paused after orientation or resume");
+  // The 110-simulation-frame intro can be much slower than wall time in emulator.
+  until(w,"document.querySelector('#arenaTankLayer iframe').contentDocument.getElementById('hSure').textContent!=='00:00'",25000,"Tank gameplay intro never finished: "+json(w,tank));
   JSONObject first=json(w,tank);req("yan".equals(first.optString("mod")),"wrong local mode");
   double x1=first.getJSONArray("players").getJSONObject(0).getDouble("x"),x2=first.getJSONArray("players").getJSONObject(1).getDouble("x");
   eval(w,"__setFixturePads({axis:[-1,0,0,0]},{axis:[1,0,0,0]});true");
-  Thread.sleep(950);JSONObject moved=json(w,tank);
-  req(moved.getJSONArray("players").getJSONObject(0).getDouble("x")<x1&&moved.getJSONArray("players").getJSONObject(1).getDouble("x")>x2,"Native Tank simultaneous independent movement failed");
+  JSONObject moved=first;boolean movedBoth=false;long movementEnd=System.nanoTime()+TimeUnit.SECONDS.toNanos(12);
+  while(System.nanoTime()<movementEnd){Thread.sleep(250);moved=json(w,tank);movedBoth=moved.getJSONArray("players").getJSONObject(0).getDouble("x")<x1&&moved.getJSONArray("players").getJSONObject(1).getDouble("x")>x2;if(movedBoth)break;}
+  req(movedBoth,"Native Tank simultaneous independent movement failed: start="+first+" observed="+moved);
   eval(w,"__setFixturePads({},null);true");until(w,tank+".paused",5000,"Tank native disconnect not paused");
   eval(w,"__setFixturePads({},{});ArenaTankBattleCity.kapat();ArenaTankBattleCity.ac('superPati');true");
   until(w,"document.querySelector('#arenaIframeLayer iframe')?.contentWindow?.SuperPati",35000,"Pati actual iframe did not load");
@@ -64,8 +69,10 @@ public final class OfflineGamepads298Instrumentation extends Instrumentation {
   eval(w,"document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelector('.duo-start').click();true");
   String pati="document.querySelector('#arenaIframeLayer iframe').contentWindow.ArenaPatiDuo.state()";
   until(w,pati+"?.phase==='playing'",35000,"Pati split engines not started");
-  Thread.sleep(3500);eval(w,"__setFixturePads({axis:[1,0,0,0]},{});true");Thread.sleep(900);JSONObject q=json(w,pati);
-  req(q.getJSONArray("data").getJSONObject(0).getDouble("x")>q.getJSONArray("data").getJSONObject(1).getDouble("x")+4,"Native Pati independent engines movement failed");
+  until(w,"[...document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelectorAll('.duo-frame')].every(f=>f.contentWindow.SuperPati?.durum().durum==='oyun')",25000,"Pati gameplay intro not finished");
+  eval(w,"__setFixturePads({axis:[1,0,0,0]},{});true");JSONObject q=null;boolean patiMoved=false;long patiEnd=System.nanoTime()+TimeUnit.SECONDS.toNanos(12);
+  while(System.nanoTime()<patiEnd){Thread.sleep(250);q=json(w,pati);try{patiMoved=q.getJSONArray("data").getJSONObject(0).getDouble("x")>q.getJSONArray("data").getJSONObject(1).getDouble("x")+4;}catch(Exception ignored){}if(patiMoved)break;}
+  req(patiMoved,"Native Pati independent engines movement failed: "+q);
   eval(w,"__setFixturePads({},null);true");until(w,pati+"?.phase==='paused'",5000,"Pati native disconnect did not pause");
   out.putString("stream","\nPASS actual Android WebView Gamepad API and two distinct virtual HID inputs, actual Tank/Pati independent movement and disconnect. Android hardware gamepads enumerated="+physical+" (virtual JS fixture, not physical dongle verification).\n");
   finish(Activity.RESULT_OK,out);

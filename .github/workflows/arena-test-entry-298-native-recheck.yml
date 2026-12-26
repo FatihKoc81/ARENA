@@ -1,0 +1,154 @@
+name: ARENA Test298 exact signed artifact native fixture recheck
+on:
+  push:
+    branches: [candidate/arena-test-entry-298]
+    paths: ['.github/workflows/arena-test-entry-298-native-recheck.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Confirm original exact signed artifact from successful compile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/ARENA
+          test "$(gh api repos/$repo/actions/runs/51953801085 --jq .head_sha)" = 15a7cce3339382280e69ec501305ea142816dff4
+          test "$(gh api repos/$repo/actions/runs/51953801085/jobs --jq '.jobs[]|select(.name=="compile")|.conclusion')" = success
+          gh api repos/$repo/actions/runs/51953801085/artifacts --jq '.artifacts[] | select(.id==17914118919 and .name=="ARENA-Test-1.0.298-signed" and .expired==false and .digest=="sha256:966ca826d32029d8b63f3133dfa092c313a0ce3c8d319877fe852969278f1ac5") | .id' | grep -Fx 17914118919
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: '51953801085'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.298-signed
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;36.0.0'
+      - name: Require exact released predecessor and signed candidate
+        run: |
+          set -euo pipefail
+          sha256sum --check --strict SHA256SUMS
+          echo '51cc97e0a7c7dc4c14dc61f3ffd857ed0d4ae5cd221446064776474e64898617  ArenaTest.apk' | sha256sum -c -
+          curl --fail --location --retry 3 --max-time 180 --silent --show-error https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-297/ArenaTest.apk -o BaseArenaTest.apk
+          echo '618e09c88be8d31944ef688cc1b07826e2557670a9a32c520124fede6d6c76a1  BaseArenaTest.apk' | sha256sum --check --strict
+          for f in BaseArenaTest.apk ArenaTest.apk;do "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$f" | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd';done
+          python - <<'PY2'
+          import zipfile
+          with zipfile.ZipFile('BaseArenaTest.apk') as old,zipfile.ZipFile('ArenaTest.apk') as new:
+              assert old.read('resources.arsc')==new.read('resources.arsc')
+              assert all(old.read(n)==new.read(n) for n in old.namelist() if n.endswith('.dex'))
+              assert old.read('assets/capacitor.plugins.json')==new.read('assets/capacitor.plugins.json')
+          PY2
+      - name: Build isolated fixture-signed copy and actual WebView instrumentation (no user key)
+        run: |
+          set -euo pipefail
+          umask 077
+          F="$RUNNER_TEMP/arena298-fixture"
+          mkdir -p "$F/classes" "$F/dex"
+          B="$ANDROID_HOME/build-tools/36.0.0"; J="$ANDROID_HOME/platforms/android-35/android.jar"
+          keytool -genkeypair -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Offline 298 fixture' -alias fixture -keystore "$F/fixture.p12" -storetype PKCS12 -storepass emufixtureonly -keypass emufixtureonly >/dev/null
+          "$B/apksigner" sign --ks "$F/fixture.p12" --ks-type PKCS12 --ks-key-alias fixture --ks-pass pass:emufixtureonly --key-pass pass:emufixtureonly --out "$F/ArenaFixture.apk" ArenaTest.apk
+          "$B/apksigner" verify "$F/ArenaFixture.apk"
+          cat > "$F/AndroidManifest.xml" <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.fatihkoc.arena.fixture">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
+            <application android:label="Offline fixture" android:allowBackup="false"/>
+            <instrumentation android:name=".OfflineGamepads298Instrumentation" android:targetPackage="com.fatihkoc.arena.mobile.test" android:functionalTest="true"/>
+          </manifest>
+          XML
+          javac -source 8 -target 8 -cp "$J" -d "$F/classes" tests/OfflineGamepads298Instrumentation.java
+          jar cf "$F/testclasses.jar" -C "$F/classes" .
+          "$B/d8" --min-api 24 --lib "$J" --output "$F/dex" "$F/testclasses.jar"
+          "$B/aapt2" link -I "$J" --manifest "$F/AndroidManifest.xml" -o "$F/fixture-unsigned.apk"
+          zip -q -j "$F/fixture-unsigned.apk" "$F/dex/classes.dex"
+          "$B/zipalign" -f 4 "$F/fixture-unsigned.apk" "$F/fixture-aligned.apk"
+          "$B/apksigner" sign --ks "$F/fixture.p12" --ks-type PKCS12 --ks-key-alias fixture --ks-pass pass:emufixtureonly --key-pass pass:emufixtureonly --out "$F/fixture.apk" "$F/fixture-aligned.apk"
+          "$B/apksigner" verify "$F/fixture.apk"
+          rm -f "$F/fixture.p12"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prepare offline exact same-package upgrade
+        run: |
+          cat > "$RUNNER_TEMP/test298.sh" <<'SH'
+          set -euo pipefail
+          adb shell cmd connectivity airplane-mode enable || true
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          pkg=com.fatihkoc.arena.mobile.test
+          adb install BaseArenaTest.apk
+          adb shell dumpsys package "$pkg" > old-package.txt
+          grep -F 'versionCode=1458' old-package.txt
+          old_uid=$(grep -m1 -E '^[[:space:]]*(userId|appId)=' old-package.txt | tr -d ' \r')
+          old_time=$(grep -m1 -E '^[[:space:]]*firstInstallTime=' old-package.txt | tr -d '\r')
+          test -n "$old_uid" && test -n "$old_time"
+          adb install -r ArenaTest.apk
+          adb shell dumpsys package "$pkg" > new-package.txt
+          grep -F 'versionCode=1459' new-package.txt
+          test "$old_uid" = "$(grep -m1 -E '^[[:space:]]*(userId|appId)=' new-package.txt | tr -d ' \r')"
+          test "$old_time" = "$(grep -m1 -E '^[[:space:]]*firstInstallTime=' new-package.txt | tr -d '\r')"
+          adb logcat -b all -c
+          adb shell am start -W -n "$pkg/com.fatihkoc.arena.mobile.MainActivity" | tee launch.txt
+          grep -F 'Status: ok' launch.txt
+          sleep 4
+          adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | grep -F "$pkg"
+          adb shell pm path com.google.android.gms | grep '^package:'
+          app_pid=$(adb shell pidof "$pkg" | tr -d '\r' | awk '{print $1}')
+          [[ "$app_pid" =~ ^[0-9]+$ ]]
+          adb shell ps -p "$app_pid" -o PID,NAME | grep -F "$pkg"
+          adb logcat -b all --pid="$app_pid" -d -s FirebaseApp FirebaseInitProvider AndroidRuntime > firebase-init.txt
+          if grep -E 'Default FirebaseApp failed to initialize|Default FirebaseApp is not initialized|FATAL EXCEPTION' firebase-init.txt;then exit 1;fi
+          echo 'PASS signed Test297 to Test298 in-place upgrade: same UID, install time, actual activity and Firebase PID; no account used.'
+          # Only the disposable emulator is reset after the real same-signer upgrade was proven.
+          adb shell am force-stop "$pkg"
+          adb root
+          timeout 40 adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          adb shell 'iptables -I OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -I OUTPUT ! -o lo -j REJECT'
+          adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+          adb uninstall "$pkg"
+          F="$RUNNER_TEMP/arena298-fixture"
+          adb install --no-incremental "$F/ArenaFixture.apk"
+          adb install -t --no-incremental "$F/fixture.apk"
+          timeout 240 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.OfflineGamepads298Instrumentation | tee native-gamepad-fixture.txt
+          grep -F 'PASS actual Android WebView Gamepad API and two distinct virtual HID inputs' native-gamepad-fixture.txt
+          grep -F 'INSTRUMENTATION_CODE: -1' native-gamepad-fixture.txt
+          ! grep -F 'FAIL Android local gamepad fixture' native-gamepad-fixture.txt
+          SH
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot-save
+          script: bash "$RUNNER_TEMP/test298.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena298-native-fixture-logs
+          path: |
+            native-gamepad-fixture.txt
+            launch.txt
+            firebase-init.txt
+          if-no-files-found: ignore
+      - name: Discard offline disposable fixture APKs
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/arena298-fixture"
