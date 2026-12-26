@@ -1,0 +1,36 @@
+/* Süper Pati: two authenticated seats, same deterministic level; unranked parallel platform race. */
+(function(g){'use strict';
+const CODE=/^[A-HJ-NP-Z2-9]{5}$/, MAX_LEVEL=19, ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const states=['playing','finished','failed','left'];
+const finite=(x,min,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
+const validState=(s,level)=>!!s&&Number.isInteger(s.seq)&&s.seq>=1&&s.level===level&&states.includes(s.status)&&finite(s.x,-32,8000)&&finite(s.y,-256,512)&&[1,-1].includes(s.yon)&&finite(s.guc,0,2)&&finite(s.score,0,10000000)&&finite(s.coins,0,100)&&finite(s.lives,0,99)&&typeof s.bonus==='boolean'&&finite(s.ts,0,Date.now()+60000);
+function makeCode(){const a=new Uint8Array(5);crypto.getRandomValues(a);return [...a].map(n=>ALPHABET[n%ALPHABET.length]).join('')}
+function normalizeCode(x){return String(x||'').toUpperCase().trim()}
+function create({fb,app,uid,onEvent,now=()=>Date.now()}){
+ if(!fb||!uid||!/^[a-zA-Z0-9_-]{1,80}$/.test(app))throw Error('Oturum geçersiz');
+ const db=fb.database(),root=db.ref('apps/'+app+'/patiRoomsV1'),stamp=()=>fb.database.ServerValue.TIMESTAMP;
+ let ref=null,code='',seat=null,meta=null,guest=null,remote=null,own=null,connected=false,remotePresent=false,clean=[],seq=0,currentLevel=-1,lastSent=0,inFlight=false,lastRemote=0,closed=false,gen=0;
+ const emit=(kind,data)=>onEvent(kind,data||{}),watch=(r,f)=>{r.on('value',f,()=>emit('error',{message:'Oda verisi okunamadı.'}));clean.push(()=>r.off('value',f))};
+ const peer=()=>seat==='host'?guest:meta&&meta.host;
+ const active=()=>!!ref&&!closed&&connected&&meta&&meta.phase==='playing';
+ async function transition(phase,level){if(!ref||seat!=='host'||closed||!connected)return;await ref.child('meta').transaction(v=>{if(!v||v.host!==uid||v.phase==='ended')return;if(phase==='playing'&&v.phase==='waiting'&&guest&&remotePresent)return {...v,phase,level,start:now()};if(phase==='playing'&&v.phase==='playing'&&level===v.level+1&&own?.status==='finished'&&remote?.status==='finished'&&level<=MAX_LEVEL)return {...v,level,start:now()};if(phase==='ended')return {...v,phase};},undefined,false)}
+ function maybeAdvance(){if(!meta||seat!=='host'||!connected||closed)return;if(meta.phase==='waiting'&&guest&&remotePresent)transition('playing',meta.level).catch(()=>emit('error',{message:'Oyun başlatılamadı.'}));if(meta.phase==='playing'&&own&&remote&&own.level===meta.level&&remote.level===meta.level){if([own.status,remote.status].some(s=>s==='failed'||s==='left')||(meta.level===MAX_LEVEL&&own.status==='finished'&&remote.status==='finished'))transition('ended',meta.level).catch(()=>{});else if(own.status==='finished'&&remote.status==='finished')transition('playing',meta.level+1).catch(()=>{})}}
+ function bindPeer(id){if(!id)return;watch(ref.child('presence/'+id),s=>{remotePresent=s.val()===true;emit('presence',{connected:remotePresent});maybeAdvance()});watch(ref.child('state/'+id),s=>{let v=s.val();if(!meta||!validState(v,meta.level))return;if(remote&&remote.level===v.level&&v.seq<remote.seq)return;remote=v;lastRemote=now();emit('remote',v);maybeAdvance()})}
+ async function attach(c,role){code=c;seat=role;ref=root.child(c);closed=false;const generation=++gen;
+  // Own state is read before subscribing to avoid restarting sequence after reconnect/reload.
+  let previous=(await ref.child('state/'+uid).once('value')).val();if(generation!==gen)return;seq=previous&&Number.isInteger(previous.seq)?previous.seq:0;own=previous||null;
+  let binding=null;watch(ref.child('guest'),s=>{let v=s.val();guest=typeof v==='string'?v:null;if(seat==='host'&&guest&&binding!==guest){binding=guest;bindPeer(guest)}maybeAdvance()});
+  watch(ref.child('meta'),s=>{let v=s.val();if(!v||!['waiting','playing','ended'].includes(v.phase)||!Number.isInteger(v.level)||v.level<0||v.level>MAX_LEVEL){emit('error',{message:'Oda kapandı.'});return}meta=v;if(seat==='guest'&&!binding){binding=meta.host;bindPeer(binding)}if(v.phase==='playing'&&currentLevel!==v.level){currentLevel=v.level;remote=null;lastRemote=now();lastSent=0;let resume=own&&validState(own,v.level)?own:null;emit('start',{level:v.level,difficulty:v.difficulty,resume,code,role:seat});if(ref&&peer())ref.child('state/'+peer()).once('value').then(q=>{let r=q.val();if(generation===gen&&meta?.level===v.level&&validState(r,v.level)){remote=r;lastRemote=now();emit('remote',r)}}).catch(()=>{})}if(v.phase==='ended')emit('ended',{own,remote});maybeAdvance()});
+  const presence=ref.child('presence/'+uid),ci=db.ref('.info/connected');watch(ci,s=>{connected=s.val()===true;emit('connection',{connected});if(connected&&generation===gen&&!closed){presence.onDisconnect().set(false).then(()=>{if(generation===gen&&!closed&&connected)return presence.set(true)}).catch(()=>emit('error',{message:'Bağlantı kurulamadı.'}));maybeAdvance()}})
+  emit('room',{code,role:seat});return c;
+ }
+ async function host(difficulty=2,level=0){if(ref)throw Error('Oda zaten açık.');if(!Number.isInteger(difficulty)||difficulty<1||difficulty>4||level!==0)throw Error('Geçersiz ayar.');
+  for(let i=0;i<5;i++){let c=makeCode(),r=root.child(c).child('meta'),tx=await r.transaction(v=>v?undefined:{host:uid,created:now(),difficulty,level,phase:'waiting',start:0},undefined,false);if(tx.committed)return attach(c,'host')}throw Error('Oda oluşturulamadı.')}
+ async function join(raw){if(ref)throw Error('Oda zaten açık.');let c=normalizeCode(raw);if(!CODE.test(c))throw Error('Oda kodu 5 karakter olmalı.');let r=root.child(c),v=(await r.child('meta').once('value')).val();if(!v||v.phase==='ended'||now()-v.created>14400000)throw Error('Oda bulunamadı veya süresi doldu.');if(v.host===uid)return attach(c,'host');let result=await r.child('guest').transaction(old=>old===uid?old:old?undefined:(v.phase==='waiting'?uid:undefined),undefined,false);if(!result.committed||result.snapshot.val()!==uid)throw Error('Oda dolu.');return attach(c,'guest')}
+ async function publish(s,force=false){if(!active()||s.level!==meta.level||inFlight)return false;const t=now();if(!force&&t-lastSent<120)return false;let v={...s,seq:seq+1,ts:t};if(!validState(v,meta.level))return false;if(own?.level===v.level&&own.status!=='playing'&&v.status==='playing')return false;lastSent=t;inFlight=true;try{await ref.child('state/'+uid).set({...v,ts:stamp()});seq=v.seq;own=v;maybeAdvance();return true}catch(e){emit('connection',{connected:false});return false}finally{inFlight=false}}
+ function status(){return {code,seat,meta,remote,own,connected,remotePresent,remoteFresh:remotePresent&&now()-lastRemote<15000,active:active()}}
+ async function leave(){if(!ref)return;const r=ref,p=r.child('presence/'+uid);for(let i=0;i<20&&inFlight;i++)await new Promise(x=>setTimeout(x,50));if(active()&&own)try{await publish({...own,status:'left'},true)}catch(e){}if(seat==='host'&&meta?.phase!=='ended')try{await transition('ended',meta.level)}catch(e){}closed=true;gen++;clean.splice(0).forEach(f=>f());try{await p.onDisconnect().cancel();await p.set(false)}catch(e){}ref=null;connected=false;remotePresent=false;meta=guest=remote=own=null;currentLevel=-1;code='';seq=0;emit('left',{})}
+ return {host,join,publish,status,leave};
+}
+g.PatiOnline={create,validState,normalizeCode};
+})(typeof window!=='undefined'?window:globalThis);
