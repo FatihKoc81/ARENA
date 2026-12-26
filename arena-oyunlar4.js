@@ -397,6 +397,7 @@
       // Bilardo (sahip 2026-12-18 görseli "birebir": assets/bilardo/zemin.webp 2400x1080, toplar/yazılar üstüne çizilir)
       "#ao2.blx{background:#070504;overflow:hidden;padding:0}#ao2.blx .h{display:none}#ao2.blx .g{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}",
       "#ao2 .blx-b{position:absolute;z-index:2;border:0;padding:0;border-radius:50%;background:transparent;-webkit-tap-highlight-color:transparent}#ao2 .blx-b:active{background:#ffd34d22}",
+      "#ao2 .blx-back{position:absolute;z-index:6;display:grid;place-items:center;padding:0;line-height:1;border:2px solid #f5c76a;border-radius:50%;background:linear-gradient(150deg,#442b0d,#160d08);color:#ffe4a2;font-weight:900;box-shadow:0 1px 4px #0009;-webkit-tap-highlight-color:transparent}#ao2 .blx-back:active{background:#76501e}#ao2 .blx-back:focus-visible{outline:2px solid #fff;outline-offset:1px}",
       "#ao2 .blx-spt i{position:absolute;width:24%;height:24%;transform:translate(-50%,-50%);left:50%;top:50%;border-radius:50%;background:radial-gradient(circle,transparent 48%,#e3121b 52% 76%,transparent 80%);pointer-events:none}",
       "#ao2 .blx-pen{position:absolute;inset:0;z-index:4;background:#000b;display:flex;align-items:center;justify-content:center}",
       "#ao2 .blx-sp{flex-direction:column;gap:2vh;background:#0006;touch-action:none}#ao2 .blx-spt{position:relative;width:min(66vh,58vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 32%,#fff 0,#fdfcf8 25%,#ecebe5 55%,#c9c6bd 82%,#9c988d 100%);box-shadow:0 14px 44px #000d,inset -14px -18px 40px #0002}",
@@ -964,11 +965,18 @@
       var b = r.querySelector(q[0]); if (!b) return; var p = o.g(q[1][0], q[1][1]), rr = q[1][2] * o.k * 1.15;
       b.style.left = (p.x - rr) + "px"; b.style.top = (p.y - rr) + "px"; b.style.width = b.style.height = rr * 2 + "px";
     });
+    // Kapatma, menü ile ilk skor kapsülü arasındaki boşlukta; oyun masasını veya mevcut ikonları oynatma.
+    var geri = r.querySelector(".blx-back"); if (geri) {
+      var p = o.g(296, 87), rr = 52 * o.k;
+      geri.style.left = (p.x - rr) + "px"; geri.style.top = (p.y - rr) + "px";
+      geri.style.width = geri.style.height = rr * 2 + "px"; geri.style.fontSize = Math.max(15, rr * 1.25) + "px";
+    }
   }
   // ---- kurulum ve dokunma
   function blBasla() {
     blZeminYukle();
-    var t = tuvalKur("bilardo", '<button class="blx-b blx-menu" data-a="blAyar" aria-label="Menü"></button>' +
+    var t = tuvalKur("bilardo", '<button class="blx-back" data-a="kapat" aria-label="Geri">←</button>' +
+      '<button class="blx-b blx-menu" data-a="blAyar" aria-label="Menü"></button>' +
       '<button class="blx-b blx-falso" data-a="blFalso" aria-label="Vuruş noktası"></button>');
     var rk = kok(); if (rk) rk.classList.add("blx");
     bl.t = t; t.dpr = Math.min(2, W.devicePixelRatio || 1);

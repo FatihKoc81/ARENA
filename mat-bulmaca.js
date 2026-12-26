@@ -391,14 +391,14 @@
     return true;
   }
   function kapat() {
-    durdur(); if (saatZam) clearInterval(saatZam); saatZam = null; if (root) { root.style.display = "none"; root.innerHTML = ""; } st = null;
+    tutIptal();durdur(); if (saatZam) clearInterval(saatZam); saatZam = null; if (root) { root.style.display = "none"; root.innerHTML = ""; } st = null;
     W.removeEventListener("resize", boyut);
     try { if (W.ArenaDunyayaDon) W.ArenaDunyayaDon(); } catch (e) {}
   }
   function durdur() { if (zam) clearInterval(zam); zam = null; }
 
   function acilis() {
-    durdur(); st = null;
+    tutIptal();durdur(); st = null;
     var h = '<div class="acilis yeni"><div class="mb-bas"><button class="ib mb-geri" data-a="geri" aria-label="Geri">' + MB_GERI + '</button><div class="mb-hes"><span class="hs">🧮</span><span class="op o1">+</span><span class="op o2">−</span><span class="op o3">×</span><span class="op o4">÷</span></div></div><div class="acust">' + rozetHtml() + seritHtml(profil()) + '</div><div class="mb-logo"><span class="lo l1">×</span><span class="lo l2">×</span><span class="lo l3">÷</span><h2>Matematik Bulmaca</h2></div><p>İşlemler bulmaca gibi kesişir. Boş kareleri alttaki sayılarla doldur, her işlem doğru olsun.</p>';
     var gm = gunlukOku().m >= 1;
     h += '<button class="zb gm" data-a="meydan"><span class="tkv"><i>' + ["OCA", "ŞUB", "MAR", "NİS", "MAY", "HAZ", "TEM", "AĞU", "EYL", "EKİ", "KAS", "ARA"][new Date().getMonth()] + "</i><b>" + new Date().getDate() + '</b></span><span class="gmad">Günlük<br>Meydan Okuma</span><small>' + (gm ? "✓ Bugün<br>çözüldü" : "Bugünün<br>bulmacası<br>· 2× XP") + "</small></button>";
@@ -412,7 +412,7 @@
   }
 
   function basla(z, meydan) {
-    durdur();
+    tutIptal();durdur();
     if (!meydan) yaz("arenaMatBulmacaZorluk", z);
     st = meydan ? Motor.yeniBulmaca("Orta", Motor.tohumRng(Motor.gunTohum(Motor.gunAnahtar()))) : Motor.yeniBulmaca(z);
     st.meydan = !!meydan; z = st.zorluk; sure = 0; odak = "izgara"; havuzSec = 0;
@@ -564,16 +564,17 @@
   }
   // Sürükle-bırak (sahip 2026-12-15 "Kaydırma olmuyor"): taşı kareye kaydır; konmuş sayıyı başka kareye taşı ya da dışarı at
   var tut = null, yut = false;
+  function tutIptal(){if(!tut)return;var x=tut;tut=null;W.removeEventListener("pointermove",tutHareket);W.removeEventListener("pointerup",tutBitir);W.removeEventListener("pointercancel",tutBitir);if(x.g)x.g.remove();if(x.el)x.el.classList.remove("kaynak");if(x.hd)x.hd.classList.remove("hd");yut=false;}
   function tutBasla(e) {
     if (!st || st.bitti || tut || (e.button !== undefined && e.button > 0)) return;
     var t = e.target.closest(".tas:not(.k)"), h = t ? null : e.target.closest(".h.g[data-k]");
     if (!t && !(h && st.konan[h.getAttribute("data-k")] !== undefined)) return;
-    tut = { el: t || h, tas: t ? Number(t.getAttribute("data-t")) : null, k: h ? h.getAttribute("data-k") : null, x: e.clientX, y: e.clientY, g: null, hd: null, id: e.pointerId };
+    tut = { el: t || h, tas: t ? Number(t.getAttribute("data-t")) : null, k: h ? h.getAttribute("data-k") : null, x: e.clientX, y: e.clientY, g: null, hd: null, id: e.pointerId,round:st };
     W.addEventListener("pointermove", tutHareket, { passive: false }); W.addEventListener("pointerup", tutBitir); W.addEventListener("pointercancel", tutBitir);
   }
   function hucreAlti(x, y) { var e = D.elementFromPoint(x, y); return e && e.closest ? e.closest("#mbk .alan .h.g[data-k]") : null; }
   function tutHareket(e) {
-    if (!tut || e.pointerId !== tut.id) return;
+    if (!tut || e.pointerId !== tut.id) return;if(!st||st!==tut.round||st.bitti||!acik()){tutIptal();return;}
     if (!tut.g) {
       if (Math.abs(e.clientX - tut.x) + Math.abs(e.clientY - tut.y) < 10) return;
       tut.g = D.createElement("div"); tut.g.className = "surukle"; tut.g.textContent = tut.el.textContent; root.appendChild(tut.g); tut.el.classList.add("kaynak");
@@ -590,7 +591,7 @@
     if (!t.g) return; // kaydırma yok: normal dokunuş (click) çalışır
     yut = true; setTimeout(function () { yut = false; }, 350);
     t.g.remove(); t.el.classList.remove("kaynak"); if (t.hd) t.hd.classList.remove("hd");
-    if (!st || st.bitti || e.type === "pointercancel") { ciz(); return; }
+    if(!st||st!==t.round||st.bitti||!acik())return;if(e.type==="pointercancel"){ciz();return;}
     var hk = t.hd ? t.hd.getAttribute("data-k") : null;
     odak = "izgara";
     if (t.tas !== null) { if (hk) { sec = hk; tasKoy(t.tas); return; } }

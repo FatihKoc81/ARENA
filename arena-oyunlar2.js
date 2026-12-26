@@ -359,6 +359,7 @@
       "#ao2 .ab-ucan{position:fixed;left:0;top:0;z-index:100200;pointer-events:none;filter:drop-shadow(0 10px 8px #000a)}#ao2 .ab-ucan .mini{gap:var(--mg)}#ao2 .ab .mini i,#ao2 .ab-ucan .mini i{width:auto!important;height:auto!important;aspect-ratio:1}",
       "#ao2 .ab-msg{min-height:1.3em;font-weight:800;color:#ffd27a;text-shadow:0 0 8px #ff9a2e88;font-size:clamp(14px,4vw,18px)}",
       "#ao2 .ab-yeni{display:flex;align-items:center;justify-content:center;gap:16px;min-width:min(68vw,340px);padding:clamp(10px,1.8vh,15px) 28px;border-radius:999px;border:2.5px solid #c58bff;background:linear-gradient(180deg,#9a5cff,#6a2cd8 60%,#4a189a);color:#fff;font-weight:900;font-size:clamp(22px,6.6vw,30px);text-shadow:0 2px 0 #2a0a5a;box-shadow:0 0 22px #8f4cffaa,inset 0 2px 0 #e0c8ff}#ao2 .ab-yeni svg{width:.9em;height:.9em}",
+      "#ao2 .ab:has(.ab-pen) .ab-ust{z-index:21;pointer-events:none}#ao2 .ab:has(.ab-pen) .ab-ust .ab-btn[data-a=kapat]{pointer-events:auto}",
       "#ao2 .ab-pen{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#000a}#ao2 .ab-pen>div{width:min(86vw,340px);padding:20px;border-radius:22px;background:linear-gradient(180deg,#5a2a10,#3e1c08);border:2px solid #ffa53a;box-shadow:0 0 24px #ff9a2e88;color:#fff3dc;text-align:center}#ao2 .ab-pen b{display:block;font-size:22px;color:#ffc66b}#ao2 .ab-pen p{line-height:1.45;font-weight:600}#ao2 .ab-pen button{width:100%;padding:12px;border:0;border-radius:14px;background:linear-gradient(180deg,#9a5cff,#6a2cd8);color:#fff;font-weight:900;font-size:18px}",
       "#ao2 .blk{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:min(94vw,400px);aspect-ratio:1;padding:6px;border-radius:14px;background:#4a2a12;box-shadow:inset 0 0 0 3px #7a4a22,0 12px 30px #000a}",
       "#ao2 .blk button{border:0;border-radius:5px;background:#2f1a0b;padding:0}#ao2 .blk .d{background:linear-gradient(145deg,#f0a85a,#c06a26);box-shadow:inset 0 -3px 0 #0003,inset 0 2px 0 #fff4}#ao2 .blk .on{background:#f0a85a66}",
@@ -419,6 +420,7 @@
     root.style.display = "flex";
   }
   function kapat() {
+    if(id==="blokbulmaca"&&abSur){if(abSur.el)abSur.el.remove();abSur=null;}
     var masa = id === "checkers" || id === "satranc";
     if (root) { root.style.display = "none"; root.className = ""; } id = ""; s = null; /* sahip 2026-12-16: .dama sınıfı display:grid!important ile Dama'yı kapanmaz bırakıyordu; sonra açılan masa oyunlarının üstünde kalıyordu */
     try { if (old && old.kapat) old.kapat(); } catch (e) {}
@@ -842,12 +844,12 @@
     p.forEach(function (q) { var rr = h.r + q[0], cc = h.c + q[1]; if (rr >= 0 && rr < BH && cc >= 0 && cc < BW) bs[rr * BW + cc].classList.add(ok ? "gol" : "golx"); });
   }
   document.addEventListener("pointerdown", function (e) {
-    if (id !== "blokbulmaca" || !s || s.bitti || !e.target.closest) return;
+    if (id !== "blokbulmaca" || !s || s.bitti || s.ayar || abSur || !e.target.closest) return;
     var b = e.target.closest("#ao2 .ab-kutu button"); if (!b) return;
-    abSur = { j: Number(b.dataset.i), x: e.clientX, y: e.clientY, el: null, oldu: false }; e.preventDefault();
+    abSur = { j: Number(b.dataset.i), x: e.clientX, y: e.clientY, el: null, oldu: false, round:s, pid:e.pointerId }; e.preventDefault();
   }, { passive: false });
   document.addEventListener("pointermove", function (e) {
-    if (!abSur || id !== "blokbulmaca") return;
+    if (!abSur || id !== "blokbulmaca" || !s || s!==abSur.round || e.pointerId!==abSur.pid) return;
     if (!abSur.el) {
       if (Math.abs(e.clientX - abSur.x) + Math.abs(e.clientY - abSur.y) < 8) return;
       var tah = root.querySelector(".blk2 button"); if (!tah) return;
@@ -859,14 +861,14 @@
     var h = abHedef(e); abSur.el.style.transform = "translate(" + Math.round(h.x) + "px," + Math.round(h.y) + "px)"; abGolge(h);
   });
   function abBirak(e) {
-    var d = abSur; if (!d) return;
+    var d = abSur; if (!d || e.pointerId!==d.pid) return;if(id!=="blokbulmaca"||s!==d.round){if(d.el)d.el.remove();abSur=null;return;}
     if (!d.el) { abSur = null; return; } // dokunma: click olayı seçer / koyar
     var h = abHedef(e); d.el.remove(); abGolge(null);
-    setTimeout(function () { abSur = null; }, 30);
+    setTimeout(function () { if(abSur===d)abSur = null; }, 30);
     if (h && BL.sigar(s.b, s.tep[d.j], h.r, h.c, BW, BH)) blKoy(d.j, h.r, h.c); else blCiz();
   }
   document.addEventListener("pointerup", abBirak);
-  document.addEventListener("pointercancel", function () { if (abSur && abSur.el) { abSur.el.remove(); blCiz(); } abSur = null; });
+  document.addEventListener("pointercancel", function (e) { if(!abSur||e.pointerId!==abSur.pid)return;var d=abSur;abSur=null;if(d.el)d.el.remove();if(id==="blokbulmaca"&&s===d.round)blCiz(); });
 
   // ---------------------------------------------------------------- Ok Bulmaca arayüzü
   function okYeni(sev) { sev = sev || Number(oku("arenaOkSeviye") || 1); var N = Math.min(16, 6 + Math.floor(sev / 2)); s = { sev: sev, N: N, oklar: OK.uret(N, Math.round(N * N / 4.2)), can: 3, bitti: false, titre: -1, msg: "Önü açık olan oka dokun: ok tahtadan çıkar." }; }

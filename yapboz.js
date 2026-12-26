@@ -140,6 +140,7 @@
     "#ypz .bilgi .hp{display:flex;align-items:center;gap:16px;padding:8px 24px;border-radius:999px;background:linear-gradient(#1d1258,#130a3c);border:2px solid #6d5cff;box-shadow:0 0 14px #5a6dff88,inset 0 0 10px #4a3cff44;font-size:17px;font-weight:700}#ypz .bilgi .hp em{display:flex;align-items:center;gap:8px;font-style:normal}#ypz .bilgi .hp svg{width:22px;height:22px}#ypz .bilgi .hp i{width:2px;height:22px;background:#7c5cf0}#ypz .bilgi .hp span{background:none;padding:0}",
     "#ypz .oyun .tah{border-radius:14px;background:radial-gradient(ellipse at 50% 35%,#2c0f6e,#1a0a46 60%,#140838);box-shadow:inset 0 0 0 2px #ffffff26,0 4px 18px #0008}#ypz .tah canvas.hayal{border-radius:14px}",
     "#ypz .oyun .tepsi{border-radius:18px;background:linear-gradient(#1c0f3e,#150a32);box-shadow:inset 0 0 0 2px #ffffff22}#ypz .oyun .tsy{width:52px;height:92px;border-radius:14px;background:#ffffff14;font-size:30px;color:#fff}",
+    "#ypz .ust.oy .yb[data-a=geri]{position:relative;z-index:81}#ypz .son{pointer-events:auto}",
     "#ypz .son{position:absolute;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:20px;background:linear-gradient(#0000 40%,#000a)}#ypz .son>div{width:min(90vw,360px);border-radius:20px;background:#2b1856;border:2px solid #ffc94a;padding:16px;text-align:center;display:flex;flex-direction:column;gap:10px}#ypz .son h3{margin:0;font-size:22px}#ypz .son p{margin:0;opacity:.85}#ypz .son button{height:48px;border-radius:14px;border:0;background:linear-gradient(#ffd36a,#f39a1e);color:#3a2200;font-weight:800;font-size:16px}#ypz .son button.ik{background:#ffffff22;color:#fff}"
   ].join("\n");
   var YZ_GERI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -153,15 +154,17 @@
     css();
     if (!root) { root = D.createElement("div"); root.id = "ypz"; D.body.appendChild(root); }
     root.style.display = "flex";
-    o = { parca: Number(oku("arenaYapbozParca", 24)) || 24, bitti: JSON.parse(oku("arenaYapbozBitti", "{}") || "{}") };
+    var kayit;try{kayit=JSON.parse(oku("arenaYapbozBitti","{}")||"{}")}catch(_){kayit={}}
+    o = { parca: Number(oku("arenaYapbozParca", 24)) || 24, bitti: kayit&&typeof kayit==="object"?kayit:{}, istek:0 };
     secimCiz();
     try { W.dispatchEvent(new CustomEvent("arena:game-start", { detail: { id: "yapboz" } })); } catch (e) {}
     return true;
   }
-  function kapat() { if (root) { root.style.display = "none"; root.innerHTML = ""; } o = null; try { if (W.ArenaDunyayaDon) W.ArenaDunyayaDon(); } catch (e) {} }
+  function oyunDurdur(){var oy=o&&o.oyun;if(oy){clearInterval(oy.zam);if(oy.surukleIptal)oy.surukleIptal();}if(o)o.istek++;}
+  function kapat() { oyunDurdur();if (root) { root.style.display = "none"; root.innerHTML = "";root.onclick=null; } o = null; try { if (W.ArenaDunyayaDon) W.ArenaDunyayaDon(); } catch (e) {} try{W.dispatchEvent(new Event("arena:game-close"))}catch(_){} }
   function acik() { return !!(root && root.style.display !== "none" && o); }
   function secimCiz() {
-    o.oyun = null;
+    oyunDurdur();o.oyun = null;
     var kartlar = SAHNE.map(function (s, i) { return '<button class="rs" data-a="sahne" data-i="' + i + '"><canvas width="180" height="240" data-k="' + i + '"></canvas><i>' + s.ad + "</i>" + (o.bitti["s" + i] ? "<em>✅</em>" : "") + "</button>"; }).join("");
     kartlar += '<button class="rs ozel" data-a="foto">📷<i>Telefondan<br>fotoğraf</i></button><button class="rs ozel" data-a="cevrim">🌐<i>Çevrimiçi<br>fotoğraf</i></button>';
     root.innerHTML = '<div class="ust"><button class="yb" data-a="geri" aria-label="Geri">‹</button><b>🧩 Yapboz</b><span style="width:44px"></span></div><div class="secim"><div class="zor">' + PARCA.map(function (n) { return '<button data-a="parca" data-i="' + n + '" class="' + (n === o.parca ? "on" : "") + '">' + n + "</button>"; }).join("") + '</div><div class="resimler">' + kartlar + '</div><input type="file" accept="image/*" hidden></div>';
@@ -170,7 +173,7 @@
     rs.style.setProperty("--yk", kol);
     root.querySelectorAll("canvas[data-k]").forEach(function (c) { var g = c.getContext("2d"); SAHNE[+c.getAttribute("data-k")].ciz(g, c.width, c.height, rng(7 + +c.getAttribute("data-k"))); });
     root.onclick = secimTik;
-    root.querySelector("input").onchange = function (e) { var f = e.target.files && e.target.files[0]; if (!f) return; var u = URL.createObjectURL(f), im = new Image(); im.onload = function () { basla({ tip: "foto", img: im, ad: "Fotoğrafım" }); }; im.src = u; };
+    root.querySelector("input").onchange = function (e) { var f = e.target.files && e.target.files[0]; if (!f||!o) return; var oturum=o,istek=++o.istek,u=URL.createObjectURL(f),im=new Image(); im.onload=function(){URL.revokeObjectURL(u);if(acik()&&o===oturum&&o.istek===istek&&!o.oyun)basla({tip:"foto",img:im,ad:"Fotoğrafım"});};im.onerror=function(){URL.revokeObjectURL(u);};im.src=u; };
   }
   function secimTik(e) {
     var b = e.target.closest("[data-a]"); if (!b || !o) return;
@@ -182,10 +185,10 @@
     else if (a === "foto") root.querySelector("input").click();
     else if (a === "cevrim") {
       b.innerHTML = "⏳<i>Yükleniyor…</i>";
-      var im = new Image(); im.crossOrigin = "anonymous";
+      var oturum=o,istek=++o.istek,im = new Image(); im.crossOrigin = "anonymous";
       var id = 10 + Math.floor(Math.random() * 1000);
-      im.onload = function () { basla({ tip: "foto", img: im, ad: "Çevrimiçi fotoğraf" }); };
-      im.onerror = function () { b.innerHTML = "🌐<i>İnternet yok.<br>Manzara seç.</i>"; };
+      im.onload = function () { if(acik()&&o===oturum&&o.istek===istek&&!o.oyun)basla({ tip: "foto", img: im, ad: "Çevrimiçi fotoğraf" }); };
+      im.onerror = function () { if(acik()&&o===oturum&&o.istek===istek&&root.contains(b))b.innerHTML = "🌐<i>İnternet yok.<br>Manzara seç.</i>"; };
       im.src = "https://picsum.photos/seed/arena" + id + "/900/1200";
     }
   }
@@ -213,7 +216,8 @@
     g.closePath();
   }
   function basla(kaynak) {
-    var oy = { kaynak: kaynak, kalan: 0, sure: 0, bas: Date.now(), goster: false, sayfa: 0, odak: -1 };
+    if(!o||!acik())return;oyunDurdur();
+    var oy = { tamam:false, kaynak: kaynak, kalan: 0, sure: 0, bas: Date.now(), goster: false, sayfa: 0, odak: -1 };
     o.oyun = oy;
     root.innerHTML = '<div class="ust oy"><canvas class="afis"></canvas><button class="yb" data-a="geri" aria-label="Geri">' + YZ_GERI + '</button><b>' + kaynak.ad + '</b><button class="yb goz" data-a="hayal" aria-label="Resmi göster">' + YZ_GOZ + '</button></div><div class="bilgi"><span class="hp"><em>' + YZ_PARCA + '<span class="ks"></span></em><i></i><em>' + YZ_SAAT + '<span class="sr">0:00</span></em></span></div><div class="oyun"><div class="tah"><canvas class="hayal"></canvas></div><div class="tepsi"><button class="tsy sol" data-a="tsol">‹</button><button class="tsy sag" data-a="tsag">›</button></div></div>';
     var oyunEl = root.querySelector(".oyun"), alanW = oyunEl.clientWidth - 24, alanH = oyunEl.clientHeight;
@@ -278,18 +282,20 @@
   }
   function yerlestir(p, x, y, s) { p.px = x; p.py = y; p.s = s || 1; p.el.style.transform = "translate(" + x + "px," + y + "px) scale(" + p.s + ")"; }
   function tut(e) {
-    var oy = o && o.oyun; if (!oy) return; e.preventDefault();
+    var oy = o && o.oyun; if (!oy || oy.tamam || oy.surukleIptal) return; e.preventDefault();
     var el = e.currentTarget, p = oy.parcalar[+el.getAttribute("data-i")]; if (!p || p.oturdu) return;
     var k = kok(), mx = e.clientX - k.left, my = e.clientY - k.top, gen = (oy.pw + 2 * oy.m), yuk = (oy.ph + 2 * oy.m);
-    var ofx = gen / 2, ofy = yuk / 2; if (p.yer === "tahta") { ofx = mx - p.px; ofy = my - p.py; }
+    var eski={x:p.px,y:p.py,s:p.s,yer:p.yer};var ofx = gen / 2, ofy = yuk / 2; if (p.yer === "tahta") { ofx = mx - p.px; ofy = my - p.py; }
     el.classList.add("tut"); root.appendChild(el); try { el.setPointerCapture(e.pointerId); } catch (_) {}
     yerlestir(p, mx - ofx, my - ofy, 1);
-    function hareket(ev) { yerlestir(p, ev.clientX - k.left - ofx, ev.clientY - k.top - ofy, 1); }
-    function birak() { el.removeEventListener("pointermove", hareket); el.removeEventListener("pointerup", birak); el.removeEventListener("pointercancel", birak); el.classList.remove("tut"); dus(p); }
-    el.addEventListener("pointermove", hareket); el.addEventListener("pointerup", birak); el.addEventListener("pointercancel", birak);
+    function hareket(ev) { if(o&&o.oyun===oy&&!oy.tamam)yerlestir(p, ev.clientX - k.left - ofx, ev.clientY - k.top - ofy, 1); }
+    function temizle(){el.removeEventListener("pointermove",hareket);el.removeEventListener("pointerup",birak);el.removeEventListener("pointercancel",iptal);el.classList.remove("tut");oy.surukleIptal=null;try{if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId)}catch(_){}}
+    function birak(){temizle();if(o&&o.oyun===oy&&!oy.tamam&&root.contains(el))dus(p);}
+    function iptal(){temizle();if(o&&o.oyun===oy&&!oy.tamam&&root.contains(el)){p.yer=eski.yer;yerlestir(p,eski.x,eski.y,eski.s);tepsiDuzen();}}
+    oy.surukleIptal=temizle;el.addEventListener("pointermove",hareket);el.addEventListener("pointerup",birak);el.addEventListener("pointercancel",iptal);
   }
   function dus(p) {
-    var oy = o.oyun, tk = tahtaKonum(), hx = tk.x + p.x * oy.pw - oy.m, hy = tk.y + p.y * oy.ph - oy.m, esik = Math.max(14, Math.min(oy.pw, oy.ph) * .32);
+    var oy = o&&o.oyun;if(!oy||oy.tamam||p.oturdu)return;var tk = tahtaKonum(), hx = tk.x + p.x * oy.pw - oy.m, hy = tk.y + p.y * oy.ph - oy.m, esik = Math.max(14, Math.min(oy.pw, oy.ph) * .32);
     var tr = root.querySelector(".tepsi").getBoundingClientRect(), k = kok(), merkY = p.py + (oy.ph + 2 * oy.m) / 2 + k.top;
     if (Math.abs(p.px - hx) < esik && Math.abs(p.py - hy) < esik) {
       yerlestir(p, hx, hy, 1); p.oturdu = true; p.yer = "tahta"; p.el.classList.add("oturdu");
@@ -301,17 +307,18 @@
     tepsiDuzen();
   }
   function bitir() {
-    var oy = o.oyun, s = Math.floor((Date.now() - oy.bas) / 1000); clearInterval(oy.zam);
+    var oy = o.oyun;if(oy.tamam)return;oy.tamam=true;var s = Math.floor((Date.now() - oy.bas) / 1000); clearInterval(oy.zam);
     if (oy.kaynak.tip === "sahne") { o.bitti["s" + oy.kaynak.i] = 1; yaz("arenaYapbozBitti", JSON.stringify(o.bitti)); }
     root.querySelector(".tah canvas.hayal").style.opacity = 1;
     var d = D.createElement("div"); d.className = "son";
     d.innerHTML = "<div><h3>🧩 Tamamlandı!</h3><p>" + oy.parcalar.length + " parça · " + Math.floor(s / 60) + " dk " + (s % 60) + ' sn</p><button data-a="yeniresim">Başka resim</button><button class="ik" data-a="tekrar">Aynı resmi karıştır</button></div>';
-    root.appendChild(d); setTimeout(function () { var b = d.querySelector("button"); if (b) b.focus(); }, 50);
+    root.appendChild(d); setTimeout(function(){if(o&&o.oyun===oy&&root.contains(d)){var b=d.querySelector("button");if(b)b.focus();}},50);
   }
   function oyunTik(a, i, b) {
     var oy = o.oyun;
     if (a === "geri" || a === "yeniresim") { clearInterval(oy.zam); secimCiz(); return; }
     if (a === "tekrar") { clearInterval(oy.zam); basla(oy.kaynak); return; }
+    if(oy.tamam)return;
     if (a === "hayal") { oy.goster = !oy.goster; root.querySelector(".tah").classList.toggle("goster", oy.goster); b.classList.toggle("on", oy.goster); return; }
     if (a === "tsol") { oy.sayfa = Math.max(0, oy.sayfa - 1); tepsiDuzen(); return; }
     if (a === "tsag") { oy.sayfa++; tepsiDuzen(); return; }
@@ -332,6 +339,7 @@
   W.addEventListener("resize", function () { if (acik() && o.oyun) tepsiDuzen(); });
 
   W.ArenaYapboz = { ac: ac, kapat: kapat, acik: acik, SAHNE: SAHNE };
+  D.addEventListener("anasayfa",function(){if(acik())kapat();});
   W.ArenaMiniOyunlar = Object.assign({}, prev || {}, {
     ac: function (k) { if (k === "yapboz") return ac(); return prev && prev.ac ? prev.ac(k) : false; },
     varMi: function (k) { return k === "yapboz" || !!(prev && prev.varMi && prev.varMi(k)); },

@@ -358,7 +358,7 @@ function cevapla(i) {
   soruSesDurdur();
   sureDurdur();
   butonlar[dogru].classList.add("dogru");
-  if (i === dogru) { Puan.ekle("milyoner"); if (soruSesAcik && window.ArenaSesli) window.ArenaSesli.soyle("Doğru cevap!"); return void setTimeout(sonraki, soruSesAcik ? 1300 : 900); }
+  if (i === dogru) { Puan.ekle("milyoner"); if (soruSesAcik && window.ArenaSesli) window.ArenaSesli.soyle("Doğru cevap!"); const akis=canAkis; return void setTimeout(()=>{if(akis===canAkis&&!$("oyun").classList.contains("hidden"))sonraki();}, soruSesAcik ? 1300 : 900); }
   butonlar[i].classList.add("yanlis");
   if (soruSesAcik && window.ArenaSesli) window.ArenaSesli.soyle("Yanlış. Doğru cevap " + "ABCD"[dogru] + " şıkkı: " + lv[soru][1][dogru] + ".");
   const akis=canAkis; setTimeout(()=>{if(akis===canAkis&&!$("oyun").classList.contains("hidden"))yanlisCan();},soruSesAcik ? 2600 : 1300);
@@ -617,37 +617,37 @@ $("gDevam").onclick = () => { gKapat(); guvenliBaslat(); };
 $("gMenu").onclick = () => { gKapat(); menu(); };
 document.addEventListener("anasayfa", gKapat);
 </script>
-<script src="ortak.js?v=20261217-tr"></script>
+<script src="ortak.js?v=entry296"></script>
 <script src="passaparola.js?v=entry293"></script>
 <script src="kelime.js?v=20261219-zr"></script>
 <script src="kelimelerim.js?v=20261104a"></script>
 <script src="islem.js?v=20261219-zr"></script>
 <script src="ads.js?v=20261218-hata"></script>
-<script src="rotasyon.js?v=20261219-zr"></script>
+<script src="rotasyon.js?v=entry296"></script>
 <script src="masa.js?v=20261217-pk"></script>
 <script src="masa-cozucu.js?v=20261125-gm1"></script>
 <script src="hazir-mesaj.js?v=20261217-hm"></script>
 <script src="masa-gercek.js?v=20261219-zr"></script>
 <script src="arena-3d.js?v=20261124-kompakt1"></script>
-<script src="sudoku-pro.js?v=20261218-2"></script>
-<script src="mini-oyunlar.js?v=entry295"></script>
-<script src="tank-arena.js?v=entry295"></script>
+<script src="sudoku-pro.js?v=entry296"></script>
+<script src="mini-oyunlar.js?v=entry296"></script>
+<script src="tank-arena.js?v=entry296"></script>
 <script src="arcade-eklentisi.js?v=20261115-carjam-triple1"></script>
-<script src="arena-oyunlar2.js?v=20261226-entry293"></script>
-<script src="arena-oyunlar3.js?v=20261226-entry294"></script>
-<script src="arena-oyunlar4.js?v=entry295"></script>
+<script src="arena-oyunlar2.js?v=entry296"></script>
+<script src="arena-oyunlar3.js?v=entry296"></script>
+<script src="arena-oyunlar4.js?v=entry296"></script>
 <script src="satranc.js?v=20261222-bot"></script>
 <script src="bk-bulmaca.js?v=20261203-1"></script>
 <script src="lacivert-tema.js?v=20261216-sig"></script>
 <script src="gunluk-seri.js?v=20261218-tum"></script>
 <script src="soru-bildir.js?v=20261217-tr"></script>
-<script src="bulmaca-ek.js?v=20261226-entry293"></script>
-<script src="yapboz.js?v=20261215-yz"></script>
-<script src="mat-bulmaca.js?v=entry293"></script>
+<script src="bulmaca-ek.js?v=entry296"></script>
+<script src="yapboz.js?v=entry296"></script>
+<script src="mat-bulmaca.js?v=entry296"></script>
 <script src="tavla-motor.js?v=20261123-salon1"></script>
 <script src="canli-salon.js?v=20261219-zr"></script>
 <script src="zihin-meydani.js?v=entry291"></script>
-<script src="guncelleme.js?v=entry293"></script>
+<script src="guncelleme.js?v=entry296"></script>
 <script src="menu.js?v=entry295"></script>
 <script src="arena-tasarim.js?v=entry295"></script>
 <script src="arena-fx.js?v=20261215-seri"></script>
@@ -657,8 +657,8 @@ document.addEventListener("anasayfa", gKapat);
 <script src="oyun-odasi.js?v=entry295"></script>
 <script src="arkadas.js?v=20261214-ark7"></script>
 <script src="okey101-motor.js?v=20261219-zr"></script>
-<script src="okey101.js?v=20261219-zr"></script>
-<script src="salon-lobi.js?v=20261219-zr"></script>
+<script src="okey101.js?v=entry296"></script>
+<script src="salon-lobi.js?v=entry296"></script>
 <link id="ogCss" rel="stylesheet" href="oyun-giris.css?v=entry290">
 <script src="oyun-giris-art.js?v=294"></script>
 <script src="oyun-giris.js?v=entry295"></script>

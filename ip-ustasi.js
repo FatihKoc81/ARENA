@@ -38,7 +38,7 @@ board.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;le
 board.addEventListener('pointercancel',e=>{if(drag&&drag.id===e.pointerId){drag=null;render()}});
 board.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;let pin=e.target.closest('[data-pin]'),socket=e.target.closest('[data-socket]');if(pin){e.preventDefault();let i=Number(pin.getAttribute('data-pin'));select(i);let focus=board.querySelector('[data-pin="'+i+'"]');if(focus)focus.focus()}else if(socket&&selected>=0){e.preventDefault();move(selected,Number(socket.getAttribute('data-socket')))}});
 $('hint').onclick=hint;$('undo').onclick=undo;$('reset').onclick=$('resetTop').onclick=()=>start(level);$('replay').onclick=()=>start(level);$('next').onclick=()=>start(Math.min(999999,level+1));
-$('back').onclick=()=>{if(parent!==window){parent.postMessage({type:'arena-iframe-back'},location.origin);return}if(window.history.length>1)window.history.back();else location.href='index.html'};
+$('back').onclick=$('winBack').onclick=()=>{if(parent!==window){parent.postMessage({type:'arena-iframe-back'},location.origin);return}if(window.history.length>1)window.history.back();else location.href='index.html'};
 window.ArenaIpUstasi=Object.freeze({state:()=>({level,difficulty,pos:pos.slice(),moves,limit:puzzle.limit,crossingCount:crossed(pos).length,target:puzzle.target.slice(),hint:highlight?{...highlight}:null,won,historySize:history.length,records:{...records}}),buildLevel:(l,z)=>{if(!Number.isInteger(l)||l<1||!Number.isInteger(z)||z<1||z>4)throw Error('invalid level');return buildLevel(l,z)},countCrossings:p=>crossed(p).length,solutionPath:(p,t)=>hintPath(p,t).map(s=>s.slice()),sockets:()=>PTS.map(p=>p.slice())});
 save();render();
 })();

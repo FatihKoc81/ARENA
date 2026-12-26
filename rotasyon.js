@@ -511,6 +511,7 @@ function boyut() {
 }
 
 function startLevel() {
+  if (seviyeGecisT != null) seviyeGecisiTamamla(false);
   var L = LEVELS[lvIdx];
   can = canMax(); EKO.sorKapat();
   found = {}; foundB = {}; hintCells = {}; sel = []; drag = false;
@@ -647,6 +648,18 @@ wh.addEventListener("pointerdown", function (e) {
 });
 wh.addEventListener("pointermove", function (e) { if (drag) hit(e); });
 
+// Finish one earned level exactly once; closing/restarting must never let stale UI open in another round.
+var seviyeGecisT = null;
+function seviyeGecisiTamamla(goster) {
+  if (seviyeGecisT == null) return;
+  clearTimeout(seviyeGecisT); seviyeGecisT = null;
+  lvIdx = (lvIdx + 1) % LEVELS.length;
+  try { localStorage.setItem("cemberLv", lvIdx); } catch (e) {}
+  hakIpucu = Math.max(hakIpucu, HAK_IPUCU);
+  hakTokmak = Math.max(hakTokmak, HAK_TOKMAK);
+  gecisGoster();
+  if (!goster) gec.style.display = "none";
+}
 function end() {
   if (!drag) return;
   drag = false;
@@ -668,13 +681,7 @@ function end() {
         }
       } else if (cur.words.every(function (x) { return found[x.w]; })) {
         flash("🎉 Seviye tamamlandı!", "ok");
-        setTimeout(function () {
-          lvIdx = (lvIdx + 1) % LEVELS.length;
-          try { localStorage.setItem("cemberLv", lvIdx); } catch (e) {}
-          hakIpucu = Math.max(hakIpucu, HAK_IPUCU);
-          hakTokmak = Math.max(hakTokmak, HAK_TOKMAK);
-          gecisGoster();
-        }, 1500);
+        if (seviyeGecisT == null) seviyeGecisT = setTimeout(function () { seviyeGecisiTamamla(true); }, 1500);
       }
     } else if (bonusList.indexOf(w) > -1 && !foundB[w]) {
       foundB[w] = true;
@@ -932,7 +939,7 @@ window.addEventListener("resize", function () {
   if (root.style.display !== "flex") return;
   baslikHizala(); boyut(); drawWheel(); drawWords();
 });
-function kapat() { tokmakKapat(); temaGeri(); gec.style.display = "none"; reklamIptal(); root.style.display = "none"; }
+function kapat() { if (seviyeGecisT != null) seviyeGecisiTamamla(false); tokmakKapat(); temaGeri(); gec.style.display = "none"; reklamIptal(); root.style.display = "none"; }
 $("cmBack").onclick = kapat;
 document.addEventListener("anasayfa", kapat);
 

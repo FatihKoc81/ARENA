@@ -12,6 +12,8 @@
   var KISI = { yuzbir: 4, okey: 4, canliSalon: 2, batak: 4 };
   var SAHNE = { yuzbir: "assets/salon/sahne-okey.webp", okey: "assets/salon/sahne-okey.webp", canliSalon: "assets/kart-ref/canliSalon.webp", batak: "assets/kart-ref/batak.webp" };
   var root = null, sec = "okey", panel = null, ilanRef = null, ilanlar = [];
+  var hizliBekle = null;
+  function hizliIptal() { if (hizliBekle) clearTimeout(hizliBekle.t); hizliBekle = null; }
 
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function hub() { return window.ArenaHub || {}; }
@@ -188,16 +190,26 @@
   }
   function zrAd() { return window.ArenaZorluk ? window.ArenaZorluk.ad(window.ArenaZorluk.al(sec)) : "Orta"; }
   function hizli(k) {
+    if (hizliBekle && hizliBekle.k === k) return;
+    hizliIptal();
     if (k === "canliSalon" && window.ArenaCanliSalon && window.ArenaCanliSalon.hizli) return oyunBaslat(function () { window.ArenaCanliSalon.hizli(); });
+    var h = { k: k, t: null }; hizliBekle = h;
+    function aktif() { return hizliBekle === h && root && root.classList.contains("ac") && sec === k; }
+    function yerel() { if (!aktif()) return; hizliIptal(); botla(k); }
+    h.t = setTimeout(yerel, 15000);
     toast("Sana yakın seviyede masa aranıyor…");
-    salonRef().then(function (s) { return s.child("ilan").orderByChild("t").limitToLast(60).once("value"); }).then(function (snap) {
+    salonRef().then(function (s) {
+      if (!aktif()) return null;
+      return s.child("ilan").orderByChild("t").limitToLast(60).once("value");
+    }).then(function (snap) {
+      if (!aktif() || !snap) return;
       var bos = uygunIlanlar(k, snap.val()).filter(function (x) { return x.durum === "bekliyor" && x.kisi < KISI[k]; });
       // önce oyun puanı / seviye / çip yakın olan masa (eslesme.js)
       if (bos.length && window.ArenaEslesme) { var ben = window.ArenaEslesme.profil(k); bos.sort(function (a, b) { return window.ArenaEslesme.mesafe(ben, a.p) - window.ArenaEslesme.mesafe(ben, b.p) || b.t - a.t; }); }
-      if (bos.length) { katil(k, bos[0].kod); return; }
+      if (bos.length) { hizliIptal(); katil(k, bos[0].kod); return; }
       toast("Açık masa yok, yeni masa kuruluyor…");
-      setTimeout(function () { if (root && root.classList.contains("ac")) odaKur(k); }, 900);
-    }).catch(function () { toast("Çevrimiçi bağlantı kurulamadı. İnternetini kontrol et."); });
+      setTimeout(function () { if (!aktif()) return; hizliIptal(); odaKur(k); }, 900);
+    }).catch(yerel);
   }
   function ilanBirak() { if (ilanRef) { try { ilanRef.off(); } catch (e) {} ilanRef = null; } }
   function salonlar(k) {
@@ -361,6 +373,7 @@
   function tik(e) {
     var b = e.target.closest && e.target.closest("[data-sl]"); if (!b || !root.contains(b)) return;
     var a = b.dataset.sl, H = hub();
+    if (a !== "hizli" && a !== "zorluk") hizliIptal();
     if (a === "kapat") { kapat(); return; }
     if (a === "sec") { sec = b.dataset.k; ciz(); return; }
     if (a === "onceki" || a === "sonraki") { var i = OYUN.indexOf(sec); sec = OYUN[(i + (a === "onceki" ? OYUN.length - 1 : 1)) % OYUN.length]; ciz(); return; }
@@ -387,6 +400,7 @@
   }
 
   function ac(id) {
+    hizliIptal();
     css();
     if (!root) { root = document.createElement("div"); root.id = "salonLobi"; document.body.appendChild(root); root.addEventListener("click", tik); }
     if (OYUN.indexOf(id) >= 0) sec = id;
@@ -396,6 +410,7 @@
   }
   // oyunaGecis: bir mod seçildi, oyun açılıyor (ana sayfaya dönülmez)
   function kapat(oyunaGecis) {
+    hizliIptal();
     panelKapat();
     if (!root || !root.classList.contains("ac")) return false;
     root.classList.remove("ac"); root.innerHTML = "";

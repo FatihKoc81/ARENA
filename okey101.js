@@ -129,6 +129,7 @@
     "#o1k .o1-md h2{margin:0 0 10px;font-size:22px;text-align:center;color:#ffe48a}",
     "#o1k .o1-md p{margin:6px 0;font-size:14px;line-height:1.45;color:#d9ecff}",
     "#o1k .o1-x{position:absolute;right:10px;top:8px;width:36px;height:36px;border-radius:50%;border:2px solid #f3cf72;background:#0a2242;color:#fff;font-size:18px;cursor:pointer;z-index:2}",
+    "#o1k .o1-son-geri{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));right:auto;z-index:3;width:40px;height:40px;font-weight:900}",
     "#o1k .o1-pb{border:0;border-radius:22px;padding:10px 16px;min-height:44px;font-weight:800;font-size:15px;color:#fff;cursor:pointer;background:linear-gradient(#2f7de0,#174ea0);box-shadow:0 3px 0 #0b2d66;font-family:inherit}",
     "#o1k .o1-pb:active{transform:translateY(2px)}#o1k .o1-pb:disabled{opacity:.45}",
     "#o1k .o1-pb.y{background:linear-gradient(#fff07a,#f0b400);color:#2b1700;box-shadow:0 3px 0 #9a6a00}",
@@ -620,6 +621,7 @@
     if (b.dataset.p != null) { profil((gor() + +b.dataset.p) % 4, b); return; }
     var a = b.dataset.o;
     if (a === "geri") { if (C.modal) { modalKapat(); return; } cikisSor(); }
+    else if (a === "sonucGeri") { if (C.modal && C.modal.tur === "sonuc") cikisSor(); }
     else if (a === "x") modalKapat();
     else if (a === "altin") { try { if (window.Ekonomi && window.Ekonomi.dukkan) { window.Ekonomi.dukkan(); return; } } catch (er) {} toast("Altın mağazası şu an açılamadı"); }
     else if (a === "bilgi") { if (C.mod === "online" && C.oda) odaPaneli(); else toast("101 Okey · El " + (C.G ? C.G.el : 1)); }
@@ -658,7 +660,9 @@
   /* ---------------------------------------------------------------- pencereler */
   function modalAc(html, fromEl, tur, kilit) {
     modalKapat(true);
-    var ov = document.createElement("div"); ov.className = "o1-ov"; ov.innerHTML = '<div class="o1-md o1-gb">' + html + "</div>"; kok.appendChild(ov);
+    var ov = document.createElement("div"); ov.className = "o1-ov"; ov.innerHTML = '<div class="o1-md o1-gb">' + html + "</div>";
+    if (tur === "sonuc") ov.insertAdjacentHTML("beforeend", '<button class="o1-x o1-son-geri" data-o="sonucGeri" aria-label="Geri">←</button>');
+    kok.appendChild(ov);
     var m = ov.firstElementChild;
     try {
       if (fromEl) { var a = fromEl.getBoundingClientRect(), b = m.getBoundingClientRect(), s = Math.max(0.12, a.width / b.width); m.animate([{ transform: "translate(" + (a.left + a.width / 2 - b.left - b.width / 2) + "px," + (a.top + a.height / 2 - b.top - b.height / 2) + "px) scale(" + s + ")", opacity: 0.3 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.2,.9,.3,1.15)" }); }

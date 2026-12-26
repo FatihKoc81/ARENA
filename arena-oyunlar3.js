@@ -373,6 +373,7 @@
       "#ao2 .rfo-alt{display:flex;justify-content:center;padding-top:2px}#ao2 .rfo-alt button{display:flex;align-items:center;gap:12px;min-width:min(62vw,280px);justify-content:center;padding:clamp(10px,2vh,15px) 30px;border-radius:999px;border:2.5px solid #ffd08a;background:linear-gradient(180deg,#f7a43c,#d86a12 55%,#a8480a);color:#fff;font-weight:950;font-size:clamp(22px,6.6vw,30px);text-shadow:0 2px 0 #7a3208;box-shadow:0 0 22px #ff9a2e99,inset 0 2px 0 #ffe2b0,0 5px 0 #6e2a04}#ao2 .rfo-alt button svg{width:1em;height:1em}",
       "#ao2 .rfo-yardim{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#000a}#ao2 .rfo-yardim div{width:min(86vw,340px);padding:18px 18px 16px;border-radius:20px;background:linear-gradient(180deg,#232a5c,#141a40);border:2px solid #5262c0;box-shadow:0 0 24px #4d5fb877;color:#eef1ff;font-weight:700;line-height:1.45}#ao2 .rfo-yardim b{display:block;font-size:20px;margin-bottom:6px;color:#ffe08a}#ao2 .rfo-yardim button{margin-top:12px;width:100%;padding:11px;border:0;border-radius:14px;background:linear-gradient(180deg,#f7a43c,#d86a12);color:#fff;font-weight:950}",
       "#ao2 .rfo-son{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#0008}#ao2 .rfo-son div{width:min(84vw,320px);padding:20px;border-radius:22px;text-align:center;background:linear-gradient(180deg,#fff6df,#ffd99a);border:4px solid #7a3d17;color:#5a2a0e;box-shadow:0 18px 40px #000a}",
+      "#ao2 .rfo:has(.rfo-son) .rfo-bas,#ao2 .rfo:has(.rfo-yardim) .rfo-bas{z-index:21}",
       "#ao2 .rfo-son b{display:block;font-size:24px;font-weight:950}#ao2 .rfo-son i{display:block;font-style:normal;font-size:38px;letter-spacing:4px;margin:8px 0}#ao2 .rfo-son p{margin:6px 0 14px;font-weight:700}",
       "#ao2 .rfo-son button{padding:12px 20px;border:0;border-radius:16px;background:linear-gradient(180deg,#59d65b,#2a9a33);color:#fff;font-weight:950;font-size:17px;box-shadow:0 4px 0 #1d6b23}",
       "@keyframes rfoGel{0%{transform:scale(1.3)}100%{transform:none}}@keyframes rfoOne{0%{transform:translateY(-12%) scale(.86);filter:brightness(.4)}100%{transform:none}}",
@@ -492,10 +493,12 @@
     if (!es.length) { if (RF.sikisti(rf.raflar)) { rf.son = "sikisti"; rfCiz(); } return true; }
     var simdi = Date.now(); rf.kombo = simdi - rf.sonEs < 6000 ? rf.kombo + 1 : 1; rf.sonEs = simdi;
     if (rf.kombo > 1) rf.kalan += 2;
-    rf.kilit = true; setTimeout(function () { es.forEach(rfPatlat); }, kxy ? 200 : 0);
+    rf.kilit = true; var round=rf;
+    function roundActive(){var el=document.querySelector("#ao2 .rfo"), host=document.getElementById("ao2");return rf===round && !!el && !!host && host.style.display!=="none";}
+    setTimeout(function () { if(roundActive())es.forEach(rfPatlat); }, kxy ? 200 : 0);
     try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
     setTimeout(function () {
-      if (!rf) return;
+      if (!roundActive()) return;
       es.forEach(function (r) { if (rf.raflar[r].arka.length) rf.one[r] = 1; });
       RF.temizle(rf.raflar); rf.kilit = false;
       if (RF.bitti(rf.raflar)) { rf.son = "kazandi"; var y = rfYildiz(); yaz("arenaRafSeviye", String(rf.sev + 1)); try { var e0 = JSON.parse(oku("arenaRafYildiz") || "{}"); e0[rf.sev] = Math.max(e0[rf.sev] || 0, y); yaz("arenaRafYildiz", JSON.stringify(e0)); } catch (e) {} }
@@ -933,7 +936,7 @@
     hlCikar(i, 0); hlZincir();
   }
   // ---------------------------------------------------------------- perdeler: ayar, kazandın, süre doldu, seviye yolu, yeni güçlendirici
-  function hlPerde(h, cls) { hl.el.ovl.className = "hz-ovl on " + (cls || ""); hl.el.ovl.innerHTML = h; }
+  function hlPerde(h, cls) { hl.el.ovl.className = "hz-ovl on " + (cls || ""); hl.el.ovl.innerHTML = '<button type="button" class="hz-modal-back hz-geri" data-a="kapat" aria-label="Geri">‹</button>' + h; }
   function hlPerdeKapa() { hl.el.ovl.className = "hz-ovl"; hl.el.ovl.innerHTML = ""; }
   function hlAyar() {
     hl.ayar = true; var ses = hlOkuJ("arenaHalka2Ses", true) !== false;
@@ -1020,7 +1023,7 @@
       "#ao2 .hz-g.kilit{background:linear-gradient(180deg,#a7a6b8,#87869c);box-shadow:0 3px 0 #5a5970;color:#fff}#ao2 .hz-g.kilit b{font-size:22px;line-height:1}#ao2 .hz-g.kilit small{font-size:10px}",
       "#ao2 .hz-g i{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;padding:0 4px;border-radius:11px;background:#e8344f;border:2px solid #fff;font-style:normal;font-size:13px;display:grid;place-items:center}#ao2 .hz-g.on{box-shadow:0 0 0 3px #ffd21a,0 3px 0 #8a7cd0}",
       "#ao2 .hz-roket{position:absolute;left:0;top:0;z-index:5;width:46px;height:46px;pointer-events:none}#ao2 .hz-patla{position:absolute;z-index:5;width:20px;height:20px;margin:-10px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff 0,#ffd21a 30%,#ff7a1a55 60%,transparent 70%);animation:hzPat .85s ease-out forwards}@keyframes hzPat{to{transform:scale(9);opacity:0}}",
-      "#ao2 .hz-ovl{display:none}#ao2 .hz-ovl.on{display:grid;place-items:center;position:absolute;inset:0;z-index:8;background:#0b0a1ecc}#ao2 .hz-ovl.kaz,#ao2 .hz-ovl.guc{background:radial-gradient(circle at 50% 45%,#2a2850,#0b0a1e 70%)}",
+      "#ao2 .hz-ovl{display:none}#ao2 .hz-ovl.on{display:grid;place-items:center;position:absolute;inset:0;z-index:8;background:#0b0a1ecc}#ao2 .hz-ovl.on>.hz-modal-back{position:absolute;z-index:12;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 12px);pointer-events:auto}#ao2 .hz-ovl.kaz,#ao2 .hz-ovl.guc{background:radial-gradient(circle at 50% 45%,#2a2850,#0b0a1e 70%)}",
       "#ao2 .hz-kutu{width:min(86vw,330px);padding:20px;border-radius:22px;background:linear-gradient(180deg,#4f3fc0,#3a2a98);box-shadow:inset 0 2px 0 #7a68e8,0 6px 0 #22175e;display:flex;flex-direction:column;gap:10px;text-align:center}#ao2 .hz-kutu h3{margin:0 0 4px;font-size:26px;letter-spacing:1px}#ao2 .hz-kutu p{margin:0;font-family:system-ui;font-weight:700}",
       "#ao2 .hz-kutu button,#ao2 .hz-bt button{padding:12px;border:0;border-radius:14px;background:#2a1f72;color:#fff;font-size:17px;" + F + "box-shadow:0 3px 0 #170f4a}#ao2 button.yes{background:linear-gradient(180deg,#5fe23c,#2fb41c);box-shadow:0 4px 0 #1d7a10}#ao2 button.tur{background:linear-gradient(180deg,#ffa24a,#f2721a);box-shadow:0 4px 0 #a84604}",
       "#ao2 .hz-kaz{position:relative;width:min(92vw,380px);display:flex;flex-direction:column;align-items:center;gap:8px}#ao2 .hz-kaz>*{position:relative}",

@@ -75,7 +75,7 @@ body.kol #kontrol{display:none}
 #k-cw{border-color:#3ad8ff;background:radial-gradient(circle at 50% 35%,#0f4b7a,#06182e 75%);box-shadow:0 0 calc(var(--u)*3) #3ad8ffcc,inset 0 0 calc(var(--u)*3) #3ad8ff66}
 #kontrol button.on{transform:scale(.92);filter:brightness(1.35)}
 /* ---- KATMAN (panel) ---- */
-#katman{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#02041099;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:calc(var(--st,0px) + 12px) 12px calc(var(--sb,0px) + 12px)}
+#katmanGeri{position:absolute;top:calc(var(--st,0px) + 4px);left:calc(var(--sl,0px) + 11px);z-index:6}#katman{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#02041099;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:calc(var(--st,0px) + 12px) 12px calc(var(--sb,0px) + 12px)}
 #katman.gizli{display:none}
 #panel{width:min(calc(var(--sw,100vw) - 24px),440px);max-height:100%;overflow:auto;padding:calc(var(--u)*5) calc(var(--u)*5) calc(var(--u)*4.5);display:flex;flex-direction:column;gap:calc(var(--u)*2.6);touch-action:pan-y}
 #panel h2{text-align:center;font-weight:900;font-style:italic;font-size:calc(var(--u)*8);background:linear-gradient(180deg,#fff7c0,#ffcf3a 55%,#ff9300);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px #ff9d0066)}
@@ -144,7 +144,7 @@ input.ad{width:100%;padding:calc(var(--u)*2.6);border-radius:12px;border:2px sol
   </div>
  </section>
 </div>
-<div id="katman" class="gizli"><div id="panel" class="cam"></div></div>
+<div id="katman" class="gizli"><button class="yb" id="katmanGeri" aria-label="Geri" data-svg="geri"></button><div id="panel" class="cam"></div></div>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
@@ -524,7 +524,7 @@ function arenaDon(){try{parent.postMessage({type:'arena-iframe-back'},'*')}catch
 function geri(){if(panelAcik()){const m=katman.dataset.tur;if(m==='duraklat'){devam();return}if(m==='son'){anaMenu();return}if(m==='nasil'){panelGoster('ayar');return}if(sayfa==='oyun'&&m==='ayar'){panelGoster('duraklat');return}panelKapat();return}
  if(sayfa==='oyun'){if(basladi&&!bitti)duraklatAc();else anaMenu();return}arenaDon()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)duraklatAc()});
-$('cikis').addEventListener('click',arenaDon);$('profilB').addEventListener('click',()=>panelGoster('profil'));$('ayarB').addEventListener('click',()=>panelGoster('ayar'));
+$('katmanGeri').addEventListener('click',geri);$('cikis').addEventListener('click',arenaDon);$('profilB').addEventListener('click',()=>panelGoster('profil'));$('ayarB').addEventListener('click',()=>panelGoster('ayar'));
 document.querySelectorAll('#altMenu .tile').forEach(b=>b.addEventListener('click',()=>{ilkSes();panelGoster(b.dataset.git)}));
 katman.addEventListener('pointerdown',e=>{if(e.target===katman&&katman.dataset.tur!=='son'&&katman.dataset.tur!=='duraklat')panelKapat()});
 document.addEventListener('pointerdown',()=>{if(document.querySelector('.odak')&&!kolVar)odakTemizle()},true);

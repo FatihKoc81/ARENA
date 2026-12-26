@@ -593,6 +593,8 @@ window.altSatir = function () {
   function katmanKapat() {
     // Ekonomi pencereleri (Hakkın bitti, Premium, Altın al, Meydan Oku...) body'ye ayrı eklenir; önce onlar kapanır
     try { if (window.Ekonomi && window.Ekonomi.geriKapat && window.Ekonomi.geriKapat()) return true; } catch (e) {}
+    // Günlük seri katmanı açıkken fiziksel geri tuşu gerçek Devam Et işlevini çalıştırır.
+    const gs = document.querySelector("#gseri .gs-devam"); if (gs) { gs.click(); return true; }
     // Oyun Odası (oyun-odasi.js): davet afişi ya da oda katmanı açıksa önce o kapanır
     try { if (window.ArenaOda && window.ArenaOda.geri && window.ArenaOda.geri()) return true; } catch (e) {}
     // Oyun giriş ekranı (oyun-giris.js)

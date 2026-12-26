@@ -272,7 +272,8 @@ function sortEnsureStyle(){
 #arenaMiniGames .sort-fx{width:6px!important;height:6px!important;box-shadow:0 0 16px 7px var(--fx-color),0 0 28px 10px #fff8!important}
 #arenaMiniGames .sort-win-fx{height:75%!important;z-index:8!important}
 #arenaMiniGames .sort-win-fx i{width:9px!important;height:17px!important;box-shadow:0 0 10px #fff8;border-radius:3px!important}
-#arenaMiniGames .mg-sort-win{background:radial-gradient(circle at 50% 40%,#b54effbb,#180c35ee)!important;backdrop-filter:blur(5px)}
+#arenaMiniGames .mg-sort-screen:has(.mg-sort-win) .mg-sort-topbar{position:relative;z-index:6;pointer-events:none}#arenaMiniGames .mg-sort-screen:has(.mg-sort-win) .mg-sort-topbar [data-mg="sort-back"]{pointer-events:auto}
+ #arenaMiniGames .mg-sort-win{background:radial-gradient(circle at 50% 40%,#b54effbb,#180c35ee)!important;backdrop-filter:blur(5px)}
 #arenaMiniGames .mg-sort-win-stars{animation:winterWinPulse 1.2s ease-in-out infinite alternate;text-shadow:0 0 12px #fff,0 0 32px #ffd7ff!important}
 @keyframes winterWinPulse{from{transform:scale(.92);filter:brightness(1)}to{transform:scale(1.12);filter:brightness(1.5)}}
 @media(max-height:720px){#arenaMiniGames .winter-tree{height:42%}#arenaMiniGames .winter-candy{font-size:30px}}

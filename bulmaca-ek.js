@@ -17,6 +17,7 @@
     "#bek .okalan{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 6px 84px;position:relative}",
     "#bek .okalan svg{max-width:100%;max-height:100%;overflow:visible}#bek .okg{cursor:pointer;transition:transform .42s cubic-bezier(.5,0,.9,.4),opacity .42s}#bek .okg.git{pointer-events:none}#bek .okg.git .cz{stroke:#5866e8}#bek .okg.git polygon{fill:#5866e8;stroke:#5866e8}#bek .okg.hata .cz{stroke:#f0405a}#bek .okg.hata polygon{fill:#f0405a}#bek .okg.odak .cz{stroke:#5866e8}#bek .okg.odak polygon{fill:#5866e8}#bek .okg:focus{outline:none}",
     "#bek .izgara{position:absolute;right:18px;bottom:calc(14px + env(safe-area-inset-bottom));width:62px;height:62px;font-size:30px;font-weight:800}#bek .izgara.on{background:#8b93e0;color:#fff}",
+    "#bek .okust .yb[data-a=geri],#bek .bkgeri{position:relative;z-index:6}#bek .bkgeri{position:absolute}",
     "#bek .son{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#0008}",
     "#bek .son>div{width:min(86vw,340px);border-radius:22px;padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px #0006}",
     "#bek.ok .son>div{background:#fff;color:#10143a}#bek .son h3{margin:0;font-size:24px}#bek .son p{margin:0;font-size:15px;opacity:.8}",
@@ -37,7 +38,7 @@
     "#bek .bkalt{width:var(--bw);display:grid;grid-template-columns:repeat(4,1fr);gap:4%}",
     "#bek .bkb{height:calc(var(--bw) * .15);max-height:64px;border-radius:10px;border:3px solid #6b4a24;background:#c59b52;color:#fff;font-size:calc(var(--bw) * .07);font-weight:900;display:grid;place-items:center;position:relative;box-shadow:inset 0 2px 0 #ffffff44}#bek .bkb:disabled{opacity:.45}#bek .bkb sup{position:absolute;top:4px;right:8px;font-size:13px;background:#6b4a24;border-radius:9px;padding:1px 6px}",
     "#bek.bk .son>div{background:linear-gradient(#7a4f22,#5c3a18);color:#fff;border:3px solid #c59b52}#bek.bk .son button{background:#ee8c1f;color:#fff}#bek.bk .son button.ik{background:#c59b52}",
-    "#bek .bkgeri{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:2px solid #fff9;background:#0003;color:#fff;font-size:24px;z-index:2}"
+    "#bek .bkgeri{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:2px solid #fff9;background:#0003;color:#fff;font-size:24px;z-index:6}"
   ].join("\n");
   function css() { if (D.getElementById("bek-css")) return; var st = D.createElement("style"); st.id = "bek-css"; st.textContent = CSS; D.head.appendChild(st); }
   var SVG_GERI = '<svg viewBox="0 0 24 24"><path d="M17 4 6 12l11 8z" fill="currentColor"/></svg>';
@@ -122,7 +123,7 @@
     okYeni();
   }
   function okYeni() {
-    var o = aktif; o.can = o.canMax = window.ArenaZorluk ? window.ArenaZorluk.k("okbulmaca", [5, 3, 2, 1]) : 3; o.bitti = false; o.odak = -1;
+    var o = aktif;o.nesil=(o.nesil||0)+1; o.can = o.canMax = window.ArenaZorluk ? window.ArenaZorluk.k("okbulmaca", [5, 3, 2, 1]) : 3; o.bitti = false; o.odak = -1;
     var b = okBoyut(o.sev); o.C = b[0]; o.R = b[1];
     o.oklar = okUret(o.C, o.R, o.sev * 7919 + 13);
     o.dolu = new Int16Array(o.C * o.R).fill(-1); o.oklar.forEach(function (ok, i) { ok.forEach(function (q) { o.dolu[q] = i; }); });
@@ -171,12 +172,12 @@
       if (g) okKay(g, ok, C, dx, dy, L);
       try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
       okUst();
-      if (!o.kalan) { o.bitti = true; setTimeout(function () { okSon(true); }, 480); }
+      if(!o.kalan){o.bitti=true;var gen=o.nesil;setTimeout(function(){if(aktif===o&&o.bitti&&o.nesil===gen)okSon(true);},480);}
     } else {
       o.can--; okUst();
       try { if (navigator.vibrate) navigator.vibrate([40, 40, 40]); } catch (e) {}
       if (g) { g.classList.add("hata"); setTimeout(function () { g.classList.remove("hata"); }, 600); }
-      if (o.can <= 0) { o.bitti = true; setTimeout(function () { okSon(false); }, 500); }
+      if(o.can<=0){o.bitti=true;var gen=o.nesil;setTimeout(function(){if(aktif===o&&o.bitti&&o.nesil===gen)okSon(false);},500);}
     }
   }
   // Ok kendi yolu boyunca yılan gibi kayar (baş önde, kuyruk izler) ve mavi olarak ekrandan çıkar.
@@ -305,7 +306,7 @@
     if (aktif.b) bkCiz();
   }
   function bkYukle() {
-    var o = aktif, u = bkUret(o.no); o.b = u.b; o.p = u.p.slice(); o.p0 = u.p.slice(); o.min = u.min; o.gecmis = []; o.bitti = false; o.hamle = 0;
+    var o = aktif, u = bkUret(o.no);o.nesil=(o.nesil||0)+1; o.b = u.b; o.p = u.p.slice(); o.p0 = u.p.slice(); o.min = u.min; o.gecmis = []; o.bitti = false; o.hamle = 0;
     yaz("arenaBlokNo", o.no);
     root.querySelector(".no").textContent = o.no; root.querySelector(".zr").textContent = bkZorluk(o.no)[0];
     bkCiz();
@@ -342,22 +343,22 @@
     e.preventDefault();
     var el = e.currentTarget, i = Number(el.getAttribute("data-b")), bl = o.b[i], s = bkSinir(i), bas = bl.y ? e.clientY : e.clientX, p0 = o.p[i], ara = Math.max(2, o.u * .05);
     el.classList.add("tut"); try { el.setPointerCapture(e.pointerId); } catch (x) {}
-    function hareket(ev) { var d = ((bl.y ? ev.clientY : ev.clientX) - bas) / o.u, q = Math.max(s[0], Math.min(s[1], p0 + d)); el.style[bl.y ? "top" : "left"] = (q * o.u + ara) + "px"; el._q = q; }
-    function birak() {
-      el.removeEventListener("pointermove", hareket); el.removeEventListener("pointerup", birak); el.removeEventListener("pointercancel", birak);
+    function hareket(ev) { if(aktif!==o||o.bitti||o.durak||ev.pointerId!==e.pointerId)return;var d = ((bl.y ? ev.clientY : ev.clientX) - bas) / o.u, q = Math.max(s[0], Math.min(s[1], p0 + d)); el.style[bl.y ? "top" : "left"] = (q * o.u + ara) + "px"; el._q = q; }
+    function birak(ev) {
+      if(ev&&ev.pointerId!==e.pointerId)return;el.removeEventListener("pointermove", hareket); el.removeEventListener("pointerup", birak); el.removeEventListener("pointercancel", birak);
       el.classList.remove("tut");
-      var q = el._q == null ? p0 : Math.round(el._q);
-      if (q !== p0) bkTasi(i, q); else bkCiz();
+      if(aktif!==o||o.bitti||o.durak)return;var q=ev&&ev.type==="pointercancel"?p0:el._q==null?p0:Math.round(el._q);
+      if(q!==p0)bkTasi(i,q);else bkCiz();
     }
     el.addEventListener("pointermove", hareket); el.addEventListener("pointerup", birak); el.addEventListener("pointercancel", birak);
   }
   function bkKazan() {
-    var o = aktif; o.bitti = true;
+    var o = aktif; o.bitti = true;var gen=o.nesil;
     var el = root.querySelector('.blk[data-b="0"]'); if (el) { el.style.transition = "left .35s ease-in"; el.style.left = (8 * o.u) + "px"; }
     if (o.no >= o.acilan) { o.acilan = o.no + 1; yaz("arenaBlokAcik", o.acilan); }
     o.ipucu = Math.min(9, o.ipucu + (o.hamle <= o.min ? 1 : 0)); yaz("arenaBlokIpucu", o.ipucu);
     setTimeout(function () {
-      var d = D.createElement("div"); d.className = "son";
+      if(aktif!==o||!o.bitti||o.nesil!==gen)return;var d = D.createElement("div"); d.className = "son";
       d.innerHTML = '<div><h3>🏆 Çözdün!</h3><p>Bulmaca ' + o.no + " · " + o.hamle + " hamle (en az " + o.min + ")" + (o.hamle <= o.min ? " · +1 💡" : "") + '</p><button data-a="ileri">Sonraki bulmaca ›</button><button class="ik" data-a="bastan">Tekrar oyna</button></div>';
       root.appendChild(d); setTimeout(function () { var b = d.querySelector("button"); if (b) b.focus(); }, 50);
     }, 420);
@@ -371,7 +372,7 @@
     if (son) son.remove();
     if (a === "ileri" || a === "sonraki") { if (o.no < o.acilan) { o.no++; bkYukle(); } return; }
     if (a === "onceki") { if (o.no > 1) { o.no--; bkYukle(); } return; }
-    if (a === "bastan") { o.p = o.p0.slice(); o.gecmis = []; o.hamle = 0; o.bitti = false; bkCiz(); return; }
+    if (a === "bastan") { o.nesil=(o.nesil||0)+1;o.p = o.p0.slice(); o.gecmis = []; o.hamle = 0; o.bitti = false; bkCiz(); return; }
     if (o.bitti) return;
     if (a === "geral") { if (o.gecmis.length) { o.p = o.gecmis.pop(); o.hamle = Math.max(0, o.hamle - 1); bkCiz(); } return; }
     if (a === "durak") { o.durak = true; var d = D.createElement("div"); d.className = "son"; d.innerHTML = '<div><h3>❚❚ Duraklatıldı</h3><p>Bulmaca ' + o.no + " · " + o.hamle + ' hamle</p><button data-a="devam">▶ Devam</button><button class="ik" data-a="geri">Çık</button></div>'; root.appendChild(d); setTimeout(function () { d.querySelector("button").focus(); }, 50); return; }
