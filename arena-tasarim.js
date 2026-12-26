@@ -214,7 +214,7 @@ var IZ_KAT={bilgi:'knowledge',kart:'colors',strateji:'logic',masa:'table'};
 var IZ_SVG=['kuleZipla','renkYolu','kartParti','bilardo','mangala','ballSort','batak','blokbulmaca','canliSalon','carJam','checkers','colorSort','connectFour','halkalar','islem','kelime','kumblok','liquidSort','matchTriple','mathSprint','memory','minesweeper','miniSudoku','nonogram','okbulmaca','okey','passaparola','reflexTap','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','wordle','yuzbir'];
 var IZ_3D=['ballSort','batak','bilgiDuellosu','blokKaydir','blokbulmaca','canliSalon','carJam','checkers','colorSort','diniMilyoner','halkalar','hizliKarar','islem','kelime','kumblok','liquidSort','matBulmaca','matchTriple','mathSprint','memory','milyoner','miniSudoku','okbulmaca','okey','passaparola','reflexTap','renkBlok','rotasyon','satranc','snake','solitaire','superPati','tankBattleCity','tetrisPro','ticTacToe','wordScramble','yapboz','yuzbir'];
 var IZ_REF={yuzbir:1,okey:1,blokKaydir:1,passaparola:1,rotasyon:1,wordScramble:1,islem:1,tankBattleCity:1,superPati:1,ticTacToe:1,blokbulmaca:1,okbulmaca:1,solitaire:1,mathSprint:1,batak:1,checkers:1,satranc:1,yapboz:1,hizliKarar:1,milyoner:1,canliSalon:1,miniSudoku:1,tetrisPro:1,halkalar:1,colorSort:1,memory:1,matchTriple:1,snake:1,matBulmaca:1};
-var IZ_TAM={bilardo:1,mangala:1,kartParti:1,tetrisPro:1};
+var IZ_TAM={bilardo:1,mangala:1,kartParti:1};
 var IZ_RENK=['mor','kirmizi','turuncu','kirmizi','kirmizi','mavi','mor','camgobegi','mor','turuncu','mor','camgobegi','mor','camgobegi','mor','kirmizi','camgobegi','mor','turuncu','mor'];
 /* sahip 2026-12-18 tasarımı: her kutunun neon rengi ve görselden kesilen kutu resimleri (yazı şeridi canlı yazıyla örtülür) */
 var IZ_RENK_ID={bilardo:'mor',mangala:'turuncu',kartParti:'mavi',snake:'yesil',tetrisPro:'turuncu',miniSudoku:'mavi',ticTacToe:'mavi',
@@ -224,7 +224,7 @@ var IZ_KUTU=IZ_RENK_ID;/* ilk sayfadaki 20 oyunun hepsi */
 var IZ_IKI={};
 var IZ_SHARP={"kuleZipla":1,"hizliKarar":1,"passaparola":1,"rotasyon":1,"wordScramble":1,"islem":1,"blokbulmaca":1,"blokKaydir":1,"yapboz":1,"matBulmaca":1,"halkalar":1,"solitaire":1,"memory":1,"mathSprint":1};
 function izResim(id){
- if(id==="renkYolu")return {src:"assets/game-art/oyun-renkYolu.svg?v=293",cls:"svg"};
+ if(["renkYolu","tetrisPro","blokbulmaca","blokKaydir"].includes(id))return {src:"assets/game-art/oyun-"+id+".svg?v=293",cls:"svg"};
  if(id==="okbulmaca")return {src:"assets/game-logo/okbulmaca.webp?v=291",cls:"svg"};
  if(IZ_SHARP[id])return {src:"assets/game-logo/"+id+".webp?v=292",cls:"ref"};
  if(IZ_KUTU[id])return {src:A+'kutu-'+id+'.webp?v=1',cls:'ref kutu'};
