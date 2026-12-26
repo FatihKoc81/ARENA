@@ -217,7 +217,7 @@
     ""
   ].join("\n");
   var VITRIN = 18;   // lobide önce gösterilen oyun sayısı; gerisi "Tüm Oyunlar" ile açılır
-  var IKON = { gununYarismasi: "📆", wordScramble: "🔠" };
+  var IKON = { wordScramble: "🔠" };
   var VURGU = { milyoner: "mor", colorMemory: "mor", renkYolu: "mor", tankBattleCity: "turuncu" };
   function sancak(id, r1, r2, ic) {
     return '<svg viewBox="0 0 42 66"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + r1 + '"/><stop offset="1" stop-color="' + r2 + '"/></linearGradient></defs>' +
