@@ -172,7 +172,7 @@ function canPaneli(){
 }
 function eylem(k){
  if(k==='menu'){if(typeof window.arenaOpenMenu==='function')window.arenaOpenMenu();return;}
- if(k==='settings'||k==='profile'||k==='login')return H.account();
+ if(k==='settings')return window.ArenaGamepadSettings.open();if(k==='profile'||k==='login')return H.account();
  if(k==='notifications'){if(window.ArenaOda)return window.ArenaOda.davetler();return H.soon('Bildirimler');}
  if(k==='league')return H.league();
  if(k==='tum')return;

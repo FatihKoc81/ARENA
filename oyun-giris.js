@@ -59,7 +59,7 @@
     var key='<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="4" fill="none" stroke="#f8d486" stroke-width="3"/><path d="m11 12 9 9m-3-3 3-3m-6 0 3-3" fill="none" stroke="#f8d486" stroke-width="2.5" stroke-linecap="round"/></svg>';
     var kod=kodAcik?'<div class="og-kodk"><input id="ogKod" maxlength="5" placeholder="KOD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Oda kodu"><button data-og="katil">Katıl</button></div>':'<button class="og-kod" data-og="kod"><span class="og-symbol">'+key+'</span><span>Kodla odaya katıl</span></button>';
     var img=art.fullImage||art.image, scene=art.svg+(img?'<img aria-hidden="true" class="'+(art.fullImage?"og-full-scene":"og-scene-img")+'" src="'+img+'" alt="">':"");
-    root.innerHTML='<div class="og-scene" aria-hidden="true">'+scene+'</div><div class="og-shade"></div><div class="og-ic" lang="tr"><div class="og-top"><button class="og-nav" data-og="geri" aria-label="Geri">‹</button>'+(!o.genel?'<button class="og-nav" data-og="ayar" aria-label="Ayarlar">⚙</button>':"")+'</div><div class="og-title"><h2>'+esc(o.ad)+'</h2><p>'+esc(d.desc||o.kural.split("<br>")[0])+'</p></div><div class="og-spacer"></div><div class="og-alt">'+zr+'<div class="og-modlar">'+btn("oyna","Hemen Oyna",IKON.oyna,"og-primary")+((sec==="tetrisPro"||sec==="snake")&&window.ArenaTetrixSnakeDuo?btn("gamepadPlus","Gamepad Plus",IKON.grup,""):"")+(o.soloOnly?"":btn("kur","Oda Kur",IKON.grup,"")+kod)+'</div><div class="og-kareler"'+(o.soloOnly?' style="grid-template-columns:repeat(2,minmax(0,1fr))"':"")+'>'+(o.soloOnly?"":'<button class="og-kare" data-og="sira">'+IKON.sira+'<span>Sıralama</span></button>')+'<button class="og-kare" data-og="kural">'+IKON.kitap+'<span>Kurallar</span></button><button class="og-kare" data-og="basari">'+IKON.kupa+'<span>Başarımlar</span></button></div></div></div>';
+    root.innerHTML='<div class="og-scene" aria-hidden="true">'+scene+'</div><div class="og-shade"></div><div class="og-ic" lang="tr"><div class="og-top"><button class="og-nav" data-og="geri" aria-label="Geri">‹</button>'+(!o.genel||window.ArenaGamepadSettings?.supports(sec)?'<button class="og-nav" data-og="ayar" aria-label="Ayarlar">⚙</button>':"")+'</div><div class="og-title"><h2>'+esc(o.ad)+'</h2><p>'+esc(d.desc||o.kural.split("<br>")[0])+'</p></div><div class="og-spacer"></div><div class="og-alt">'+zr+'<div class="og-modlar">'+btn("oyna","Hemen Oyna",IKON.oyna,"og-primary")+(o.soloOnly?"":btn("kur","Oda Kur",IKON.grup,"")+kod)+'</div><div class="og-kareler"'+(o.soloOnly?' style="grid-template-columns:repeat(2,minmax(0,1fr))"':"")+'>'+(o.soloOnly?"":'<button class="og-kare" data-og="sira">'+IKON.sira+'<span>Sıralama</span></button>')+'<button class="og-kare" data-og="kural">'+IKON.kitap+'<span>Kurallar</span></button><button class="og-kare" data-og="basari">'+IKON.kupa+'<span>Başarımlar</span></button></div></div></div>';
   }
 
   function basarim() {
@@ -86,7 +86,7 @@
     var o = bilgi(sec);
     if(o.soloOnly && ["kur","kod","katil","sira"].includes(k)) return;
     if (k === "geri") return kapat();
-    if (k === "ayar") { var h = H(); if (h.account) h.account(); return; }
+    if (k === "ayar") { if(window.ArenaGamepadSettings?.supports(sec))return window.ArenaGamepadSettings.open(sec); var h = H(); if (h.account) h.account(); return; }
     if (k === "sira") { var h2 = H(); if (h2.league) h2.league(); return; }
     if (k === "kural") return pencere("📖 " + o.ad + " · Kurallar", o.kural);
     if (k === "basari") return basarim();
@@ -98,7 +98,6 @@
       if (String(v).replace(/[^A-Za-z0-9]/g, "").length !== 5) return pencere("Oda kodu", "Oda kodu 5 karakter olmalı.");
       return oyunaGec(function () { window.ArenaOda.katil(v); });
     }
-    if(k==="gamepadPlus"&&(sec==="tetrisPro"||sec==="snake")&&window.ArenaTetrixSnakeDuo){var localId=sec;return oyunaGec(function(){if(!window.ArenaTetrixSnakeDuo.open(localId==="tetrisPro"?"tetrix":"snake",{onClose:function(){ac(localId)}}))ac(localId);});}
     // Hemen Oyna: iki kişilik oyunda yakın seviyeli rakip, 15 sn'de yoksa bot; tek kişilik oyunda doğrudan başlar
     if (k === "oyna") {
       if (RAKIP[sec] && window.ArenaOda && window.ArenaOda.hizli) {
@@ -134,5 +133,5 @@
     return true;
   }
   document.addEventListener("anasayfa", function () { if (acik()) kapat(true); });
-  window.ArenaOyunGiris = { ac: ac, acik: acik, var: function (id) { return !!(OYUN[id] || (!HARIC[id] && (H().defs || {})[id])); }, kapat: function () { return kapat(); }, geri: function () { return kapat(); } };
+  window.ArenaOyunGiris = { ac: ac, acik: acik, var: function (id) { return !!(OYUN[id] || (!HARIC[id] && (H().defs || {})[id])); }, kapatForLaunch: function(){return kapat(true)}, kapat: function () { return kapat(); }, geri: function () { return kapat(); } };
 })();

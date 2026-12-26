@@ -591,6 +591,7 @@ window.altSatir = function () {
   }
   // Açık pencereyi (Hesap, Arena/Sıralama, istek penceresi, seviye geçildi...) kapatır; kapattıysa true döner
   function katmanKapat() {
+    try { if (window.ArenaGamepadSettings?.geri()) return true; if(window.ArenaTetrixSnakeDuo?.active()){window.ArenaTetrixSnakeDuo.close();return true;} } catch (_) {}
     // Ekonomi pencereleri (Hakkın bitti, Premium, Altın al, Meydan Oku...) body'ye ayrı eklenir; önce onlar kapanır
     try { if (window.Ekonomi && window.Ekonomi.geriKapat && window.Ekonomi.geriKapat()) return true; } catch (e) {}
     // Günlük seri katmanı açıkken fiziksel geri tuşu gerçek Devam Et işlevini çalıştırır.

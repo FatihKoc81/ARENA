@@ -484,7 +484,8 @@ function modlariKur(){const kok=$('modlar');kok.innerHTML='';const r=rekorlar();
  const rek=k==='sprint'?(r.sprint?'Rekor '+saat(r.sprint):''):(r[k]?'Rekor '+r[k].toLocaleString('tr-TR'):'');
  b.innerHTML='<span class="ik">'+SVG[m.ik]+'</span><span class="yz"><b>'+m.ad+'</b><small>'+m.acik+(rek?' · <span class="rek">'+rek+'</span>':'')+'</small></span><canvas data-m="'+k+'"></canvas>';
  b.addEventListener('click',()=>{ilkSes();mod=k;if(k==='maraton'||k==='klasik')panelGoster('seviye');else baslat()});kok.appendChild(b)}
- const duo=document.createElement('button');duo.className='kart local-tetrix-entry';duo.style.setProperty('--r','#64d7ce');duo.innerHTML='<span class="ik">🎮</span><span class="yz"><b>Gamepad Plus</b><small>İki oyun kolu · 2 oyuncu</small></span>';duo.addEventListener('click',()=>{if(window.ArenaTetrixSnakeDuo)window.ArenaTetrixSnakeDuo.open('tetrix',{onClose:()=>{kolOnce={};duoNeutral=true;odakTemizle();duo.focus()}})});kok.appendChild(duo)}
+}
+
 const katman=$('katman'),panel=$('panel');
 function panelAcik(){return!katman.classList.contains('gizli')}
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;panel.appendChild(e);return e}
@@ -515,7 +516,7 @@ function panelGoster(tur,arg){panel.innerHTML='';katman.classList.remove('gizli'
  else if(tur==='ayar'){el('h2','','Ayarlar');const a=P.ayar;const ac=(k,ad)=>pb(ad+'<small>'+(a[k]?'AÇIK':'KAPALI')+'</small>',()=>{a[k]=!a[k];kaydet();panelGoster('ayar',arg)});
   ac('ses','Ses efektleri');ac('titresim','Titreşim');ac('hayalet','Hayalet parça');
   const hz=[[220,60,'Yavaş'],[160,45,'Normal'],[110,30,'Hızlı']];const cur=hz.findIndex(h=>h[0]===a.das);pb('Basılı tutma hızı<small>'+(hz[cur<0?1:cur][2])+'</small>',()=>{const n=hz[((cur<0?1:cur)+1)%3];a.das=n[0];a.arr=n[1];kaydet();panelGoster('ayar',arg)});
-  pb('Nasıl oynanır?',()=>panelGoster('nasil',arg));pb(arg&&arg.don==='duraklat'?'Geri':'Kapat',()=>{if(arg&&arg.don==='duraklat')panelGoster('duraklat');else panelKapat()},'alt')}
+  if(sayfa==='ana')pb('Gamepad Plus',()=>{panelKapat();window.ArenaTetrixSnakeDuo?.open('tetrix',{onClose:()=>{kolOnce={};duoNeutral=true;odakTemizle();panelGoster('ayar')}})});pb('Nasıl oynanır?',()=>panelGoster('nasil',arg));pb(arg&&arg.don==='duraklat'?'Geri':'Kapat',()=>{if(arg&&arg.don==='duraklat')panelGoster('duraklat');else panelKapat()},'alt')}
  else if(tur==='nasil'){el('h2','','Nasıl oynanır?');el('p','','◀ ▶ hareket (basılı tut: kayar), ▼ yavaş düşür, HIZLI DÜŞÜR anında indirir, ⟲ ⟳ döndür, TUT parçayı saklar.<br><br>Tahtaya dokun: döndür · yana kaydır: hareket · hızlı aşağı kaydır: düşür · yukarı kaydır: tut.<br><br>Oyun kolu: D-pad/sol analog yön, A döndür, B ters döndür, aşağı hızlı iner, Y hızlı düşür, X/LB/RB tut, Start duraklat. Kol bağlanınca ekran düğmeleri gizlenir.<br><br>Torbada 9 farklı parça var: dörtlülere ek olarak küçük köşe ve üçlü çubuk. Tahta 9×18. Sıradaki 5 parça görünür; dörtlü satır, son anda döndürme, art arda zincir, kombo ve kusursuz temizlik bonusu.');pb('Tamam',()=>panelGoster('ayar',arg))}
  if(kolVar)setTimeout(()=>odakKaydir(0),30)}
 function panelKapat(){katman.classList.add('gizli');panel.innerHTML='';odakTemizle();if(sayfa==='ana'){modlariKur();modKartCiz();noktalar()}if(kolVar)setTimeout(()=>odakKaydir(0),30)}
