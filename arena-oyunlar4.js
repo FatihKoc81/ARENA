@@ -364,7 +364,7 @@
       "#ao2 .o4-btn{min-width:150px;padding:12px 20px;border:0;border-radius:14px;background:linear-gradient(180deg,#ffd35a,#f0a51a);color:#3a2300!important;font-weight:950!important;font-size:17px;box-shadow:0 4px 0 #a86b00}#ao2 .o4-btn.gri{background:#25365e;color:#fff!important;box-shadow:0 4px 0 #111c33}",
       // Renk Yolu
       "#ao2 .ry-tah{position:relative;touch-action:none;margin:auto}#ao2 .ry-h{position:absolute;border-radius:14%;background:#454b5c;box-shadow:inset 0 -3px 0 #0003}#ao2 .ry-tah svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}",
-      "#ao2 .ry-alt{display:flex;gap:10px;justify-content:center;padding:10px 0 calc(env(safe-area-inset-bottom) + 12px)}#ao2 .ry-alt button{width:56px;height:56px;border-radius:50%;border:0;background:#ec407a;font-size:24px;box-shadow:0 4px 0 #8c1747;position:relative}#ao2 .ry-alt button i{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#fff;color:#8c1747;font:900 12px/20px system-ui;font-style:normal}",
+      "#ao2.ryx{background:radial-gradient(ellipse at 50% 0,#284d75 0,#122b47 42%,#07182b 100%)}#ao2.ryx>.h{grid-template-columns:58px minmax(0,1fr) 58px;padding:calc(env(safe-area-inset-top) + 6px) 10px 8px;background:linear-gradient(#204b68,#102d49);border-bottom:1px solid #6a9aa9}#ao2.ryx>.h .geri{width:54px;height:54px;border:1px solid #bfdfec;border-radius:15px;background:linear-gradient(#387397,#194163);box-shadow:inset 0 2px #fff4,0 3px 5px #0007;font-size:29px;font-weight:900}#ao2.ryx>.h b{font-size:clamp(20px,6vw,30px);color:#fff1c7}#ao2.ryx>.h small{font-size:clamp(10px,3vw,13px)}#ao2.ryx .g{justify-content:flex-start;gap:clamp(5px,1.4vh,12px);padding:8px 10px max(8px,env(safe-area-inset-bottom));overflow:hidden}#ao2.ryx .ry-bar{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;flex:none}#ao2.ryx .ry-level,#ao2.ryx .ry-restart{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:clamp(48px,7.5vh,62px);padding:5px 7px;border:1px solid #d4bb70;border-radius:13px;font:850 clamp(13px,4.1vw,18px)/1.1 system-ui;color:#fff2c8;white-space:nowrap;text-shadow:0 1px 2px #000;background:linear-gradient(#306761,#123d40);box-shadow:inset 0 2px #fff2,0 3px 6px #0006}#ao2.ryx .ry-restart{background:linear-gradient(#294f76,#142e4e);border-color:#95bcd4}#ao2.ryx .ry-restart span{font-size:25px;line-height:1}#ao2.ryx .ry-stage{width:100%;flex:1 1 0;min-height:0;min-width:0;display:grid;place-items:center;overflow:hidden}#ao2.ryx .ry-tah{margin:0;flex:none}#ao2.ryx .ry-note{flex:none;min-height:0;font:700 clamp(12px,3.6vw,16px)/1.23 system-ui;text-align:center;color:#e0f1f8;margin:0}#ao2.ryx .ry-alt{width:100%;flex:none;display:flex;justify-content:center;padding:0}#ao2.ryx .ry-alt button{height:clamp(49px,7.5vh,65px);width:100%;max-width:440px;border-radius:15px;border:2px solid #ffe6a0;background:linear-gradient(#fff3b7,#e6b759 55%,#b77c27);font:900 clamp(16px,4.9vw,22px)/1 system-ui;color:#352712;box-shadow:inset 0 1px 0 #fffae8,0 3px 6px #0008;display:flex;align-items:center;justify-content:center;gap:10px;position:relative}#ao2.ryx .ry-alt button i{position:static;min-width:29px;height:29px;border-radius:12px;background:#263e4c;color:#fff3bb;font:900 16px/29px system-ui;font-style:normal}#ao2.ryx .ry-next{min-height:48px;width:100%;max-width:440px;flex:none}#ao2.ryx .ry-ok{font-size:clamp(18px,5.5vw,29px);flex:none}#ao2.ryx .ry-note.ao-msg{min-height:0}#ao2.ryx .ry-restart:active,#ao2.ryx .ry-alt button:active{transform:scale(.98)}@media (max-height:620px){#ao2.ryx>.h .geri{width:48px;height:48px}#ao2.ryx>.h{grid-template-columns:52px minmax(0,1fr) 52px;padding-top:max(3px,env(safe-area-inset-top));padding-bottom:4px}#ao2.ryx .g{gap:5px;padding-top:5px}#ao2.ryx .ry-level,#ao2.ryx .ry-restart{min-height:46px}}",
       "#ao2 .ry-ok{font-size:34px;font-weight:950;color:#ffd34d;text-shadow:0 3px 0 #6b3d00;letter-spacing:1px}",
       // Kart Partisi
       "#ao2 .kp{flex:1;width:100%;display:grid;grid-template-rows:auto 1fr auto;min-height:0;background:radial-gradient(ellipse at 50% 45%,#8a4a2c,#5a2c18 70%);padding:8px 6px calc(env(safe-area-inset-bottom) + 8px)}",
@@ -572,20 +572,28 @@
     ry = { sev: sev, b: b, yol: b.uclar.map(function (u) { return [u[0]]; }), ip: oku("arena_ry_ip", 3), bitti: false, cizen: -1 };
   }
   function ryHucreRenk(h) { for (var k = 0; k < ry.yol.length; k++) if (ry.yol[k].indexOf(h) >= 0) return k; return -1; }
+  var ryBoyutIzle=null;
   function ryCiz() {
-    var b = ry.b, R = b.R, C = b.C, g = govde();
-    var ust = '<div class="ao-bar"><span>Seviye ' + ry.sev + '</span><button class="o4-btn gri" style="min-width:0;padding:6px 14px;font-size:14px" data-a="ryBas">↻</button></div>';
-    A.ciz(ust + '<div class="ry-tah" id="ryTah"></div>' + (ry.bitti ? '<div class="ry-ok">MÜKEMMEL!</div><button class="o4-btn" data-a="rySon">Sonraki seviye</button>' : '<div class="ao-msg">Noktadan başla, yıldıza kadar çiz. Bütün kareler dolsun.</div>') +
-      (yrAktif("renkYolu") ? '<div class="ao-msg">🏁 Yarış: çözdüğün bölüm ' + (yr.cozulen | 0) + "</div>" : '<div class="ry-alt"><button data-a="ryIpucu" aria-label="İpucu">💡<i>' + ry.ip + "</i></button></div>"));
-    g = govde(); var tah = kok().querySelector("#ryTah");
-    var en = Math.min(g.clientWidth - 30, 440), boy = Math.min(g.clientHeight - 200, 560), u = Math.floor(Math.min(en / C, boy / R));
-    tah.style.width = u * C + "px"; tah.style.height = u * R + "px"; ry.u = u;
-    var h = "";
-    b.hucre.forEach(function (x) { h += '<div class="ry-h" data-h="' + x + '" style="left:' + ((x % C) * u + 2) + "px;top:" + (Math.floor(x / C) * u + 2) + "px;width:" + (u - 4) + "px;height:" + (u - 4) + 'px"></div>'; });
-    tah.innerHTML = h + "<svg></svg>";
-    ryYolCiz();
-    tah.addEventListener("pointerdown", ryBas); tah.addEventListener("pointermove", ryHareket);
-    tah.addEventListener("pointerup", ryBirak); tah.addEventListener("pointercancel", ryBirak);
+    var b=ry.b, R=b.R, C=b.C;
+    var ust='<div class="ry-bar"><div class="ry-level"><span>Seviye '+ry.sev+'</span></div><button class="ry-restart" data-a="ryBas" aria-label="Yeniden başlat"><span aria-hidden="true">↻</span>Yeniden başlat</button></div>';
+    A.ciz(ust+'<div class="ry-stage"><div class="ry-tah" id="ryTah"></div></div>'+(ry.bitti?'<div class="ry-ok">MÜKEMMEL!</div><button class="o4-btn ry-next" data-a="rySon">Sonraki seviye</button>':'<div class="ry-note">Noktadan başla, yıldıza kadar çiz. Bütün kareler dolsun.</div>')+
+      (yrAktif("renkYolu")?'<div class="ry-note">🏁 Yarış: çözdüğün bölüm '+(yr.cozulen|0)+'</div>':'<div class="ry-alt"><button data-a="ryIpucu" aria-label="İpucu"><span aria-hidden="true">💡</span>İpucu <i>'+ry.ip+'</i></button></div>'));
+    var root=kok();root.classList.add("ryx");
+    var stage=root.querySelector(".ry-stage"),tah=root.querySelector("#ryTah");
+    if(ryBoyutIzle){ryBoyutIzle.disconnect();ryBoyutIzle=null;}
+    function boyut(){
+      if(!tah.isConnected||!aktif("renkYolu"))return;
+      var u=Math.max(1,Math.floor(Math.min(stage.clientWidth/C,stage.clientHeight/R)));
+      if(tah.dataset.u===String(u))return;
+      tah.dataset.u=String(u);tah.style.width=u*C+"px";tah.style.height=u*R+"px";ry.u=u;
+      var h="";
+      b.hucre.forEach(function(x){h+='<div class="ry-h" data-h="'+x+'" style="left:'+((x%C)*u+2)+'px;top:'+(Math.floor(x/C)*u+2)+'px;width:'+Math.max(0,u-4)+'px;height:'+Math.max(0,u-4)+'px"></div>';});
+      tah.innerHTML=h+"<svg></svg>";ryYolCiz();
+    }
+    boyut();
+    if(typeof ResizeObserver!=="undefined"){ryBoyutIzle=new ResizeObserver(boyut);ryBoyutIzle.observe(stage);}
+    tah.addEventListener("pointerdown",ryBas);tah.addEventListener("pointermove",ryHareket);
+    tah.addEventListener("pointerup",ryBirak);tah.addEventListener("pointercancel",ryBirak);
   }
   function ryYolCiz() {
     var tah = kok().querySelector("#ryTah"); if (!tah) return;
@@ -1458,7 +1466,7 @@
   function mgPen() {
     if (mg.pen === "kural") return '<div class="mgx-pen"><b>Mangala</b><p>Kendi mavi kuyularından birine dokun; taşlar sağa doğru birer birer dağıtılır.<br>Son taş hazinene düşerse yine sen oynarsın. Son taş rakibin kuyusunu çift yaparsa o taşlar senin olur.<br>Bir taraf boşalınca oyun biter; hazinesinde en çok taş olan kazanır.</p><div class="ds"><button class="mgx-btn" data-a="mgPen">Tamam</button></div></div>';
     if (mg.pen === "ayar") return '<div class="mgx-pen"><b>Ayarlar</b><div class="ds">' + (mg.on ? '<button class="mgx-btn" data-a="onOda">Odaya dön</button>' : '<button class="mgx-btn" data-a="mgYeni">Yeni oyun</button>') + '<button class="mgx-btn gri" data-a="mgPen">Kapat</button></div></div>';
-    if (mg.bitti && !mg.anim) return '<div class="mgx-pen"><b>' + mg.msg + "</b><p>Hazineler: " + mg.b[6] + " – " + mg.b[13] + "</p>" + (mg.on ? onSonButon() : '<div class="ds"><button class="mgx-btn" data-a="mgYeni">Yeni oyun</button></div>') + "</div>";
+    if (mg.bitti && !mg.anim) return '<div class="mgx-pen"><b>' + esc(mg.msg) + "</b><p>Hazineler: " + mg.b[6] + " – " + mg.b[13] + "</p>" + (mg.on ? onSonButon() : '<div class="ds"><button class="mgx-btn" data-a="mgYeni">Yeni oyun</button></div>') + "</div>";
     return "";
   }
   function mgSinif(i) { return mg.anim ? (mg.al === i ? " al" : "") + (mg.dus === i ? " dus" : "") : mg.son === i ? " son" : ""; }
@@ -1537,7 +1545,7 @@
     var b = ben ? b0.slice(7).concat(b0.slice(0, 7)) : b0, sirada = st.kz === -1 && st.sira === ben, yine = st.t && st.n, msg;
     if (st.kz !== -1) msg = onSonuc(st);
     else if (sirada && bk >= 0) msg = yine ? "Son taş hazineye düştü: yine sen oyna!" : "Sıra sende: mavi kuyulardan birine dokun.";
-    else msg = esc(kisa(onAd(st.sira), 16)) + (yine ? " yine oynuyor…" : " oynuyor…");
+    else msg = onAd(st.sira) + (yine ? " yine oynuyor…" : " oynuyor…");
     mg = { b: b, sira: sirada && bk >= 0 ? 0 : 1, son: st.son >= 0 ? (ben ? (st.son + 7) % 14 : st.son) : -1, bitti: st.kz !== -1, msg: msg, skor: [b[6], b[13]],
       ad: [onAd(ben), onAd(1 - ben)], on: true, pen: mg && mg.on ? mg.pen : null };
     // Yeni hamle geldiyse (önceki durumdan bir adım ileri) taşların dağılışını göster, sonra son durumu çiz

@@ -1,0 +1,40 @@
+name: Test291 Renk Yolu responsive gameplay
+on:
+  push:
+    branches: [candidate/arena-test-entry-291]
+    paths: ['.github/workflows/verify-renk-arena291.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  renk-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '51882119017'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.290-signed
+          path: verified290
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Renk Yolu real gameplay fit, touch, hint, reset, solve and advance
+        run: |
+          set -euo pipefail
+          echo '99e51e8b1d25ba855507af41a2935c3928587be585ce46153ba11f0b9c6ab1dd  verified290/ArenaTest.apk' | sha256sum --check --strict
+          unzip -q verified290/ArenaTest.apk 'assets/public/*' -d qa-base
+          cp entry291-daily/arena-oyunlar4.js qa-base/assets/public/
+          npm install --no-save --ignore-scripts playwright
+          npx playwright install --with-deps chromium
+          node tools/arena-renk-runtime291.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: renk-291-gameplay-qa
+          path: qa-renk291/
+          if-no-files-found: warn
