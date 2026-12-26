@@ -20,7 +20,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class OfflinePlay1458Instrumentation extends Instrumentation {
- @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+ private boolean expectDisabled;
+ @Override public void onCreate(Bundle args){super.onCreate(args);expectDisabled=args!=null&&"yes".equals(args.getString("expectDisabled"));start();}
  private static void require(boolean b,String m){if(!b)throw new AssertionError(m);}
  private Object eval(WebView web,String js)throws Exception{
   CountDownLatch latch=new CountDownLatch(1);AtomicReference<String> raw=new AtomicReference<>();
@@ -42,7 +43,8 @@ public final class OfflinePlay1458Instrumentation extends Instrumentation {
    Context context=getTargetContext();
    require("com.fatihkoc.arena.mobile".equals(context.getPackageName()),"wrong target package");
    PackageInfo info=context.getPackageManager().getPackageInfo(context.getPackageName(),0);
-   require(info.getLongVersionCode()==1458L&&"1.0.299-closed-test".equals(info.versionName),"wrong target version");
+   boolean exactVersion=info.getLongVersionCode()==1458L&&"1.0.299-closed-test".equals(info.versionName);
+   require(expectDisabled?!exactVersion:exactVersion,"unexpected fixture target version");
    Intent intent=new Intent(Intent.ACTION_MAIN);
    intent.setClassName(context.getPackageName(),context.getPackageName()+".MainActivity");
    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -50,6 +52,15 @@ public final class OfflinePlay1458Instrumentation extends Instrumentation {
    Object bridge=activity.getClass().getMethod("getBridge").invoke(activity);
    WebView web=(WebView)bridge.getClass().getMethod("getWebView").invoke(bridge);
    require(waitReady(web),"Actual closed WebView did not expose its demo entry");
+   if(expectDisabled){
+    String wrong="(function(){window.__wrongVersionResult=null;(async()=>{try{const c=window.Capacitor,p=c.Plugins?.ArenaClosedDemoAds||c.registerPlugin?.('ArenaClosedDemoAds');const s=await p.status(),v=await p.showSample({explicitSampleConsent:false});window.__wrongVersionResult={disabled:s.sampleEnabled===false,reward:v.rewardGranted===false,shown:v.shown===false};}catch(e){window.__wrongVersionResult={error:true};}})();return true;})()";
+    require(Boolean.TRUE.equals(eval(web,wrong)),"wrong-version check launch failed");
+    JSONObject got=null;long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(15);
+    while(System.nanoTime()<until){Object v=eval(web,"window.__wrongVersionResult===null?null:JSON.stringify(window.__wrongVersionResult)");if(v instanceof String){got=new JSONObject((String)v);break;}Thread.sleep(300);}
+    require(got!=null&&got.optBoolean("disabled")&&got.optBoolean("reward")&&got.optBoolean("shown"),"wrong version gate did not fail closed: "+got);
+    out.putString("stream","\nPASS wrong-version demo remains disabled: "+info.getLongVersionCode()+"/"+info.versionName+"; no network or ad shown\n");
+    finish(Activity.RESULT_OK,out);return;
+   }
    String launch="(function(){window.__fixtureMediationResult=null;(async()=>{try{"+
     "const c=window.Capacitor,p=c.Plugins?.ArenaClosedDemoAds||c.registerPlugin?.('ArenaClosedDemoAds');"+
     "const s=await p.status(),v=await p.showSample({explicitSampleConsent:false});"+
