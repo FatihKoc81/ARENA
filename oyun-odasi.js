@@ -15,7 +15,7 @@
   var KOD_HARF = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   var MAKS = { sira: 6, yaris: 8 };
   var DISI = { canliSalon: 1, bilgiDuellosu: 1 };
-  function retired(id){return id==="colorMemory"||id==="game2048";}
+  function retired(id){return id==="colorMemory"||id==="game2048"||id==="ipUstasi";}
   var MASA_ON = { okey: 1, batak: 1, poker: 1 }; // poker kaldırıldı: eski odaya girişi masa-gercek.js reddeder
   var SURELER = [3, 5, 10];
   var DAVET_KEY = "arenaOdaDavetler";
@@ -408,7 +408,7 @@
 
   // ---------------------------------------------------------------- oda kur / katıl / çık
   function odaKur(oyun, acik, cb, hata, ek) {
-    if(retired(oyun)){if(hata)hata(new Error("Oyun artık mevcut değil."));return false;}
+    if(retired(oyun)){if(hata)hata(new Error(oyun==="ipUstasi"?"İp Ustası tek kişilik bir oyundur.":"Oyun artık mevcut değil."));return false;}
     if (MASA_ON[oyun] && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKur && !cb) { gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKur(acik, oyun); return; }
     baglan().then(function () {
       var deneme = 0;
@@ -439,7 +439,7 @@
       return ref.once("value").then(function (s) {
         var v = s.val();
         if (!v) { toast("Bu kodla bir oda bulunamadı (kapanmış olabilir)."); return; }
-        if(retired(v.oyun)){toast("Bu oyun artık mevcut değil.");return;}
+        if(retired(v.oyun)){toast(v.oyun==="ipUstasi"?"İp Ustası tek kişilik bir oyundur.":"Bu oyun artık mevcut değil.");return;}
         if (v.oyun === "okey101") {               // 101 odaları kendi masasında açılır (okey101.js)
           if (oda) odadanCik(true);
           gizle(); ilanBirak();
