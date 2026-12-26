@@ -283,7 +283,7 @@
     checkers: { ad: "Dama", alt: "Türk daması: taşlar düz ve yana gider." },
     satranc: { ad: "Satranç", alt: "Bota karşı klasik satranç." },
     solitaire: { ad: "Solitaire", alt: "Kartları sırala, dört desteyi tamamla." },
-    blokbulmaca: { ad: "Ahşap Blok", alt: "Blokları yerleştir, satır ve sütunları temizle." },
+    blokbulmaca: { ad: "WoodFit", alt: "Blokları yerleştir, satır ve sütunları temizle." },
     okbulmaca: { ad: "Ok Bulmaca", alt: "Yolu açık oka dokun, tahtayı temizle." },
     xox: { ad: "XOX", alt: "Üçlü, dörtlü ya da beşli sırala." }
   };
@@ -793,7 +793,7 @@
   function blCiz() {
     var h = '<div class="ab"><i class="ab-dek sol" aria-hidden="true"></i><i class="ab-dek sag" aria-hidden="true"></i>' +
       '<div class="ab-ust"><button class="ab-btn" data-a="kapat" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M20 12H6m6-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
-      '<div class="ab-baslik">' + AB_KUP + '<b><i class="y1">🌿</i>Ahşap Blok<i class="y2">🌿</i></b></div><button class="ab-btn" data-a="ayar" aria-label="Ayarlar">⚙</button></div>' +
+      '<div class="ab-baslik">' + AB_KUP + '<b><i class="y1">🌿</i>WoodFit<i class="y2">🌿</i></b></div><button class="ab-btn" data-a="ayar" aria-label="Ayarlar">⚙</button></div>' +
       '<div class="ab-bilgi">Blokları yerleştir, satır ve sütunları temizle.</div>' +
       '<div class="ab-skor"><span class="p"><i>⭐</i><small>Puan</small><b>' + s.puan + '</b></span><span class="r"><i>🏆</i><small>Rekor</small><b>' + s.rekor + '</b></span></div>' +
       '<div class="ab-alan"><div class="blk2" style="grid-template-columns:repeat(' + BW + ',minmax(0,1fr));grid-template-rows:repeat(' + BH + ',minmax(0,1fr))">';
