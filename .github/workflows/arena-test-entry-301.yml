@@ -57,7 +57,7 @@ jobs:
           ARENA_NEW_ROOT="$PWD/entry-new/assets/public" ARENA_OLD_ROOT="$PWD/entry-old/assets/public" ARENA_QA_OUT="$PWD/entry301-qa" node tools/arena-tetrix301.cjs
           ARENA_NEW_ROOT="$PWD/entry-new/assets/public" node tools/arena-tetrix-duo-engine301.cjs
           ARENA_NEW_ROOT="$PWD/entry-new/assets/public" ARENA_QA_OUT="$PWD/entry301-qa" node tools/arena-settings300.cjs
-          ARENA_NEW_ROOT="$PWD/entry-new/assets/public" ARENA_QA_OUT="$PWD/entry301-qa" node tools/arena-catalog297.cjs
+          ARENA_NEW_ROOT="$PWD/entry-new/assets/public" ARENA_QA_OUT="$PWD/entry301-qa" node tools/arena-catalog301.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: entry301-final-visual-and-routing
