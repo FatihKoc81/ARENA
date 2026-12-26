@@ -449,8 +449,8 @@
   function kzBasla() {
     var t = tuvalKur("kuleZipla", '<div class="o4-ust"><span id="kzSev">Seviye 1</span><span id="kzPuan">0</span><span id="kzEn">En iyi 0</span></div>');
     kz.t = t; kzBilgi();
-    if (yrAktif("kuleZipla")) katman(t.kap, "<b>Yarış başladı!</b><p>Herkese aynı kule. Ekrana dokun ve kuleyi döndür.<br>Kırmızıya değersen yarış senin için biter.</p><button class=\"o4-btn\" data-a=\"kzBasla\">Başla</button>");
-    else katman(t.kap, "<b>Helix Drop</b><p>Kuleyi parmağınla sağa sola döndür.<br>Top boşluklardan aşağı düşsün, kırmızıya değmesin!</p><button class=\"o4-btn\" data-a=\"kzBasla\">Başla</button>");
+    // Ortak lobiden gelen Hemen Oyna / oda başlangıcı tek açılış komutudur.
+    kz.durum = "oyun";
     var son = null;
     t.cv.addEventListener("pointerdown", function (e) { son = e.clientX; try { t.cv.setPointerCapture(e.pointerId); } catch (x) {} if (kz.durum === "bekle" && !t.kap.querySelector(".o4-kat")) kz.durum = "oyun"; });
     t.cv.addEventListener("pointermove", function (e) { if (son == null) return; kz.rot += (e.clientX - son) * 0.012; son = e.clientX; });
