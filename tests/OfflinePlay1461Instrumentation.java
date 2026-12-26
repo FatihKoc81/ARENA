@@ -53,7 +53,10 @@ public final class OfflinePlay1461Instrumentation extends Instrumentation {
   waitTrue(w,"document.querySelector(\'#ogEkran [data-og=oyna]\')",12000,"Tetrix solo entry missing");
   act(w,"document.querySelector(\'#ogEkran [data-og=oyna]\').click()","actual Tetrix solo start");
   waitTrue(w,"document.querySelector(\'#arenaIframeLayer iframe\')?.contentWindow?.__blok?.durum().sayfa===\'oyun\'",23000,"actual Tetrix solo iframe not playing");
-  require(Boolean.TRUE.equals(eval(w,"(()=>{const f=document.querySelector(\'#arenaIframeLayer iframe\'),d=f.contentWindow.__blok.durum(),r=id=>f.contentDocument.getElementById(id).getBoundingClientRect();return d.alan.length===22&&d.alan.every(x=>x.length===12)&&r(\'tahta\').width>=r(\'tahtaKutu\').width-1&&Math.abs(d.CW/d.H-1)<.15})()")),"Tetrix actual native solo board did not retain full width with 12x20 visible cells");
+  String grid="(()=>{const f=document.querySelector('#arenaIframeLayer iframe'),d=f.contentWindow.__blok.durum(),r=id=>f.contentDocument.getElementById(id).getBoundingClientRect();return {rows:d.alan.length,cols:d.alan[0].length,CW:d.CW,H:d.H,board:r('tahta').width,box:r('tahtaKutu').width,viewport:[f.contentWindow.innerWidth,f.contentWindow.innerHeight]}})()";
+  try{waitTrue(w,"(()=>{const q="+grid+";return q.rows===22&&q.cols===12&&q.viewport[1]>q.viewport[0]&&q.board>40&&q.board>=q.box-1&&Math.abs(q.CW/q.H-1)<.15})()",18000,"Tetrix native full-width portrait layout did not settle");}catch(AssertionError e){throw new AssertionError(e.getMessage()+": "+eval(w,"JSON.stringify("+grid+")"));}
+  act(w,"(()=>{const g=document.querySelector('#arenaIframeLayer iframe').contentWindow.__blok,a=Array.from({length:22},()=>Array(12).fill(0));a[21].fill('T',0,8);g.set({alan:a,parca:{t:'I',r:0,x:8,y:10}});g.eylem('sert',true)})()","Tetrix actual solo 12-wide row fixture");
+  waitTrue(w,"document.querySelector('#arenaIframeLayer iframe').contentWindow.__blok.durum().satir===1",16000,"Tetrix actual native 12-wide row clear failed");
   act(w,"ArenaTankBattleCity.kapat()","Tetrix solo back");
   waitTrue(w,"!document.querySelector(\'#arenaIframeLayer\')",15000,"Tetrix solo back did not close");
   result.put("soloTetrix12x20FullWidth",true);
