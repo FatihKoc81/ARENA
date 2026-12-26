@@ -1,0 +1,153 @@
+name: ARENA Test 1.0.291 - shared game entrances
+on:
+  push:
+    branches: [candidate/arena-test-entry-291]
+    paths: ['.github/workflows/arena-test-entry-291.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compile:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-entry-291'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify exact released Test predecessor and source contract
+        run: |
+          set -euo pipefail
+          node --test tests/arena-test-firebase.test.cjs
+          curl --fail --location --retry 3 --max-time 180 --silent --show-error https://github.com/FatihKoc81/ARENA/releases/download/arena-test-google-289/ArenaTest.apk -o BaseArenaTest.apk
+          echo 'b7aae04a8eed50bbb05cf4144028c2662e36369595c38ee20376b63b1d1f01e8  BaseArenaTest.apk' | sha256sum --check --strict
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs BaseArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/aapt" dump badging BaseArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1450' versionName='1.0.289'"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '51882119017'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.290-signed
+          path: verified290
+      - name: Require immutable verified Test290 artifact
+        run: |
+          set -euo pipefail
+          echo '99e51e8b1d25ba855507af41a2935c3928587be585ce46153ba11f0b9c6ab1dd  verified290/ArenaTest.apk' | sha256sum --check --strict
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs verified290/ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging verified290/ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1451' versionName='1.0.290'"
+      - name: Apply Test-only entry and Aslan removal patch
+        run: |
+          set -euo pipefail
+          python tools/arena-test-entry291.py verified290/ArenaTest.apk ArenaTest-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -f -P 16 4 ArenaTest-unsigned.apk ArenaTest-aligned.apk
+      - name: Pin exact source to successful combined unsigned real-browser verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/ARENA
+          qa=bc69cffef40b24565e59b002c5eedca781eb89db
+          test "$(gh api repos/$repo/actions/runs/51884321249 --jq .head_sha)" = "$qa"
+          test "$(gh api repos/$repo/actions/runs/51884321249 --jq .conclusion)" = success
+          test "$(gh api repos/$repo/actions/runs/51884321249/jobs --jq '.jobs[]|select(.name=="compile")|.conclusion')" = success
+          test "$(gh api repos/$repo/compare/$qa...$GITHUB_SHA --jq '.files[].filename')" = '.github/workflows/arena-test-entry-291.yml'
+          node --test tests/oyunlar4.test.js
+      - name: Sign only with existing exact Test identity
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set +x
+          set -euo pipefail
+          test -n "$KEYSTORE_PASS"
+          umask 077
+          key="$RUNNER_TEMP/arena-test-291.keystore"
+          trap 'rm -f "$key"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in test.keystore.enc -out "$key"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --ks-key-alias arenatest --out ArenaTest.apk ArenaTest-aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1452' versionName='1.0.291'"
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "application-label:'ARENA Test'"
+          "$BT/zipalign" -c -P 16 4 ArenaTest.apk
+          sha256sum ArenaTest.apk | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-Test-1.0.291-signed
+          path: |
+            ArenaTest.apk
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+  native:
+    needs: compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Test-1.0.291-signed
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify exact old and new artifacts
+        run: |
+          set -euo pipefail
+          sha256sum --check --strict SHA256SUMS
+          curl --fail --location --retry 3 --max-time 180 --silent --show-error https://github.com/FatihKoc81/ARENA/releases/download/arena-test-google-289/ArenaTest.apk -o BaseArenaTest.apk
+          echo 'b7aae04a8eed50bbb05cf4144028c2662e36369595c38ee20376b63b1d1f01e8  BaseArenaTest.apk' | sha256sum --check --strict
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prepare offline emulator upgrade and native Google initialization test
+        run: |
+          cat > "$RUNNER_TEMP/test-arena-google.sh" <<'SH'
+          set -euo pipefail
+          adb shell cmd connectivity airplane-mode enable || true
+          adb shell svc wifi disable
+          adb shell svc data disable
+          pkg=com.fatihkoc.arena.mobile.test
+          adb install BaseArenaTest.apk
+          adb shell dumpsys package "$pkg" > old-package.txt
+          grep -F 'versionCode=1450' old-package.txt
+          old_uid=$(grep -m1 -E '^[[:space:]]*(userId|appId)=' old-package.txt | tr -d ' \r')
+          old_time=$(grep -m1 -E '^[[:space:]]*firstInstallTime=' old-package.txt | tr -d '\r')
+          test -n "$old_uid" && test -n "$old_time"
+          adb install -r ArenaTest.apk
+          adb shell dumpsys package "$pkg" > new-package.txt
+          grep -F 'versionCode=1452' new-package.txt
+          test "$old_uid" = "$(grep -m1 -E '^[[:space:]]*(userId|appId)=' new-package.txt | tr -d ' \r')"
+          test "$old_time" = "$(grep -m1 -E '^[[:space:]]*firstInstallTime=' new-package.txt | tr -d '\r')"
+          adb logcat -c
+          adb shell am start -W -n "$pkg/com.fatihkoc.arena.mobile.MainActivity" | tee launch.txt
+          grep -F 'Status: ok' launch.txt
+          sleep 4
+          adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | grep -F "$pkg"
+          # Ensure actual local Play services package exists, native resource identity and plugin already independently checked.
+          adb shell pm path com.google.android.gms | grep '^package:'
+          adb logcat -d -s FirebaseApp FirebaseInitProvider AndroidRuntime > firebase-init.txt
+          if grep -E 'Default FirebaseApp failed to initialize|Default FirebaseApp is not initialized|FATAL EXCEPTION' firebase-init.txt;then exit 1;fi
+          echo 'PASS signed upgrade, stable UID/time, offline real Activity and Google Play Services availability; no Google account used or login success asserted.'
+          SH
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot-save
+          script: bash "$RUNNER_TEMP/test-arena-google.sh"
