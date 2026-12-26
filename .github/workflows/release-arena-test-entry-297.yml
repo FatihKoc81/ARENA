@@ -1,0 +1,63 @@
+name: Publish exact verified ARENA Test final 297 prerelease
+on:
+  push:
+    branches: [candidate/arena-test-entry-297]
+    paths: ['.github/workflows/release-arena-test-entry-297.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish-test:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-entry-297' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Require exact successful signed build and native in-place upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/ARENA
+          test "$(gh api repos/$repo/compare/9985d6d3d401c033bd768e66ac971b0cb22b5bc5...$GITHUB_SHA --jq '.files[].filename')" = '.github/workflows/release-arena-test-entry-297.yml'
+          test "$(gh api repos/$repo/actions/runs/51950640573 --jq .head_sha)" = 9985d6d3d401c033bd768e66ac971b0cb22b5bc5
+          test "$(gh api repos/$repo/actions/runs/51950640573 --jq .conclusion)" = success
+          test "$(gh api repos/$repo/actions/runs/51950640573/jobs --jq '.jobs[]|select(.name=="compile")|.conclusion')" = success
+          test "$(gh api repos/$repo/actions/runs/51950640573/jobs --jq '.jobs[]|select(.name=="native")|.conclusion')" = success
+          gh api repos/$repo/actions/runs/51950640573/artifacts --jq '.artifacts[] | select(.id==17913136411 and .name=="ARENA-Test-1.0.297-signed" and .expired==false and .digest=="sha256:a2266fd6804c217e70c2dc4a20ad70f0b7f37ced078d94589fc23869a8660722") | .id' | grep -Fx 17913136411
+          if gh api repos/$repo/git/ref/tags/arena-test-entry-297 >/dev/null 2>tagcheck.err; then echo 'Dedicated release already exists'; exit 1;else grep -q 'HTTP 404' tagcheck.err;fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '51950640573'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.297-signed
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify signed Test identity and digest
+        run: |
+          set -euo pipefail
+          echo '618e09c88be8d31944ef688cc1b07826e2557670a9a32c520124fede6d6c76a1  ArenaTest.apk' | sha256sum --check --strict
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1458' versionName='1.0.297'"
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "application-label:'ARENA Test'"
+      - name: Publish only immutable Test prerelease; verify real user download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.txt <<'NOTES'
+          ARENA Test 1.0.297: Onaylanan kale avlusu arka planı kartların arkasından sayfa okları ve alt menünün arkasına kadar kesintisiz devam eder. Eski taş çerçevesi kaldırıldı; orijinal ikonlar, başlık, menü tuşları korundu. SlideKey eski SOS yuvasına (ilk sayfa 2. satır 4. kart) alındı; 101 Okey ilk sayfanın sonu, Kart Partisi ikinci sayfanın başı. Halkalar yeni onaylı logosuyla tam oturur; oyun mekaniği aynıdır. 32 oyun (20+12), Test296 düzeltmeleri ve kayıtlar korunur. Aynı paket ve imzayla Test296 üzerine kurulur. Play dağıtımı bu Test yayınıyla yapılmaz.
+          versionCode=1458
+          versionName=1.0.297
+          testPackage=com.fatihkoc.arena.mobile.test
+          signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+          sha256=618e09c88be8d31944ef688cc1b07826e2557670a9a32c520124fede6d6c76a1
+          NOTES
+          gh release create arena-test-entry-297 ArenaTest.apk --repo FatihKoc81/ARENA --target "$GITHUB_SHA" --title 'ARENA Test 1.0.297 - Kale avlusu, SlideKey ve Halkalar' --notes-file release-notes.txt --prerelease --latest=false
+          test "$(gh api repos/FatihKoc81/ARENA/git/ref/tags/arena-test-entry-297 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api repos/FatihKoc81/ARENA/releases/tags/arena-test-entry-297 --jq 'select(.prerelease==true and .draft==false) | .assets[] | select(.name=="ArenaTest.apk" and .digest=="sha256:618e09c88be8d31944ef688cc1b07826e2557670a9a32c520124fede6d6c76a1") | .browser_download_url' | grep -Fx 'https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-297/ArenaTest.apk'
+          status=$(curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 180 --output released.apk --write-out '%{http_code}' https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-297/ArenaTest.apk)
+          test "$status" = 200
+          echo '618e09c88be8d31944ef688cc1b07826e2557670a9a32c520124fede6d6c76a1  released.apk' | sha256sum --check --strict
