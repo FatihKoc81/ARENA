@@ -6,7 +6,7 @@ if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
 {id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','hizliKarar','passaparola','rotasyon','wordScramble','islem'],planned:[]},
 {id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','colorSort','matchTriple','kuleZipla','renkYolu','bilardo'],planned:[]},
-{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','ticTacToe','kelime','miniSudoku','blokbulmaca','okbulmaca','blokKaydir','yapboz','matBulmaca','halkalar','solitaire','memory','mathSprint','mangala','kartParti'],planned:[]},
+{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','ticTacToe','kelime','miniSudoku','blokbulmaca','okbulmaca','blokKaydir','yapboz','matBulmaca','halkalar','ipUstasi','solitaire','memory','mathSprint','mangala','kartParti'],planned:[]},
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla ve Batak masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','checkers'],planned:[]},
 ];
 const defs={
@@ -35,6 +35,7 @@ canliSalon:{name:'Canlı Salon · Tavla',icon:'🎙️',desc:'Arkadaşlarınla f
 miniSudoku:{name:'Sudoku Pro',icon:'🔢',desc:'1–9 rakamlarıyla klasik Sudoku çöz',re:/__arena_extra_sudoku__/i},
 nonogram:{name:'Piksel Bulmaca',icon:'🧩',desc:'Satır ve sütun ipuçlarıyla resmi çöz',re:/__arena_nonogram__/i},
 mathSprint:{name:'Zihin Sprinti',icon:'➗',desc:'30 saniyede işlemleri çöz',re:/__arena_extra_math__/i},
+ipUstasi:{name:'İp Ustası',icon:'🧶',desc:'İpleri çöz, kesişmeleri kaldır; boş yuvalara uçları taşı',re:/__arena_ip_ustasi__/i},
 halkalar:{name:'Halkalar',icon:'⭕',desc:'Halkayı çevir, kelepçeden kurtar, kavanozu doldur',re:/__arena_halka__/i},
 
 satranc:{name:'Satranç',icon:'♞',desc:'Bota karşı ya da online klasik satranç',re:/__arena_satranc__/i},
@@ -390,8 +391,8 @@ function category(id,push){
  // Açılış hızı: kategori kartlarının 3B görselleri ana sayfa açıldıktan sonra boşta sırayla önbelleğe alınır, kategori açılınca beklenmez
  if(!window.__kart3dOnYukle)(function(){window.__kart3dOnYukle=1;const sira=Array.from(KART3D);let i=0;const bosta=window.requestIdleCallback||function(f){return setTimeout(f,200);};function sonraki(){if(i>=sira.length)return;const im=new Image();im.decoding='async';im.onload=im.onerror=function(){bosta(sonraki);};im.src='assets/kart3d/'+sira[i++]+'.webp?v=3';}function basla(){setTimeout(function(){bosta(sonraki);},1500);}if(document.readyState==='complete')basla();else window.addEventListener('load',basla,{once:true});})();
  const logoSharp=new Set(["kuleZipla","hizliKarar", "passaparola", "rotasyon", "wordScramble", "islem", "blokbulmaca", "blokKaydir", "yapboz", "matBulmaca", "halkalar", "solitaire", "memory", "mathSprint", "okbulmaca"]);
- const newLogo=new Set(['tetrisPro','blokbulmaca','blokKaydir']);
- const cards=live.map((g,n)=>{const src=newLogo.has(g.id)?'assets/game-art/oyun-'+g.id+'.svg?v=293':logoSharp.has(g.id)?'assets/game-logo/'+g.id+'.webp?v=292':'assets/game-art/'+(OYUN_SIMGE.has(g.id)?'oyun-'+g.id:(gameArt[g.id]||categoryArt))+'.svg';
+ const newLogo=new Set(['tetrisPro','blokbulmaca','blokKaydir','halkalar','ipUstasi']);
+ const cards=live.map((g,n)=>{const src=newLogo.has(g.id)?'assets/game-art/oyun-'+g.id+'.svg?v=294':logoSharp.has(g.id)?'assets/game-logo/'+g.id+'.webp?v=292':'assets/game-art/'+(OYUN_SIMGE.has(g.id)?'oyun-'+g.id:(gameArt[g.id]||categoryArt))+'.svg';
   if(!vitrin)return '<button class="ar-game-card'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" data-launch="'+g.id+'"><i class="ar-game-art"><img loading="eager" decoding="async" src="'+src+'" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span></button>';
   const r=KRENK[n===0?0:1+((n-1)%3)];
   return '<button class="ar-game-card ar-kart-vitrin'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" style="--kr:'+r+'" data-launch="'+g.id+'"><b class="akv-sahne'+(KART3D.has(g.id)?' akv-3d':'')+'" aria-hidden="true"><img loading="eager" decoding="async" src="'+(newLogo.has(g.id)||g.id==='okbulmaca'?src:KART3D.has(g.id)?'assets/kart3d/'+g.id+'.webp?v=3':src)+'" alt=""></b><i class="ar-game-art"><img loading="eager" decoding="async" src="'+src+'" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span><em class="akv-oyna" aria-hidden="true"></em><u class="akv-alt" aria-hidden="true"><b>🏆</b><s></s></u></button>';}).join('');
