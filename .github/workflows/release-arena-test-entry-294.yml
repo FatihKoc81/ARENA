@@ -1,0 +1,72 @@
+name: Publish exact verified ARENA Test final 294 prerelease
+on:
+  push:
+    branches: [candidate/arena-test-entry-294]
+    paths: ['.github/workflows/release-arena-test-entry-294.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish-test:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-entry-294' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Require exact successful signed build, proven native upgrade, and bounded emulator disconnect evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/ARENA
+          test "$(gh api repos/$repo/compare/78202b4d60b60637952fde959c9f9e0185a77649...$GITHUB_SHA --jq '.files[].filename' | sort)" = "$(printf '%s\n' '.github/workflows/arena-test-native294-v2.yml' '.github/workflows/arena-test-native294-v3.yml' '.github/workflows/arena-test-native294-v4.yml' '.github/workflows/release-arena-test-entry-294.yml' 'tools/native-lexiloop294-ocr-v2.py' 'tools/native-lexiloop294-ocr-v3.py' 'tools/native-lexiloop294-ocr-v4.py' | sort)"
+          test "$(gh api repos/$repo/actions/runs/51937682544 --jq .head_sha)" = 78202b4d60b60637952fde959c9f9e0185a77649
+          test "$(gh api repos/$repo/actions/runs/51939631197 --jq .head_sha)" = 7c381e62dd0c017b2b044d72dc76a4f58cc725cd
+          test "$(gh api repos/$repo/actions/runs/51939631197 --jq .conclusion)" = failure
+          test "$(gh api repos/$repo/actions/runs/51937682544/jobs --jq '.jobs[]|select(.name=="compile")|.conclusion')" = success
+          test "$(gh api repos/$repo/actions/runs/51939631197/jobs --jq '.jobs[]|select(.name=="native")|.id')" = 160586983779
+          test "$(gh api repos/$repo/actions/runs/51939631197/jobs --jq '.jobs[]|select(.name=="native")|.conclusion')" = failure
+          gh run view 51939631197 --job 160586983779 --log --repo "$repo" > native-qa-log.txt
+          grep -F 'PASS signed upgrade, stable UID/time, actual app process Firebase log check' native-qa-log.txt >/dev/null
+          grep -F 'Actual game-specific lobby visible; launching' native-qa-log.txt >/dev/null
+          grep -F 'error: closed' native-qa-log.txt >/dev/null
+          grep -F 'returned non-zero exit status 255' native-qa-log.txt >/dev/null
+          grep -F 'Connection refused' native-qa-log.txt >/dev/null
+          gh api repos/$repo/actions/runs/51939631197/artifacts --jq '.artifacts[] | select(.id==17908926507 and .name=="entry294-native-ime-visual-v4" and .expired==false and .digest=="sha256:f433ce5c72f85cd9ec8e4d6106ce440ce9a38708dab314496cb2c288913d2a29") | .id' | grep -Fx 17908926507
+          gh api repos/$repo/actions/runs/51937682544/artifacts --jq '.artifacts[] | select(.id==17907887305 and .name=="ARENA-Test-1.0.294-signed" and .expired==false and .digest=="sha256:bebebba12e3ed58ede42fbb2d11feb9dad8ca8818b1f4bbde1521817ea5f4f09") | .id' | grep -Fx 17907887305
+          if gh api repos/$repo/git/ref/tags/arena-test-entry-294 >/dev/null 2>tagcheck.err; then echo 'Dedicated release already exists'; exit 1;else grep -q 'HTTP 404' tagcheck.err;fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '51937682544'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.294-signed
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify signed Test identity and digest
+        run: |
+          set -euo pipefail
+          echo '2cc633680c9d7e9ec77d8c4f0aadf1f76a457e057a25565a3e0cdbe51dd69793  ArenaTest.apk' | sha256sum --check --strict
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1455' versionName='1.0.294'"
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "application-label:'ARENA Test'"
+      - name: Publish only immutable Test prerelease; verify real user download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.txt <<'NOTES'
+          ARENA Test 1.0.294: 35 oyun. LexiLoop, Helix Drop, Tetrix ve Sayı Bulmaca doğrudan başlar. LexiLoop soru kartı sabit, uzun sorular gerektiğinde küçülür. Tetrix geniş gerçek tahta; Tetrix, WoodFit, SlideKey yeni ad ve logoları. Renk Yolu kapak adı ve görseli düzeltildi. Renk Hafızası ile Sayı Birleştir aktif katalogdan kaldırıldı, kayıtlar korunur. Halkalar krem-altın görünüme ve yeni logosuna kavuştu, gerçek halkalar üst üste binmez, uzun altın bakiyesi ayrı sığar. İp Ustası gerçek tek oyunculu ip çözme oyunu, 4 gerçek zorluk, ipucu, geri al ve yerel ilerleme/rekor. Önceki Test paketi ve imzası değişmedi; Play ayrı sürümdür. Gerçek Android 292→293→294 üstüne kurulum, paket/UID ve Firebase başlatma doğrulandı. LexiLoop gerçek Android lobisi ve klavyenin açılması görüldü; emülatör ADB bağlantısı kesildiğinden gerçek klavyede cevap ve fiziksel geri tuşu son testi tamamlanamadı. Tarayıcıda soru kartı sabit/geçiş ve geri davranışı doğrulandı.
+          versionCode=1455
+          versionName=1.0.294
+          testPackage=com.fatihkoc.arena.mobile.test
+          signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+          sha256=2cc633680c9d7e9ec77d8c4f0aadf1f76a457e057a25565a3e0cdbe51dd69793
+          NOTES
+          gh release create arena-test-entry-294 ArenaTest.apk --repo FatihKoc81/ARENA --target "$GITHUB_SHA" --title 'ARENA Test 1.0.294 - Oyun ekranları ve logolar' --notes-file release-notes.txt --prerelease --latest=false
+          test "$(gh api repos/FatihKoc81/ARENA/git/ref/tags/arena-test-entry-294 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api repos/FatihKoc81/ARENA/releases/tags/arena-test-entry-294 --jq 'select(.prerelease==true and .draft==false) | .assets[] | select(.name=="ArenaTest.apk" and .digest=="sha256:2cc633680c9d7e9ec77d8c4f0aadf1f76a457e057a25565a3e0cdbe51dd69793") | .browser_download_url' | grep -Fx 'https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-294/ArenaTest.apk'
+          status=$(curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 180 --output released.apk --write-out '%{http_code}' https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-294/ArenaTest.apk)
+          test "$status" = 200
+          echo '2cc633680c9d7e9ec77d8c4f0aadf1f76a457e057a25565a3e0cdbe51dd69793  released.apk' | sha256sum --check --strict
