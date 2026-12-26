@@ -1,0 +1,63 @@
+name: Publish exact verified ARENA Test Google 289 prerelease
+on:
+  push:
+    branches: [candidate/arena-test-289-google]
+    paths: ['.github/workflows/release-arena-test-google-289.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish-test:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-289-google' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Require exact successful signed build and native in-place upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/ARENA
+          test "$(gh api repos/$repo/compare/f13e5fb2a16e90e8bd103fc4f87c83de53a02384...$GITHUB_SHA --jq '.files[].filename')" = '.github/workflows/release-arena-test-google-289.yml'
+          test "$(gh api repos/$repo/actions/runs/51875473280 --jq .head_sha)" = f13e5fb2a16e90e8bd103fc4f87c83de53a02384
+          test "$(gh api repos/$repo/actions/runs/51875473280 --jq .conclusion)" = success
+          test "$(gh api repos/$repo/actions/runs/51875473280/jobs --jq '.jobs[]|select(.name=="compile")|.conclusion')" = success
+          test "$(gh api repos/$repo/actions/runs/51875473280/jobs --jq '.jobs[]|select(.name=="native")|.conclusion')" = success
+          gh api repos/$repo/actions/runs/51875473280/artifacts --jq '.artifacts[] | select(.id==17883443019 and .name=="ARENA-Test-1.0.289-signed" and .expired==false and .digest=="sha256:8ca6681697bda33f2809a54cdabcba65576ca54b78dd5298d0a5b4dbca86e0af") | .id' | grep -Fx 17883443019
+          if gh api repos/$repo/git/ref/tags/arena-test-google-289 >/dev/null 2>tagcheck.err; then echo 'Dedicated release already exists'; exit 1;else grep -q 'HTTP 404' tagcheck.err;fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '51875473280'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.289-signed
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify signed Test identity and digest
+        run: |
+          set -euo pipefail
+          echo 'b7aae04a8eed50bbb05cf4144028c2662e36369595c38ee20376b63b1d1f01e8  ArenaTest.apk' | sha256sum --check --strict
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1450' versionName='1.0.289'"
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "application-label:'ARENA Test'"
+      - name: Publish only immutable Test prerelease; verify real user download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.txt <<'NOTES'
+          ARENA Test 1.0.289: bağımsız Test Android Firebase ve Google giriş kaydı düzeltildi. Mevcut Test imzası, paket ve kullanıcı verileri korunur. Tüm Google servis kaynakları doğrulandı, gerçek yerel Firebase Authentication eklentisi değiştirilmedi. Emülatörde 288 üzerine 289 kurulumu ve çevrimdışı açılış doğrulandı. Gerçek Google hesabıyla oturum açmayı fiziksel telefonda kullanıcı test etmelidir. Play sürümüne dokunulmadı.
+          versionCode=1450
+          versionName=1.0.289
+          testPackage=com.fatihkoc.arena.mobile.test
+          signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+          sha256=b7aae04a8eed50bbb05cf4144028c2662e36369595c38ee20376b63b1d1f01e8
+          NOTES
+          gh release create arena-test-google-289 ArenaTest.apk --repo FatihKoc81/ARENA --target "$GITHUB_SHA" --title 'ARENA Test 1.0.289 - Google giriş' --notes-file release-notes.txt --prerelease --latest=false
+          test "$(gh api repos/FatihKoc81/ARENA/git/ref/tags/arena-test-google-289 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api repos/FatihKoc81/ARENA/releases/tags/arena-test-google-289 --jq 'select(.prerelease==true and .draft==false) | .assets[] | select(.name=="ArenaTest.apk" and .digest=="sha256:b7aae04a8eed50bbb05cf4144028c2662e36369595c38ee20376b63b1d1f01e8") | .browser_download_url' | grep -Fx 'https://github.com/FatihKoc81/ARENA/releases/download/arena-test-google-289/ArenaTest.apk'
+          status=$(curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 180 --output released.apk --write-out '%{http_code}' https://github.com/FatihKoc81/ARENA/releases/download/arena-test-google-289/ArenaTest.apk)
+          test "$status" = 200
+          echo 'b7aae04a8eed50bbb05cf4144028c2662e36369595c38ee20376b63b1d1f01e8  released.apk' | sha256sum --check --strict
