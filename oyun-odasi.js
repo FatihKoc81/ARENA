@@ -15,6 +15,7 @@
   var KOD_HARF = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   var MAKS = { sira: 6, yaris: 8 };
   var DISI = { canliSalon: 1, bilgiDuellosu: 1 };
+  function retired(id){return id==="colorMemory"||id==="game2048";}
   var MASA_ON = { okey: 1, batak: 1, poker: 1 }; // poker kaldırıldı: eski odaya girişi masa-gercek.js reddeder
   var SURELER = [3, 5, 10];
   var DAVET_KEY = "arenaOdaDavetler";
@@ -73,7 +74,7 @@
   function oyunListesi() {
     var out = [], gor = {};
     (hub().cats || []).forEach(function (c) {
-      (c.games || []).forEach(function (g) { if (!DISI[g] && !gor[g]) { gor[g] = 1; out.push(oyunBilgi(g)); } });
+      (c.games || []).forEach(function (g) { if (!retired(g) && !DISI[g] && !gor[g]) { gor[g] = 1; out.push(oyunBilgi(g)); } });
     });
     return out;
   }
@@ -326,7 +327,7 @@
     ilanDinle();
   }
   function ilanHtml() {
-    var a = ilanlar.filter(function (x) { return !secili || x.oyun === secili; });
+    var a = ilanlar.filter(function (x) { return !retired(x.oyun) && (!secili || x.oyun === secili); });
     if (!a.length) return '<div class="oo-bos">' + (secili ? "Bu oyun için şu an açık masa yok. İlk sen kur!" : "Şu an açık masa yok.") + "</div>";
     return a.map(function (x) {
       var o = x.oyun === "tavla" ? { ikon: "🎲", ad: "Tavla" } : oyunBilgi(x.oyun);
@@ -342,7 +343,7 @@
         var a = [], sn = Date.now();
         s.forEach(function (c) {
           var v = c.val() || {};
-          if (sn - (v.t || 0) > 3 * 3600 * 1000 || !(v.kisi > 0)) return;
+          if (retired(v.oyun) || sn - (v.t || 0) > 3 * 3600 * 1000 || !(v.kisi > 0)) return;
           a.push({ kod: c.key, ad: v.ad || "Oyuncu", foto: v.foto || "", kisi: v.kisi | 0, durum: v.durum || "bekliyor", oyun: v.oyun || "tavla" });
         });
         ilanlar = a.reverse();
@@ -353,14 +354,15 @@
   function ilanBirak() { if (ilanRef) { ilanRef.off(); ilanRef = null; } }
 
   // ---------------------------------------------------------------- davet listesi (bu cihaza gelen bildirimler)
-  function davetListesi() {
+  function davetListesi(tum) {
     try {
       var a = JSON.parse(localStorage.getItem(DAVET_KEY) || "[]");
-      return (Array.isArray(a) ? a : []).filter(function (x) { return x && x.kod && Date.now() - (x.t || 0) < 6 * 3600 * 1000; });
+      return (Array.isArray(a) ? a : []).filter(function (x) { return x && x.kod && (tum || !retired(x.oyun)) && Date.now() - (x.t || 0) < 6 * 3600 * 1000; });
     } catch (e) { return []; }
   }
   function davetKaydet(d) {
-    var a = davetListesi().filter(function (x) { return x.kod !== d.kod; });
+    if(retired(d.oyun))return;
+    var a = davetListesi(true).filter(function (x) { return x.kod !== d.kod; });
     a.unshift({ kod: d.kod, oyun: d.oyun || "", ad: d.ad || "", t: Date.now() });
     try { localStorage.setItem(DAVET_KEY, JSON.stringify(a.slice(0, 20))); } catch (e) {}
     rozet(1);
@@ -406,6 +408,7 @@
 
   // ---------------------------------------------------------------- oda kur / katıl / çık
   function odaKur(oyun, acik, cb, hata, ek) {
+    if(retired(oyun)){if(hata)hata(new Error("Oyun artık mevcut değil."));return false;}
     if (MASA_ON[oyun] && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKur && !cb) { gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKur(acik, oyun); return; }
     baglan().then(function () {
       var deneme = 0;
@@ -436,6 +439,7 @@
       return ref.once("value").then(function (s) {
         var v = s.val();
         if (!v) { toast("Bu kodla bir oda bulunamadı (kapanmış olabilir)."); return; }
+        if(retired(v.oyun)){toast("Bu oyun artık mevcut değil.");return;}
         if (v.oyun === "okey101") {               // 101 odaları kendi masasında açılır (okey101.js)
           if (oda) odadanCik(true);
           gizle(); ilanBirak();
@@ -812,7 +816,7 @@
     }, 100);
   }
   function oyunuAc() {
-    var Y = yaris; if (!Y) return;
+    var Y = yaris; if (!Y || retired(Y.oyun)) return;
     Y.basladi = true; Y.yoksay = Date.now() + 2500;
     // Sıralama/istek paneli (arena.js .ar-pn) açık kalırsa oyunun önünde durur
     try { document.querySelectorAll(".ar-pn.show").forEach(function (e) { e.classList.remove("show"); }); } catch (e) {}
@@ -989,7 +993,7 @@
   // Uygulama açıkken gelen davet: sesli afiş, kod ve tek dokunuşla katılma.
   var davetEl = null;
   function davetGeldi(d) {
-    d = d || {};
+    d = d || {}; if(retired(d.oyun))return false;
     var kod = kodTemiz(d.kod); if (kod.length !== 5) return;
     davetKaydet({ kod: kod, oyun: d.oyun, ad: d.ad });
     if (oda && oda.kod === kod) return;
@@ -1010,7 +1014,7 @@
   }
   // Bildirime dokunuldu: doğrudan odaya gir.
   function davetAc(d) {
-    d = d || {};
+    d = d || {}; if(retired(d.oyun))return false;
     var kod = kodTemiz(d.kod); if (kod.length !== 5) return;
     davetKaydet({ kod: kod, oyun: d.oyun, ad: d.ad });
     if (davetEl) { davetEl.remove(); davetEl = null; }
@@ -1077,6 +1081,7 @@
   }
 
   function ac(oyun) {
+    if(retired(oyun))return false;
     if (oyun === "yuzbir" && window.ArenaOkey101) { window.ArenaOkey101.online(); return true; }
     kur();
     if (oda) { odaGoster(); return true; }
@@ -1187,6 +1192,7 @@
     }).catch(function () { if (hz) hz.tariyor = false; });
   }
   function hizli(oyun, bot, iptal) {
+    if(retired(oyun))return false;
     if (hz) hzKapat();
     if (oda) odadanCik(true);
     hz = { oyun: oyun, bot: bot, iptal: iptal, t0: Date.now() };
@@ -1213,7 +1219,7 @@
   window.ArenaOda = {
     ac: ac, kapat: kapat, katil: katil,
     oyunlar: function () { return oyunListesi(); },
-    kurKod: function (oyun, cb, hata) { kur(); odaKur(oyun, false, cb, hata); }, hizli: hizli, hizliIptal: hzIptal, davetGonder: davetGonder, davetGeldi: davetGeldi, davetAc: davetAc,
+    kurKod: function (oyun, cb, hata) { if(retired(oyun))return false;kur(); return odaKur(oyun, false, cb, hata); }, hizli: hizli, hizliIptal: hzIptal, davetGonder: davetGonder, davetGeldi: davetGeldi, davetAc: davetAc,
     davetler: function () { kur(); davetlerCiz(); return true; },
     acikMi: acikMi, geri: geri,
     tani: function () { return { kod: oda && oda.kod, ekran: ekran, v: oda && oda.v, yaris: yaris && { oyun: yaris.oyun, tur: yaris.tur, skor: yaris.skor, bitti: yaris.bitti } }; }
