@@ -6,7 +6,7 @@ if(!ana||ana.dataset.arenaReference==='1')return;ana.dataset.arenaReference='1';
 const cats=[
 {id:'bilgi',name:'Bilgi Oyunları',icon:'🧠',desc:'Bilgini sına, zirveye çık',count:'',color:'violet',games:['milyoner','hizliKarar','passaparola','rotasyon','islem'],planned:[]},
 {id:'kart',name:'Taktik Oyunları',icon:'🎯',desc:'Refleks, hız, renk ve eşleştirme',count:'',color:'blue',games:['snake','colorSort','matchTriple','kuleZipla','renkYolu','bilardo'],planned:[]},
-{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','kelime','miniSudoku','blokbulmaca','okbulmaca','blokKaydir','yapboz','matBulmaca','halkalar','ipUstasi','solitaire','memory','mathSprint','mangala','kartParti'],planned:[]},
+{id:'strateji',name:'Strateji Oyunları',icon:'♞',desc:'Hamleni düşün, kelimeyi bul, bulmacayı çöz',count:'',color:'red',games:['tankBattleCity','superPati','tetrisPro','satranc','kelime','miniSudoku','blokbulmaca','okbulmaca','blokKaydir','yapboz','matBulmaca','halkalar','ipUstasi','solitaire','memory','mangala','kartParti'],planned:[]},
 {id:'masa',name:'Masa Oyunları',icon:'🎲',desc:'Okey, 101, Tavla ve Batak masaları',count:'',color:'cyan',games:['okey','yuzbir','canliSalon','batak','checkers'],planned:[]},
 ];
 const defs={
@@ -33,7 +33,6 @@ hizliKarar:{name:'Hızlı Karar',icon:'⏱️',desc:'Sınırlı sürede doğru c
 canliSalon:{name:'Canlı Salon · Tavla',icon:'🎙️',desc:'Arkadaşlarınla farklı şehirlerden sesli, çevrimiçi tavla',re:/__arena_canli_salon__/i},
 miniSudoku:{name:'Sudoku Pro',icon:'🔢',desc:'1–9 rakamlarıyla klasik Sudoku çöz',re:/__arena_extra_sudoku__/i},
 nonogram:{name:'Piksel Bulmaca',icon:'🧩',desc:'Satır ve sütun ipuçlarıyla resmi çöz',re:/__arena_nonogram__/i},
-mathSprint:{name:'Zihin Sprinti',icon:'➗',desc:'30 saniyede işlemleri çöz',re:/__arena_extra_math__/i},
 ipUstasi:{name:'İp Ustası',icon:'🧶',desc:'İpleri çöz, kesişmeleri kaldır; boş yuvalara uçları taşı',re:/__arena_ip_ustasi__/i},
 halkalar:{name:'Halkalar',icon:'⭕',desc:'Halkayı çevir, kelepçeden kurtar, kavanozu doldur',re:/__arena_halka__/i},
 
@@ -368,9 +367,9 @@ function category(id,push){
  const panel=home.querySelector('.ar-categories');if(!panel)return;
  const live=c.games.filter(canli).map(k=>({id:k,...defs[k]}));
  const categoryArt={bilgi:'knowledge',kelime:'words',masa:'table',sudoku:'logic',sayi:'numbers',renk:'colors',dikkat:'memory',refleks:'reflex',zeka:'logic',klasik:'numbers',kart:'table',strateji:'logic',aksiyon:'reflex',diger:'colors'}[id]||'knowledge';
- const gameArt={passaparola:'words',kelime:'words',wordle:'words',rotasyon:'words',miniSudoku:'logic',nonogram:'logic',minesweeper:'logic',memory:'numbers',islem:'numbers',matBulmaca:'numbers',mathSprint:'numbers',snake:'reflex',reflexTap:'reflex',carJam:'reflex',colorSort:'colors',liquidSort:'colors',ballSort:'colors',matchTriple:'colors'};
+ const gameArt={passaparola:'words',kelime:'words',wordle:'words',rotasyon:'words',miniSudoku:'logic',nonogram:'logic',minesweeper:'logic',memory:'numbers',islem:'numbers',matBulmaca:'numbers',snake:'reflex',reflexTap:'reflex',carJam:'reflex',colorSort:'colors',liquidSort:'colors',ballSort:'colors',matchTriple:'colors'};
  // Sahip 2026-11-28: her oyunun kendi simgesi (tools/oyun-simgeleri.py → assets/game-art/oyun-<id>.svg).
- const OYUN_SIMGE=new Set(['renkYolu','tankBattleCity','superPati','tetrisPro','halkalar','kumblok','satranc','blokbulmaca','okbulmaca','blokKaydir','yapboz','halkalar','solitaire','okey','yuzbir','canliSalon','batak','checkers','connectFour','passaparola','kelime','wordle','rotasyon','miniSudoku','memory','islem','mathSprint','snake','reflexTap','colorSort','matchTriple']);
+ const OYUN_SIMGE=new Set(['renkYolu','tankBattleCity','superPati','tetrisPro','halkalar','kumblok','satranc','blokbulmaca','okbulmaca','blokKaydir','yapboz','halkalar','solitaire','okey','yuzbir','canliSalon','batak','checkers','connectFour','passaparola','kelime','wordle','rotasyon','miniSudoku','memory','islem','snake','reflexTap','colorSort','matchTriple']);
  if(!document.getElementById('arKategoriSimetri')){const st=document.createElement('style');st.id='arKategoriSimetri';
   // Sahip 2026-11-28 "Oyunları yukarı alma. Simetrik olsun. Tüm kategoriler için": kartlar başlık ile alt menü arasında dikeyde ortalanır; sığmazsa üstten kayar (safe).
   st.textContent='html body #ana #arenaHubHome>.ar-categories.is-open>.ar-inline-game-list.ar-inline-game-list{flex:1 1 auto!important;min-height:0!important;align-content:safe center!important;overflow-y:auto!important;padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(var(--ar-alt-menu,118px) + env(safe-area-inset-bottom))}';
@@ -385,10 +384,10 @@ function category(id,push){
  // Sahip 2026-12-13: masa hariç tüm kategorilerde vitrin kartı (renkli parlak çerçeve, büyük sahne görseli, köşe simgesi, oynat düğmesi, yıldız + çizgi).
  const vitrin=id!=='masa',KRENK=['#3ee06a','#ffb627','#a65bff','#2f9bff'];
  // Sahip 2026-12-13 "3 boyutlu olsun": her oyunun 3B sahne görseli (tools/kart3d-studio.js → assets/kart3d/<id>.webp).
- const KART3D=new Set(["ballSort", "blokKaydir", "blokbulmaca", "carJam", "colorSort", "halkalar", "islem", "kelime", "kumblok", "liquidSort", "matchTriple", "mathSprint", "memory", "miniSudoku", "okbulmaca", "passaparola", "reflexTap", "renkBlok", "rotasyon", "satranc", "snake", "solitaire", "superPati", "tankBattleCity", "tetrisPro",   "yapboz"]);
+ const KART3D=new Set(["ballSort", "blokKaydir", "blokbulmaca", "carJam", "colorSort", "halkalar", "islem", "kelime", "kumblok", "liquidSort", "matchTriple",  "memory", "miniSudoku", "okbulmaca", "passaparola", "reflexTap", "renkBlok", "rotasyon", "satranc", "snake", "solitaire", "superPati", "tankBattleCity", "tetrisPro",   "yapboz"]);
  // Açılış hızı: kategori kartlarının 3B görselleri ana sayfa açıldıktan sonra boşta sırayla önbelleğe alınır, kategori açılınca beklenmez
  if(!window.__kart3dOnYukle)(function(){window.__kart3dOnYukle=1;const sira=Array.from(KART3D);let i=0;const bosta=window.requestIdleCallback||function(f){return setTimeout(f,200);};function sonraki(){if(i>=sira.length)return;const im=new Image();im.decoding='async';im.onload=im.onerror=function(){bosta(sonraki);};im.src='assets/kart3d/'+sira[i++]+'.webp?v=3';}function basla(){setTimeout(function(){bosta(sonraki);},1500);}if(document.readyState==='complete')basla();else window.addEventListener('load',basla,{once:true});})();
- const logoSharp=new Set(["kuleZipla","hizliKarar", "passaparola", "rotasyon",  "islem", "blokbulmaca", "blokKaydir", "yapboz", "matBulmaca", "halkalar", "solitaire", "memory", "mathSprint", "okbulmaca"]);
+ const logoSharp=new Set(["kuleZipla","hizliKarar", "passaparola", "rotasyon",  "islem", "blokbulmaca", "blokKaydir", "yapboz", "matBulmaca", "halkalar", "solitaire", "memory",  "okbulmaca"]);
  const newLogo=new Set(['tetrisPro','blokbulmaca','blokKaydir','halkalar','ipUstasi']);
  const cards=live.map((g,n)=>{const src=newLogo.has(g.id)?'assets/game-art/oyun-'+g.id+'.svg?v=294':logoSharp.has(g.id)?'assets/game-logo/'+g.id+'.webp?v=292':'assets/game-art/'+(OYUN_SIMGE.has(g.id)?'oyun-'+g.id:(gameArt[g.id]||categoryArt))+'.svg';
   if(!vitrin)return '<button class="ar-game-card'+(g.id==='diniMilyoner'?' ar-dini-card':'')+'" data-launch="'+g.id+'"><i class="ar-game-art"><img loading="eager" decoding="async" src="'+src+'" alt=""></i><span><strong>'+g.name+'</strong><small>'+g.desc+'</small></span></button>';
