@@ -29,6 +29,7 @@ public final class OfflineGamepads298Instrumentation extends Instrumentation {
   while(System.nanoTime()<end){if(Boolean.TRUE.equals(eval(w,"Boolean("+js+")")))return;Thread.sleep(200);}
   throw new AssertionError(failure);
  }
+ private void checkpoint(String s){Bundle b=new Bundle();b.putString("stream","\nCHECKPOINT "+s+"\n");sendStatus(1,b);}
  private JSONObject json(WebView w,String js)throws Exception{
   Object v=eval(w,"JSON.stringify("+js+")");req(v instanceof String,"missing JSON state: "+js);return new JSONObject((String)v);
  }
@@ -39,28 +40,28 @@ public final class OfflineGamepads298Instrumentation extends Instrumentation {
   Intent intent=new Intent(Intent.ACTION_MAIN);intent.setClassName(c.getPackageName(),"com.fatihkoc.arena.mobile.MainActivity");intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
   Activity a=startActivitySync(intent);Object bridge=a.getClass().getMethod("getBridge").invoke(a);WebView w=(WebView)bridge.getClass().getMethod("getWebView").invoke(bridge);
   until(w,"window.ArenaHub&&window.ArenaTankBattleCity&&window.ArenaLocalPads",90000,"Actual native WebView did not load local controller entry");
-  req(Boolean.TRUE.equals(eval(w,"typeof navigator.getGamepads==='function'")),"Actual Android WebView does not expose Gamepad API");
+  req(Boolean.TRUE.equals(eval(w,"typeof navigator.getGamepads==='function'")),"Actual Android WebView does not expose Gamepad API");checkpoint("Actual Android WebView Gamepad API available; physical devices="+physical);
   req(Boolean.TRUE.equals(eval(w,"(function(){window.__fixturePads=[];window.__setFixturePads=(a,b)=>{window.__fixturePads=[a,b].map((v,i)=>v===null?null:{id:'Fixture identical HID',index:i,mapping:'standard',connected:true,axes:v.axis||[0,0,0,0],buttons:Array.from({length:17},(_,j)=>({pressed:(v.b||[]).includes(j),value:(v.b||[]).includes(j)?1:0}))})};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>window.__fixturePads});__setFixturePads({},{});window.__padManager=ArenaLocalPads.create();__padManager.poll();return __padManager.states().every(s=>s.ready)})()")),"two unique fixture devices failed");
-  req(Boolean.TRUE.equals(eval(w,"(function(){__setFixturePads({axis:[-1,0,0,0],b:[0]},{axis:[1,0,0,0],b:[2]});let a=__padManager.poll();return a[0].index===0&&a[1].index===1&&a[0].left&&!a[0].right&&a[1].right&&!a[1].left&&a[0].a&&!a[1].a&&a[1].x&&!a[0].x})()")),"Android WebView pad independence failed");
+  req(Boolean.TRUE.equals(eval(w,"(function(){__setFixturePads({axis:[-1,0,0,0],b:[0]},{axis:[1,0,0,0],b:[2]});let a=__padManager.poll();return a[0].index===0&&a[1].index===1&&a[0].left&&!a[0].right&&a[1].right&&!a[1].left&&a[0].a&&!a[1].a&&a[1].x&&!a[0].x})()")),"Android WebView pad independence failed");checkpoint("Two separate virtual HID indexes and independent D-pad/axis/button states");
   req(Boolean.TRUE.equals(eval(w,"(function(){__setFixturePads({},null);let a=__padManager.poll();return a[0].connected&&!a[1].connected&&!a[1].fire})()")),"disconnect did not clear pad");
   eval(w,"__setFixturePads({},{});ArenaTankBattleCity.ac('tankBattleCity');true");
   until(w,"document.querySelector('#arenaTankLayer iframe')?.contentWindow?.__tankTest",35000,"Tank actual iframe did not load");
   eval(w,"(()=>{let f=document.querySelector('#arenaTankLayer iframe').contentDocument;[...f.querySelectorAll('button')].find(b=>b.textContent.includes('Gamepad Plus')).click();return true})()");
   until(w,"document.querySelector('#arenaTankLayer iframe')?.contentDocument?.querySelector('#yanBasla')&&!document.querySelector('#arenaTankLayer iframe').contentDocument.querySelector('#yanBasla').disabled",12000,"Tank did not detect two distinct virtual controls");
   eval(w,"document.querySelector('#arenaTankLayer iframe').contentDocument.querySelector('#yanBasla').click();true");
-  until(w,"document.querySelector('#arenaTankLayer iframe').contentWindow.__tankTest.d().players.length===2",12000,"Tank does not start two real players");
+  until(w,"document.querySelector('#arenaTankLayer iframe').contentWindow.__tankTest.d().players.length===2",12000,"Tank does not start two real players");checkpoint("Tank local two real players created");
   String tank="document.querySelector('#arenaTankLayer iframe').contentWindow.__tankTest.d()";
-  until(w,tank+".local.every(d=>d.ready)",20000,"Tank local controllers not neutral-ready");
+  until(w,tank+".local.every(d=>d.ready)",20000,"Tank local controllers not neutral-ready");checkpoint("Tank local controllers neutral-ready");
   if(json(w,tank).optBoolean("paused")){eval(w,"__setFixturePads({b:[9]},{});true");Thread.sleep(350);eval(w,"__setFixturePads({},{});true");}
-  until(w,"!"+tank+".paused",10000,"Tank paused after orientation or resume");
+  until(w,"!"+tank+".paused",10000,"Tank paused after orientation or resume");checkpoint("Tank not paused");
   // The 110-simulation-frame intro can be much slower than wall time in emulator.
   until(w,"document.querySelector('#arenaTankLayer iframe').contentDocument.getElementById('hSure').textContent!=='00:00'",25000,"Tank gameplay intro never finished: "+json(w,tank));
-  JSONObject first=json(w,tank);req("yan".equals(first.optString("mod")),"wrong local mode");
+  JSONObject first=json(w,tank);req("yan".equals(first.optString("mod")),"wrong local mode");checkpoint("Tank intro complete state="+first);
   double x1=first.getJSONArray("players").getJSONObject(0).getDouble("x"),x2=first.getJSONArray("players").getJSONObject(1).getDouble("x");
   eval(w,"__setFixturePads({axis:[-1,0,0,0]},{axis:[1,0,0,0]});true");
   JSONObject moved=first;boolean movedBoth=false;long movementEnd=System.nanoTime()+TimeUnit.SECONDS.toNanos(12);
   while(System.nanoTime()<movementEnd){Thread.sleep(250);moved=json(w,tank);movedBoth=moved.getJSONArray("players").getJSONObject(0).getDouble("x")<x1&&moved.getJSONArray("players").getJSONObject(1).getDouble("x")>x2;if(movedBoth)break;}
-  req(movedBoth,"Native Tank simultaneous independent movement failed: start="+first+" observed="+moved);
+  req(movedBoth,"Native Tank simultaneous independent movement failed: start="+first+" observed="+moved);checkpoint("Tank actual movement passed");
   eval(w,"__setFixturePads({},null);true");until(w,tank+".paused",5000,"Tank native disconnect not paused");
   eval(w,"__setFixturePads({},{});ArenaTankBattleCity.kapat();ArenaTankBattleCity.ac('superPati');true");
   until(w,"document.querySelector('#arenaIframeLayer iframe')?.contentWindow?.SuperPati",35000,"Pati actual iframe did not load");
@@ -68,7 +69,7 @@ public final class OfflineGamepads298Instrumentation extends Instrumentation {
   until(w,"document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelector('.duo-start')&&!document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelector('.duo-start').disabled",15000,"Pati did not detect two virtual pads");
   eval(w,"document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelector('.duo-start').click();true");
   String pati="document.querySelector('#arenaIframeLayer iframe').contentWindow.ArenaPatiDuo.state()";
-  until(w,pati+"?.phase==='playing'",35000,"Pati split engines not started");
+  until(w,pati+"?.phase==='playing'",35000,"Pati split engines not started");checkpoint("Pati actual two engine frames started");
   until(w,"[...document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelectorAll('.duo-frame')].every(f=>f.contentWindow.SuperPati?.durum().durum==='oyun')",25000,"Pati gameplay intro not finished");
   eval(w,"__setFixturePads({axis:[1,0,0,0]},{});true");JSONObject q=null;boolean patiMoved=false;long patiEnd=System.nanoTime()+TimeUnit.SECONDS.toNanos(12);
   while(System.nanoTime()<patiEnd){Thread.sleep(250);q=json(w,pati);try{patiMoved=q.getJSONArray("data").getJSONObject(0).getDouble("x")>q.getJSONArray("data").getJSONObject(1).getDouble("x")+4;}catch(Exception ignored){}if(patiMoved)break;}

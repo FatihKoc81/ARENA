@@ -1,4 +1,4 @@
-name: ARENA Test298 exact signed artifact native fixture recheck
+name: ARENA Test298 bounded native fixture checkpoints
 on:
   push:
     branches: [candidate/arena-test-entry-298]
@@ -123,10 +123,18 @@ jobs:
           adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
           adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
           adb uninstall "$pkg"
+          adb shell wm size 480x1067
+          adb shell wm density 240
           F="$RUNNER_TEMP/arena298-fixture"
           adb install --no-incremental "$F/ArenaFixture.apk"
           adb install -t --no-incremental "$F/fixture.apk"
+          adb logcat -b all -c || true
+          set +e
           timeout 240 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.OfflineGamepads298Instrumentation | tee native-gamepad-fixture.txt
+          fixture_status=${PIPESTATUS[0]}
+          timeout 15 adb logcat -b all -d -s AndroidRuntime ActivityManager chromium WebViewFactory > native-fixture-logcat.txt 2>&1 || true
+          set -e
+          test "$fixture_status" = 0
           grep -F 'PASS actual Android WebView Gamepad API and two distinct virtual HID inputs' native-gamepad-fixture.txt
           grep -F 'INSTRUMENTATION_CODE: -1' native-gamepad-fixture.txt
           ! grep -F 'FAIL Android local gamepad fixture' native-gamepad-fixture.txt
@@ -146,6 +154,7 @@ jobs:
           name: arena298-native-fixture-logs
           path: |
             native-gamepad-fixture.txt
+            native-fixture-logcat.txt
             launch.txt
             firebase-init.txt
           if-no-files-found: ignore
