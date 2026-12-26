@@ -150,7 +150,7 @@
       '<path d="M0 1300 180 1220 340 1290 560 1190 750 1280 900 1220V2000H0Z" fill="#0a1727" opacity=".28"/>'+
       stars+'<ellipse cx="450" cy="1120" rx="398" ry="83" fill="#080d1d" opacity=".22"/>'+(asset||branded?"":custom(id))+'</svg>';
     if(id==="bilardo")return {svg:"",fullImage:"assets/entry-art/bilardo.webp",top,mid,bottom};
-    return {svg, image:branded?"assets/game-art/oyun-"+id+".svg?v=294":asset?"assets/kart-ref/"+asset+".webp":"", top, mid, bottom};
+    return {svg, image:branded?"assets/game-art/oyun-"+id+".svg?v="+(id==="halkalar"?"297":"294"):asset?"assets/kart-ref/"+asset+".webp":"", top, mid, bottom};
   }
   window.ArenaEntryArt={scene,ids:Object.keys(theme)};
 })();

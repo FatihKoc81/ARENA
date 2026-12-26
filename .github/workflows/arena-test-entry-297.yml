@@ -1,4 +1,4 @@
-name: ARENA Test 1.0.297 - seamless courtyard floor and in-place upgrade
+name: ARENA Test 1.0.297 - approved seamless floor, Halkalar icon, SlideKey placement and in-place upgrade
 on:
   push:
     branches: [candidate/arena-test-entry-297]
@@ -53,7 +53,7 @@ jobs:
           PY2
           mkdir -p entry297-qa
           ARENA_OLD_ROOT="$PWD/entry-old/assets/public" ARENA_NEW_ROOT="$PWD/entry-new/assets/public" ARENA_QA_OUT="$PWD/entry297-qa" node tools/arena-background297.cjs
-          ARENA_NEW_ROOT="$PWD/entry-new/assets/public" ARENA_QA_OUT="$PWD/entry297-qa" node tools/arena-catalog295.cjs
+          ARENA_NEW_ROOT="$PWD/entry-new/assets/public" ARENA_QA_OUT="$PWD/entry297-qa" node tools/arena-catalog297.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: entry297-final-visual-and-routing

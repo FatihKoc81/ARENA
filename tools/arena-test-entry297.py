@@ -58,7 +58,7 @@ def manifest_patch(data):
     return bytes(m)
 
 def sig(n):return n.upper().startswith('META-INF/') and (n.upper().endswith(('.RSA','.DSA','.EC','.SF')) or n.upper()=='META-INF/MANIFEST.MF')
-files=["arena-tasarim.css","index.html","guncelleme.js","sw.js","assets/tasarim/home-castle-297.png"]
+files=["arena-tasarim.css","arena-tasarim.js","menu.js","oyun-giris-art.js","index.html","guncelleme.js","sw.js","assets/game-art/oyun-halkalar.svg","assets/tasarim/home-castle-297.png"]
 prefix='assets/public/'
 with zipfile.ZipFile(src) as zi:
     changed={'AndroidManifest.xml':manifest_patch(zi.read('AndroidManifest.xml'))}
@@ -66,8 +66,12 @@ with zipfile.ZipFile(src) as zi:
     present=set(zi.namelist());new={prefix+"assets/tasarim/home-castle-297.png"};assert set(changed)-present==new
     assert hashlib.sha256(changed[prefix+"assets/tasarim/home-castle-297.png"]).hexdigest()=="5142f175d33ef52e5916629a36299a234db9f06be1d8e806149bc8fcaf744e9c"
     assert hashlib.sha256(changed[prefix+"arena-tasarim.css"]).hexdigest()=="78fd83751fe5cd7de892c02d447eaececf65bda84ed00ef4619216e77a2093ae"
+    assert hashlib.sha256(changed[prefix+"arena-tasarim.js"]).hexdigest()=="00e79fa8cdcebcc1184ffbadda1b3cb6b353162085a844092ea02f9807f991e2"
+    assert hashlib.sha256(changed[prefix+"menu.js"]).hexdigest()=="e071dbe5997d5fa7640ef926ba3290cf32970e6780e8381ca6598656df01c58f"
+    assert hashlib.sha256(changed[prefix+"oyun-giris-art.js"]).hexdigest()=="e0b98f58cb45ec9ac3aecfaf862790228e9a2df99cb849cfc3f48346bb46255a"
+    assert hashlib.sha256(changed[prefix+"assets/game-art/oyun-halkalar.svg"]).hexdigest()=="d230b2847bc52ebc90cbad2a42015df381e2ebbfb08e793cc4a14fa4a67db71e"
     assert changed[prefix+"arena-tasarim.css"].startswith(zi.read(prefix+"arena-tasarim.css"))
-    assert changed[prefix+"index.html"]==zi.read(prefix+"index.html").replace(b"arena-tasarim.css?v=entry295",b"arena-tasarim.css?v=entry297").replace(b"guncelleme.js?v=entry296",b"guncelleme.js?v=entry297")
+    assert changed[prefix+"index.html"]==zi.read(prefix+"index.html").replace(b"arena-tasarim.css?v=entry295",b"arena-tasarim.css?v=entry297").replace(b"guncelleme.js?v=entry296",b"guncelleme.js?v=entry297").replace(b"arena-tasarim.js?v=entry295",b"arena-tasarim.js?v=entry297").replace(b"menu.js?v=entry295",b"menu.js?v=entry297").replace(b"oyun-giris-art.js?v=294",b"oyun-giris-art.js?v=entry297")
     assert all(changed[n]!=zi.read(n) for n in changed if n in present)
     assert changed[prefix+'guncelleme.js']==zi.read(prefix+'guncelleme.js').replace(b'var TEST_BUILD = 1457;',b'var TEST_BUILD = 1458;')
     assert changed[prefix+'sw.js']==zi.read(prefix+'sw.js').replace(b'arena-entry296',b'arena-entry297')
@@ -82,4 +86,4 @@ with zipfile.ZipFile(src) as zi:
         assert actual==set(changed),actual
         assert zo.read('resources.arsc')==zi.read('resources.arsc')
         assert all(zo.read(n)==zi.read(n) for n in zo.namelist() if n.endswith('.dex'))
-        print('Exact signed Test296 predecessor; only home background CSS, approved asset, cache and manifest differ; all game bytes and native DEX unchanged.')
+        print('Exact signed Test296 predecessor; only approved seamless background, home ordering, shared exact Halkalar icon, caches and manifest differ. All game mechanics and native DEX unchanged.')

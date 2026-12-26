@@ -224,7 +224,7 @@ var IZ_KUTU=IZ_RENK_ID;/* ilk sayfadaki 20 oyunun hepsi */
 var IZ_IKI={};
 var IZ_SHARP={"kuleZipla":1,"hizliKarar":1,"passaparola":1,"rotasyon":1,"islem":1,"blokbulmaca":1,"blokKaydir":1,"yapboz":1,"matBulmaca":1,"halkalar":1,"solitaire":1,"memory":1};
 function izResim(id){
- if(["renkYolu","tetrisPro","blokbulmaca","blokKaydir","halkalar","ipUstasi"].includes(id))return {src:"assets/game-art/oyun-"+id+".svg?v=294",cls:"svg"};
+ if(["renkYolu","tetrisPro","blokbulmaca","blokKaydir","halkalar","ipUstasi"].includes(id))return {src:"assets/game-art/oyun-"+id+".svg?v="+(id==="halkalar"?"297":"294"),cls:"svg"};
  if(id==="okbulmaca")return {src:"assets/game-logo/okbulmaca.webp?v=291",cls:"svg"};
  if(IZ_SHARP[id])return {src:"assets/game-logo/"+id+".webp?v=292",cls:"ref"};
  if(IZ_KUTU[id])return {src:A+'kutu-'+id+'.webp?v=1',cls:'ref kutu'};
@@ -238,6 +238,7 @@ var izSayfa=0,izSayi=1,izListe=[];
 function izKur(){
  var hepsi=[];try{hepsi=H.oyunlar?H.oyunlar():[];}catch(_){}
  var sira=IZ_SIRA.filter(function(k){return hepsi.indexOf(k)>=0;}).concat(hepsi.filter(function(k){return IZ_SIRA.indexOf(k)<0;}));
+ var slideYeri=sira.indexOf('blokKaydir'),sudokuYeri=sira.indexOf('miniSudoku');if(slideYeri>=0&&sudokuYeri>=0){sira.splice(slideYeri,1);sira.splice(sira.indexOf('miniSudoku')+1,0,'blokKaydir');}
  if(sira.join()===izListe.join()&&root.querySelector('.az-izgara'))return;izListe=sira;
  izSayi=Math.max(1,Math.ceil(sira.length/20));if(izSayfa>=izSayi)izSayfa=izSayi-1;
  var h='<div class="az-iz-ray" style="transform:translateX('+(-100*izSayfa)+'%)">';
