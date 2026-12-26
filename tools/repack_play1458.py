@@ -39,6 +39,10 @@ with zipfile.ZipFile(base) as bz,zipfile.ZipFile(test) as tz:
     for n in tz.namelist():
         if n.startswith(T+"assets/entry-art/") and not n.endswith("/"):
             put(n[len(T):],tz.read(n))
+    logos={n[len(T):] for n in tz.namelist() if n.startswith(T+"assets/game-logo/") and n.endswith(".webp")}
+    approved_logos={"assets/game-logo/"+x+".webp" for x in ("blokKaydir","blokbulmaca","colorMemory","game2048","halkalar","hizliKarar","islem","matBulmaca","mathSprint","memory","okbulmaca","passaparola","rotasyon","solitaire","wordScramble","yapboz")}
+    assert logos==approved_logos, logos^approved_logos
+    for f in sorted(logos):put(f,tz.read(T+f))
     # Keep explicit Play no-market-fallback gate in menu.
     old_menu=pu("menu.js"); closed_menu=pu("menu-closed-1457.js")
     old_start="home.addEventListener('click',e=>"
@@ -47,7 +51,7 @@ with zipfile.ZipFile(base) as bz,zipfile.ZipFile(test) as tz:
     closed_line=section(closed_menu,old_start,old_end)
     assert generic_line!=closed_line and once(old_menu,generic_line,closed_line)==closed_menu
     assert "if(window.ARENA_CLOSED_BUILD)" in closed_line or "ARENA_CLOSED_BUILD" in closed_line
-    menu=te("menu.js")
+    menu=te("menu.js");assert all(x not in menu for x in ("aslanBalon","gununYarismasi","colorHunt","genelKultur"))
     put("menu.js",menu)
     put("menu-closed-1457.js",once(menu,generic_line,closed_line))
     # Play arena market UI missing guard must remain in both variants.
@@ -78,10 +82,11 @@ with zipfile.ZipFile(base) as bz,zipfile.ZipFile(test) as tz:
     assert "MG_TAS_CAPI = 2.05" in mg and "Math.min(n, 48)" in mg and "mgFit(" in mg
     put("arena-oyunlar4.js",mg)
     # Explicit daily contest removal and stale cache deny, not server deletion.
-    put("oyun-odasi.js",tz.read(T+"oyun-odasi.js"));put("sw.js",tz.read(T+"sw.js"))
-    for f in ("aslan-balon.html","aslan-balon-motor.js","assets/kart-ref/aslanBalon.webp","assets/game-art/oyun-aslanBalon.svg","gunun-yarismasi.js","assets/kart-ref/gununYarismasi.webp","assets/tasarim/kutu-gununYarismasi.webp"):
+    for f in ("oyun-odasi.js","sw.js","mini-oyunlar.js","zorluk.js","zihin-meydani.js"):
+        put(f,tz.read(T+f))
+    for f in ("aslan-balon.html","aslan-balon-motor.js","assets/kart-ref/aslanBalon.webp","assets/game-art/oyun-aslanBalon.svg","gunun-yarismasi.js","assets/kart-ref/gununYarismasi.webp","assets/tasarim/kutu-gununYarismasi.webp","assets/kart3d/colorHunt.webp","assets/kart-ref/colorHunt.webp","assets/game-art/oyun-colorHunt.svg","assets/kart3d/genelKultur.webp","assets/kart-ref/genelKultur.webp","assets/zihin/genel.webp"):
         assert P+f in bz.namelist() and T+f not in tz.namelist(),f
-    removed={P+f for f in ("aslan-balon.html","aslan-balon-motor.js","assets/kart-ref/aslanBalon.webp","assets/game-art/oyun-aslanBalon.svg","gunun-yarismasi.js","assets/kart-ref/gununYarismasi.webp","assets/tasarim/kutu-gununYarismasi.webp")}
+    removed={P+f for f in ("aslan-balon.html","aslan-balon-motor.js","assets/kart-ref/aslanBalon.webp","assets/game-art/oyun-aslanBalon.svg","gunun-yarismasi.js","assets/kart-ref/gununYarismasi.webp","assets/tasarim/kutu-gununYarismasi.webp","assets/kart3d/colorHunt.webp","assets/kart-ref/colorHunt.webp","assets/game-art/oyun-colorHunt.svg","assets/kart3d/genelKultur.webp","assets/kart-ref/genelKultur.webp","assets/zihin/genel.webp")}
     # Both entry HTML aliases are equal and both required. Preserve owner boot,
     # closed billing, Play auth and all existing JS / assets. Only adjust cache.
     i=pu("index.html");assert i==pu("arena-closed-1457.html")
