@@ -514,7 +514,7 @@ katman.addEventListener('pointerdown',e=>{if(e.target===katman&&katman.dataset.t
 document.addEventListener('pointerdown',()=>{if(document.querySelector('.odak')&&!kolVar)odakTemizle()},true);
 
 // başlangıç
-modlariKur();gunluk();yerlesim();sifirla();sayfaGoster('ana');requestAnimationFrame(dongu);
+modlariKur();gunluk();yerlesim();if(new URLSearchParams(location.search).get('direct')==='1'){mod='klasik';baslaSeviye=1;baslat()}else{sifirla();sayfaGoster('ana')}requestAnimationFrame(dongu);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>yerlesim());
 window.__blok={durum:()=>({skor,satir,seviye,parca,alan,sira,tutulan,mod,bitti,sayfa,kolVar,H,CW}),eylem,baslat,mod:m=>{mod=m},set:(o)=>{if(o.alan)alan=o.alan;if(o.parca)parca=o.parca;if(o.mod)mod=o.mod},anaMenu,panelGoster};
 })();
