@@ -744,7 +744,7 @@ if(id==="mathSprint"){if(a==="math-reset"){stop();mathInit();s.running=true;rend
 function close(){stop();if(root){root.classList.remove("open");root.innerHTML="";}id="";s=null;window.dispatchEvent(new Event("arena:home"));}
 /* sahip 2026-12-16: ana sayfaya dönünce (ARENA yazısı, geri tuşu) oyun katmanı açık kalıp sonraki oyunların üstünde görünmesin */
 if(typeof document!=="undefined")document.addEventListener("anasayfa",function(){if(root&&root.classList.contains("open"))close();});
-function retired(k){return k==="colorMemory"||k==="game2048"||k==="wordScramble"||k==="ticTacToe";}
+function retired(k){return k==="colorMemory"||k==="game2048"||k==="wordScramble"||k==="ticTacToe"||k==="mathSprint";}
 function open(k){if(retired(k)||!G[k])return false;ensure();stop();id=k;if(k==="miniSudoku"&&window.ArenaSudoku){s={done:true};root.classList.add("open");root.innerHTML="";window.ArenaSudoku.ac(root,close);return true;}if(k==="snake")snakeInit();else if(k==="backgammon")bgInit();else if(k==="nonogram")nonoInit();else if(k==="checkers")damaInit();else if(k==="wordle")wordleInit();else if(k==="ticTacToe")xoInit();else if(k==="connectFour")c4Init();else if(k==="minesweeper")mineInit();else if(k==="colorMemory")cmInit();else if(k==="game2048")game2048Init();else if(k==="miniSudoku")sudInit();else if(k==="memory")memInit();else if(k==="colorSort"||k==="liquidSort"||k==="ballSort")colorInit();else if(k==="wordScramble")wordInit();else if(k==="mathSprint")mathInit();root.classList.add("open");render();if(k==="colorMemory")cmShow();return true;}
 var _renderAsil=render;render=function(){_renderAsil();
  // Sahip 2026-11-28 "Zihin Sprinti'ni çok kişili oynamaya aç": oyunun içinden Oyun Odası'na (aynı işlemler, canlı skor)
