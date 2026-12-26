@@ -75,8 +75,12 @@ public final class OfflinePlay1461Instrumentation extends Instrumentation {
   waitTrue(w,"ArenaTetrixSnakeDuo.state().phase==='playing'",15000,"Tetrix not playing");
   require(Boolean.TRUE.equals(eval(w,"ArenaTetrixSnakeDuo.state().data.every(d=>d.cols===12&&d.visibleRows===20&&d.board.length===22&&d.board.every(r=>r.length===12))&&document.querySelectorAll('.ts-tet-board').length===2")),"Tetrix native dual boards not both 12x20");
   result.put("dualTetrix12x20",true);
+  // fresh() deliberately clears each input gate; observe neutral rearm before a fresh stick press.
+  waitTrue(w,"!document.hidden&&ArenaTetrixSnakeDuo.state().phase==='playing'&&ArenaTetrixSnakeDuo.state().pads.every(p=>p.ready)",16000,"Tetrix post-start neutral gate did not rearm");
+  Thread.sleep(350);
+  waitTrue(w,"!document.hidden&&ArenaTetrixSnakeDuo.state().pads.every(p=>p.ready)",12000,"Tetrix orientation/neutral rearm not stable");
   act(w,"window.__tetBefore=ArenaTetrixSnakeDuo.state().data.map(x=>x.x);__setPlayPads({axes:[-1,0,0,0]},{axes:[1,0,0,0]})","Tetrix opposite axes");
-  waitTrue(w,"ArenaTetrixSnakeDuo.state().data[0].x<__tetBefore[0]&&ArenaTetrixSnakeDuo.state().data[1].x>__tetBefore[1]",12000,"Tetrix movement not independent");
+  try{waitTrue(w,"ArenaTetrixSnakeDuo.state().data[0].x<__tetBefore[0]&&ArenaTetrixSnakeDuo.state().data[1].x>__tetBefore[1]",12000,"Tetrix movement not independent");}catch(AssertionError e){throw new AssertionError(e.getMessage()+": "+eval(w,"JSON.stringify({before:__tetBefore,now:ArenaTetrixSnakeDuo.state().data.map(x=>x.x),pads:ArenaTetrixSnakeDuo.state().pads,phase:ArenaTetrixSnakeDuo.state().phase})"));}
   act(w,"__setPlayPads({},null)","Tetrix disconnect");
   waitTrue(w,"ArenaTetrixSnakeDuo.state().phase==='paused'",10000,"Tetrix did not pause for disconnect");
   act(w,"__setPlayPads({},{});document.querySelector('.ts-bar [aria-label=Geri]').click()","Tetrix back");
@@ -84,6 +88,9 @@ public final class OfflinePlay1461Instrumentation extends Instrumentation {
   waitTrue(w,"ArenaTetrixSnakeDuo.state().pads.every(p=>p.ready)",15000,"Snake neutral controllers not ready");
   act(w,"document.querySelector('.ts-action').click()","Snake start");
   waitTrue(w,"ArenaTetrixSnakeDuo.state().phase==='playing'",12000,"Snake not playing");
+  waitTrue(w,"!document.hidden&&ArenaTetrixSnakeDuo.state().phase==='playing'&&ArenaTetrixSnakeDuo.state().pads.every(p=>p.ready)",16000,"Snake post-start neutral gate did not rearm");
+  Thread.sleep(350);
+  waitTrue(w,"!document.hidden&&ArenaTetrixSnakeDuo.state().pads.every(p=>p.ready)",12000,"Snake orientation/neutral rearm not stable");
   act(w,"__setPlayPads({axes:[0,-1,0,0]},{axes:[0,1,0,0]})","Snake opposite directions");
   waitTrue(w,"ArenaTetrixSnakeDuo.state().data.players[0].dir==='up'&&ArenaTetrixSnakeDuo.state().data.players[1].dir==='down'",12000,"Snake directions not independent");
   act(w,"__setPlayPads({},{});document.querySelector('.ts-bar [aria-label=Geri]').click()","Snake back");

@@ -1,4 +1,4 @@
-name: ARENA Play1461 grid301 exact signed artifact native-only 9:20 layout recheck
+name: ARENA Play1461 grid301 exact signed artifact native-only 9:20 layout and deliberate neutral input recheck
 on:
   push:
     branches: [candidate/arena-play-1461-grid301]
