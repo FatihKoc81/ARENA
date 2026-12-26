@@ -1,0 +1,48 @@
+name: Test290 Mangala landscape long names
+on:
+  push:
+    branches: [candidate/arena-test-entry-290]
+    paths: ['.github/workflows/verify-mangala-test290.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mangala:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '51882119017'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.290-signed
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Landscape real gameplay view with two long Turkish player names
+        run: |
+          set -euo pipefail
+          echo '99e51e8b1d25ba855507af41a2935c3928587be585ce46153ba11f0b9c6ab1dd  ArenaTest.apk' | sha256sum --check --strict
+          unzip -q ArenaTest.apk 'assets/public/*'
+          npm install --no-save --ignore-scripts playwright
+          npx playwright install --with-deps chromium
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path'),assert=require('assert/strict');
+          const names=['Muhammed Abdülkadir Çakırsoy','Ayşegül Nur Öztürkbeşik'];
+          const root=path.resolve('assets/public'), mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png'};
+          const s=http.createServer((req,res)=>{const f=path.resolve(root,'.'+decodeURIComponent(req.url.split('?')[0]));if(!f.startsWith(root+'/')||!fs.existsSync(f)||!fs.statSync(f).isFile()){res.writeHead(404).end();return}res.setHeader('Content-Type',mime[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res)});
+          (async()=>{await new Promise(r=>s.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+s.address().port;const b=await chromium.launch({headless:true,args:['--no-sandbox']});try{
+          for (const [width,height] of [[640,320],[800,360],[1067,480]]){const p=await b.newPage({viewport:{width,height},isMobile:true,hasTouch:true,serviceWorkers:'block'});await p.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
+          await p.goto(url+'/index.html',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.ArenaOyunlar4?.online&&window.ArenaMiniOyunlar);
+          const opened=await p.evaluate(names=>ArenaOyunlar4.online.ac('mangala',ArenaOyunlar4.ON.mangala.yeni(),{benK:-1,adlar:names},{hamle(){},rovans(){},odaya(){}}),names);assert(opened);
+          await p.locator('.mgx-ad').first().waitFor();await p.waitForTimeout(300);
+          const r=await p.evaluate(()=>[...document.querySelectorAll('.mgx-ad,.mgx-s1,.mgx-s2,.mgx-say')].map(e=>{const range=document.createRange();range.selectNodeContents(e);return {text:e.textContent,scroll:e.scrollWidth,width:e.clientWidth,height:e.clientHeight,font:getComputedStyle(e).fontSize,textWidth:range.getBoundingClientRect().width};}));
+          assert.equal(r[0].text,names[0]);assert.equal(r[2].text,names[1]);assert(r[4].text.includes(names[0])&&r[4].text.includes(names[1]));for(const x of r){assert(x.scroll<=x.width+1,x.text+' clipped '+width);assert(x.textWidth<=x.width+1,x.text+' text width '+width);}
+          assert.equal(await p.locator('.mgx-q').count(),12);console.log('PASS Mangala '+width+'x'+height,JSON.stringify(r));await p.screenshot({path:'mangala-'+width+'.png'});await p.close();}
+          }finally{await b.close();s.close();}})().catch(e=>{console.error(e);s.close();process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mangala-long-names-landscape-qa
+          path: mangala-*.png
+          if-no-files-found: error
