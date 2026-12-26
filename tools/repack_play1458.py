@@ -118,9 +118,9 @@ with zipfile.ZipFile(base) as bz,zipfile.ZipFile(test) as tz:
     # Explicit daily contest removal and stale cache deny, not server deletion.
     for f in ("oyun-odasi.js","sw.js","mini-oyunlar.js","zorluk.js","zihin-meydani.js"):
         put(f,tz.read(T+f))
-    for f in ("aslan-balon.html","aslan-balon-motor.js","assets/kart-ref/aslanBalon.webp","assets/game-art/oyun-aslanBalon.svg","gunun-yarismasi.js","assets/kart-ref/gununYarismasi.webp","assets/tasarim/kutu-gununYarismasi.webp","assets/kart3d/colorHunt.webp","assets/kart-ref/colorHunt.webp","assets/game-art/oyun-colorHunt.svg","assets/kart3d/genelKultur.webp","assets/kart-ref/genelKultur.webp","assets/zihin/genel.webp"):
+    for f in ("aslan-balon.html","aslan-balon-motor.js","assets/kart-ref/aslanBalon.webp","assets/game-art/oyun-aslanBalon.svg","gunun-yarismasi.js","assets/kart-ref/gununYarismasi.webp","assets/tasarim/kutu-gununYarismasi.webp","assets/kart3d/colorHunt.webp","assets/kart-ref/colorHunt.webp","assets/game-art/oyun-colorHunt.svg","assets/kart3d/genelKultur.webp","assets/kart-ref/genelKultur.webp","assets/zihin/genel.webp","assets/kart-ref/kuleZipla.webp"):
         assert P+f in bz.namelist() and T+f not in tz.namelist(),f
-    removed={P+f for f in ("aslan-balon.html","aslan-balon-motor.js","assets/kart-ref/aslanBalon.webp","assets/game-art/oyun-aslanBalon.svg","gunun-yarismasi.js","assets/kart-ref/gununYarismasi.webp","assets/tasarim/kutu-gununYarismasi.webp","assets/kart3d/colorHunt.webp","assets/kart-ref/colorHunt.webp","assets/game-art/oyun-colorHunt.svg","assets/kart3d/genelKultur.webp","assets/kart-ref/genelKultur.webp","assets/zihin/genel.webp")}
+    removed={P+f for f in ("aslan-balon.html","aslan-balon-motor.js","assets/kart-ref/aslanBalon.webp","assets/game-art/oyun-aslanBalon.svg","gunun-yarismasi.js","assets/kart-ref/gununYarismasi.webp","assets/tasarim/kutu-gununYarismasi.webp","assets/kart3d/colorHunt.webp","assets/kart-ref/colorHunt.webp","assets/game-art/oyun-colorHunt.svg","assets/kart3d/genelKultur.webp","assets/kart-ref/genelKultur.webp","assets/zihin/genel.webp","assets/kart-ref/kuleZipla.webp")}
     # Both entry HTML aliases are equal and both required. Preserve owner boot,
     # closed billing, Play auth and all existing JS / assets. Only adjust cache.
     i=pu("index.html");assert i==pu("arena-closed-1457.html")
