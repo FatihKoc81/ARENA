@@ -218,7 +218,13 @@ html.az-nav #azNav{display:block}
 /* Owner-approved 2026-12-26 castle courtyard: the home game grid only.
    One stationary scene behind every paging surface, with original card size and controls. */
 #azHome::before{
- content:"";position:absolute;left:0;right:0;top:calc(506*var(--u));height:calc(1486*var(--u));z-index:1;pointer-events:none;
+ content:"";position:absolute;left:0;right:0;top:calc(506*var(--u));height:calc(1894*var(--u));z-index:1;pointer-events:none;
  background:#07111f url("assets/tasarim/home-castle-297.png") center 54%/cover no-repeat;
 }
-#azHome .az-izgara{z-index:2}
+#azHome .az-izgara,#azHome .az-iz-alt{z-index:2}
+/* One continuous courtyard floor extends behind the native pagination and bottom nav.
+   Clip only the old raster's baked stone surround, retaining the original gold button plaque, center crown and live hit areas. */
+html.az-home #azNav{background:transparent}
+html.az-home #azNav .az-nav-ic>img:first-child{
+ clip-path:polygon(1.2% 44%,1.9% 40%,1.9% 36%,2.3% 31%,3.2% 26%,4.4% 22%,6% 19.3%,40.4% 19.3%,41.3% 15.8%,42.8% 11.5%,44.7% 7.6%,47% 5%,49% 3.3%,51% 3.3%,53% 5%,55.3% 7.6%,57.2% 11.5%,58.7% 15.8%,59.6% 19.3%,93.8% 19.3%,95.6% 22%,97% 26%,97.8% 31%,98.3% 36%,98.3% 40%,99% 44%,99% 49%,98.3% 51%,98.3% 59%,97.7% 64%,96.2% 69%,94.5% 73.3%,92.6% 75.1%,60.6% 75.1%,57.7% 76.5%,42.2% 76.5%,39.4% 75.1%,6.1% 75.1%,4.4% 73.3%,2.9% 69%,2% 64%,1.8% 59%,1.8% 51%,1.2% 49%);
+}

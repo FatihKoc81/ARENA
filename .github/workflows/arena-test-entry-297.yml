@@ -1,4 +1,4 @@
-name: ARENA Test 1.0.297 - owner-approved home background and in-place upgrade
+name: ARENA Test 1.0.297 - seamless courtyard floor and in-place upgrade
 on:
   push:
     branches: [candidate/arena-test-entry-297]

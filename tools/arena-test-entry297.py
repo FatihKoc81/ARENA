@@ -65,6 +65,7 @@ with zipfile.ZipFile(src) as zi:
     for f in files:changed[prefix+f]=Path(f).read_bytes()
     present=set(zi.namelist());new={prefix+"assets/tasarim/home-castle-297.png"};assert set(changed)-present==new
     assert hashlib.sha256(changed[prefix+"assets/tasarim/home-castle-297.png"]).hexdigest()=="5142f175d33ef52e5916629a36299a234db9f06be1d8e806149bc8fcaf744e9c"
+    assert hashlib.sha256(changed[prefix+"arena-tasarim.css"]).hexdigest()=="78fd83751fe5cd7de892c02d447eaececf65bda84ed00ef4619216e77a2093ae"
     assert changed[prefix+"arena-tasarim.css"].startswith(zi.read(prefix+"arena-tasarim.css"))
     assert changed[prefix+"index.html"]==zi.read(prefix+"index.html").replace(b"arena-tasarim.css?v=entry295",b"arena-tasarim.css?v=entry297").replace(b"guncelleme.js?v=entry296",b"guncelleme.js?v=entry297")
     assert all(changed[n]!=zi.read(n) for n in changed if n in present)
