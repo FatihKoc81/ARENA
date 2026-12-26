@@ -1,0 +1,65 @@
+name: Publish exact verified ARENA Test final 300 prerelease
+on:
+  push:
+    branches: [candidate/arena-test-entry-300]
+    paths: ['.github/workflows/release-arena-test-entry-300.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish-test:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-entry-300' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Require exact successful signed build and native in-place upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/ARENA
+          test "$(gh api repos/$repo/compare/15afd2d4635673d12037e1275b45075277b3f96a...$GITHUB_SHA --jq '.files[].filename')" = '.github/workflows/release-arena-test-entry-300.yml'
+          test "$(gh api repos/$repo/compare/951e3e715b94e01f9aabf479fc3aecaa3629565e...15afd2d4635673d12037e1275b45075277b3f96a --jq '[.files[].filename]|sort|join(",")')" = '.github/workflows/arena-test-entry-300-native-recheck.yml,tests/OfflineGamepads300Instrumentation.java'
+          test "$(gh api repos/$repo/actions/runs/51962421918 --jq .head_sha)" = 951e3e715b94e01f9aabf479fc3aecaa3629565e
+          test "$(gh api repos/$repo/actions/runs/51963018737 --jq .head_sha)" = 15afd2d4635673d12037e1275b45075277b3f96a
+          test "$(gh api repos/$repo/actions/runs/51963018737 --jq .conclusion)" = success
+          test "$(gh api repos/$repo/actions/runs/51962421918/jobs --jq '.jobs[]|select(.name=="compile")|.conclusion')" = success
+          test "$(gh api repos/$repo/actions/runs/51963018737/jobs --jq '.jobs[]|select(.name=="native")|.conclusion')" = success
+          gh api repos/$repo/actions/runs/51962421918/artifacts --jq '.artifacts[] | select(.id==17917048118 and .name=="ARENA-Test-1.0.300-signed" and .expired==false and .digest=="sha256:44c57d4839c25d267eb68e13cd257ed852022d965bd378bbfa7492185b3cc59f") | .id' | grep -Fx 17917048118
+          if gh api repos/$repo/git/ref/tags/arena-test-entry-300 >/dev/null 2>tagcheck.err; then echo 'Dedicated release already exists'; exit 1;else grep -q 'HTTP 404' tagcheck.err;fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '51962421918'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.300-signed
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify signed Test identity and digest
+        run: |
+          set -euo pipefail
+          echo '92d727698ecedfc9077f959fd9ecffb31e17e86bd37b74e3de574b598bb7f523  ArenaTest.apk' | sha256sum --check --strict
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1461' versionName='1.0.300'"
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "application-label:'ARENA Test'"
+      - name: Publish only immutable Test prerelease; verify real user download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.txt <<'NOTES'
+          ARENA Test 1.0.300: Gamepad Plus artık ARENA Ayarlar içinde; Tank Savaşı, Süper Pati, Tetrix ve Yılan Oyunu oyunlarından birini seçin. Oyun girişlerindeki bağımsız Gamepad Plus düğmeleri kaldırıldı; ilgili oyun ayarları üzerinden de erişilebilir. İki ayrı gerçek oyun kolu, genel kalibrasyon, yeniden bağlantı, mevcut solo/online oyunlar korunur. Dört oyun genel sanal HID gerçek tarayıcı oynanış testinden, portre/yatay menü testlerinden, Android WebView ve aynı imzalı 299→300 üzerine kurulum testinden geçti. Fiziksel USB dongle ayrıca denenmelidir. Play ayrı sürüm hattıdır.
+          versionCode=1461
+          versionName=1.0.300
+          testPackage=com.fatihkoc.arena.mobile.test
+          signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+          sha256=92d727698ecedfc9077f959fd9ecffb31e17e86bd37b74e3de574b598bb7f523
+          NOTES
+          gh release create arena-test-entry-300 ArenaTest.apk --repo FatihKoc81/ARENA --target "$GITHUB_SHA" --title 'ARENA Test 1.0.300 - Gamepad Plus - Ayarlar' --notes-file release-notes.txt --prerelease --latest=false
+          test "$(gh api repos/FatihKoc81/ARENA/git/ref/tags/arena-test-entry-300 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api repos/FatihKoc81/ARENA/releases/tags/arena-test-entry-300 --jq 'select(.prerelease==true and .draft==false) | .assets[] | select(.name=="ArenaTest.apk" and .digest=="sha256:92d727698ecedfc9077f959fd9ecffb31e17e86bd37b74e3de574b598bb7f523") | .browser_download_url' | grep -Fx 'https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-300/ArenaTest.apk'
+          status=$(curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 180 --output released.apk --write-out '%{http_code}' https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-300/ArenaTest.apk)
+          test "$status" = 200
+          echo '92d727698ecedfc9077f959fd9ecffb31e17e86bd37b74e3de574b598bb7f523  released.apk' | sha256sum --check --strict
