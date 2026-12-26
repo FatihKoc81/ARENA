@@ -1,0 +1,63 @@
+name: Publish exact verified ARENA Test final 295 prerelease
+on:
+  push:
+    branches: [candidate/arena-test-entry-295]
+    paths: ['.github/workflows/release-arena-test-entry-295.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish-test:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-entry-295' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Require exact successful signed build and native in-place upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/ARENA
+          test "$(gh api repos/$repo/compare/240f6caa04ba0184184ddb9e7205a26826c9547b...$GITHUB_SHA --jq '.files[].filename')" = '.github/workflows/release-arena-test-entry-295.yml'
+          test "$(gh api repos/$repo/actions/runs/51942948064 --jq .head_sha)" = 240f6caa04ba0184184ddb9e7205a26826c9547b
+          test "$(gh api repos/$repo/actions/runs/51942948064 --jq .conclusion)" = success
+          test "$(gh api repos/$repo/actions/runs/51942948064/jobs --jq '.jobs[]|select(.name=="compile")|.conclusion')" = success
+          test "$(gh api repos/$repo/actions/runs/51942948064/jobs --jq '.jobs[]|select(.name=="native")|.conclusion')" = success
+          gh api repos/$repo/actions/runs/51942948064/artifacts --jq '.artifacts[] | select(.id==17910241035 and .name=="ARENA-Test-1.0.295-signed" and .expired==false and .digest=="sha256:a2a49686b60493c4d9c3fbca56b55bd433696a91c0958ef7618a1ad542c2826c") | .id' | grep -Fx 17910241035
+          if gh api repos/$repo/git/ref/tags/arena-test-entry-295 >/dev/null 2>tagcheck.err; then echo 'Dedicated release already exists'; exit 1;else grep -q 'HTTP 404' tagcheck.err;fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '51942948064'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.295-signed
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify signed Test identity and digest
+        run: |
+          set -euo pipefail
+          echo 'cc821cb4115d3f24fe5f2ba7dbefaf02a4fc291432828c382c572ee5959b9d9e  ArenaTest.apk' | sha256sum --check --strict
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1456' versionName='1.0.295'"
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "application-label:'ARENA Test'"
+      - name: Publish only immutable Test prerelease; verify real user download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.txt <<'NOTES'
+          ARENA Test 1.0.295: Helix Drop kulesinin görünen ön yüzü artık parmağı veya fareyi doğru yönde takip eder; çarpışma, boşluktan geçiş, skor, bölüm ve yeniden başlatma korundu. İlk seviye biraz daha zorlu, gittikçe artan adil aşama profili ve daima geçilebilir boşluklar. Tetrix 9×18 tahtası ekran genişliğinin %98–99'una çıkarıldı, kare mücevher görünümü ve kontroller korundu. Tetrix, Halkalar, İp Ustası, Renk Yolu, WoodFit, SlideKey mevcut onaylı görselleri ana sayfadaki kart alanına tam oturur. Harf Karmaşası, SOS, Zihin Sprinti aktif katalog/oda rotalarından çıkarıldı, geçmiş kayıtlar korundu; 32 aktif oyun. Test294'ün üstüne aynı imza, aynı uygulama kimliğiyle kurulur. Play sürümüne dokunulmadı.
+          versionCode=1456
+          versionName=1.0.295
+          testPackage=com.fatihkoc.arena.mobile.test
+          signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+          sha256=cc821cb4115d3f24fe5f2ba7dbefaf02a4fc291432828c382c572ee5959b9d9e
+          NOTES
+          gh release create arena-test-entry-295 ArenaTest.apk --repo FatihKoc81/ARENA --target "$GITHUB_SHA" --title 'ARENA Test 1.0.295 - Oyun ekranları ve logolar' --notes-file release-notes.txt --prerelease --latest=false
+          test "$(gh api repos/FatihKoc81/ARENA/git/ref/tags/arena-test-entry-295 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api repos/FatihKoc81/ARENA/releases/tags/arena-test-entry-295 --jq 'select(.prerelease==true and .draft==false) | .assets[] | select(.name=="ArenaTest.apk" and .digest=="sha256:cc821cb4115d3f24fe5f2ba7dbefaf02a4fc291432828c382c572ee5959b9d9e") | .browser_download_url' | grep -Fx 'https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-295/ArenaTest.apk'
+          status=$(curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 180 --output released.apk --write-out '%{http_code}' https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-295/ArenaTest.apk)
+          test "$status" = 200
+          echo 'cc821cb4115d3f24fe5f2ba7dbefaf02a4fc291432828c382c572ee5959b9d9e  released.apk' | sha256sum --check --strict
