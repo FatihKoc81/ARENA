@@ -1224,18 +1224,12 @@
   sec.className = "kart hidden";
   sec.id = "pp";
   sec.innerHTML = `
-    <div id="ppGiris">
-      <h2><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" style="vertical-align:middle;margin-right:8px"><use href="#i-p"/></svg>LexiLoop</h2>
-      <p class="alt">28 harf, ${SURE} saniye. Her harfin<br>sorusunu bil, bilemezsen pas geç;<br>pas geçilenlere sonra tekrar dönersin.</p>
-      <button class="btn" id="ppBasla">▶️ Başla</button>
-      <button class="btn ikinci" id="ppGeri">Ana menü</button>
-    </div>
     <div id="ppOyun" class="hidden">
-      <div id="ppHarfler">
+      <div id="ppHalkaAlan"><div id="ppHarfler">
         <div id="ppMerkez"><div id="ppBuyuk"></div><span id="ppSure"></span><b id="ppPuan"></b></div>
         <div id="ppChips"></div>
-      </div>
-      <p id="ppSoru"></p>
+      </div></div>
+      <p id="ppSoru"><span id="ppSoruMetin"></span></p>
       <div id="ppCevap" contenteditable="true" role="textbox" aria-label="Cevap" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>
       <p id="ppGeriBildirim"></p>
       <div class="ppSatir">
@@ -1252,7 +1246,7 @@
   ana.insertAdjacentElement("afterend", sec);
 
   const $ = id => document.getElementById(id);
-  const giris = $("ppGiris"), oyun = $("ppOyun"), son = $("ppSon");
+  const oyun = $("ppOyun"), son = $("ppSon");
   const inp = $("ppCevap"), fb = $("ppGeriBildirim");
 
   // Cevap kutusu bilerek <input> değil, düzenlenebilir bir <div>:
@@ -1279,17 +1273,21 @@
   const norm = s => s.toLocaleLowerCase("tr").replace(/[^a-zçğıöşü0-9]/g, "");
 
   const bolum = b => {
-    giris.classList.toggle("hidden", b !== "giris");
     oyun.classList.toggle("hidden", b !== "oyun");
     son.classList.toggle("hidden", b !== "son");
     sec.classList.toggle("ppK", b === "oyun");
+    document.body.classList.toggle("ppOyunda", b === "oyun" && !sec.classList.contains("hidden"));
     if (b !== "oyun") sec.style.opacity = "";
   };
 
   function menuyeDon() {
-    clearInterval(zaman);
-    sec.classList.add("hidden");
-    sec.classList.remove("ppK");
+    clearInterval(zaman); clearTimeout(acTimer); clearTimeout(yanitTimer); clearTimeout(ppSettleTimer); clearTimeout(ppGeriT);
+    kilit = true; acildi = true;
+    // Hide before blur: IME resize from leaving must not dispatch another back.
+    sec.classList.add("hidden"); sec.classList.remove("ppK");
+    document.body.classList.remove("ppOyunda"); document.documentElement.classList.remove("pp-keyboard-open");
+    ppKlavyeVardi = false; ppImeFocused = false;
+    if (document.activeElement === inp) inp.blur();
     ana.classList.remove("hidden");
   }
 
@@ -1307,7 +1305,8 @@
     }).join("");
     $("ppBuyuk").textContent = HARFLER[idx];
     $("ppPuan").textContent = "✅ " + dur.filter(x => x === 1).length + " / " + HARFLER.length;
-    $("ppSoru").textContent = sorular[idx][0];
+    $("ppSoruMetin").textContent = sorular[idx][0];
+    ppFitQuestion();
     sureYaz();
   }
 
@@ -1331,12 +1330,12 @@
 
   // Kart klavye tam oturana kadar gizli tutulur, düzen hesaplandıktan sonra yumuşakça gösterilir.
   // Süre de kart göründüğünde başlar.
-  let acildi = false, acTimer;
+  let acildi = false, acTimer, yanitTimer;
   function ac() {
-    if (acildi) return;
+    if (acildi || sec.classList.contains("hidden") || oyun.classList.contains("hidden")) return;
     acildi = true;
     clearTimeout(acTimer);
-    sigdir();
+    ppLayout();
     sec.style.transition = "opacity .15s";
     sec.style.opacity = "";
     clearInterval(zaman);
@@ -1345,17 +1344,6 @@
       sureYaz();
       if (sure <= 0) bitir();
     }, 1000);
-  }
-
-  // DÜZELTME: soru 1 satır mı 2 satır mı diye kart yüksekliği değişiyordu; sığdır() halkayı
-  // karta göre ölçeklediği için halka her soruda küçülüp büyüyordu. Burada oyundaki en uzun
-  // sorunun yüksekliği bir kez ölçülüp soru alanına sabitlenir; kart boyu hiç değişmez.
-  function soruYukseklikSabitle() {
-    const p = $("ppSoru");
-    p.style.minHeight = "";
-    let en = 0;
-    sorular.forEach(q => { p.textContent = q[0]; en = Math.max(en, p.offsetHeight); });
-    p.style.minHeight = en + "px";
   }
 
   const SERI_SAYISI = 20;
@@ -1369,7 +1357,7 @@
   function baslat() { duel = null; baslatCek(null); }
   function baslatCek(seed) {
     $("ppTekrar").style.display = "";
-    kararYuk = 0; adayAdet = 0; baslatYuk = yukOku(); baslatT = Date.now();
+    ppFullHeight = ppHeight(); ppKlavyeVardi = false; ppImeFocused = false; ppLastLayout = null;
     dur = HARFLER.map(() => 0);
     // 20 SERİ: her oyun bir sonraki seriden gelir, sorular hep değişir (havuz bitince başa döner).
     // Düelloda seri tohumdan çıkar, iki oyuncu aynı soruları görür.
@@ -1382,14 +1370,14 @@
     sure = Math.round(SURE * (window.ArenaZorluk ? window.ArenaZorluk.k("passaparola", [1.4, 1, 0.75, 0.55]) : 1)); // zorluk (sahip 2026-12-19)
     kilit = false;
     acildi = false;
-    clearTimeout(acTimer);
+    clearTimeout(acTimer); clearTimeout(yanitTimer);
     clearInterval(zaman);
     fb.textContent = "";
     yaz("");
     sec.style.transition = "none";
     sec.style.opacity = "0";
     bolum("oyun");
-    soruYukseklikSabitle();
+    ppLayout();
     ciz();
     odak();
     acTimer = setTimeout(ac, 2000); // klavye hiç açılmazsa (masaüstü vb.) yine de başlasın
@@ -1416,7 +1404,7 @@
       fb.textContent = "❌ Doğru cevap: " + q[1][0];
       fb.style.color = "#ef4444";
       ciz();
-      setTimeout(() => { kilit = false; fb.textContent = ""; ileri(); }, 1300);
+      yanitTimer = setTimeout(() => { if (sec.classList.contains("hidden")) return; kilit = false; fb.textContent = ""; ileri(); }, 1300);
     }
   }
 
@@ -1453,11 +1441,10 @@
   }
 
   // ---------- Olaylar ----------
-  menuBtn.onclick = () => { ana.classList.add("hidden"); sec.classList.remove("hidden"); bolum("giris"); };
-  $("ppBasla").onclick = baslat;
+  // Ortak oyun girişindeki Hemen Oyna, artık ikinci bir tanıtım ekranı göstermeden başlar.
+  menuBtn.onclick = () => { ana.classList.add("hidden"); sec.classList.remove("hidden"); baslat(); };
   $("ppTekrar").onclick = baslat;
   const cikis = () => { if (duel) document.querySelector("h1").click(); else menuyeDon(); };
-  $("ppGeri").onclick = cikis;
   $("ppMenu").onclick = cikis;
   $("ppGonder").onclick = gonder;
   $("ppPas").onclick = pas;
@@ -1473,90 +1460,86 @@
     document.execCommand("insertText", false, t);
   });
 
-  // Başlık: oyunda üstte küçük sabit çubuk (klavye açıkken de görünür), tıklayınca ana sayfa
+  // Fixed gameplay geometry: one viewport-sized card, five stable grid rows.
+  // The question can change only the text font; no question can resize the card or ring.
   const stl = document.createElement("style");
   stl.textContent = `
-body.ppOyunda{padding-top:calc(48px + env(safe-area-inset-top))!important;padding-bottom:0!important;overflow:hidden!important}
-body.ppOyunda #pp.ppK{margin-top:0!important;padding:8px 8px!important;box-sizing:border-box!important}
-body.ppOyunda #ppSoru{text-wrap:balance;text-align:center}
-html.pp-keyboard-open body.ppOyunda #pp.ppK{margin-top:0!important;padding:4px 8px!important;max-height:calc(var(--pp-visual-height, 620px) - 58px)!important;overflow:hidden!important}
-html.pp-keyboard-open body.ppOyunda #ppOyun{transform:scale(var(--pp-s,.78))!important;transform-origin:top center!important;width:calc(100% / var(--pp-s,.78))!important;margin-left:calc((100% - 100% / var(--pp-s,.78)) / 2)!important}
-html.pp-keyboard-open body.ppOyunda #ppHarfler{margin:0 auto calc(6px + 250px * (var(--pp-hs,1) - 1))!important;transform:scale(var(--pp-hs,1))!important;transform-origin:top center!important;height:250px!important}
-html.pp-keyboard-open body.ppOyunda #ppSoru{font-size:15px!important;line-height:1.2!important;margin:2px 0 6px!important;min-height:calc(2.4em + 16px)!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important}
-html.pp-keyboard-open body.ppOyunda #pp.ppK{position:fixed!important;top:calc(58px + env(safe-area-inset-top) + 6px)!important;left:6px!important;right:6px!important;width:auto!important;margin:0!important;transform:none!important}
-/* sahip 2026-12-16: kart her harfte klavyeye değsin (A'da değip B'de yukarı kalkıyordu): yükseklik içerikten değil ekrandan */
-html.pp-keyboard-open body.ppOyunda #pp.ppK{box-sizing:border-box!important;height:calc(var(--pp-visual-height, 620px) - 58px - env(safe-area-inset-top) - 12px)!important;max-height:none!important}
-html.pp-keyboard-open body.ppOyunda #ppCevap{min-height:42px!important;padding:7px!important}
-html.pp-keyboard-open body.ppOyunda #ppGeriBildirim{height:24px!important;min-height:24px!important;line-height:24px!important;overflow:hidden!important;margin-top:2px!important}
-html.pp-keyboard-open body.ppOyunda .ppSatir{gap:7px!important}
-html.pp-keyboard-open body.ppOyunda .ppSatir .btn{margin-top:3px!important;padding:9px!important;font-size:15px!important}
+body.ppOyunda{padding-top:calc(58px + env(safe-area-inset-top))!important;padding-bottom:0!important;overflow:hidden!important}
+body.ppOyunda #pp.ppK{position:fixed!important;top:var(--pp-card-top,64px)!important;left:6px!important;right:6px!important;width:auto!important;max-width:520px!important;margin:0 auto!important;height:var(--pp-card-h,500px)!important;min-height:0!important;max-height:none!important;padding:6px 8px!important;box-sizing:border-box!important;overflow:hidden!important;transform:none!important;z-index:52}
+body.ppOyunda #ppOyun:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--pp-q-h,78px) var(--pp-a-h,46px) var(--pp-f-h,30px) var(--pp-b-h,48px);gap:var(--pp-gap,5px);height:100%!important;width:100%!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important;box-sizing:border-box}
+body.ppOyunda #ppHalkaAlan{position:relative;min-height:0;min-width:0;overflow:visible}
+body.ppOyunda #ppHarfler{position:absolute!important;top:50%!important;left:50%!important;width:250px!important;height:250px!important;margin:0!important;transform:translate(-50%,-50%) scale(var(--pp-ring-scale,1))!important;transform-origin:center!important}
+body.ppOyunda #ppSoru{box-sizing:border-box!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1.16!important;padding:5px 8px!important;margin:0!important;animation:none!important;overflow:hidden!important;text-wrap:wrap!important;overflow-wrap:anywhere!important}
+body.ppOyunda #ppSoruMetin{display:block;max-width:100%;font-size:17px;line-height:1.16;text-align:center;overflow-wrap:anywhere;word-break:normal}
+body.ppOyunda #ppCevap{box-sizing:border-box!important;height:100%!important;min-height:0!important;max-height:none!important;padding:4px 8px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:17px!important;line-height:1.1!important;overflow:hidden!important}
+body.ppOyunda #ppGeriBildirim{box-sizing:border-box!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;overflow:hidden!important;line-height:1.1;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}
+body.ppOyunda .ppSatir{height:100%!important;min-height:0;gap:7px!important;margin:0!important;align-items:stretch}
+body.ppOyunda .ppSatir .btn{height:100%!important;min-height:0!important;padding:3px 5px!important;margin:0!important;font-size:15px!important;line-height:1.1!important}
 `;
   document.head.append(stl);
-  // Sahip 2026-11-28 "kartı büyüt, harf halkası özellikle büyüsün": klavye açıkken oyun sabit .78 küçültülüyordu ve
-  // kartın altında boş yer kalıyordu. Halka 320 px'e çıkar, ölçek klavyenin üstündeki alana sığacak kadar (en çok 1).
-  let ppOlcuH = 0; // bu oyun için ölçek hesaplandığı yükseklik (sahip: "kart yukarı aşağı oynamasın")
-  const ppBuyut = h => {
-    const o = document.getElementById("ppOyun"), b = document.querySelector("body>h1");
-    if (!o || o.classList.contains("hidden")) { ppOlcuH = 0; return; }
-    if (ppOlcuH && Math.abs(h - ppOlcuH) < 120) return;
-    ppOlcuH = h;
-    const kok = document.documentElement.style;
-    const HS = 1.28; // halka %28 büyük (250 → 320 px), harfler ve ışık orantılı
-    kok.setProperty("--pp-hs", "1");
-    const dogal = o.offsetHeight; // transform ölçülen yüksekliği değiştirmez
-    if (!dogal) return;
-    const alan = h - (b ? b.offsetHeight : 58) - 22;
-    // önce halka büyür; alan yetmezse halka küçülür, en sonda tüm oyun ölçeklenir
-    const hs = Math.max(1, Math.min(HS, 1 + (alan - dogal) / 250));
-    kok.setProperty("--pp-hs", hs.toFixed(3));
-    kok.setProperty("--pp-s", String(Math.max(0.6, Math.min(1, alan / (dogal + 250 * (hs - 1)))).toFixed(3)));
-  };
-  let ppKlavyeVardi = false, ppGeriT = 0;
-  const ppViewport = () => {
-    const vv = window.visualViewport;
-    const h = Math.round(vv ? vv.height : innerHeight);
-    document.documentElement.style.setProperty("--pp-visual-height", h + "px");
-    const full = Math.max(window.screen ? window.screen.height : innerHeight, innerHeight);
-    const open = full - h > 145;
-    // sahip 2026-12-16: oyun sırasında telefonun geri tuşu önce klavyeyi kapatıyordu, oyun ekranında kalıyordu.
-    // Klavye, cevap kutusu hâlâ odaktayken kapanırsa bu geri tuşudur: doğrudan ana sayfa.
-    if (ppKlavyeVardi && !open && document.body.classList.contains("ppOyunda")) {
-      clearTimeout(ppGeriT);
-      ppGeriT = setTimeout(() => {
-        const vv2 = window.visualViewport, h2 = Math.round(vv2 ? vv2.height : innerHeight);
-        const ae = document.activeElement;
-        if (full - h2 > 145 || !document.body.classList.contains("ppOyunda") || !ae || ae.tagName !== "INPUT" || !sec.contains(ae)) return;
-        ae.blur(); menuyeDon();
-        if (window.ArenaHub && typeof window.ArenaHub.goHome === "function") window.ArenaHub.goHome();
-      }, 300);
+  let ppFullHeight = 0, ppLastLayout = null, ppKlavyeVardi = false, ppImeFocused = false, ppGeriT = 0, ppSettleTimer = 0;
+  const ppHeight = () => Math.round(Math.min(window.visualViewport ? window.visualViewport.height : innerHeight, innerHeight));
+  const ppActive = () => !sec.classList.contains("hidden") && !oyun.classList.contains("hidden");
+  function ppFitQuestion() {
+    const box = $("ppSoru"), text = $("ppSoruMetin");
+    if (!ppActive() || !box.clientHeight || !text) return;
+    const cs = getComputedStyle(box), maxH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), maxW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    let f = 17;
+    for (; f >= 9; f -= .25) { text.style.fontSize = f + "px"; if (text.getBoundingClientRect().height <= maxH + .5 && text.scrollWidth <= maxW + 1) break; }
+  }
+  function ppFitFeedback() {
+    if (!ppActive() || !fb.clientHeight) return;
+    let f = 14;
+    for (; f >= 9; f -= .5) { fb.style.fontSize = f + "px"; if (fb.scrollHeight <= fb.clientHeight + 1 && fb.scrollWidth <= fb.clientWidth + 1) break; }
+  }
+  function ppLayout() {
+    if (!ppActive()) return;
+    const h = ppHeight(), header = document.querySelector("body>h1");
+    const top = Math.max(58, Math.round(header ? header.getBoundingClientRect().bottom : 58)) + 5;
+    const cardH = Math.max(175, h - top - 6), w = Math.round(window.visualViewport ? window.visualViewport.width : innerWidth);
+    const key = h + ":" + w + ":" + top;
+    if (ppLastLayout !== key) {
+      ppLastLayout = key;
+      const root = document.documentElement.style, clamp = (n,l,r) => Math.max(l,Math.min(r,n));
+      const set = (k,v) => root.setProperty(k, Math.round(v) + "px");
+      set("--pp-card-top",top); set("--pp-card-h",cardH);
+      set("--pp-q-h",clamp(cardH*.21,48,86)); set("--pp-a-h",clamp(cardH*.12,34,48)); set("--pp-f-h",clamp(cardH*.075,22,32)); set("--pp-b-h",clamp(cardH*.125,35,49)); set("--pp-gap",clamp(cardH*.014,3,6));
+      const a = $("ppHalkaAlan");
+      const scale = Math.max(.12, Math.min(1.35,(a.clientWidth-12)/250,(a.clientHeight-8)/250));
+      root.setProperty("--pp-ring-scale",String(scale));
     }
-    if (open) clearTimeout(ppGeriT);
+    ppFitQuestion(); ppFitFeedback();
+    // Never scroll the fixed layout down when the focused contenteditable opens the IME.
+    window.scrollTo(0,0);
+  }
+  function ppExit() {
+    if (!ppActive()) return;
+    // Keep the existing ARENA home/duel exit route (not a second, unrelated back action).
+    const h1 = document.querySelector("body>h1"); if (h1) h1.click();
+    if (ppActive()) { menuyeDon(); if (window.ArenaHub?.goHome) window.ArenaHub.goHome(); }
+  }
+  function ppViewport() {
+    const h = ppHeight(); if (!ppActive()) { ppKlavyeVardi = false; ppImeFocused = false; return; }
+    ppFullHeight = Math.max(ppFullHeight || h, h); const open = ppFullHeight-h > 105;
+    if (open) { ppImeFocused = ppImeFocused || document.activeElement === inp; clearTimeout(ppGeriT); }
+    if (ppKlavyeVardi && !open && ppImeFocused) {
+      // Android sends physical Back to the IME first. Its closing resize is the back signal.
+      // contenteditable is a DIV, not INPUT; remember focus before IME closes as it may blur.
+      clearTimeout(ppGeriT);
+      ppGeriT = setTimeout(() => { if (ppActive() && ppFullHeight-ppHeight() <= 105 && ppImeFocused) ppExit(); }, 85);
+      return; // Don't expand the game card for a frame while leaving.
+    }
     ppKlavyeVardi = open;
     document.documentElement.classList.toggle("pp-keyboard-open", open);
-    if (open) ppBuyut(h);
-    if (open && document.body.classList.contains("ppOyunda")) {
-      sec.style.marginTop = ""; // kart başlığın altında sabit (CSS position:fixed)
-      scrollTo(0, 0);
-    } else if (!open) {
-      sec.style.marginTop = "";
-    }
-  };
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", ppViewport, { passive: true });
-    window.visualViewport.addEventListener("scroll", ppViewport, { passive: true });
+    ppLayout();
+    if (open && !acildi) { clearTimeout(ppSettleTimer); ppSettleTimer = setTimeout(ac,160); }
   }
-  window.addEventListener("resize", ppViewport, { passive: true });
-  ppViewport();
-  document.head.append(stl);
-  const hGuncelle = () => {
-    const a = !sec.classList.contains("hidden") && !oyun.classList.contains("hidden");
-    document.body.classList.toggle("ppOyunda", a);
-  };
-  new MutationObserver(hGuncelle).observe(sec, { attributes: true, attributeFilter: ["class"] });
-  new MutationObserver(hGuncelle).observe(oyun, { attributes: true, attributeFilter: ["class"] });
-  document.querySelector("h1").addEventListener("click", () => {
-    if (document.body.classList.contains("ppOyunda")) menuyeDon();
-  });
+  if (window.visualViewport) { window.visualViewport.addEventListener("resize",ppViewport,{passive:true}); window.visualViewport.addEventListener("scroll",ppViewport,{passive:true}); }
+  window.addEventListener("resize",ppViewport,{passive:true});
+  inp.addEventListener("focus",()=>{if(ppKlavyeVardi)ppImeFocused=true;});
+  new MutationObserver(ppFitFeedback).observe(fb,{childList:true,characterData:true,subtree:true});
+  document.querySelector("h1").addEventListener("click",()=>{if(ppActive())menuyeDon();});
+  document.addEventListener("keydown",e=>{if(ppActive() && (e.key==="Escape"||e.key==="BrowserBack"||e.key==="GoBack")){e.preventDefault();ppExit();}},true);
   // DÜELLO (arena.js): iki oyuncu aynı sorularla oynar, ilk DUELLO_HEDEF harfi bilen kazanır
   (window.ArenaOyunlari = window.ArenaOyunlari || {}).passaparola = {
     ad: "LexiLoop",
@@ -1566,55 +1549,10 @@ html.pp-keyboard-open body.ppOyunda .ppSatir .btn{margin-top:3px!important;paddi
       baslatCek(d.seed);
       api.ilerle(0, DUELLO_HEDEF);
     },
-    dur: function () { duel = null; clearInterval(zaman); clearTimeout(acTimer); kilit = true; }
+    dur: function () { duel = null; clearInterval(zaman); clearTimeout(acTimer); clearTimeout(yanitTimer); clearTimeout(ppSettleTimer); clearTimeout(ppGeriT); kilit = true; }
   };
   document.addEventListener("anasayfa", menuyeDon);
 
-  // HALKA ÖLÇEĞİ (sabit): Chrome klavye açıkken visualViewport.height'ı bazen tam, bazen kısalmış okuyor.
-  // Eskiden her okumada halka yeniden ölçekleniyordu, bu yüzden sürekli büyüyüp küçülüyordu.
-  // Şimdi: yükseklik 500 ms boyunca AYNI okunursa (klavye gerçekten oturduysa) ve önceki karardan
-  // 30 px'den fazla farklıysa ölçek bir kez hesaplanır. Soru değişince / resize olunca hiçbir şey ölçülmez.
-  let olcek = 1, marj = 8, kararYuk = 0, adayYuk = 0, adayAdet = 0, baslatYuk = 0, baslatT = 0;
-  const yukOku = () => {
-    const vv = window.visualViewport;
-    return Math.round(Math.min(vv ? vv.height : innerHeight, innerHeight));
-  };
-  const uygula = () => {
-    const hr = $("ppHarfler");
-    hr.style.transformOrigin = "top center";
-    hr.style.transform = "scale(" + olcek + ")";
-    hr.style.marginBottom = marj + "px";
-  };
-  const hesapla = vh => {
-    const hr = $("ppHarfler");
-    hr.style.transform = ""; hr.style.marginBottom = ""; sec.style.marginTop = "";
-    const asan = Math.max(sec.offsetHeight, sec.scrollHeight) + 58 + 10 - vh; // kart yüksekliği sabit (klavyeye değer): taşma scrollHeight ile // 58px = üst başlık payı, 10px = kart altı boşluk
-    olcek = asan > 0 ? Math.max(0.55, (250 - asan) / 250) : 1;
-    marj = 8 - 250 * (1 - olcek);
-    uygula();
-    if (asan < 0) sec.style.marginTop = Math.min(-asan, 6) + "px";
-    scrollTo(0, 0);
-  };
-  const sigdir = () => { // soru değişince vb.: sadece mevcut ölçeği yeniden uygula
-    if (oyun.classList.contains("hidden")) return;
-    if (!kararYuk) { kararYuk = yukOku(); hesapla(kararYuk); return; }
-    uygula();
-    scrollTo(0, 0);
-  };
-  setInterval(() => {
-    if (oyun.classList.contains("hidden")) { kararYuk = 0; adayAdet = 0; return; }
-    const h = yukOku();
-    if (h === adayYuk) adayAdet++; else { adayYuk = h; adayAdet = 1; }
-    if (!acildi) {
-      // İlk açılış: klavye oturunca (yükseklik 150 ms sabit) ölçeği hesapla ve kartı HEMEN göster.
-      // Halka büyük görünmeden doğrudan küçük haliyle açılır.
-      if (adayAdet >= 3 && (h < baslatYuk - 100 || Date.now() - baslatT > 1500)) { kararYuk = h; hesapla(h); ac(); }
-      return;
-    }
-    // Açıldıktan sonra: yükseklik 500 ms sabit kalırsa ve 30 px'ten fazla değiştiyse yeniden hesapla
-    if (adayAdet >= 10 && Math.abs(h - kararYuk) > 30) { kararYuk = h; hesapla(h); }
-  }, 50);
-  new MutationObserver(sigdir).observe($("ppSoru"), { childList: true });
 })();
 
 // ---- LexiLoop görsel yenileme (24 Kasım 2026): parlak harf çemberi, durum renkleri ve geçiş animasyonları ----
@@ -1635,7 +1573,7 @@ html.pp-keyboard-open body.ppOyunda .ppSatir .btn{margin-top:3px!important;paddi
     "#ppSoru{padding:12px 14px;border-radius:16px;border:1px solid #d9a93f88;background:linear-gradient(160deg,#20185acc,#0e0b35cc);box-shadow:0 8px 20px #0008;animation:ppGel .3s ease-out}",
     "#ppCevap{border:2px solid #6d7fd6!important;background:#0a0f2e!important;border-radius:14px!important;font-weight:800!important;letter-spacing:1px}",
     "#ppCevap:focus{border-color:#ffd25e!important;box-shadow:0 0 0 3px #ffd25e33!important;outline:0}",
-    "#ppGonder,#ppBasla{background:linear-gradient(180deg,#5fe04a,#1d8c1d)!important;border:2px solid #b9ff9a!important;color:#fff!important;text-shadow:0 1px 2px #000}",
+    "#ppGonder{background:linear-gradient(180deg,#5fe04a,#1d8c1d)!important;border:2px solid #b9ff9a!important;color:#fff!important;text-shadow:0 1px 2px #000}",
     "#ppPas{background:linear-gradient(180deg,#f7d46b,#b37a14)!important;border:2px solid #ffe08a!important;color:#2b1800!important}",
     "@keyframes ppDon{to{transform:rotate(360deg)}}@keyframes ppNabiz{0%,100%{box-shadow:0 0 0 3px #ffd25e55,0 0 14px #ffd25e}50%{box-shadow:0 0 0 6px #ffd25e22,0 0 26px #ffd25e}}",
     "@keyframes ppGel{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}",
