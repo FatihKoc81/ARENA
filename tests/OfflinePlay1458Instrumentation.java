@@ -53,7 +53,7 @@ public final class OfflinePlay1458Instrumentation extends Instrumentation {
    WebView web=(WebView)bridge.getClass().getMethod("getWebView").invoke(bridge);
    require(waitReady(web),"Actual closed WebView did not expose its demo entry");
    if(expectDisabled){
-    String wrong="(function(){window.__wrongVersionResult=null;(async()=>{try{const c=window.Capacitor,p=c.Plugins?.ArenaClosedDemoAds||c.registerPlugin?.('ArenaClosedDemoAds');const s=await p.status(),v=await p.showSample({explicitSampleConsent:false});window.__wrongVersionResult={disabled:s.sampleEnabled===false,reward:v.rewardGranted===false,shown:v.shown===false};}catch(e){window.__wrongVersionResult={error:true};}})();return true;})()";
+    String wrong="(function(){window.__wrongVersionResult=null;(async()=>{try{const c=window.Capacitor,p=c.Plugins?.ArenaClosedDemoAds||c.registerPlugin?.('ArenaClosedDemoAds');const s=await p.status(),v=await p.showSample({explicitSampleConsent:false});window.__wrongVersionResult={disabled:s.state==='demo_disabled'&&s.sampleEnabled===false&&v.state==='demo_disabled',reward:v.rewardGranted===false,shown:v.shown===false};}catch(e){window.__wrongVersionResult={error:true};}})();return true;})()";
     require(Boolean.TRUE.equals(eval(web,wrong)),"wrong-version check launch failed");
     JSONObject got=null;long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(15);
     while(System.nanoTime()<until){Object v=eval(web,"window.__wrongVersionResult===null?null:JSON.stringify(window.__wrongVersionResult)");if(v instanceof String){got=new JSONObject((String)v);break;}Thread.sleep(300);}
