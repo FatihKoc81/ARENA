@@ -1,0 +1,1 @@
+const fs=require('fs'),vm=require('vm');const s=fs.readFileSync('passaparola.js','utf8'),i=s.indexOf('const SORU = {'),q=vm.runInNewContext('('+s.slice(i+'const SORU = '.length,s.indexOf('\n  };',i)+4)+')');fs.writeFileSync('native293-answers.json',JSON.stringify(Object.fromEntries(Object.values(q).flat())));
