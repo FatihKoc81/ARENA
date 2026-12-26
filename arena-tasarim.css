@@ -214,3 +214,11 @@ html.az-nav #azNav{display:block}
 /* The five owner-approved square logo cards fill their own artwork area; no secondary inset. */
 #azHome .az-oyunk:is([data-az-oyun="halkalar"],[data-az-oyun="ipUstasi"],[data-az-oyun="renkYolu"],[data-az-oyun="blokbulmaca"],[data-az-oyun="blokKaydir"]) .az-ok-res{left:0;right:0;top:0;bottom:25%}
 #azHome .az-oyunk:is([data-az-oyun="halkalar"],[data-az-oyun="ipUstasi"],[data-az-oyun="renkYolu"],[data-az-oyun="blokbulmaca"],[data-az-oyun="blokKaydir"]) .az-ok-res.svg img{inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;transform:none;border-radius:0}
+
+/* Owner-approved 2026-12-26 castle courtyard: the home game grid only.
+   One stationary scene behind every paging surface, with original card size and controls. */
+#azHome::before{
+ content:"";position:absolute;left:0;right:0;top:calc(506*var(--u));height:calc(1486*var(--u));z-index:1;pointer-events:none;
+ background:#07111f url("assets/tasarim/home-castle-297.png") center 54%/cover no-repeat;
+}
+#azHome .az-izgara{z-index:2}
