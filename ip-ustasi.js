@@ -164,7 +164,7 @@ const oldCleared=old&&old.schema===SCHEMA&&validCleared(old.cleared,puzzle.start
 if(layout==='perimeter'&&(!old||!validPositions(old.pos,puzzle.start.length,points,oldCleared))){
  layout='grid';legacyKind=null;legacyLevel=null;puzzleDifficulty=difficulty;puzzle=buildLevel(level,puzzleDifficulty);points=GRID_PTS
 }
-let pos=puzzle.start.slice(),moves=0,history=[],cleared=[],won=false,records=old&&old.records&&typeof old.records==='object'?old.records:{},selected=-1,highlight=null,drag=null,message='Bir ucu boş yuvaya taşı, süsleri ağaca indir.';
+let pos=puzzle.start.slice(),moves=0,history=[],cleared=[],won=false,records=old&&old.records&&typeof old.records==='object'?old.records:{},selected=-1,highlight=null,drag=null,message='İpin bir ucunu boş yuvaya sürükle.';
 const previousHigh=Math.max(oldLevel,old&&Number.isInteger(old.highestLevel)?old.highestLevel:1,old&&Number.isInteger(old.legacyHighestLevel)?old.legacyHighestLevel:1);
 let highestLevel=Math.min(MAX_LEVEL,previousHigh),legacyHighestLevel=previousHigh>MAX_LEVEL?previousHigh:null;
 if(old&&validPositions(old.pos,puzzle.start.length,points,oldCleared)&&Number.isInteger(old.moves)&&old.moves>=0&&old.moves<=100000){
@@ -179,16 +179,15 @@ function save(){
  try{highestLevel=Math.max(highestLevel,level);localStorage.setItem(KEY,JSON.stringify({schema:SCHEMA,layout,legacyKind,legacyLevel,level,highestLevel,legacyHighestLevel,difficulty:puzzleDifficulty,pos,moves,history,cleared,records}))}catch(_){}
 }
 function svg(tag,atts={}){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(atts))e.setAttribute(k,String(v));return e}
-const board=$('board'),defs=board.querySelector('defs'),tree=$('tree'),treeDefs=tree.querySelector('defs');
+const board=$('board'),defs=board.querySelector('defs');
 const reducedMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function radial(id,c){
  const g=svg('radialGradient',{id,cx:'.31',cy:'.25',r:'.86'});
  for(const [offset,color] of [['0%',c[2]],['21%',c[0]],['62%',c[0]],['100%',c[1]]])g.append(svg('stop',{offset,'stop-color':color}));
  return g
 }
-for(let i=0;i<COLORS.length;i++){defs.append(radial('pin'+i,COLORS[i]),radial('ball'+i,COLORS[i]));treeDefs.append(radial('treeball'+i,COLORS[i]))}
-const TREE_SLOTS=[[159,89],[199,92],[141,128],[217,130],[168,120],[192,135],[115,180],[245,180],[152,178],[208,182],[181,169],[188,197],[94,229],[265,230],[128,228],[231,230],[159,231],[201,230],[114,240],[250,242],[143,244],[218,246],[169,245],[192,246]];
-let motion=null,frameId=0,fxEpoch=0,fades=[],flying=new Set(),treeStamp='';
+for(let i=0;i<COLORS.length;i++)defs.append(radial('pin'+i,COLORS[i]));
+let motion=null,frameId=0,fades=[];
 const now=()=>performance.now(),alive=i=>!cleared.includes(Math.floor(i/2));
 function scheduleRender(){if(!frameId)frameId=requestAnimationFrame(()=>{frameId=0;render()})}
 function point(i){
@@ -203,22 +202,38 @@ function socketVisual(p,n,hover){
 }
 // At rest the rendered cord is exactly its logical straight segment. Only
 // the moving end flexes on drag or during the short return-to-socket animation.
-function curve(a,b,bend){
+// The active cord uses an elastic spline, with slack, lag and smooth
+// deflection around nearby occupied pegs. Settled endpoints retain exactly
+// the straight-segment topology used by the solvability proof.
+function curve(a,b,bend,rope=-1,elastic=0){
  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
- const c=[a[0]+dx*.31+nx*bend,a[1]+dy*.31+ny*bend],d=[a[0]+dx*.69+nx*bend*.64,a[1]+dy*.69+ny*bend*.64];
- const path=bend?'M'+a.join(' ')+' C'+c.join(' ')+' '+d.join(' ')+' '+b.join(' '):'M'+a.join(' ')+' L'+b.join(' ');
- const samples=[];let total=0,previous=null;
- for(let k=0;k<=24;k++){const t=k/24,m=1-t,p=bend?[m*m*m*a[0]+3*m*m*t*c[0]+3*m*t*t*d[0]+t*t*t*b[0],m*m*m*a[1]+3*m*m*t*c[1]+3*m*t*t*d[1]+t*t*t*b[1]]:[a[0]+dx*t,a[1]+dy*t];if(previous)total+=Math.hypot(p[0]-previous[0],p[1]-previous[1]);samples.push({p,s:total});previous=p}
- function at(s){
-  s=Math.max(0,Math.min(total,s));let j=1;while(j<samples.length-1&&samples[j].s<s)j++;
-  const p=samples[j-1],q=samples[j],span=Math.max(.01,q.s-p.s),t=(s-p.s)/span,ux=(q.p[0]-p.p[0])/span,uy=(q.p[1]-p.p[1])/span;
-  return [p.p[0]+(q.p[0]-p.p[0])*t,p.p[1]+(q.p[1]-p.p[1])*t,-uy,ux]
+ let path='M'+a.join(' '),knots=[],restWave=0,anchors=[0,1],extra=[],others=[];
+ if(!elastic&&!bend&&rope>=0&&!cleared.includes(rope)){
+  for(let j=0;j<pos.length/2;j++){if(j===rope||cleared.includes(j))continue;const c=points[pos[2*j]],d=points[pos[2*j+1]],ex=d[0]-c[0],ey=d[1]-c[1],den=dx*ey-dy*ex,rx=c[0]-a[0],ry=c[1]-a[1];others.push([c,d]);
+   if(Math.abs(den)<1e-7){if(Math.abs(rx*dy-ry*dx)<1e-6){anchors=null;break}continue}
+   const t=(rx*ey-ry*ex)/den,u=(rx*dy-ry*dx)/den;if(t>0&&t<1&&u>=0&&u<=1){anchors.push(t);extra.push(t)}
+  }
+  if(anchors){anchors.sort((x,y)=>x-y);restWave=Math.min(2.8,len*.035)}
  }
+ const ts=[...new Set([...Array.from({length:13},(_,k)=>k/12),...extra])].sort((x,y)=>x-y);
+ function segmentDistance(p,c,d){const vx=d[0]-c[0],vy=d[1]-c[1],u=Math.max(0,Math.min(1,((p[0]-c[0])*vx+(p[1]-c[1])*vy)/Math.max(.01,vx*vx+vy*vy)));return Math.hypot(p[0]-c[0]-vx*u,p[1]-c[1]-vy*u)}
+ for(let k=0;k<ts.length;k++){const t=ts[k],taper=Math.sin(Math.PI*t),wave=bend*taper*(Math.abs(bend)>32?(.55+.65*Math.sin(Math.PI*2*t)):(.78+.22*Math.sin(Math.PI*2*t))),p=[a[0]+dx*t+nx*wave,a[1]+dy*t+ny*wave];
+  if(restWave&&t>0&&t<1){let j=1;while(j<anchors.length-1&&anchors[j]<t)j++;const lo=anchors[j-1],hi=anchors[j],u=(t-lo)/Math.max(1e-7,hi-lo);let amp=Math.min(restWave,(hi-lo)*len*.06);for(const [c,d] of others)amp=Math.min(amp,segmentDistance(p,c,d)*.30);const offset=Math.sin(2*Math.PI*u)*amp;p[0]+=nx*offset;p[1]+=ny*offset;}
+  if(elastic>0&&k>0&&k<ts.length-1){for(let j=0;j<pos.length;j++){if(Math.floor(j/2)===rope||!alive(j))continue;const q=points[pos[j]],vx=p[0]-q[0],vy=p[1]-q[1],d=Math.hypot(vx,vy),gap=23-d;if(gap<=0)continue;const side=(vx*nx+vy*ny)>=0?1:-1,f=gap*.74*elastic*taper;p[0]+=nx*side*f;p[1]+=ny*side*f;}}
+  knots.push(p)
+ }
+ const last=knots.length-1;
+ if(elastic>0||bend||restWave){for(let k=0;k<last;k++){const a0=knots[Math.max(0,k-1)],a1=knots[k],a2=knots[k+1],a3=knots[Math.min(last,k+2)];const c=[a1[0]+(a2[0]-a0[0])/6,a1[1]+(a2[1]-a0[1])/6],d=[a2[0]-(a3[0]-a1[0])/6,a2[1]-(a3[1]-a1[1])/6];path+=' C'+c.join(' ')+' '+d.join(' ')+' '+a2.join(' ')}}
+ else path+=' L'+b.join(' ');
+ const samples=[];let total=0,previous=null;
+ for(let k=0;k<knots.length-1;k++){const p0=knots[Math.max(0,k-1)],p1=knots[k],p2=knots[k+1],p3=knots[Math.min(last,k+2)];for(let h=0;h<3;h++){const t=h/3,tt=t*t,ttt=tt*t,p=[0,1].map(j=>.5*((2*p1[j])+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*tt+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*ttt));if(previous)total+=Math.hypot(p[0]-previous[0],p[1]-previous[1]);samples.push({p,s:total});previous=p}}
+ total+=Math.hypot(b[0]-previous[0],b[1]-previous[1]);samples.push({p:b,s:total});
+ function at(s){s=Math.max(0,Math.min(total,s));let j=1;while(j<samples.length-1&&samples[j].s<s)j++;const p=samples[j-1],q=samples[j],span=Math.max(.01,q.s-p.s),t=(s-p.s)/span,ux=(q.p[0]-p.p[0])/span,uy=(q.p[1]-p.p[1])/span;return [p.p[0]+(q.p[0]-p.p[0])*t,p.p[1]+(q.p[1]-p.p[1])*t,-uy,ux]}
  return {path,len:total,at}
 }
 function ropeBend(i,a,b){
- if(drag&&drag.moved&&Math.floor(drag.i/2)===i){const direction=drag.i%2?1:-1,shift=Math.hypot(drag.point[0]-drag.start[0],drag.point[1]-drag.start[1]);return direction*Math.min(21,Math.hypot(b[0]-a[0],b[1]-a[1])*.15,6+shift*.13)}
- if(motion&&Math.floor(motion.i/2)===i){const t=Math.max(0,1-(now()-motion.at)/motion.ms);return (motion.i%2?1:-1)*Math.min(14,Math.hypot(b[0]-a[0],b[1]-a[1])*.12)*t}
+ if(drag&&drag.moved&&Math.floor(drag.i/2)===i){const distance=Math.hypot(b[0]-a[0],b[1]-a[1]),slack=Math.max(0,drag.rest-distance),direction=drag.i%2?1:-1,velocity=drag.velocity||[0,0],normal=[-(b[1]-a[1])/Math.max(1,distance),(b[0]-a[0])/Math.max(1,distance)],lag=(velocity[0]*normal[0]+velocity[1]*normal[1]);return Math.max(-58,Math.min(58,direction*Math.min(45,5+slack*.55)+lag*.32))}
+ if(motion&&Math.floor(motion.i/2)===i){const t=Math.max(0,1-(now()-motion.at)/motion.ms);return (motion.i%2?1:-1)*Math.min(24,Math.hypot(b[0]-a[0],b[1]-a[1])*.15)*t*Math.cos((1-t)*Math.PI*2)}
  return 0
 }
 function offsetPoint(c,s,offset){const q=c.at(s);return [(q[0]+q[2]*offset).toFixed(1),(q[1]+q[3]*offset).toFixed(1)].join(' ')}
@@ -230,14 +245,8 @@ function stripeD(c,w,i){
  }
  return d
 }
-function ball(group,x,y,r,i,treeBall=false){
- const color=COLORS[i];group.append(svg('rect',{x:x-r*.25,y:y-r-3.5,width:r*.5,height:4.5,rx:1.3,fill:'#dfbb66',stroke:'#ab8748','stroke-width':.5}),svg('circle',{cx:x+1,cy:y+1.8,r:r+.5,fill:'#15527d',opacity:.25}),svg('circle',{cx:x,cy:y,r,fill:'url(#'+(treeBall?'treeball':'ball')+i+')',stroke:color[1],'stroke-width':.5}),svg('circle',{cx:x-r*.32,cy:y-r*.4,r:r*.15,fill:'#fff',opacity:.85}))
-}
-function ornamentAnchor(c,t){
- const a=c.at(c.len*t);return {x:a[0],y:a[1],dropY:a[1]+(t<.5?19:25)}
-}
 function drawRopeAt(i,a,b,bend=0,fading=false){
- const c=COLORS[i],cable=curve(a,b,bend);if(!(cable.len>.001))return [];
+ const c=COLORS[i],elastic=!fading&&drag&&drag.moved&&Math.floor(drag.i/2)===i?1:!fading&&motion&&Math.floor(motion.i/2)===i?Math.max(0,1-(now()-motion.at)/motion.ms):0,cable=curve(a,b,bend,i,elastic);if(!(cable.len>.001))return [];
  const w=10.6-(bend?Math.min(.7,Math.abs(bend)/30):0),selectedRope=!fading&&selected>=0&&Math.floor(selected/2)===i;
  const shadow=svg('path',{d:cable.path,transform:'translate(1.3 2.2)',class:'rope-shadow',stroke:'#245b80','stroke-width':w+2.0,opacity:.28});
  const g=svg('g',{'pointer-events':'none',class:bend?'rope-active':''});
@@ -250,8 +259,6 @@ function drawRopeAt(i,a,b,bend=0,fading=false){
   svg('path',{d:offsetPath(cable,-w*.21),class:'rope-sheen',stroke:'#fff','stroke-width':3.1,opacity:.27}),
   svg('path',{d:offsetPath(cable,-w*.28),class:'rope-sheen',stroke:'#fff','stroke-width':1.05,opacity:.86}),
   svg('path',{d:offsetPath(cable,w*.05),class:'rope-sheen',stroke:'#fff','stroke-width':.55,opacity:.22}));
- // Both ornaments visibly hang from the cord, then become the two tree rewards.
- for(const t of [.39,.61]){const h=ornamentAnchor(cable,t);g.append(svg('line',{x1:h.x,y1:h.y+2,x2:h.x,y2:h.dropY-4,stroke:'#e6c978','stroke-width':1.15,opacity:.92}));ball(g,h.x,h.dropY,5.6,i)}
  return [shadow,g]
 }
 function drawRope(i){const a=point(i*2),b=point(i*2+1);return drawRopeAt(i,a,b,ropeBend(i,a,b))}
@@ -263,36 +270,20 @@ function drawPegAt(i,p,ghost=false){
  g.append(svg('circle',{r:22,fill:'transparent'}),svg('ellipse',{rx:17.2,ry:16.4,cx:1.2,cy:3.1,fill:'#285b81',opacity:.39}),svg('circle',{r:16.7,fill:c[1],stroke:'#234b71','stroke-width':.8,class:'pin-ring'}),svg('circle',{r:15.2,cy:-.7,fill:'url(#pin'+color+')',stroke:c[1],'stroke-width':.6}),svg('path',{d:'M-11.5 -4Q-8.5 -12.8 1.5 -12.4',fill:'none',stroke:c[2],'stroke-width':2.0,opacity:.8,'stroke-linecap':'round'}),svg('circle',{r:8.0,cy:.6,fill:c[1],stroke:'#163f62aa','stroke-width':.55}),svg('circle',{r:6.1,cy:.8,fill:'#386e97',stroke:'#174362','stroke-width':.7}),svg('path',{d:'M-4 -1Q0 -5 4 -1',stroke:'#203b57','stroke-width':1.5,opacity:.75,fill:'none','stroke-linecap':'round'}),svg('ellipse',{rx:4.8,ry:4.3,cx:0,cy:1,fill:'#fffdf4',stroke:'#d1e3f2','stroke-width':.6}),svg('path',{d:'M-6 4Q0 9 6 4',stroke:c[2],'stroke-width':1.15,opacity:.9,fill:'none','stroke-linecap':'round'}));
  return g
 }
-function screenPoint(svgEl,x,y){const ct=svgEl.getScreenCTM();if(!ct)return [0,0];const p=svgEl.createSVGPoint();p.x=x;p.y=y;const s=p.matrixTransform(ct);return [s.x,s.y]}
-function drawTree(){
- const stamp=cleared.join(',')+'|'+[...flying].sort().join(',');if(stamp===treeStamp)return;treeStamp=stamp;
- const root=$('treeOrnaments');root.replaceChildren();
- for(const i of cleared)if(!flying.has(i)){const g=svg('g',{'data-ornaments':i});for(let j=0;j<2;j++){const [x,y]=TREE_SLOTS[i*2+j];g.append(svg('line',{x1:x,y1:y-16,x2:x,y2:y-7,stroke:'#e4bc58','stroke-width':1.3,opacity:.94}));ball(g,x,y,7.6,i,true)}root.append(g)}
-}
-function cancelRewards(){fxEpoch++;fades=[];flying.clear();$('rewardFX').replaceChildren();treeStamp=''}
-function rewardPair(i){
+function cancelClearEffects(){fades=[]}
+function animateClear(i){
  if(reducedMotion)return;
- const a=points[pos[i*2]].slice(),b=points[pos[i*2+1]].slice(),cable=curve(a,b,0),token=fxEpoch,c=COLORS[i];
- const from=[.39,.61].map(t=>{const h=ornamentAnchor(cable,t);return screenPoint(board,h.x,h.dropY)});
- const dest=[0,1].map(j=>screenPoint(tree,...TREE_SLOTS[i*2+j]));
- fades.push({i,a,b,at:now()});flying.add(i);
- const fx=$('rewardFX');let finished=0;
- for(let j=0;j<2;j++){
-  const [sx,sy]=from[j],[tx,ty]=dest[j],orb=document.createElement('i');orb.className='flying-ball';orb.style.cssText='left:'+(sx-10.5)+'px;top:'+(sy-10.5)+'px;--color:'+c[0]+';--dark:'+c[1]+';--light:'+c[2];fx.append(orb);
-  for(let k=0;k<6;k++){const spark=document.createElement('i'),angle=k*Math.PI/3,r=12+7*(k%2);spark.className='spark';spark.style.left=(sx-2)+'px';spark.style.top=(sy-2)+'px';fx.append(spark);if(typeof spark.animate==='function')spark.animate([{transform:'scale(.4)',opacity:1},{transform:'translate('+Math.cos(angle)*r+'px,'+Math.sin(angle)*r+'px) scale(.1)',opacity:0}],{duration:315,fill:'forwards'});setTimeout(()=>spark.remove(),360)}
-  const finish=()=>{if(!orb.isConnected)return;orb.remove();if(token!==fxEpoch)return;finished++;if(finished===2){flying.delete(i);treeStamp='';render()}};
-  if(typeof orb.animate==='function'){const n=orb.animate([{transform:'translate(0,0) scale(.8)',offset:0},{transform:'translate('+((tx-sx)*.45)+'px,'+((ty-sy)*.26-18)+'px) scale(1.1)',offset:.46},{transform:'translate('+(tx-sx)+'px,'+(ty-sy)+'px) scale(.7)',offset:1}],{duration:560+j*70,delay:110+j*40,easing:'cubic-bezier(.22,.68,.28,1)',fill:'forwards'});n.onfinish=finish;setTimeout(finish,850+j*80)}else setTimeout(finish,180)
- }
+ const a=points[pos[i*2]].slice(),b=points[pos[i*2+1]].slice();fades.push({i,a,b,at:now()})
 }
 function render(){
  if(motion&&now()-motion.at>=motion.ms)motion=null;
- fades=fades.filter(f=>now()-f.at<270);
+ fades=fades.filter(f=>now()-f.at<320);
  const intersections=activeGraph(pos,points,cleared).pairs,remaining=pos.length/2-cleared.length;
  $('level').textContent=level+' / '+MAX_LEVEL;$('moves').textContent=moves+'/'+puzzle.limit;$('movesBox').classList.toggle('over',moves>puzzle.limit);
- $('ropeCount').textContent=remaining+' / '+pos.length/2;$('crossCount').textContent=intersections.length;$('ornamentCount').textContent=cleared.length*2+' / '+pos.length;
+ $('ropeCount').textContent=remaining+' / '+pos.length/2;$('crossCount').textContent=intersections.length;$('clearCount').textContent=cleared.length+' / '+pos.length/2;$('clearProgress').style.width=(cleared.length/(pos.length/2)*100)+'%';$('clearMeter').setAttribute('aria-valuenow',cleared.length);$('clearMeter').setAttribute('aria-valuemax',pos.length/2);
  const progress=Math.min(MAX_LEVEL,level-1+(won?1:0));$('campaignProgress').style.width=(progress/MAX_LEVEL*100)+'%';$('progress').setAttribute('aria-valuenow',progress);
  $('feedback').textContent=message;
- $('crossings').textContent=remaining?(moves>puzzle.limit?'Hedef aşıldı, devam edebilirsin.':'Boş yuva: '+(points.length-remaining*2)+' · Her çözülen ip iki süs verir.'):'Bütün süsler ağaçta!';
+ $('crossings').textContent=remaining?(moves>puzzle.limit?'Hedef aşıldı, devam edebilirsin.':'Boş yuva: '+(points.length-remaining*2)+' · İpleri kesişmeden ayır.'):'Tüm ipler çözüldü!';
  $('undo').disabled=!history.length||won;$('hint').disabled=won;
  board.setAttribute('viewBox',layout==='perimeter'?'0 0 360 360':'0 0 360 300');
  const sockets=$('sockets'),ropes=$('ropes'),pins=$('pins');sockets.replaceChildren();ropes.replaceChildren();pins.replaceChildren();
@@ -302,39 +293,39 @@ function render(){
  if(top>=0&&order.includes(top)){order=order.filter(i=>i!==top);order.push(top)}
  for(let i of order)ropes.append(...drawRope(i));
  let pinOrder=[...Array(pos.length).keys()].filter(alive);if(drag&&drag.moved&&pinOrder.includes(drag.i)){pinOrder=pinOrder.filter(i=>i!==drag.i);pinOrder.push(drag.i)}for(let i of pinOrder)pins.append(drawPegAt(i,point(i)));
- for(const f of fades){const opacity=Math.max(0,1-(now()-f.at)/270);for(const el of drawRopeAt(f.i,f.a,f.b,0,true)){el.setAttribute('opacity',opacity);ropes.append(el)}for(const [j,p] of [[0,f.a],[1,f.b]]){const el=drawPegAt(f.i*2+j,p,true);el.setAttribute('opacity',opacity);pins.append(el)}}
- drawTree();$('win').hidden=!won||!!motion||flying.size>0||fades.length>0;
- if(won){$('stars').textContent=moves<=puzzle.limit?'★★★':'★☆☆';$('winText').textContent=level===MAX_LEVEL?'1000 seviyeyi tamamladın! Son ağacı '+moves+' hamlede süsledin.':'Seviye '+level+' tamamlandı! '+pos.length+' süs ağaçta.';$('winTitle').textContent=level===MAX_LEVEL?'İp Ustası Oldun!':'Harika!';$('next').hidden=level===MAX_LEVEL;$('next').disabled=level===MAX_LEVEL}
+ for(const f of fades){const opacity=Math.max(0,1-(now()-f.at)/320);for(const el of drawRopeAt(f.i,f.a,f.b,0,true)){el.setAttribute('opacity',opacity);ropes.append(el)}for(const [j,p] of [[0,f.a],[1,f.b]]){const el=drawPegAt(f.i*2+j,p,true);el.setAttribute('opacity',opacity);pins.append(el)}}
+ $('win').hidden=!won||!!motion||fades.length>0;
+ if(won){$('stars').textContent=moves<=puzzle.limit?'★★★':'★☆☆';$('winText').textContent=level===MAX_LEVEL?'1000 seviyeyi tamamladın! Son bulmacayı '+moves+' hamlede çözdün.':'Seviye '+level+' tamamlandı! Tüm '+pos.length/2+' ip çözüldü.';$('winTitle').textContent=level===MAX_LEVEL?'İp Ustası Oldun!':'Harika!';$('next').hidden=level===MAX_LEVEL;$('next').disabled=level===MAX_LEVEL}
  if(motion||fades.length)scheduleRender()
 }
 function finishIfSolved(){
  if(cleared.length!==pos.length/2)return;
  won=true;const key=puzzleDifficulty+':'+(legacyLevel||level),prior=records[key];if(!Number.isInteger(prior)||moves<prior)records[key]=moves;
- message='Tebrikler, tüm süsler ağaçta!'
+ message='Tebrikler, tüm ipler çözüldü!'
 }
 function move(i,to,releasePoint){
  if(won||i<0||i>=pos.length||!alive(i)||!Number.isInteger(to)||to<0||to>=points.length||activeOccupancy(pos,cleared).includes(to))return false;
  const from=releasePoint||point(i),before=activeGraph(pos,points,cleared).k;
  history.push({pos:pos.slice(),moves,cleared:cleared.slice()});if(history.length>200)history.shift();
  pos[i]=to;moves++;selected=-1;highlight=null;
- if(!reducedMotion)motion={i,from:from.slice(),to:points[to].slice(),at:now(),ms:165};
- const fresh=isolatedPairs(pos,points,cleared);for(const id of fresh)rewardPair(id);cleared.push(...fresh);cleared.sort((a,b)=>a-b);
+ if(!reducedMotion)motion={i,from:from.slice(),to:points[to].slice(),at:now(),ms:260};
+ const fresh=isolatedPairs(pos,points,cleared);for(const id of fresh)animateClear(id);cleared.push(...fresh);cleared.sort((a,b)=>a-b);
  const after=activeGraph(pos,points,cleared).k;
- message=fresh.length?fresh.length*2+' yeni süs ağaca gidiyor!':after<before?'Kesişim azaldı. Devam et!':after>before?'Başka bir boş yuvayı dene.':'Hamle yapıldı. İpleri ayırmaya devam et.';
+ message=fresh.length?fresh.length+' ip çözüldü!':after<before?'Kesişim azaldı. Devam et!':after>before?'Başka bir boş yuvayı dene.':'Hamle yapıldı. İpleri ayırmaya devam et.';
  finishIfSolved();save();render();return true
 }
-function select(i){if(won||!alive(i))return;selected=selected===i?-1:i;highlight=null;message=selected<0?'Bir ucu boş yuvaya taşı, süsleri ağaca indir.':'Boş bir yuva seç veya ucu sürükle.';render()}
+function select(i){if(won||!alive(i))return;selected=selected===i?-1:i;highlight=null;message=selected<0?'İpin bir ucunu boş yuvaya sürükle.':'Boş bir yuva seç veya ucu sürükle.';render()}
 function hint(){if(won)return;const next=legalHintPath(pos,puzzle.target,points,cleared)[0];if(!next)return;highlight={i:next[0],to:next[1]};selected=next[0];message='Parlayan ucu, işaretli boş yuvaya taşı.';render()}
-function undo(){if(won||!history.length)return;const prev=history.pop();cancelRewards();motion=null;pos=prev.pos.slice();moves=prev.moves;cleared=prev.cleared.slice();won=false;selected=-1;highlight=null;drag=null;message='Son hamle ve süsler geri alındı.';save();render()}
+function undo(){if(won||!history.length)return;const prev=history.pop();cancelClearEffects();motion=null;pos=prev.pos.slice();moves=prev.moves;cleared=prev.cleared.slice();won=false;selected=-1;highlight=null;drag=null;message='Son hamle ve çözülen ipler geri alındı.';save();render()}
 function start(n,keepCurrent=false){
  level=Math.min(MAX_LEVEL,Math.max(1,n));if(!keepCurrent){layout='grid';legacyKind=null;legacyLevel=null;puzzleDifficulty=difficulty;points=GRID_PTS;puzzle=buildLevel(level,puzzleDifficulty)}
- cancelRewards();pos=puzzle.start.slice();moves=0;history=[];cleared=isolatedPairs(pos,points,[]);won=false;selected=-1;highlight=null;drag=null;motion=null;message='Bir ucu boş yuvaya taşı, süsleri ağaca indir.';finishIfSolved();save();render()
+ cancelClearEffects();pos=puzzle.start.slice();moves=0;history=[];cleared=isolatedPairs(pos,points,[]);won=false;selected=-1;highlight=null;drag=null;motion=null;message='İpin bir ucunu boş yuvaya sürükle.';finishIfSolved();save();render()
 }
 function locationPoint(e){const p=board.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const c=board.getScreenCTM();if(!c)return [0,0];const out=p.matrixTransform(c.inverse());return [out.x,out.y]}
 function nearestFree(p){let closest=-1,best=24*24,occupied=activeOccupancy(pos,cleared);points.forEach((pt,i)=>{if(occupied.includes(i))return;let d=(pt[0]-p[0])**2+(pt[1]-p[1])**2;if(d<=best){closest=i;best=d}});return closest}
-board.addEventListener('pointerdown',e=>{if(won||drag||e.button>0)return;let g=e.target.closest('[data-pin]');if(g){const i=Number(g.getAttribute('data-pin'));if(!alive(i))return;e.preventDefault();drag={i,id:e.pointerId,start:locationPoint(e),point:locationPoint(e),moved:false};try{board.setPointerCapture(e.pointerId)}catch(_){}return}let h=e.target.closest('[data-socket]');if(h&&selected>=0){e.preventDefault();move(selected,Number(h.getAttribute('data-socket')))}});
-board.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const p=locationPoint(e);if(Math.hypot(p[0]-drag.start[0],p[1]-drag.start[1])>4)drag.moved=true;if(drag.moved){drag.point=[Math.max(3,Math.min(357,p[0])),Math.max(3,Math.min(layout==='perimeter'?357:297,p[1]))];scheduleRender()}});
-board.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;let d=drag;drag=null;try{board.releasePointerCapture(e.pointerId)}catch(_){}if(d.moved){const to=nearestFree(locationPoint(e));if(to<0||!move(d.i,to,d.point)){if(!reducedMotion)motion={i:d.i,from:d.point,to:points[pos[d.i]],at:now(),ms:155};selected=d.i;message='Boş bir yuvaya bırakmalısın.';render()}}else select(d.i)});
+board.addEventListener('pointerdown',e=>{if(won||drag||e.button>0)return;let g=e.target.closest('[data-pin]');if(g){const i=Number(g.getAttribute('data-pin'));if(!alive(i))return;e.preventDefault();drag={i,id:e.pointerId,start:locationPoint(e),point:locationPoint(e),rest:Math.hypot(...points[pos[i]].map((v,k)=>v-points[pos[i^1]][k])),velocity:[0,0],moved:false};try{board.setPointerCapture(e.pointerId)}catch(_){}return}let h=e.target.closest('[data-socket]');if(h&&selected>=0){e.preventDefault();move(selected,Number(h.getAttribute('data-socket')))}});
+board.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const p=locationPoint(e);if(Math.hypot(p[0]-drag.start[0],p[1]-drag.start[1])>4)drag.moved=true;if(drag.moved){const q=[Math.max(3,Math.min(357,p[0])),Math.max(3,Math.min(layout==='perimeter'?357:297,p[1]))];drag.velocity=drag.velocity.map((v,k)=>v*.45+(q[k]-drag.point[k])*.55);drag.point=q;scheduleRender()}});
+board.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;let d=drag;drag=null;try{board.releasePointerCapture(e.pointerId)}catch(_){}if(d.moved){const to=nearestFree(locationPoint(e));if(to<0||!move(d.i,to,d.point)){if(!reducedMotion)motion={i:d.i,from:d.point,to:points[pos[d.i]],at:now(),ms:240};selected=d.i;message='Boş bir yuvaya bırakmalısın.';render()}}else select(d.i)});
 board.addEventListener('pointercancel',e=>{if(drag&&drag.id===e.pointerId){drag=null;render()}});
 board.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const pin=e.target.closest('[data-pin]'),socket=e.target.closest('[data-socket]');if(pin){e.preventDefault();const i=Number(pin.getAttribute('data-pin'));select(i);const f=board.querySelector('[data-pin="'+i+'"]');if(f)f.focus()}else if(socket&&selected>=0){e.preventDefault();move(selected,Number(socket.getAttribute('data-socket')))}});
 $('hint').onclick=hint;$('undo').onclick=undo;$('reset').onclick=$('resetTop').onclick=()=>start(level,true);$('replay').onclick=()=>start(level,true);$('next').onclick=()=>{if(won&&level<MAX_LEVEL)start(level+1)};
