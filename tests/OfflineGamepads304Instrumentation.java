@@ -60,7 +60,11 @@ public final class OfflineGamepads304Instrumentation extends Instrumentation {
   eval(w,"ArenaOda.hizli=window.__fixtureOldHizli;true");
   checkpoint("Actual Android WebView Bilardo Hemen Oyna invokes shared quick match (offline interception only)");
   // Disposable WebView fixture: verify actual app catalog, removed routes, preserved history.
-  until(w,"document.querySelectorAll('[data-az-oyun]').length===30",35000,"Actual Test304 catalog did not render exactly 30 games");
+  // The real home UI may duplicate a game in its featured strip as well as its
+  // paged grid. Assert the canonical grid and unique set instead of raw node count.
+  eval(w,"ArenaOyunGiris.kapat();ArenaHub.goHome();true");
+  until(w,"window.ArenaTasarim&&document.querySelector('.az-izgara')&&document.querySelectorAll('.az-izgara [data-az-oyun]').length===30&&new Set(Array.from(document.querySelectorAll('[data-az-oyun]')).map(e=>e.dataset.azOyun)).size===30&&ArenaHub.oyunlar().every(id=>document.querySelector('.az-izgara [data-az-oyun='+id+']'))",35000,"Actual Test304 catalog did not render exactly 30 unique games in the canonical game grid");
+  checkpoint("Native catalog raw nodes="+eval(w,"document.querySelectorAll('[data-az-oyun]').length")+", grid="+eval(w,"document.querySelectorAll('.az-izgara [data-az-oyun]').length"));
   req(Boolean.TRUE.equals(eval(w,"(()=>{localStorage.setItem('arenaBlokRekor','1830');localStorage.setItem('arenaHalka2Seviye','74');const ids=['blokbulmaca','halkalar'];let ok=ArenaHub.oyunlar().length===30&&ids.every(id=>!ArenaHub.defs[id]&&!ArenaHub.oyunlar().includes(id)&&!document.querySelector('[data-az-oyun='+id+']')&&!ArenaOyunGiris.var(id)&&ArenaOyunGiris.ac(id)===false&&ArenaHub.launchGame(id)===false&&!ArenaMiniOyunlar.varMi(id)&&ArenaMiniOyunlar.ac(id)===false&&ArenaOda.kurKod(id)===false&&ArenaOda.hizli(id)===false&&ArenaOda.davetGeldi({oyun:id,kod:'ABCDE'})===false&&!ArenaOda.oyunlar().some(x=>x.id===id)&&ArenaTankBattleCity.ac(id)===false);return ok&&localStorage.getItem('arenaBlokRekor')==='1830'&&localStorage.getItem('arenaHalka2Seviye')==='74'})()")),"Native removed game routes/history regression");
   checkpoint("Actual Android WebView 30 active games, removed WoodFit/Halkalar routes and invitations blocked, history untouched");
   int[] levels={1,100,500,1000}, cells={20,20,42,80}, ropes={4,4,8,12};
