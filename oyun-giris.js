@@ -16,7 +16,7 @@
     mangala: { ad: "Mangala", arka: "#16060d", tur: "bot", kural: "Türk mangalası: bota karşı ya da online iki kişi.<br>Kendi kuyularından birine dokun; taşlar sırayla birer birer dağıtılır.<br>Oyun bitince hazinesinde en çok taş olan kazanır." },
     kartParti: { ad: "Kart Partisi", arka: "#10051a", tur: "bot", kural: "3 bota karşı ya da online iki kişi.<br>Ortadaki kartın rengini ya da sayısını eşle.<br>+2, +4, yön ve engel kartlarıyla rakiplerini zorla; renk kartı rengi seçtirir.<br>Elindeki kartları ilk bitiren kazanır." },
     kuleZipla: { ad: "Helix Drop", arka: "#060a1c", tur: "solo", kural: "Kuleyi parmağınla sağa sola döndür.<br>Top boşluklardan aşağı düşsün; kırmızı katlara değerse oyun biter.<br>Dibe ulaşınca sonraki seviyeye geçersin.<br>Online: herkes aynı kuleyle aynı anda başlar, en yüksek puan kazanır." },
-    renkYolu: { ad: "Renk Yolu", arka: "#090816", tur: "solo", kural: "Noktadan başla, parmağınla yol çiz ve yıldıza ulaş.<br>1000 bölümlük serüvende tahta büyür, renk ve yol karmaşıklığı artar; tüm kareler dolduğunda bölüm biter.<br>Online: herkese aynı bölümler gelir, süre bitince en çok bölüm çözen kazanır." }
+    renkYolu: { ad: "Renk Yolu", arka: "#090816", tur: "solo", kural: "Aynı renkteki iki noktayı parmağınla birbirine bağla.<br>1000 bölümlük serüvende tahta büyür, renk ve yol karmaşıklığı artar; tüm kareler dolduğunda bölüm biter.<br>Online: herkese aynı bölümler gelir, süre bitince en çok bölüm çözen kazanır." }
   };
   // Kendi girişi olan ya da tek ekranlı oyunlar bu ekranı kullanmaz
   var HARIC = { okey: 1, yuzbir: 1, batak: 1, canliSalon: 1, milyoner: 1, bilgiDuellosu: 1, tankBattleCity: 1, superPati: 1 };
