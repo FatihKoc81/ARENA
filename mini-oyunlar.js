@@ -502,9 +502,24 @@ function sortFlowPath(x0,y0,sx,sy,dx,dy,ey){
  var arcH=Math.max(24,Math.min(90,18+Math.abs(dx-sx)*.22)),py=Math.min(sy,dy)-arcH,pts=[[x0,y0]];
  if(Math.abs(y0-sy)>1||Math.abs(x0-sx)>1)pts.push([sx,sy]);
  for(var n=1;n<=24;n++){var t=n/24,u=1-t;pts.push([u*u*u*sx+3*u*u*t*sx+3*u*t*t*dx+t*t*t*dx,u*u*u*sy+3*u*u*t*py+3*u*t*t*py+t*t*t*dy]);}
- if(Math.abs(ey-dy)>1)pts.push([dx,ey]);
+ var mouthIndex=pts.length-1;if(Math.abs(ey-dy)>1)pts.push([dx,ey]);
  var cum=[0];for(var k=1;k<pts.length;k++)cum.push(cum[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
- return{pts:pts,cum:cum,len:cum[cum.length-1]||1};
+ return{pts:pts,cum:cum,len:cum[cum.length-1]||1,mouthIndex:mouthIndex};
+}
+/* Sürükleyip bırakma ayrı bir animasyon değildir. Normal akışın eldeki
+   küreye en yakın noktasından kalan kısmı aynı eğri boyunca sürdürür.
+   Parmak normal kemerin dışındaysa kısa teğet bağlantısı sıçramayı engeller. */
+function sortFlowResume(normal,from){
+ if(!from)return normal;
+ var pts=normal.pts,x=from.l,y=from.t,best=Infinity,index=0,proj=null;
+ for(var j=0;j<Math.min(pts.length-1,normal.mouthIndex);j++){var a=pts[j],b=pts[j+1],vx=b[0]-a[0],vy=b[1]-a[1],d2=vx*vx+vy*vy,t=d2?Math.max(0,Math.min(1,((x-a[0])*vx+(y-a[1])*vy)/d2)):0,q=[a[0]+vx*t,a[1]+vy*t],d=(q[0]-x)*(q[0]-x)+(q[1]-y)*(q[1]-y);if(d<=best){best=d;index=j;proj=q}}
+ var out=[[x,y]],distance=Math.sqrt(best),next=pts[Math.min(index+1,pts.length-1)],tx=next[0]-proj[0],ty=next[1]-proj[1],tl=Math.hypot(tx,ty);
+ if(distance>.4){var tangent=Math.min(distance*.28,12),c1=[x+(proj[0]-x)/3,y+(proj[1]-y)/3],c2=tl>.1?[proj[0]-tx/tl*tangent,proj[1]-ty/tl*tangent]:[proj[0],proj[1]];
+  for(var n=1;n<=6;n++){var t=n/6,u=1-t;out.push([u*u*u*x+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t*t*t*proj[0],u*u*u*y+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t*t*t*proj[1]])}
+ }
+ for(var k=index+1;k<pts.length;k++){var prev=out[out.length-1];if(Math.hypot(pts[k][0]-prev[0],pts[k][1]-prev[1])>.01)out.push(pts[k])}
+ if(out.length<2)out.push(pts[pts.length-1].slice());var cum=[0];for(var m=1;m<out.length;m++)cum.push(cum[m-1]+Math.hypot(out[m][0]-out[m-1][0],out[m][1]-out[m-1][1]));var len=cum[cum.length-1]||1;if(cum[cum.length-1]===0)cum[cum.length-1]=len;
+ return{pts:out,cum:cum,len:len}
 }
 /* Tüp tamamlandı (referans video): tüpün üstüne ışık sütunu, beyaz parlama ve tüpten dışa saçılan konfeti */
 function sortTubeDoneFx(screen,box,tube){
@@ -573,13 +588,13 @@ function sortBallFx(pre){
  function landed(){left--;if(left===0&&full&&!reduce&&!s.done)sortTubeDoneFx(screen,box,dt);}
  targets.reverse().forEach(function(target,k){
   /* k=0 en üstteki (havada bekleyen) küre; diğerleri kaynak tüpte onun altındaydı */
-  var tr=sortBallRect(target),size=tr.w,from=pre.dragRects?pre.dragRects[k]:k===0&&pre.float?pre.float:pre.balls[pre.balls.length-1-k];
+  var tr=sortBallRect(target),size=tr.w,from=k===0&&pre.float?pre.float:pre.balls[pre.balls.length-1-k];
   if(!from){target.style.visibility="";landed();return;}
   var liftS=sortLiftY(srcR,size),liftD=sortLiftY(dtr,size),sxp=srcR.l+srcR.w/2-size/2,dxp=dtr.l+dtr.w/2-size/2;
   var g=sortGhost(screen,target,box,size);target.style.visibility="hidden";
   if(reduce||!g.animate){g.remove();target.style.visibility="";landed();return;}
-  var path=sortFlowPath(from.l,from.t,sxp,liftS,dxp,liftD,tr.t),kf=pre.dragRects?[{transform:at(g,from.l,from.t)},{transform:at(g,(from.l+tr.l)/2,Math.min(from.t,tr.t)-12),offset:.4},{transform:at(g,tr.l,tr.t)}]:path.pts.map(function(pt,n){return{transform:at(g,pt[0],pt[1]),offset:path.cum[n]/path.len};});
-  var dur=pre.dragRects?265+k*12:Math.round(Math.max(480,Math.min(950,300+path.len*.9))),delay=pre.dragRects?k*40:0;
+  var normal=sortFlowPath(from.l,from.t,sxp,liftS,dxp,liftD,tr.t),path=sortFlowResume(normal,pre.dragRects&&pre.dragRects[k]),kf=path.pts.map(function(pt,n){return{transform:at(g,pt[0],pt[1]),offset:path.cum[n]/path.len};});
+  var normalDuration=Math.round(Math.max(480,Math.min(950,300+normal.len*.9))),dur=pre.dragRects?Math.round(Math.max(120,Math.min(normalDuration,normalDuration*path.len/normal.len))):normalDuration,delay=k*110;
   if(g.classList.contains("nut")){
    var P=path.pts,L=path.len,ri=0,di=P.length-1;for(var q=1;q<P.length;q++)if(Math.abs(P[q][0]-sxp)<.5&&Math.abs(P[q][1]-liftS)<.5){ri=q;break;}if(Math.abs(P[di][1]-liftD)>1)di=P.length-2;
    var rise=path.cum[ri]/L,desc=path.cum[di]/L,tr1=Math.max(.6,path.cum[ri]/(size*.5)),tr2=Math.max(1,(L-path.cum[di])/(size*.5));
@@ -607,17 +622,17 @@ function sortTrailPoint(d,distance){
 }
 function sortDragFrame(d,now){
  d.frame=0;if(d!==sortDrag||!d.screen.isConnected)return;var dt=Math.min(38,Math.max(8,now-(d.time||now-16)));d.time=now;
- var reduce=sortDragReduced(),speed=d.rects[0].w*.88;
- d.ghosts.forEach(function(g,k){var r=d.rects[k],center=sortTrailPoint(d,k*speed),arc=k?Math.min(14,5+k*3)*(k%2?1:-1):0;
-  var tx=center[0]-r.w/2-d.box.left-d.dir[1]*arc,ty=center[1]-r.h/2-d.box.top-12+d.dir[0]*arc,alpha=reduce?1:1-Math.exp(-dt/(k?48+k*14:22)),p=d.positions[k];
+ var reduce=sortDragReduced(),speed=d.rects[0].w*.95,alpha=reduce?1:1-Math.exp(-dt/16);
+ d.ghosts.forEach(function(g,k){var r=d.rects[k],center=sortTrailPoint(d,k*speed);
+  var tx=center[0]-r.w/2-d.box.left,ty=center[1]-r.h/2-d.box.top-12,p=d.positions[k];
   p[0]+=(tx-p[0])*alpha;p[1]+=(ty-p[1])*alpha;g.style.transform=sortDragTransform(d,p[0],p[1])});
  d.frame=requestAnimationFrame(function(t){sortDragFrame(d,t)})
 }
 function sortReturnDrag(d){
  sortDragRelease(d);if(!d.moved||sortDragReduced()||!d.ghosts.length||!d.ghosts[0].animate){sortDragCleanup(d);return}
  sortReturning=d;
- d.ghosts.forEach(function(g,k){var r=d.rects[k],a=sortBallRect(g),x=a.l-d.box.left,y=a.t-d.box.top,tx=r.l-d.box.left,ty=r.t-d.box.top;g.animate([{transform:sortDragTransform(d,x,y)},{transform:sortDragTransform(d,(x+tx)/2,Math.min(y,ty)-10),offset:.45},{transform:sortDragTransform(d,tx,ty)}],{duration:210,delay:k*24,easing:"cubic-bezier(.2,.72,.25,1)",fill:"forwards"})});
- setTimeout(function(){if(sortReturning===d)sortDragCleanup(d)},235+d.ghosts.length*24)
+ d.ghosts.forEach(function(g,k){var r=d.rects[k],a=sortBallRect(g),x=a.l-d.box.left,y=a.t-d.box.top,tx=r.l-d.box.left,ty=r.t-d.box.top;g.animate([{transform:sortDragTransform(d,x,y)},{transform:sortDragTransform(d,(x+tx)/2,Math.min(y,ty)-10),offset:.45},{transform:sortDragTransform(d,tx,ty)}],{duration:g.classList.contains("nut")?420:240,delay:0,easing:"cubic-bezier(.45,0,.6,1)",fill:"forwards"})});
+ setTimeout(function(){if(sortReturning===d)sortDragCleanup(d)},d.ghosts.some(function(g){return g.classList.contains("nut")})?450:270)
 }
 function sortDragCancel(){if(sortReturning)sortDragCleanup(sortReturning);if(!sortDrag)return;var d=sortDrag;sortDrag=null;sortDragCleanup(d);if(d.moved)sortSuppressTapUntil=Date.now()+160;}
 document.addEventListener("pointerdown",function(e){if(!sortActive()||sortDrag||sortReturning||e.button>0||e.isPrimary===false)return;var t=e.target.closest&&e.target.closest("#arenaMiniGames .mg-sort-tube");if(!t)return;var n=Number(t.dataset.i);if(!s.tubes[n]||!s.tubes[n].length)return;sortDrag={pointer:e.pointerId,source:n,startX:e.clientX,startY:e.clientY,screen:t.closest(".mg-sort-screen"),tube:t,game:s,ghosts:[],hidden:[],rects:[],positions:[],trail:[{x:e.clientX,y:e.clientY}],dir:[0,-1],frame:0,moved:false,previousSel:s.sel};},true);
@@ -628,7 +643,7 @@ document.addEventListener("pointermove",function(e){var d=sortDrag;if(!d||d.poin
   if(d.previousSel===d.source){var f=d.screen.querySelector(".sort-float");if(f){f._sortOldVisibility=f.style.visibility;f.style.visibility="hidden";d.hidden.push(f)}}
  }
  if(!d.moved)return;e.preventDefault();var previous=d.trail[d.trail.length-1],dx=e.clientX-previous.x,dy=e.clientY-previous.y,len=Math.hypot(dx,dy);
- if(len>1){d.dir=[dx/len,dy/len];d.trail.push({x:e.clientX,y:e.clientY});if(d.trail.length>65)d.trail.shift();}
+ var events=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!events.length)events=[e];else events=events.concat([e]);events.forEach(function(ev){var p=d.trail[d.trail.length-1],x=ev.clientX-p.x,y=ev.clientY-p.y,l=Math.hypot(x,y);if(l>.35){d.dir=[x/l,y/l];d.trail.push({x:ev.clientX,y:ev.clientY});if(d.trail.length>96)d.trail.shift()}});
  if(!d.frame)d.frame=requestAnimationFrame(function(t){sortDragFrame(d,t)});
  root.querySelectorAll(".sort-drag-valid,.sort-drag-invalid").forEach(function(el){el.classList.remove("sort-drag-valid","sort-drag-invalid")});
  var target=sortTubeAt(e.clientX,e.clientY);if(target&&Number(target.dataset.i)!==d.source)target.classList.add(sortLegal(d.source,Number(target.dataset.i))?"sort-drag-valid":"sort-drag-invalid");
@@ -636,7 +651,7 @@ document.addEventListener("pointermove",function(e){var d=sortDrag;if(!d||d.poin
 document.addEventListener("pointerup",function(e){var d=sortDrag;if(!d||d.pointer!==e.pointerId)return;sortDrag=null;if(!d.moved)return;
  e.preventDefault();sortSuppressTapUntil=Date.now()+350;var target=sortTubeAt(e.clientX,e.clientY),to=target?Number(target.dataset.i):-1,legal=d.game===s&&sortLegal(d.source,to),fromRects=d.ghosts.map(sortBallRect);
  if(!legal){sortReturnDrag(d);return}
- sortDragCleanup(d);s.sel=d.source;var pre=sortCapture();if(!pre)return;pre.dragRects=fromRects;
+ sortDragCleanup(d);s.sel=d.source;var pre=sortCapture();if(!pre)return;if(d.previousSel!==d.source)pre.float=null;pre.dragRects=fromRects;
  sortAction("sort-tube",to);render();sortBallFx(pre);
 },{capture:true,passive:false});
 document.addEventListener("pointercancel",function(e){if(sortDrag&&sortDrag.pointer===e.pointerId){var d=sortDrag;sortDrag=null;if(d.moved){sortSuppressTapUntil=Date.now()+350;sortReturnDrag(d)}else sortDragCleanup(d)}},true);
