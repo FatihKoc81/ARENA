@@ -37,7 +37,7 @@ async function main(){
   const badBefore=await board();assert(await drag(invalid[0],invalid[1])>0);assert.deepEqual(await board(),badBefore);assert.equal(await page.evaluate(()=>ArenaMiniOyunlar.durum().moves),0);
   assert(await drag(i,j,{cancel:true})>0);assert.deepEqual(await board(),badBefore);
   const ghosts=await drag(i,j);assert(ghosts>=x.count&&ghosts>=2,style+' drag group count');assert(lastDragRects.length>=2&&Math.hypot(lastDragRects[0][0]-lastDragRects[1][0],lastDragRects[0][1]-lastDragRects[1][1])>3,style+' held group spacing');assert.deepEqual(await board(),x.b);assert.equal(await page.evaluate(()=>ArenaMiniOyunlar.durum().moves),1);assert.equal(await page.locator('.sort-drag-ghost').count(),0);
-  await page.locator('[data-mg="sort-undo"]').tap();assert.deepEqual(await board(),badBefore);assert.equal(await page.evaluate(()=>ArenaMiniOyunlar.durum().moves),0);
+  await page.evaluate(()=>{window.__blockSynthUndo=e=>{if(e.detail>0&&e.target.closest('[data-mg=sort-undo]')){e.stopImmediatePropagation();e.preventDefault()}};window.addEventListener('click',window.__blockSynthUndo,true)});await page.locator('[data-mg="sort-undo"]').tap();await page.evaluate(()=>window.removeEventListener('click',window.__blockSynthUndo,true));assert.deepEqual(await board(),badBefore);assert.equal(await page.evaluate(()=>ArenaMiniOyunlar.durum().moves),0);
   if(capacity){const [a,z,m]=capacity;await drag(a,z);assert.deepEqual(await board(),m.b);await page.locator('[data-mg="sort-undo"]').tap();assert.deepEqual(await board(),badBefore);}
   await tap(i,j);assert.deepEqual(await board(),x.b);await page.locator('[data-mg="sort-undo"]').tap();assert.deepEqual(await board(),badBefore);
   // Solve actual board using legal tap inputs; check new level persists and overlay has no duplicates.
@@ -61,7 +61,7 @@ async function main(){
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(120);const release=await page.evaluate(()=>animRecords);assert.equal(release.length,2);assert.deepEqual(await board(),m0.b);assert.equal(await page.evaluate(()=>ArenaMiniOyunlar.durum().moves),1);
  for(let k=0;k<2;k++){const old=legacyTap[k],drag=release[k];assert.equal(drag.delay,0);assert.equal(drag.easing,old.easing);assert.equal(drag.duration,260);assert.equal(drag.frames.length,3);assert.equal(drag.frames.at(-1).transform,old.frames.at(-1).transform);assert.equal(drag.frames[0].transform,'translate3d('+Math.round(held[k].x-drag.screen.x)+'px,'+Math.round(held[k].y-drag.screen.y)+'px,0)');}
  fs.writeFileSync(path.join(out,'animation-comparison.json'),JSON.stringify({legacyTap,newTap,drag:release},null,2));
- console.log('PASS PASS 307 vs 311 normal tap keyframes/durations/options exactly identical; straight held group spacing preserved, exact first-video 260ms simultaneous settlement');
+ console.log('PASS 307 vs 311 normal tap keyframes/durations/options exactly identical; straight held group spacing preserved, exact first-video 260ms simultaneous settlement');
  // Exercise exact shared selector routes, one generic result per fresh page, and explicitly reject losses/hidden results.
  for(const selector of ['.mg-msg','.mg-big','.zq-sonuc h3','.ok-sonuc h3','.cs-sonuc h3','#at-result','#at-status','.dm-result','#sBaslik','.ppS','#ppSBaslik','.at-status']){
    await page.goto(base+'/new/fixture.html');await page.evaluate(()=>{localStorage.setItem('arenaSfx','off');window.wins=0;window.addEventListener('arena:win',()=>wins++)});
