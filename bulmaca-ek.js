@@ -12,11 +12,11 @@
     "#bek.ok{background:#fff;color:#10143a}",
     "#bek .okust{display:flex;align-items:center;gap:12px;padding:14px 16px 10px;flex:none}",
     "#bek .yb{width:48px;height:48px;border-radius:50%;border:0;background:#cfd3f3;color:#3a3f74;display:grid;place-items:center;flex:none}#bek .yb svg{width:24px;height:24px}#bek .yb:focus-visible,#bek .bkb:focus-visible{outline:3px solid #f0a020;outline-offset:2px}",
-    "#bek .kalpler{flex:1;text-align:center;font-size:30px;letter-spacing:2px;color:#f0405a;margin-right:60px;line-height:1}#bek .kalpler i{font-style:normal;color:#e3e5f0}",
+    "#bek .kalpler{flex:1;text-align:center;font-size:30px;letter-spacing:2px;color:#f0405a;margin-right:4px;line-height:1}#bek .kalpler i{font-style:normal;color:#e3e5f0}",
     "#bek .ilerle{height:6px;margin:4px 18px 0;border-radius:6px;background:#eef0f8;flex:none;overflow:hidden}#bek .ilerle b{display:block;height:100%;width:0;background:#8b93e0;border-radius:6px;transition:width .3s}",
-    "#bek .okalan{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 6px 84px;position:relative}",
-    "#bek .okalan svg{max-width:100%;max-height:100%;overflow:visible}#bek .okg{cursor:pointer;transition:transform .42s cubic-bezier(.5,0,.9,.4),opacity .42s}#bek .okg.git{pointer-events:none}#bek .okg.git .cz{stroke:#5866e8}#bek .okg.git polygon{fill:#5866e8;stroke:#5866e8}#bek .okg.hata .cz{stroke:#f0405a}#bek .okg.hata polygon{fill:#f0405a}#bek .okg.odak .cz{stroke:#5866e8}#bek .okg.odak polygon{fill:#5866e8}#bek .okg:focus{outline:none}",
-    "#bek .izgara{position:absolute;right:18px;bottom:calc(14px + env(safe-area-inset-bottom));width:62px;height:62px;font-size:30px;font-weight:800}#bek .izgara.on{background:#8b93e0;color:#fff}",
+    "#bek .okalan{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 6px 84px;position:relative;overflow:hidden}",
+    "#bek .okalan svg{width:100%;height:100%;max-width:100%;max-height:100%;overflow:hidden;touch-action:none;-webkit-tap-highlight-color:transparent}#bek .okg{cursor:pointer;transition:transform .42s cubic-bezier(.5,0,.9,.4),opacity .42s}#bek .okg.git{pointer-events:none}#bek .okg.git .cz{stroke:#5866e8}#bek .okg.git polygon{fill:#5866e8;stroke:#5866e8}#bek .okg.hata .cz{stroke:#f0405a}#bek .okg.hata polygon{fill:#f0405a}#bek .okg.odak .cz{stroke:#5866e8}#bek .okg.odak polygon{fill:#5866e8}#bek .okg:focus{outline:none}",
+    "#bek .okmeta{display:flex;align-items:center;gap:8px;padding:0 18px 6px;color:#3a3f74;font-size:13px;font-weight:700;flex:none}#bek .okmeta span:first-child{flex:1}#bek .okzoom{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:18px;display:flex;gap:8px}#bek .okzoom button{width:43px;height:43px;font-size:23px}#bek .izgara{position:absolute;right:18px;bottom:calc(14px + env(safe-area-inset-bottom));width:62px;height:62px;font-size:30px;font-weight:800}#bek .izgara.on{background:#8b93e0;color:#fff}",
     "#bek .okust .yb[data-a=geri],#bek .bkgeri{position:relative;z-index:6}#bek .bkgeri{position:absolute}",
     "#bek .son{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#0008}",
     "#bek .son>div{width:min(86vw,340px);border-radius:22px;padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px #0006}",
@@ -102,33 +102,139 @@
     coz().forEach(function (i) { oklar[i] = null; });
     return oklar.filter(Boolean);
   }
+  var OK_MAX=1000, OK_AD=["Kolay","Orta","Zor","Çok zor"];
+  function okMod() { return W.ArenaZorluk ? W.ArenaZorluk.al("okbulmaca") : Math.max(1,Math.min(4,Number(oku("arenaZorluk_okbulmaca",2))||2)); }
+  function okSeviye(m) {
+    var key="arenaOkLabSeviye_v2_"+m, n=Number(oku(key,0));
+    if (!(n>=1)) {
+      // Legacy had one shared progress counter; preserve the existing selected difficulty, not fabricate wins for the other three.
+      var legacyMode=Number(oku("arenaOkLabLegacyMode_v2",0));
+      if (!(legacyMode>=1 && legacyMode<=4)) { legacyMode=okMod(); yaz("arenaOkLabLegacyMode_v2",legacyMode); }
+      n=legacyMode===m?Number(oku("arenaOkLabSeviye",1))||1:1;
+      yaz(key,n);
+    }
+    return Math.max(1,Math.floor(n));
+  }
+  function okKampanya(m,level) {
+    level=Math.max(1,Math.min(OK_MAX,Math.floor(level)||1));
+    m=Math.max(1,Math.min(4,Math.floor(m)||2));
+    var tier=Math.floor((level-1)/100), C=8+4*(m-1)+tier, R=C+1, N=C*R, rand=rng((level*3571+m*2654435761)>>>0),
+      board=new Int16Array(N).fill(-1), paths=[], turns=0, density=0, target=3+Math.floor((m-1)/2)+Math.floor(tier/3);
+    function step(q,d) { var y=Math.floor(q/C)+YON[d][0],x=q%C+YON[d][1]; return y<0||y>=R||x<0||x>=C?-1:y*C+x; }
+    // Reverse insertion certificate: each newly constructed head has an unobstructed
+    // ray against existing paths. Removing from last to first is therefore always legal.
+    // Fit an original, nearly square motif with rounded corners; board dimensions do not depend on device size.
+    var mask=new Uint8Array(N);
+    for(var q=0;q<N;q++){
+      var x=q%C,y=Math.floor(q/C),edge=Math.min(x,C-1-x)+Math.min(y,R-1-y);
+      mask[q]=edge>=1?1:0;
+    }
+    for(var pass=0;pass<N;pass++){
+      var candidates=[];
+      for(var q2=0;q2<N;q2++) if(mask[q2]&&board[q2]<0) for(var d=0;d<4;d++){
+        var back=step(q2,(d+2)%4);if(back<0||!mask[back]||board[back]>=0)continue;
+        var ray=step(q2,d),free=true;while(ray>=0){if(board[ray]>=0){free=false;break;}ray=step(ray,d);}
+        if(free)candidates.push([q2,back,d]);
+      }
+      if(!candidates.length)break;
+      var pick=candidates[Math.floor(rand()*candidates.length)];
+      function depth(candidate){var q=candidate[0],x=q%C,y=Math.floor(q/C);return Math.min(x,C-1-x,y,R-1-y);}
+      for(var trial=0;trial<5;trial++){var alt=candidates[Math.floor(rand()*candidates.length)];if(depth(alt)>depth(pick))pick=alt;}
+      var head=pick[0],tail=pick[1],dir=(pick[2]+2)%4, k=paths.length, path=[head,tail];
+      board[head]=board[tail]=k;
+      var len=target+Math.floor(rand()*(target+1));
+      while(path.length<len){
+        var opts=[];
+        for(var d2=0;d2<4;d2++){var next=step(tail,d2);if(next<0||!mask[next]||board[next]>=0)continue;
+          // Avoid bending into this arrow's exits (and do not let it intersect its own head ray).
+          var hx=head%C,hy=Math.floor(head/C),nx=next%C,ny=Math.floor(next/C),v=YON[pick[2]];
+          if((v[0]===0&&ny===hy&&(nx-hx)*v[1]>0)||(v[1]===0&&nx===hx&&(ny-hy)*v[0]>0))continue;
+          opts.push([next,d2]);if(d2!==dir&&rand()<.68)opts.push([next,d2]);
+        }
+        if(!opts.length)break;
+        var choice=opts[Math.floor(rand()*opts.length)];if(choice[1]!==dir)turns++;
+        tail=choice[0];dir=choice[1];path.push(tail);board[tail]=k;
+      }
+      density+=path.length;paths.push(path.reverse());
+    }
+    return {C:C,R:R,oklar:paths,solution:paths.map(function(_,i){return i;}).reverse(),turns:turns,density:density,tier:tier};
+  }
+  function okKayit(o) {
+    if(o.bitti)return;
+    yaz("arenaOkLabPartial_v2_"+o.mod,JSON.stringify({sev:o.sev,can:o.can,removed:o.removed}));
+  }
+  function okSilinen(o,i){var ok=o.oklar[i];if(!ok)return false;ok.forEach(function(q){o.dolu[q]=-1;});o.oklar[i]=null;o.kalan--;return true;}
   function okYolBos(o, i) {
     var ok = o.oklar[i], C = o.C, R = o.R, a = ok[ok.length - 2], b = ok[ok.length - 1], dy = Math.floor(b / C) - Math.floor(a / C), dx = (b % C) - (a % C);
     var y = Math.floor(b / C) + dy, x = (b % C) + dx;
     while (y >= 0 && y < R && x >= 0 && x < C) { var q = o.dolu[y * C + x]; if (q >= 0 && q !== i) return false; y += dy; x += dx; }
     return true;
   }
-  function okBoyut(sev) {
-    var al = root.querySelector(".okalan"), w = Math.max(200, al.clientWidth - 12), h = Math.max(200, al.clientHeight - 98);
-    var C = Math.min(19, 14 + Math.floor((sev - 1) / 2)), R = Math.max(C, Math.min(34, Math.floor(C * h / w)));
-    return [C, R];
+  function okAc() {
+    var m=okMod(), next=okSeviye(m);
+    var o={tip:"ok",mod:m,sev:Math.min(OK_MAX,next),tamam:next>OK_MAX,can:3,bitti:false,odak:-1,izgara:oku("arenaOkIzgara","1")==="1",zoom:1,px:0,py:0};
+    aktif=o;
+    var el=kok("ok");
+    el.innerHTML='<div class="okust"><button class="yb" data-a="geri" aria-label="Geri">'+SVG_GERI+'</button><button class="yb" data-a="yeni" aria-label="Yeniden">'+SVG_YENI+'</button><div class="kalpler"></div></div><div class="okmeta"><span class="ok-seviye"></span><span class="ok-kalan"></span></div><div class="ilerle"><b></b></div><div class="okalan"></div><div class="okzoom"><button class="yb" data-a="zoom-out" aria-label="Uzaklaştır">−</button><button class="yb" data-a="zoom-in" aria-label="Yakınlaştır">+</button><button class="yb" data-a="zoom-reset" aria-label="Tüm labirenti göster">⊡</button></div><button class="yb izgara" data-a="izgara" aria-label="Izgara">#</button>';
+    el.onclick=function(e){var b=e.target.closest("[data-a]");if(!b)return;if(b.getAttribute("data-a")==="ok"&&performance.now()<o.suppress)return;okEylem(b.getAttribute("data-a"),b.getAttribute("data-i"));};
+    o.tus=okTus;okYeni(true);
+    okGestures(o,el.querySelector(".okalan"));
+    if(o.tamam){o.bitti=true;okSon(true);}
   }
-  function okAc(sev) {
-    var o = { tip: "ok", sev: sev || Number(oku("arenaOkLabSeviye", 1)) || 1, can: 3, bitti: false, odak: -1, izgara: oku("arenaOkIzgara", "1") === "1" };
-    aktif = o;
-    var el = kok("ok");
-    el.innerHTML = '<div class="okust"><button class="yb" data-a="geri" aria-label="Geri">' + SVG_GERI + '</button><button class="yb" data-a="yeni" aria-label="Yeniden">' + SVG_YENI + '</button><div class="kalpler"></div></div><div class="ilerle"><b></b></div><div class="okalan"></div><button class="yb izgara" data-a="izgara" aria-label="Izgara">#</button>';
-    el.onclick = function (e) { var b = e.target.closest("[data-a]"); if (!b) return; okEylem(b.getAttribute("data-a"), b.getAttribute("data-i")); };
-    o.tus = okTus;
-    okYeni();
-  }
-  function okYeni() {
-    var o = aktif;o.nesil=(o.nesil||0)+1; o.can = o.canMax = window.ArenaZorluk ? window.ArenaZorluk.k("okbulmaca", [5, 3, 2, 1]) : 3; o.bitti = false; o.odak = -1;
-    var b = okBoyut(o.sev); o.C = b[0]; o.R = b[1];
-    o.oklar = okUret(o.C, o.R, o.sev * 7919 + 13);
-    o.dolu = new Int16Array(o.C * o.R).fill(-1); o.oklar.forEach(function (ok, i) { ok.forEach(function (q) { o.dolu[q] = i; }); });
-    o.toplam = o.oklar.length; o.kalan = o.toplam;
+  function okYeni(resume) {
+    var o=aktif;o.nesil=(o.nesil||0)+1;o.can=o.canMax=[5,3,2,1][o.mod-1];o.bitti=false;o.odak=-1;o.zoom=1;o.px=o.py=-.6;o.removed=[];
+    var b=okKampanya(o.mod,o.sev);o.C=b.C;o.R=b.R;o.oklar=b.oklar;
+    o.dolu=new Int16Array(o.C*o.R).fill(-1);o.oklar.forEach(function(ok,i){ok.forEach(function(q){o.dolu[q]=i;});});
+    o.toplam=o.oklar.length;o.kalan=o.toplam;
+    if(resume&&!o.tamam)try{
+      var saved=JSON.parse(oku("arenaOkLabPartial_v2_"+o.mod,"null"));
+      if(saved&&saved.sev===o.sev&&Array.isArray(saved.removed)&&Number.isInteger(saved.can)&&saved.can>=1&&saved.can<=o.canMax){
+        // Only restore a legal removal sequence; invalid old/corrupt save cannot brick a stage.
+        saved.removed.forEach(function(i){if(Number.isInteger(i)&&o.oklar[i]&&okYolBos(o,i)){okSilinen(o,i);o.removed.push(i);}});
+        if(o.kalan)o.can=saved.can;
+      }
+    }catch(e){}
+    if(!o.kalan){var fresh=okKampanya(o.mod,o.sev);o.oklar=fresh.oklar;o.dolu.fill(-1);o.oklar.forEach(function(path,i){path.forEach(function(q){o.dolu[q]=i;});});o.kalan=o.toplam;o.can=o.canMax;o.removed=[];}
+    if(!resume)okKayit(o);
     okCiz();
+  }
+  function okView(o){
+    var svg=root.querySelector(".okalan svg");if(!svg)return;
+    var w=(o.C+.2)/o.zoom,h=(o.R+.2)/o.zoom;
+    o.px=Math.max(-.6,Math.min(o.C-.4-w,o.px));o.py=Math.max(-.6,Math.min(o.R-.4-h,o.py));
+    svg.setAttribute("viewBox",o.px+" "+o.py+" "+w+" "+h);
+  }
+  function okZoom(o,z,fx,fy) {
+    z=Math.max(1,Math.min(3.5,z));var old=o.zoom||1,w=(o.C+.2)/old,h=(o.R+.2)/old;
+    o.px+=w*fx-(o.C+.2)/z*fx;o.py+=h*fy-(o.R+.2)/z*fy;o.zoom=z;
+    if(z===1)o.px=o.py=-.6;
+    okView(o);
+  }
+  function okGestures(o,al){
+    var pts=new Map(),start=null,moved=false,last=null;
+    function distance(){var a=Array.from(pts.values());return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
+    function screenScale(){var svg=al.querySelector("svg"),r=svg.getBoundingClientRect();return Math.min(r.width/((o.C+.2)/o.zoom),r.height/((o.R+.2)/o.zoom));}
+    al.addEventListener("pointerdown",function(e){
+      if(e.isPrimary){pts.clear();moved=false;start=null;last=null;o.suppress=0;}
+      pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pts.size===1){start={x:e.clientX,y:e.clientY};moved=false;last=null;}
+      if(pts.size===2){moved=true;last=distance();}
+    });
+    al.addEventListener("pointermove",function(e){var old=pts.get(e.pointerId);if(!old)return;
+      pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pts.size>=2){var d=distance();if(last>0){var vals=Array.from(pts.values()),svg=al.querySelector("svg"),rect=svg.getBoundingClientRect();okZoom(o,o.zoom*d/last,Math.max(0,Math.min(1,((vals[0].x+vals[1].x)/2-rect.left)/rect.width)),Math.max(0,Math.min(1,((vals[0].y+vals[1].y)/2-rect.top)/rect.height)));}last=d;moved=true;}
+      else if(o.zoom>1&&start&&(moved||Math.hypot(e.clientX-start.x,e.clientY-start.y)>6)){moved=true;var sc=screenScale();o.px-=(e.clientX-old.x)/sc;o.py-=(e.clientY-old.y)/sc;okView(o);}
+      if(moved){o.suppress=performance.now()+600;try{al.setPointerCapture(e.pointerId);}catch(_){}}
+    });
+    function finish(e){var was=pts.has(e.pointerId);pts.delete(e.pointerId);
+      if(moved)o.suppress=performance.now()+350;
+      else if(was&&e.type==="pointerup"&&e.pointerType==="touch"&&e.isPrimary){
+        var g=e.target.closest&&e.target.closest(".okg[data-i]");if(g){e.preventDefault();o.suppress=performance.now()+450;okEylem("ok",g.getAttribute("data-i"));}
+      }
+      if(pts.size<2)last=null;if(!pts.size)start=null;
+    }
+    al.addEventListener("pointerup",finish);al.addEventListener("pointercancel",finish);al.addEventListener("lostpointercapture",finish);
+    al.addEventListener("wheel",function(e){e.preventDefault();okZoom(o,o.zoom*(e.deltaY>0?.86:1.16),.5,.5);},{passive:false});
   }
   function okCiz() {
     var o = aktif, C = o.C, R = o.R, svg = '<svg viewBox="-0.6 -0.6 ' + (C + 0.2) + " " + (R + 0.2) + '" preserveAspectRatio="xMidYMid meet">';
@@ -143,17 +249,18 @@
     });
     svg += "</svg>";
     root.querySelector(".okalan").innerHTML = svg;
-    okUst();
+    okView(o);okUst();
   }
   function okUst() {
     var o = aktif;
+    root.querySelector(".ok-seviye").textContent=OK_AD[o.mod-1]+" · Seviye "+o.sev+" / "+OK_MAX;root.querySelector(".ok-kalan").textContent=o.kalan+" ok kaldı";
     root.querySelector(".kalpler").innerHTML = "♥".repeat(Math.max(0, o.can)) + "<i>" + "♥".repeat(Math.max(0, (o.canMax || 3) - o.can)) + "</i>";
     root.querySelector(".ilerle b").style.width = (100 * (o.toplam - o.kalan) / Math.max(1, o.toplam)) + "%";
     var iz = root.querySelector(".izgara"); if (iz) iz.classList.toggle("on", o.izgara);
   }
   function okSon(kazandi) {
     var o = aktif, d = D.createElement("div"); d.className = "son";
-    d.innerHTML = kazandi ? '<div><h3>🏆 Tebrikler!</h3><p>Seviye ' + o.sev + ' tamamlandı.</p><button data-a="sonraki">Sonraki seviye ▶</button><button class="ik" data-a="geri">Çık</button></div>'
+    d.innerHTML = kazandi ? (o.sev===OK_MAX?'<div><h3>1000 bölüm tamamlandı!</h3><p>'+OK_AD[o.mod-1]+' zorluk seviyesini bitirdin.</p><button data-a="yeni">Son bölümü tekrar oyna</button><button class="ik" data-a="geri">Çık</button></div>':'<div><h3>🏆 Tebrikler!</h3><p>Seviye '+o.sev+' tamamlandı.</p><button data-a="sonraki">Sonraki seviye ▶</button><button class="ik" data-a="geri">Çık</button></div>')
       : '<div><h3>💔 Canın bitti</h3><p>Önü kapalı oklara dokundun.</p><button data-a="yeni">↻ Yeniden dene</button><button class="ik" data-a="geri">Çık</button></div>';
     root.appendChild(d); setTimeout(function () { var b = d.querySelector("button"); if (b) b.focus(); }, 50);
   }
@@ -161,22 +268,24 @@
     var o = aktif; if (!o) return;
     if (a === "geri") { kapat(); return; }
     if (a === "yeni") { var s = root.querySelector(".son"); if (s) s.remove(); okYeni(); return; }
-    if (a === "sonraki") { o.sev++; yaz("arenaOkLabSeviye", o.sev); var s2 = root.querySelector(".son"); if (s2) s2.remove(); okYeni(); return; }
+    if (a === "sonraki" && o.sev<OK_MAX) { o.sev++; var s2 = root.querySelector(".son"); if (s2) s2.remove(); okYeni(); return; }
+    if(a==="zoom-in"||a==="zoom-out"||a==="zoom-reset"){okZoom(o,a==="zoom-reset"?1:o.zoom*(a==="zoom-in"?1.5:1/1.5),.5,.5);return;}
     if (a === "izgara") { o.izgara = !o.izgara; yaz("arenaOkIzgara", o.izgara ? "1" : "0"); okCiz(); return; }
     if (a !== "ok" || o.bitti) return;
     i = Number(i); var ok = o.oklar[i]; if (!ok) return;
     var g = root.querySelector('.okg[data-i="' + i + '"]');
+    root.querySelectorAll(".okg.hata").forEach(function(x){x.classList.remove("hata");});
     if (okYolBos(o, i)) {
       var C = o.C, a2 = ok[ok.length - 2], b = ok[ok.length - 1], dy = Math.floor(b / C) - Math.floor(a2 / C), dx = (b % C) - (a2 % C), L = o.C + o.R;
-      ok.forEach(function (q) { o.dolu[q] = -1; }); o.oklar[i] = null; o.kalan--;
+      okSilinen(o,i);o.removed.push(i);okKayit(o);
       if (g) okKay(g, ok, C, dx, dy, L);
       try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
       okUst();
-      if(!o.kalan){o.bitti=true;var gen=o.nesil;setTimeout(function(){if(aktif===o&&o.bitti&&o.nesil===gen)okSon(true);},480);}
+      if(!o.kalan){o.bitti=true;yaz("arenaOkLabSeviye_v2_"+o.mod,Math.max(okSeviye(o.mod),o.sev+1));if(Number(oku("arenaOkLabLegacyMode_v2",0))===o.mod)yaz("arenaOkLabSeviye",Math.max(Number(oku("arenaOkLabSeviye",1))||1,o.sev+1));yaz("arenaOkLabPartial_v2_"+o.mod,"");var gen=o.nesil;setTimeout(function(){if(aktif===o&&o.bitti&&o.nesil===gen)okSon(true);},480);}
     } else {
-      o.can--; okUst();
+      o.can--; okUst();okKayit(o);
       try { if (navigator.vibrate) navigator.vibrate([40, 40, 40]); } catch (e) {}
-      if (g) { g.classList.add("hata"); setTimeout(function () { g.classList.remove("hata"); }, 600); }
+      if (g) { g.classList.add("hata"); }
       if(o.can<=0){o.bitti=true;var gen=o.nesil;setTimeout(function(){if(aktif===o&&o.bitti&&o.nesil===gen)okSon(false);},500);}
     }
   }
@@ -407,7 +516,7 @@
   // =============================================================== kayıt
   var IDLER = { okbulmaca: function () { okAc(); return true; }, blokKaydir: function () { bkAc(); return true; } };
   function ac(k) { if (!IDLER[k]) return false; var r = IDLER[k](); try { W.dispatchEvent(new CustomEvent("arena:game-start", { detail: { id: k } })); } catch (e) {} return r; }
-  W.ArenaBulmacaEk = { _bkCoz2: bkCoz2, ac: ac, kapat: kapat, acik: acik, _okUret: okUret, _bkUret: bkUret, _bkCoz: bkCoz, _bkKomsu: bkKomsu };
+  W.ArenaBulmacaEk = { _bkCoz2: bkCoz2, ac: ac, kapat: kapat, acik: acik, _okUret: okUret, _okKampanya:okKampanya, okProgress:function(m){m=Number(m)||okMod();if(m<1||m>4)m=okMod();var n=okSeviye(m);return {level:Math.min(OK_MAX,n),highest:Math.min(OK_MAX,n-1),completed:n>OK_MAX,record:n,mode:m};}, _bkUret: bkUret, _bkCoz: bkCoz, _bkKomsu: bkKomsu };
   W.ArenaMiniOyunlar = Object.assign({}, prev || {}, {
     ac: function (k) { if (IDLER[k]) return ac(k); return prev && prev.ac ? prev.ac(k) : false; },
     varMi: function (k) { return !!IDLER[k] || !!(prev && prev.varMi && prev.varMi(k)); },
