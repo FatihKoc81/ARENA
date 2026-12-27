@@ -49,6 +49,33 @@
     var s = []; for (var v = 1; v <= 9; v++) if (!var_[v]) s.push(v); return s;
   }
 
+  /* Only the final nine visible, logically forced cells can be auto-completed.
+     A contradiction, nonunique puzzle, or a step requiring guessing cancels the whole plan. */
+  var OTO_SINIR=9;
+  function otoPlan(tahta) {
+    if(!Array.isArray(tahta)||tahta.length!==81||tahta.some(function(x){return !Number.isInteger(x)||x<0||x>9;}))return null;
+    var bos=tahta.filter(function(x){return !x;}).length;
+    if(!bos||bos>OTO_SINIR||cozumSay(tahta,2)!==1)return null;
+    var b=tahta.slice(),plan=[],units=[];
+    for(var n=0;n<9;n++){
+      var row=[],col=[],box=[];
+      for(var j=0;j<9;j++){row.push(n*9+j);col.push(j*9+n);box.push((Math.floor(n/3)*3+Math.floor(j/3))*9+(n%3)*3+j%3);}
+      units.push(row,col,box);
+    }
+    while(plan.length<bos){
+      var a=Array.from({length:81},function(_,i){return adaylar(b,i);}),hit=null;
+      for(var i=0;i<81;i++)if(!b[i]&&a[i].length===1){hit={i:i,v:a[i][0]};break;}
+      if(!hit) for(var u=0;u<units.length&&!hit;u++)for(var v=1;v<=9&&!hit;v++){
+        var cells=units[u];if(cells.some(function(i){return b[i]===v;}))continue;
+        var opts=cells.filter(function(i){return a[i].indexOf(v)>=0;});
+        if(opts.length===1)hit={i:opts[0],v:v};
+      }
+      if(!hit)return null;
+      b[hit.i]=hit.v;plan.push(hit);
+    }
+    return plan;
+  }
+
   /* Doğru hücre puanı: 250'den başlar, oyunun 21. saniyesinden sonra her saniye 1 azalır (kayıtta 250 → 248 → 239 → 234), en az 50. */
   function hucrePuani(saniye) { return Math.max(50, 250 - Math.max(0, Math.floor(saniye) - 21)); }
 
@@ -123,7 +150,7 @@
     return { i: hedef, olaylar: yerlestir(st, hedef, st.cozum[hedef], 0) };
   }
 
-  var Motor = { ZORLUKLAR: ZORLUKLAR, HATA_SINIRI: HATA_SINIRI, RAKAM_BONUSU: RAKAM_BONUSU, cozumSay: cozumSay, uret: uret, adaylar: adaylar, hucrePuani: hucrePuani, yeniOyun: yeniOyun, kalan: kalan, yerlestir: yerlestir, notDegistir: notDegistir, sil: sil, geriAl: geriAl, hizliKalem: hizliKalem, ipucu: ipucu, komsuMu: komsuMu };
+  var Motor = { ZORLUKLAR: ZORLUKLAR, HATA_SINIRI: HATA_SINIRI, RAKAM_BONUSU: RAKAM_BONUSU, cozumSay: cozumSay, uret: uret, adaylar: adaylar, hucrePuani: hucrePuani, yeniOyun: yeniOyun, kalan: kalan, yerlestir: yerlestir, notDegistir: notDegistir, sil: sil, geriAl: geriAl, hizliKalem: hizliKalem, ipucu: ipucu, komsuMu: komsuMu, otoPlan:otoPlan, OTO_SINIR:OTO_SINIR };
   if (typeof module !== "undefined" && module.exports) module.exports = Motor;
   global.SudokuMotor = Motor;
   if (typeof document === "undefined") return;
@@ -171,9 +198,10 @@
     '.sdp-perde{position:absolute;inset:0;z-index:5;background:color-mix(in srgb,var(--sdp-bg) 92%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}.sdp-perde h2{margin:0;font:800 26px Nunito,system-ui,sans-serif;color:var(--sdp-given)}.sdp-perde p{margin:0;color:var(--sdp-text);font-size:15px;line-height:1.5}.sdp-perde .btn{min-width:210px;padding:14px 20px;border-radius:26px;background:var(--sdp-blue);color:#fff;font-weight:800;font-size:16px}.sdp-perde .btn.ikinci{background:var(--sdp-key);color:var(--sdp-given)}.sdp-perde .zr{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.sdp-perde .zr button{padding:9px 14px;border-radius:18px;background:var(--sdp-key);color:var(--sdp-given);font-weight:700}.sdp-perde .zr button.on{background:var(--sdp-blue);color:#fff}' +
     '.sdp:has(>.sdp-perde) .sdp-top{position:relative;z-index:6;pointer-events:none}.sdp:has(>.sdp-perde) .sdp-top [data-sd="geri"]{pointer-events:auto}' +
     '.sdp-grid .sdp-perde{background:var(--sdp-cell)}.sdp-grid .sdp-perde button{width:72px;height:72px;color:var(--sdp-blue)}' +
+    '.sdp-auto{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:78%;display:flex;align-items:center;justify-content:center;gap:5px;flex-direction:column;border-radius:14px;background:#169c39;color:white;padding:12px 10px;text-align:center;font-weight:800;box-shadow:0 5px 18px #0005;pointer-events:none}.sdp-auto span{font-size:clamp(14px,4vw,20px)}.sdp-auto button{pointer-events:auto;font-size:12px;border:1px solid #ffffffa0;border-radius:12px;padding:4px 10px;color:white}.sdp-c.oto{animation:sdpOto .42s ease-out;background:var(--sdp-hl);color:white;z-index:1}@keyframes sdpOto{0%{transform:scale(.74);opacity:.5}100%{transform:scale(1);opacity:1}}.sdp-auto-parca{position:absolute;z-index:3;left:50%;top:50%;pointer-events:none;width:8px;height:11px;border-radius:2px;animation:sdpKonfeti .85s ease-out both;animation-delay:var(--d);background:var(--c)}@keyframes sdpKonfeti{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}.sdp-check{position:absolute;left:50%;top:50%;z-index:4;transform:translate(-50%,-50%);width:60px;height:60px;border-radius:50%;background:#169c39;color:#fff;display:grid;place-items:center;font-size:36px;font-weight:900;box-shadow:0 2px 14px #0005}.sdp-auto-sec{display:flex;gap:10px;align-items:center;justify-content:center;color:var(--sdp-given);font-size:14px}.sdp-auto-sec input{accent-color:var(--sdp-blue);width:20px;height:20px}@media(prefers-reduced-motion:reduce){.sdp-c.oto,.sdp-auto-parca{animation:none!important}.sdp-auto-parca{display:none}.sdp-ucan{animation:none!important}}' +
     '@media(max-height:700px){.sdp-top{margin-top:0}.sdp-puan{margin-top:6px}.sdp-araclar{margin-top:10px}.sdp-tus{margin-top:10px}.sdp-tus button{height:54px}}';
 
-  var LS = { zorluk: "arenaSudokuZorluk", tema: "arenaSudokuTema", fav: "arenaSudokuFavori", palet: "arenaSudokuPaletGoruldu", seviye: "arenaSudokuLevel" };
+  var LS = { zorluk: "arenaSudokuZorluk", tema: "arenaSudokuTema", fav: "arenaSudokuFavori", palet: "arenaSudokuPaletGoruldu", seviye: "arenaSudokuLevel", oto:"arenaSudokuOtoTamamla_v1" };
   function oku(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function yaz(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
   function bicim(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
@@ -181,15 +209,16 @@
   function ses(tur) { try { if (global.Arena3D && global.Arena3D.sfx) global.Arena3D.sfx("miniSudoku", tur); } catch (e) {} }
   function titret(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
-  var kok, el, st, ui, zamanlayici, kapatFn;
+  var kok, el, st, ui, zamanlayici, kapatFn, otoTimer, puanNesil=0;
 
   function stilEkle() { if (document.getElementById("sdpStil")) return; var s = document.createElement("style"); s.id = "sdpStil"; s.textContent = CSS; document.head.appendChild(s); }
 
-  function gecen() { return ((ui.duraklatildi || Date.now()) - ui.basla - ui.molaToplam) / 1000; }
+  function gecen() { return ((ui.bitis || ui.duraklatildi || Date.now()) - ui.basla - ui.molaToplam) / 1000; }
 
   function baslat(zorluk) {
+    clearTimeout(otoTimer);puanNesil++;
     st = Motor.yeniOyun(zorluk || oku(LS.zorluk, "Kolay"));
-    ui = { secili: -1, secRakam: 0, rakamOnce: ui ? ui.rakamOnce : false, kalem: false, basla: Date.now(), molaToplam: 0, duraklatildi: 0, gosterilenPuan: 0, yanlis: null, ayarlar: false };
+    ui = { secili: -1, secRakam: 0, rakamOnce: ui ? ui.rakamOnce : false, kalem: false, basla: Date.now(), molaToplam: 0, duraklatildi: 0, gosterilenPuan: 0, yanlis: null, ayarlar: false, oto:false, otoPlan:null, otoSon:-1, otoGoster:false, bitis:0, zaferIslendi:false };
     ciz();
   }
 
@@ -214,6 +243,7 @@
     if (v && !st.verilen[i]) cls += " u";
     if (v && vurgu && v === vurgu) cls += " h";
     if (yan) cls += " y";
+    if(ui.otoSon===i)cls+=" oto";
     var ic = yan ? ui.yanlis.v : (v || "");
     if (!v && !yan && st.notlar[i]) {
       ic = '<span class="sdp-n">';
@@ -236,6 +266,8 @@
     h += '<div class="sdp-meta"><span>Hatalar: <span class="' + (st.hata ? "k" : "") + '">' + st.hata + '</span>/' + Motor.HATA_SINIRI + '</span><span>' + st.zorluk + '</span><span><span class="sdp-sure">' + sure(gecen()) + '</span><button data-sd="duraklat" aria-label="Duraklat">' + (ui.duraklatildi ? ICON.oynat : ICON.duraklat) + '</button></span></div>';
     h += '<div class="sdp-grid">';
     for (var i = 0; i < 81; i++) h += hucreHtml(i);
+    if(ui.oto&&!ui.duraklatildi)h+='<div class="sdp-auto" role="status" aria-live="polite"><span>Otomatik tamamlanıyor…</span><button data-sd="otoIptal">Elle tamamla</button></div>';
+    if(ui.otoGoster)h+='<div class="sdp-check" role="status" aria-label="Sudoku tamamlandı">✓</div>';
     if (ui.duraklatildi) h += '<div class="sdp-perde"><button data-sd="duraklat" aria-label="Devam">' + ICON.oynat + '</button><p>Oyun duraklatıldı</p></div>';
     h += '</div>';
     h += '<div class="sdp-alt"><button class="sdp-anahtar' + (ui.rakamOnce ? " on" : "") + '" data-sd="rakamOnce" aria-label="Önce rakam seç modu"><i>' + ICON.simsek + '</i></button></div>';
@@ -249,7 +281,7 @@
     h += '<div class="sdp-tus">';
     for (var n = 1; n <= 9; n++) { var k = Motor.kalan(st, n); h += '<button data-sd="rakam" data-n="' + n + '" class="' + (k === 0 ? "yok" : "") + (ui.rakamOnce && ui.secRakam === n ? " on" : "") + '"><b>' + n + '</b><small>' + k + '</small></button>'; }
     h += '</div>';
-    if (st.bitti) h += sonPerde();
+    if (st.bitti&&!ui.otoGoster) h += sonPerde();
     else if (ui.ayarlar) h += ayarPerde();
     el.innerHTML = h;
   }
@@ -261,7 +293,7 @@
 
   function ayarPerde() {
     var z = Motor.ZORLUKLAR.map(function (x) { return '<button data-sd="zorluk" data-z="' + x + '" class="' + (x === oku(LS.zorluk, "Kolay") ? "on" : "") + '">' + x + '</button>'; }).join("");
-    return '<div class="sdp-perde"><h2>Ayarlar</h2><p>Zorluk (yeni oyunda geçerli)</p><div class="zr">' + z + '</div><button class="btn" data-sd="yeni">Yeni Oyun Başlat</button><button class="btn ikinci" data-sd="ayarlar">Kapat</button></div>';
+    return '<div class="sdp-perde"><h2>Ayarlar</h2><p>Zorluk (yeni oyunda geçerli)</p><div class="zr">' + z + '</div><label class="sdp-auto-sec"><input type="checkbox" data-sd="otoAyar" '+(oku(LS.oto,"1")==="1"?"checked":"")+'>Son 9 kesin hücreyi otomatik tamamla</label><button class="btn" data-sd="yeni">Yeni Oyun Başlat</button><button class="btn ikinci" data-sd="ayarlar">Kapat</button></div>';
   }
 
   function ucanYazi(hedef, metin) {
@@ -281,16 +313,17 @@
     try { if (global.ArenaSeri) global.ArenaSeri.kazandi("miniSudoku"); } catch (e) {}
   }
   function puanSay() {
-    var hedef = st.puan, bas = ui.gosterilenPuan, t0 = performance.now();
+    var hedef = st.puan, bas = ui.gosterilenPuan, t0 = performance.now(), gen=++puanNesil, oyun=st;
     if (hedef === bas) return;
     (function adim(t) {
+      if(gen!==puanNesil||st!==oyun||!el||!document.body.contains(el))return;
       var o = Math.min(1, (t - t0) / 700); ui.gosterilenPuan = Math.round(bas + (hedef - bas) * (1 - Math.pow(1 - o, 3)));
       var p = el && el.querySelector(".sdp-pd"); if (p) p.textContent = bicim(ui.gosterilenPuan);
       if (o < 1 && st.puan === hedef) requestAnimationFrame(adim);
     })(t0);
   }
 
-  function olaylariIsle(olaylar) {
+  function olaylariIsle(olaylar,auto) {
     var gec = [];
     olaylar.forEach(function (o) {
       if (o.tur === "yanlis") {
@@ -300,10 +333,45 @@
       else if (o.tur === "rakamBitti") {
         var v = o.v; gec.push(function () { var t = el.querySelector('[data-sd=rakam][data-n="' + v + '"]'); if (t) { t.classList.remove("yok"); t.style.visibility = "visible"; t.innerHTML = ""; t.style.background = "transparent"; ucanYazi(t, "+" + o.puan); setTimeout(function () { t.style.visibility = ""; }, 1050); } });
         if (ui.rakamOnce && ui.secRakam === v) ui.secRakam = sonrakiRakam(v);
-      } else if (o.tur === "kazandi") { ses("win"); yaz(LS.seviye, Number(oku(LS.seviye, 1)) + 1); zaferPuani(); }
+      } else if (o.tur === "kazandi"&&!ui.zaferIslendi) { ui.zaferIslendi=true;ui.bitis=Date.now();ses("win"); yaz(LS.seviye, Number(oku(LS.seviye, 1)) + 1); zaferPuani(); if(auto){ui.oto=false;ui.otoGoster=true;} }
       else if (o.tur === "kaybetti") ses("lose");
     });
     ciz(); gec.forEach(function (f) { f(); }); puanSay();
+    if(auto&&ui.otoGoster){konfeti();var oyun=st, durum=ui;clearTimeout(otoTimer);otoTimer=setTimeout(function(){if(st===oyun&&ui===durum&&el&&document.body.contains(el)){ui.otoGoster=false;ui.otoSon=-1;ui.gosterilenPuan=st.puan;ciz();}},800);}
+
+  }
+
+  function konfeti(){
+    if(!el||global.matchMedia&&global.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    var grid=el.querySelector(".sdp-grid");if(!grid)return;
+    var colors=["#50c9f2","#ffd05b","#ff7169","#68d991","#ad9af4"];
+    for(var i=0;i<22;i++){var c=document.createElement("i"),a=i*2.399963;
+      c.className="sdp-auto-parca";c.setAttribute("aria-hidden","true");
+      c.style.setProperty("--x",Math.round(Math.cos(a)*(70+(i%5)*22))+"px");
+      c.style.setProperty("--y",Math.round(Math.sin(a)*(70+(i%5)*22))+"px");
+      c.style.setProperty("--c",colors[i%colors.length]);c.style.setProperty("--d",(i%4)*.035+"s");c.style.setProperty("--r",(i*67)+"deg");grid.appendChild(c);
+      setTimeout(function(n){if(n.parentNode)n.parentNode.removeChild(n);},1050,c);
+    }
+  }
+  function otoIptal(){clearTimeout(otoTimer);ui.oto=false;ui.otoPlan=null;ui.otoSon=-1;ui.otoGoster=false;ciz();}
+  function otoAdim(oyun,durum){
+    if(st!==oyun||ui!==durum||!el||!document.body.contains(el)||!ui.oto)return;
+    if(ui.duraklatildi)return;
+    if(st.bitti||ui.yanlis||!ui.otoPlan||!ui.otoPlan.length){otoIptal();return;}
+    var adim=ui.otoPlan.shift();
+    // The planner uses only the visible grid. The engine additionally checks the number
+    // matches the saved unique solution before scoring it. A mismatch never creates an error.
+    if(st.tahta[adim.i]||st.verilen[adim.i]||st.cozum[adim.i]!==adim.v){otoIptal();return;}
+    ui.otoSon=ui.secili=adim.i;if(ui.rakamOnce)ui.secRakam=adim.v;
+    var olay=Motor.yerlestir(st,adim.i,adim.v,gecen());if(!olay.some(function(o){return o.tur==="dogru";})){otoIptal();return;}
+    olaylariIsle(olay,true);
+    if(!st.bitti)otoTimer=setTimeout(function(){otoAdim(oyun,durum);},180);
+  }
+  function otoBaslat(){
+    if(oku(LS.oto,"1")!=="1"||ui.oto||ui.yanlis||ui.kalem||ui.duraklatildi||st.bitti)return;
+    var plan=Motor.otoPlan(st.tahta);if(!plan||!plan.length||plan.some(function(a){return st.cozum[a.i]!==a.v||st.verilen[a.i];}))return;
+    ui.oto=true;ui.otoPlan=plan;ui.otoSon=-1;ciz();konfeti();
+    var oyun=st,durum=ui;otoTimer=setTimeout(function(){otoAdim(oyun,durum);},300);
   }
 
   function yanlisSil(i) { if (ui.yanlis && ui.yanlis.i === i) { ui.yanlis = null; ciz(); return true; } return false; }
@@ -313,15 +381,18 @@
     if (ui.yanlis && ui.yanlis.i === i && ui.yanlis.v === v) { yanlisSil(i); return; }
     if (ui.yanlis && !ui.kalem) ui.yanlis = null;
     if (ui.kalem) { if (Motor.notDegistir(st, i, v)) ciz(); return; }
-    olaylariIsle(Motor.yerlestir(st, i, v, gecen()));
+    var olay=Motor.yerlestir(st, i, v, gecen());olaylariIsle(olay);if(olay.some(function(o){return o.tur==="dogru";}))otoBaslat();
   }
 
   function tikla(e) {
     var b = e.target.closest("[data-sd]"); if (!b || !el || !el.contains(b)) return;
     e.preventDefault(); e.stopPropagation();
     var a = b.dataset.sd, i = Number(b.dataset.i), n = Number(b.dataset.n);
-    if (a === "geri") { clearInterval(zamanlayici); el = null; if (kapatFn) kapatFn(); return; }
-    if (a === "duraklat") { if (st.bitti) return; if (ui.duraklatildi) { ui.molaToplam += Date.now() - ui.duraklatildi; ui.duraklatildi = 0; } else ui.duraklatildi = Date.now(); ciz(); return; }
+    if (a === "geri") { clearInterval(zamanlayici);clearTimeout(otoTimer);puanNesil++;el = null; if (kapatFn) kapatFn(); return; }
+    if(a==="otoIptal"){otoIptal();return;}
+    if (a === "duraklat") { if (st.bitti) return; if (ui.duraklatildi) { ui.molaToplam += Date.now() - ui.duraklatildi; ui.duraklatildi = 0; if(ui.oto){var oyun=st,durum=ui;clearTimeout(otoTimer);otoTimer=setTimeout(function(){otoAdim(oyun,durum);},180);} } else {ui.duraklatildi = Date.now();clearTimeout(otoTimer);} ciz(); return; }
+    if(ui.oto||ui.otoGoster)return;
+    if(a==="otoAyar"){yaz(LS.oto,oku(LS.oto,"1")==="1"?"0":"1");ciz();return;}
     if (a === "favori") { yaz(LS.fav, oku(LS.fav, "0") === "1" ? "0" : "1"); ciz(); return; }
     if (a === "tema") { yaz(LS.palet, "1"); yaz(LS.tema, oku(LS.tema, "koyu") === "acik" ? "koyu" : "acik"); ciz(); return; }
     if (a === "paylas") { var m = "ARENA Sudoku Pro — " + st.zorluk + " bulmacada puanım: " + bicim(st.puan); try { if (navigator.share) navigator.share({ title: "ARENA Sudoku", text: m }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(m); } catch (x) {} return; }
@@ -351,7 +422,7 @@
 
   document.addEventListener("click", function (e) { if (el && el.contains(e.target)) tikla(e); }, true);
   document.addEventListener("keydown", function (e) {
-    if (!el || !document.body.contains(el) || !st || st.bitti || ui.duraklatildi) return;
+    if (!el || !document.body.contains(el) || !st || st.bitti || ui.duraklatildi || ui.oto || ui.otoGoster) return;
     if (/^[1-9]$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); rakamGir(ui.secili, Number(e.key)); }
     else if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); e.stopPropagation(); if (Motor.sil(st, ui.secili)) ciz(); }
   }, true);
