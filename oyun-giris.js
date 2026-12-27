@@ -11,12 +11,12 @@
   var V = "1";
   // bot: bota karşı mod var; solo: tek kişilik; online: gerçek online mod var
   var OYUN = {
-    ipUstasi: { ad: "İp Ustası", arka: "#4b2d17", tur: "solo", genel: true, soloOnly: true, kural: "Renkli iplerin uçlarını sürükleyerek ya da önce uca, sonra boş yuvaya dokunarak taşı. Hiçbir ip bir diğerini kesmemeli. İpucu, geri al ve yeniden başlat düğmeleri vardır. Zorluk seçimi bölümdeki ip sayısını ve başlangıç düzenini değiştirir; ilerleme yerel kaydedilir." },
+    ipUstasi: { ad: "İp Ustası", arka: "#4b2d17", tur: "solo", genel: true, soloOnly: true, kural: "Renkli iplerin uçlarını sürükleyerek ya da önce uca, sonra boş yuvaya dokunarak taşı. Hiçbir ip bir diğerini kesmemeli. İpucu, geri al ve yeniden başlat düğmeleri vardır. 1000 bölümlük serüvende ip ve düğüm karmaşıklığı ilerledikçe artar; her bölüm çözülebilir ve ilerleme yerel kaydedilir." },
     bilardo: { ad: "Bilardo", arka: "#010e19", tur: "bot", kural: "8 top bilardo: bota karşı ya da online iki kişi.<br>Nişan için hedef topa dokun ya da parmağını masada kaydır; vurmak için soldaki ıstakayı aşağı çekip bırak. Sağ üstteki beyaz toptan vuruş noktasını seç, soldaki ıstaka standına dokunup ıstakanı değiştir.<br>İlk soktuğun tür (düz renkli ya da çizgili) senin grubun olur; önce kendi topuna vurmalısın.<br>Kendi toplarını bitirince siyah 8'i sok. Siyah erken girerse kaybedersin." },
     mangala: { ad: "Mangala", arka: "#16060d", tur: "bot", kural: "Türk mangalası: bota karşı ya da online iki kişi.<br>Kendi kuyularından birine dokun; taşlar sırayla birer birer dağıtılır.<br>Oyun bitince hazinesinde en çok taş olan kazanır." },
     kartParti: { ad: "Kart Partisi", arka: "#10051a", tur: "bot", kural: "3 bota karşı ya da online iki kişi.<br>Ortadaki kartın rengini ya da sayısını eşle.<br>+2, +4, yön ve engel kartlarıyla rakiplerini zorla; renk kartı rengi seçtirir.<br>Elindeki kartları ilk bitiren kazanır." },
     kuleZipla: { ad: "Helix Drop", arka: "#060a1c", tur: "solo", kural: "Kuleyi parmağınla sağa sola döndür.<br>Top boşluklardan aşağı düşsün; kırmızı katlara değerse oyun biter.<br>Dibe ulaşınca sonraki seviyeye geçersin.<br>Online: herkes aynı kuleyle aynı anda başlar, en yüksek puan kazanır." },
-    renkYolu: { ad: "Renk Yolu", arka: "#090816", tur: "solo", kural: "Noktadan başla, parmağınla yol çiz ve yıldıza ulaş.<br>Bölüm, tüm kareler dolduğunda biter.<br>Online: herkese aynı bölümler gelir, süre bitince en çok bölüm çözen kazanır." }
+    renkYolu: { ad: "Renk Yolu", arka: "#090816", tur: "solo", kural: "Noktadan başla, parmağınla yol çiz ve yıldıza ulaş.<br>1000 bölümlük serüvende tahta büyür, renk ve yol karmaşıklığı artar; tüm kareler dolduğunda bölüm biter.<br>Online: herkese aynı bölümler gelir, süre bitince en çok bölüm çözen kazanır." }
   };
   // Kendi girişi olan ya da tek ekranlı oyunlar bu ekranı kullanmaz
   var HARIC = { okey: 1, yuzbir: 1, batak: 1, canliSalon: 1, milyoner: 1, bilgiDuellosu: 1, tankBattleCity: 1, superPati: 1 };
@@ -65,8 +65,10 @@
   function basarim() {
     var o = bilgi(sec), s;
     if (sec === "ipUstasi") {
-      var rp=oku("arenaIpUstasi_v1",{}), vals=Object.values(rp.records||{}).filter(Number.isInteger);
-      s="Ulaştığın seviye: <b>"+(Number.isInteger(rp.level)?rp.level:1)+"</b><br>Tamamlanan bölüm: <b>"+vals.length+"</b><br>En az hamle: <b>"+(vals.length?Math.min.apply(null,vals):"—")+"</b>";
+      var rp=oku("arenaIpUstasi_v1",{})||{}, rr=rp.records||{}, vals=Object.values(rr).filter(Number.isInteger);
+      var lv=Math.min(1000,Math.max(1,Number(rp.level)||1)), done=Object.keys(rr).map(function(k){return Number(k.split(":").pop());}).filter(function(n){return Number.isInteger(n)&&n>=1&&n<=1000;});
+      var onceki=Number(rp.legacyHighestLevel)||Number(rp.level)||1;
+      s="Ulaştığın bölüm: <b>"+lv+" / 1000</b><br>Tamamlanan kayıtlı bölüm: <b>"+new Set(done).size+"</b><br>En az hamle: <b>"+(vals.length?Math.min.apply(null,vals):"—")+"</b>"+(done.includes(1000)?"<br>Son bölüm tamamlandı!":"")+(onceki>1000?"<br>Önceki seri rekorun: <b>"+onceki+"</b>":"");
     } else if (o.genel) {
       var op = window.ArenaEslesme ? window.ArenaEslesme.oyunPuani(sec) : 0;
       s = "Bu oyundaki puanın: <b>" + op + "</b>" + (window.ArenaZorluk && window.ArenaZorluk.var(sec) ? "<br>Seçili zorluk: <b>" + window.ArenaZorluk.ad(window.ArenaZorluk.al(sec)) + "</b>" : "");
@@ -74,7 +76,7 @@
     else if (sec === "bilardo" || sec === "mangala") { s = oku(sec === "bilardo" ? "arena_bl_skor" : "arena_mg_skor", [0, 0]); s = "Kazandığın: <b>" + (s[0] | 0) + "</b><br>Botun kazandığı: <b>" + (s[1] | 0) + "</b>"; }
     else if (sec === "kartParti") { s = oku("arena_kp_stat", { o: 0, k: 0 }); s = "Oynanan el: <b>" + (s.o | 0) + "</b><br>Kazandığın: <b>" + (s.k | 0) + "</b>"; }
     else if (sec === "kuleZipla") s = "En yüksek puan: <b>" + (oku("arena_kz_en", 0) | 0) + "</b><br>Ulaştığın seviye: <b>" + (oku("arena_kz_sev", 1) | 0) + "</b>";
-    else if (sec === "renkYolu") s = "Ulaştığın seviye: <b>" + (oku("arena_ry_sev", 1) | 0) + "</b>";
+    else if (sec === "renkYolu") {var rn=Number(oku("arena_ry_sev",1))||1;s=rn>1000?"<b>1000 bölüm tamamlandı!</b>":"Ulaştığın bölüm: <b>"+Math.min(1000,Math.max(1,Math.floor(rn)))+" / 1000</b>";}
     pencere("🏆 " + o.ad + " · Başarımlar", s);
   }
 
@@ -114,8 +116,9 @@
     }
   }
 
+  function removed304(id) { return id==="blokbulmaca" || id==="halkalar"; }
   function ac(id) {
-    if (!(OYUN[id] || (!HARIC[id] && (H().defs || {})[id]))) return false;
+    if (removed304(id) || !(OYUN[id] || (!HARIC[id] && (H().defs || {})[id]))) return false;
     css();
     if (!root) {
       root = document.createElement("div"); root.id = "ogEkran"; document.body.appendChild(root);
@@ -133,5 +136,5 @@
     return true;
   }
   document.addEventListener("anasayfa", function () { if (acik()) kapat(true); });
-  window.ArenaOyunGiris = { ac: ac, acik: acik, var: function (id) { return !!(OYUN[id] || (!HARIC[id] && (H().defs || {})[id])); }, kapatForLaunch: function(){return kapat(true)}, kapat: function () { return kapat(); }, geri: function () { return kapat(); } };
+  window.ArenaOyunGiris = { ac: ac, acik: acik, var: function (id) { return !removed304(id) && !!(OYUN[id] || (!HARIC[id] && (H().defs || {})[id])); }, kapatForLaunch: function(){return kapat(true)}, kapat: function () { return kapat(); }, geri: function () { return kapat(); } };
 })();
