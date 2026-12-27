@@ -11,7 +11,7 @@ const p=await load('next');const after=await snapshot(p);const keep=a=>a.filter(
 for(const k of ['active','defs','cards','mini','rooms'])assert.deepEqual(after[k],keep(before[k]),'No unrelated active/order/registration change: '+k);
 assert.deepEqual(after.categories,before.categories.map(c=>({id:c.id,games:keep(c.games)})));assert.equal(after.active.length,30);assert.equal(new Set(after.cards).size,30);
 for(const id of removed){
- const rejected=await p.evaluate(id=>({launch:ArenaHub.launchGame(id),direct:ArenaOyunAc(id),entry:ArenaOyunGiris.ac(id),entryVar:ArenaOyunGiris.var(id),mini:ArenaMiniOyunlar.ac(id),miniVar:ArenaMiniOyunlar.varMi(id),room:ArenaOda.ac(id),create:ArenaOda.kurKod(id),fast:ArenaOda.hizli(id),invite:ArenaOda.davetGeldi({oyun:id,kod:'ABCDE'}),inviteOpen:ArenaOda.davetAc({oyun:id,kod:'ABCDE'}),difficulty:ArenaZorluk.var(id),reRegister:ArenaOyunlar2.ekle(id,{ad:'should not exist'},()=>{},()=>{}),duelRegister:Arena.kaydet(id,{ad:'should not exist'})}),id);
+ const rejected=await p.evaluate(id=>({launch:ArenaHub.launchGame(id),direct:ArenaOyunAc(id),entry:ArenaOyunGiris.ac(id),entryVar:ArenaOyunGiris.var(id),mini:ArenaMiniOyunlar.ac(id),miniVar:ArenaMiniOyunlar.varMi(id),room:ArenaOda.ac(id),create:ArenaOda.kurKod(id),fast:ArenaOda.hizli(id),invite:ArenaOda.davetGeldi({oyun:id,kod:'ABCDE'}),inviteOpen:ArenaOda.davetAc({oyun:id,kod:'ABCDE'}),difficulty:ArenaZorluk.var(id),reRegister:ArenaOyunlar2.ekle(id,{ad:'should not exist'},()=>{},()=>{}),duelRegister:Arena.kaydet(id,{ad:'should not exist'}),tankDirect:ArenaTankBattleCity.ac(id)}),id);
  for(const [k,v] of Object.entries(rejected))assert.equal(v,false,id+' '+k);
  assert.equal(await p.evaluate(()=>typeof window.ArenaHalkalar?.oyna), 'undefined');
 }
