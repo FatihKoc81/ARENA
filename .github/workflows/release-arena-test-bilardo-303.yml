@@ -1,0 +1,69 @@
+name: Publish exact verified ARENA Test Bilardo 303
+on:
+  push:
+    branches: [candidate/arena-test-bilardo-303]
+    paths: ['.github/workflows/release-arena-test-bilardo-303.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish-test:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-bilardo-303' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Require exact fully verified compile, API31 voice and API34 upgrade jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/ARENA; build=43276df711b55345bf1f5b57114f224a33e508e7; run=52153305416
+          retry_build=19c3ab80d2f17aa1f483faa2b008166c26fa1bc7; retry_run=52154169104
+          test "$(gh api repos/$repo/compare/$build...$GITHUB_SHA --jq '.files[].filename' | sort)" = "$(printf '%s\n' '.github/workflows/release-arena-test-bilardo-303.yml' '.github/workflows/retry-native-bilardo-303.yml' 'tests/OfflineGamepads303Instrumentation.java' | sort)"
+          test "$(gh api repos/$repo/compare/$retry_build...$GITHUB_SHA --jq '.files[].filename')" = '.github/workflows/release-arena-test-bilardo-303.yml' 
+          test "$(gh api repos/$repo/actions/runs/$run --jq .head_sha)" = "$build"
+          # Original compile and API31 gates must pass; the exact same APK then
+          # passed the separate API34 fixture retry, with only test synchronization changed.
+          test "$(gh api repos/$repo/actions/runs/$retry_run --jq .head_sha)" = "$retry_build"
+          test "$(gh api repos/$repo/actions/runs/$retry_run --jq .conclusion)" = success
+          gh api "repos/$repo/actions/runs/$run/jobs?filter=all&per_page=100" > gates.json
+          for job in compile native-android12-voice; do test "$(jq -r --arg j "$job" '[.jobs[]|select(.name==$j)]|sort_by(.id)|last|.conclusion' gates.json)" = success; done
+          gh api "repos/$repo/actions/runs/$retry_run/jobs?filter=all&per_page=100" --jq '.jobs[]|select(.name=="native")|.conclusion' | grep -Fx success
+          gh api repos/$repo/actions/runs/$run/artifacts --jq '.artifacts[] | select(.id==17992919567 and .name=="ARENA-Test-1.0.303-signed" and .expired==false and .digest=="sha256:1cc43b1259f37f77a31a1dda402e040c46fe42d61721e33b228584b7abed77a0") | .id' | grep -Fx 17992919567
+          if gh api repos/$repo/git/ref/tags/arena-test-entry-303 >/dev/null 2>tagcheck.err; then echo 'Dedicated release already exists; never overwrite'; exit 1; else grep -q 'HTTP 404' tagcheck.err; fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '52153305416'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.303-signed
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify exact signed APK and package upgrade identity
+        run: |
+          set -euo pipefail
+          echo '8b50c052ede349781359fe680aa499558997e3e8008de0ac1f21c142a0809aa0  ArenaTest.apk' | sha256sum --check --strict
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1464' versionName='1.0.303'"
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "application-label:'ARENA Test'"
+      - name: Publish immutable dedicated Test release and verify public APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.txt <<'NOTES'
+          ARENA Test 1.0.303: Bilardo Hemen Oyna kopmuş oda ilanında takılmaz, farklı seviyedeki gerçek rakibi engellemez, sunucu bağlantısı kurulunca sayaç başlar, süre sonunda onaylanan gerçek maç korunur. Aynı hesap iki ayrı oyuncu sayılmaz ve Türkçe uyarı gösterilir. Gerçek Firebase emülatöründe eski sürüm arızası ve yeni bağımsız hesaplar, farklı seviyeler, bağlantı gecikmesi, yeniden bağlantı, karışık sürümler, son saniye eşleşmesi ve çevrimdışı iptal denetlendi. Fiziksel telefonlar ve canlı kurallar doğrulanmadı. Önceki Batak, Türkçe ses ve Gamepad işlevleri korunur; Play sürümü ayrı kalır.
+          versionCode=1464
+          versionName=1.0.303
+          testPackage=com.fatihkoc.arena.mobile.test
+          signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+          sha256=8b50c052ede349781359fe680aa499558997e3e8008de0ac1f21c142a0809aa0
+          NOTES
+          gh release create arena-test-entry-303 ArenaTest.apk --repo FatihKoc81/ARENA --target 43276df711b55345bf1f5b57114f224a33e508e7 --title 'ARENA Test 1.0.303 - Bilardo gerçek eşleşme' --notes-file release-notes.txt --prerelease --latest=false
+          test "$(gh api repos/FatihKoc81/ARENA/git/ref/tags/arena-test-entry-303 --jq .object.sha)" = 43276df711b55345bf1f5b57114f224a33e508e7
+          gh api repos/FatihKoc81/ARENA/releases/tags/arena-test-entry-303 --jq 'select(.prerelease==true and .draft==false) | .assets[] | select(.name=="ArenaTest.apk" and .digest=="sha256:8b50c052ede349781359fe680aa499558997e3e8008de0ac1f21c142a0809aa0") | .browser_download_url' | grep -Fx 'https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-303/ArenaTest.apk'
+          status=$(curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 180 --output released.apk --write-out '%{http_code}' https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-303/ArenaTest.apk)
+          test "$status" = 200
+          echo '8b50c052ede349781359fe680aa499558997e3e8008de0ac1f21c142a0809aa0  released.apk' | sha256sum --check --strict
