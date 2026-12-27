@@ -37,7 +37,7 @@ ipUstasi:{name:'İp Ustası',icon:'🧶',desc:'İpleri çöz, kesişmeleri kald�
 
 satranc:{name:'Satranç',icon:'♞',desc:'Bota karşı ya da online klasik satranç',re:/__arena_satranc__/i},
 xox:{name:'XOX',icon:'❌',desc:'3×3, 5×5, 7×7 · bot ya da iki kişi',re:/__arena_xox__/i},
-okbulmaca:{name:'Ok Labirenti',icon:'➡️',desc:'Önü açık oka dokun, labirenti temizle · 3 can',re:/__arena_ok__/i},matBulmaca:{name:'Matematik Bulmaca',icon:'🧮',desc:'Kesişen işlemleri sayılarla tamamla · 4 zorluk',re:/__arena_matbulmaca__/i},yapboz:{name:'Yapboz',icon:'🧩',desc:'Gerçek yapboz parçaları · 12-108 parça · kendi fotoğrafın',re:/__arena_yapboz__/i},blokKaydir:{name:'SlideKey',icon:'🟥',desc:'Tahta blokları kaydır, kırmızıyı çıkışa ulaştır',re:/__arena_blokkaydir__/i},
+okbulmaca:{name:'Ok Labirenti',icon:'➡️',desc:'Önü açık oku çıkar · her zorlukta ayrı 1000 bölüm',re:/__arena_ok__/i},matBulmaca:{name:'Matematik Bulmaca',icon:'🧮',desc:'Kesişen işlemleri sayılarla tamamla · 4 zorluk',re:/__arena_matbulmaca__/i},yapboz:{name:'Yapboz',icon:'🧩',desc:'Gerçek yapboz parçaları · 12-108 parça · kendi fotoğrafın',re:/__arena_yapboz__/i},blokKaydir:{name:'SlideKey',icon:'🟥',desc:'Tahta blokları kaydır, kırmızıyı çıkışa ulaştır',re:/__arena_blokkaydir__/i},
 solitaire:{name:'Solitaire',icon:'🃏',desc:'Klasik kart sıralama',re:/__arena_solitaire__/i},
 connectFour:{name:'Dörtlü Düello',icon:'🔴',desc:'Dört taşı yan yana getir',re:/__arena_extra_c4__/i},
 minesweeper:{name:'Mayın Avcısı',icon:'💣',desc:'Sayı ipuçlarıyla mayınları bul',re:/__arena_extra_mines__/i},
