@@ -7,7 +7,7 @@
   const theme={
     tetrisPro:["#162460","#392073","#080d28",""],
     kuleZipla:["#17486c","#353b6c","#0b172e",""],
-    renkYolu:["#1a345b","#4d286b","#100d31",""],
+    renkYolu:["#10141d","#090c12","#030509",""],
     kartParti:["#703339","#232753","#160e29",""],
     bilardo:["#234d45","#1b3f35","#101a27",""],
     mangala:["#694726","#563132","#24151d",""],
@@ -92,11 +92,8 @@
       b+=orb(560,369,47,"#ffcf45")+circle(560,369,68,"none","stroke='#ffe688' stroke-opacity='.25' stroke-width='12'");
       a=shadow(b);
     }else if(id==="renkYolu"){
-      const x=170,y=399,sz=112;let b=rect(140,365,620,620,33,"#142841","stroke='#5f68b8' stroke-width='6'")+grid(5,5,x,y,sz,(i,j,x,y)=>rect(x,y,106,106,15,"#283656","stroke='#52618b' stroke-width='3'"));
-      const paths=[["#36d9f0","M223 452 H447 V676 H671"],["#f7bb48","M671 452 V564 H559"],["#a86bff","M223 900 V788 H335 V676"],["#5ee68a","M447 900 H671 V788"]];
-      b+=paths.map(([c,d])=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="8" stroke-linecap="round"/>').join("");
-      b+=orb(223,452,31,"#36d9f0")+txt(671,676,"★",62)+"";
-      a=shadow(group(b,"rotate(-5 450 660)"));
+      // Same original icon embedded without any third-party branding.
+      a='<image href="assets/game-art/oyun-renkYolu.svg?v=306" x="130" y="350" width="640" height="640"/>';
     }else if(id==="snake"){
       const x=152,y=407,s=57;let b=rect(120,379,660,598,38,"#112b32","stroke='#3e9264' stroke-width='8'")+grid(10,10,x,y,s,(i,j,x,y)=>rect(x,y,51,51,8,"#1d4038","opacity='.75'"));
       [[1,7],[2,7],[3,7],[3,6],[3,5],[4,5],[5,5],[6,5],[6,4],[6,3],[7,3],[8,3]].forEach(([i,j],n)=>b+=tile(x+i*s,y+j*s,51,51,n===11?"#b7fb63":"#64d657",""));
@@ -134,7 +131,7 @@
   function scene(id){
     const t=theme[id];if(!t)return null;
     const [top,mid,bottom,asset]=t;
-    const branded=["tetrisPro","blokbulmaca","blokKaydir","halkalar","ipUstasi"].includes(id);
+    const branded=["tetrisPro","blokbulmaca","blokKaydir","halkalar","ipUstasi","renkYolu"].includes(id);
     let stars="";
     for(let i=0;i<42;i++){const x=(i*173+29)%900,y=(i*101+16)%1500,r=1.3+(i%4)*.7;stars+=circle(x,y,r,"#fff4d8","opacity='"+(.13+(i%5)*.035)+"'");}
     const svg='<svg viewBox="0 0 900 2000" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'+
@@ -150,7 +147,7 @@
       '<path d="M0 1300 180 1220 340 1290 560 1190 750 1280 900 1220V2000H0Z" fill="#0a1727" opacity=".28"/>'+
       stars+'<ellipse cx="450" cy="1120" rx="398" ry="83" fill="#080d1d" opacity=".22"/>'+(asset||branded?"":custom(id))+'</svg>';
     if(id==="bilardo")return {svg:"",fullImage:"assets/entry-art/bilardo.webp",top,mid,bottom};
-    return {svg, image:branded?"assets/game-art/oyun-"+id+".svg?v="+(id==="halkalar"?"297":"294"):asset?"assets/kart-ref/"+asset+".webp":"", top, mid, bottom};
+    return {svg, image:branded?"assets/game-art/oyun-"+id+".svg?v="+(id==="renkYolu"?"306":id==="halkalar"?"297":"294"):asset?"assets/kart-ref/"+asset+".webp":"", top, mid, bottom};
   }
   window.ArenaEntryArt={scene,ids:Object.keys(theme)};
 })();
