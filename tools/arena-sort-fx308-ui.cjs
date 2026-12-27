@@ -1,0 +1,61 @@
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
+const baseDir=path.resolve(process.env.ARENA_OLD_ROOT||'/tmp/arena307/web'),newDir=path.resolve(process.env.ARENA_NEW_ROOT||'/tmp/arena308/web'),out=process.env.SCREENSHOT_DIR||require('os').tmpdir();
+const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),old=u.pathname.startsWith('/old/'),name=u.pathname.split('/').pop();
+ if(name==='fixture.html'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>body{margin:0;background:#101827}</style></head><body><script src="mini-oyunlar.js"></script><script src="arena-fx.js"></script></body></html>')}
+ if(!['mini-oyunlar.js','arena-fx.js'].includes(name)){res.statusCode=404;return res.end()}
+ res.setHeader('Content-Type','application/javascript; charset=utf-8');res.end(fs.readFileSync(path.join(old?baseDir:newDir,name)));
+});
+const col=c=>c.find(k=>['r','g','b','y','p','o','c','m','w','l'].includes(k));
+function move(b,i,j){if(i===j||!b[i].length||b[j].length>=4||b[j].length&&b[j].at(-1)!==b[i].at(-1))return null;
+ const n=b.map(x=>x.slice()),c=n[i].at(-1);let count=0;while(n[i].at(-1)===c&&n[j].length<4)n[j].push(n[i].pop()),count++;
+ return {b:n,count}}
+function key(b){return b.map(x=>x.join('')).sort().join('|')}
+function solve(b){const q=[{b,p:[]}],seen=new Set([key(b)]);for(let t=0;t<q.length&&t<100000;t++){let x=q[t];if(x.b.every(a=>!a.length||a.length===4&&a.every(v=>v===a[0])))return x.p;for(let i=0;i<b.length;i++)for(let j=0;j<b.length;j++){let y=move(x.b,i,j);if(!y)continue;const k=key(y.b);if(seen.has(k))continue;seen.add(k);q.push({b:y.b,p:[...x.p,[i,j]]})}}throw Error('solver exhausted '+q.length)}
+async function main(){
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BINARY,args:['--no-sandbox']});try{
+ const ctx=await browser.newContext({viewport:{width:432,height:960},isMobile:true,hasTouch:true}),page=await ctx.newPage(),errs=[];page.on('pageerror',e=>errs.push(String(e)));let cdp=await ctx.newCDPSession(page);
+ async function start(style,old=false,level=2){await page.goto(base+(old?'/old/':'/new/')+'fixture.html');await page.evaluate(({style,level})=>{localStorage.setItem('arenaSfx','off');localStorage.setItem('arenaSortLevel_colorSort',String(level));window.__sortStyle=style;window.wins=0;window.addEventListener('arena:win',()=>wins++);if(!ArenaMiniOyunlar.ac('colorSort'))throw Error('entry failed')},{style,level});await page.locator('.mg-sort-tube').first().waitFor();await page.waitForTimeout(100);}
+ async function board(){return page.locator('.mg-sort-tube').evaluateAll(els=>els.map(e=>Array.from(e.querySelectorAll('.mg-ball,.mg-liquid:not(.empty)')).map(x=>x.className.split(' ').find(k=>['r','g','b','y','p','o','c','m','w','l'].includes(k)))))}
+ const tube=i=>page.locator('.mg-sort-tube[data-i="'+i+'"]');
+ async function tap(i,j){await tube(i).tap();await tube(j).tap();await page.waitForTimeout(80);}
+ async function drag(i,j,{outside=false,cancel=false}={}){const a=await tube(i).boundingBox(),z=await tube(j).boundingBox(),p={x:a.x+a.width/2,y:a.y+a.height*.65},r=outside?{x:12,y:450}:{x:z.x+z.width/2,y:z.y+z.height*.65};await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p]});for(let t=1;t<=6;t++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:p.x+(r.x-p.x)*t/6,y:p.y+(r.y-p.y)*t/6}]});await page.waitForTimeout(100);
+ const ghostCount=await page.locator('.sort-drag-ghost').count();if(cancel){await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});}else await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(400);return ghostCount;}
+ // Actual old result from real gameplay and screenshot.
+ await start('kure',true);let b=await board(),p=solve(b);for(const [i,j] of p)await tap(i,j);await page.locator('.mg-sort-win').waitFor();await page.waitForTimeout(450);assert.match(await page.locator('.mg-sort-win').innerText(),/AMAZING!/);await page.screenshot({path:path.join(out,'transition-before.png')});console.log('PASS baseline actual old panel reproduced');
+ for(const style of ['kure','somun','blok']){
+  await start(style);await page.emulateMedia({reducedMotion:'no-preference'});
+  // Find an actual legal multiple-piece move. If none, replay regenerated board (no test-only mutation).
+  let multi=null,invalid=null,capacity=null;
+  for(let tries=0;tries<18;tries++){b=await board();multi=null;invalid=null;capacity=null;for(let i=0;i<b.length;i++)for(let j=0;j<b.length;j++){if(i===j||!b[i].length)continue;const x=move(b,i,j);if(x&&x.count>1)multi=[i,j,x];if(!x&&b[j].length)invalid=[i,j];if(x&&x.count<3&&b[j].length&&b[i].filter(c=>c===b[i].at(-1)).length>x.count&&b[j].length+x.count===4)capacity=[i,j,x];}
+    if(multi&&invalid)break;await page.locator('[data-mg="sort-retry"]').tap();}
+  assert(multi&&invalid,style+' missing real multipiece move');const [i,j,x]=multi;
+  const badBefore=await board();assert(await drag(invalid[0],invalid[1])>0);assert.deepEqual(await board(),badBefore);assert.equal(await page.evaluate(()=>ArenaMiniOyunlar.durum().moves),0);
+  assert(await drag(i,j,{cancel:true})>0);assert.deepEqual(await board(),badBefore);
+  const ghosts=await drag(i,j);assert(ghosts>=x.count&&ghosts>=2,style+' drag group count');assert.deepEqual(await board(),x.b);assert.equal(await page.evaluate(()=>ArenaMiniOyunlar.durum().moves),1);assert.equal(await page.locator('.sort-drag-ghost').count(),0);
+  await page.locator('[data-mg="sort-undo"]').tap();assert.deepEqual(await board(),badBefore);assert.equal(await page.evaluate(()=>ArenaMiniOyunlar.durum().moves),0);
+  if(capacity){const [a,z,m]=capacity;await drag(a,z);assert.deepEqual(await board(),m.b);await page.locator('[data-mg="sort-undo"]').tap();assert.deepEqual(await board(),badBefore);}
+  await tap(i,j);assert.deepEqual(await board(),x.b);await page.locator('[data-mg="sort-undo"]').tap();assert.deepEqual(await board(),badBefore);
+  // Solve actual board using legal tap inputs; check new level persists and overlay has no duplicates.
+  p=solve(await board());for(const [a,z] of p)await tap(a,z);
+  const card=page.locator('.mg-sort-win');await card.waitFor();await page.waitForTimeout(450);assert.equal(await page.locator('.mg-sort-win').count(),1);
+  assert.match(await card.innerText(),/Seviye tamamlandı!/);assert.match(await card.innerText(),/Sonraki Seviye/);assert(!/AMAZING|NEXT|INCREDIBLE|AWESOME|MÜKEMMEL/i.test(await card.innerText()));
+  assert.equal(await page.locator('.afx-banner,.sort-win-fx').count(),0);assert.equal(await page.evaluate(()=>wins),1);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('arenaSortLevel_colorSort')),'3');
+  await page.screenshot({path:path.join(out,'transition-'+style+'.png')});
+  await page.locator('[data-mg="sort-next"]').tap();assert.equal(await page.locator('.mg-sort-win').count(),0);assert.match(await page.locator('.mg-sort-level').innerText(),/SEVİYE 3/);assert.equal(await page.evaluate(()=>ArenaMiniOyunlar.durum().moves),0);
+  console.log('PASS '+style+' group drag/cancel/invalid/capacity (where available), tap, undo, real solve, single Turkish transition + next');
+ }
+ // Exercise exact shared selector routes, one generic result per fresh page, and explicitly reject losses/hidden results.
+ for(const selector of ['.mg-msg','.mg-big','.zq-sonuc h3','.ok-sonuc h3','.cs-sonuc h3','#at-result','#at-status','.dm-result','#sBaslik','.ppS','#ppSBaslik','.at-status']){
+   await page.goto(base+'/new/fixture.html');await page.evaluate(()=>{localStorage.setItem('arenaSfx','off');window.wins=0;window.addEventListener('arena:win',()=>wins++)});
+   await page.evaluate(sel=>{const parent=document.createElement('div');parent.style='position:fixed;inset:30% 10% auto;height:30px';let e=parent;if(sel.includes(' ')){const [pr,child]=sel.split(' ');parent.className=pr.slice(1);e=document.createElement(child);parent.appendChild(e)}else if(sel[0]==='#')e.id=sel.slice(1);else e.className=sel.slice(1);e.textContent='Tebrikler! Oyunu tamamladın.';document.body.appendChild(parent)},selector);
+   await page.locator('.afx-banner').waitFor();assert.match(await page.locator('.afx-banner').innerText(),/Tebrikler!/);assert.equal(await page.evaluate(()=>wins),1);await page.evaluate(()=>window.dispatchEvent(new Event('arena:home')));assert.equal(await page.locator('.afx-banner').count(),0);
+ }
+ await page.goto(base+'/new/fixture.html');await page.evaluate(()=>{for(const [txt,hidden] of [['Bot kazandı.',false],['Rakip kazandı.',false],['Tebrikler!',true]]){const e=document.createElement('div');e.className='mg-msg';e.textContent=txt;if(hidden)e.hidden=true;document.body.appendChild(e)}});await page.waitForTimeout(300);assert.equal(await page.locator('.afx-banner').count(),0);
+ await page.emulateMedia({reducedMotion:'reduce'});await start('kure');for(const [i,j] of solve(await board()))await tap(i,j);await page.locator('.mg-sort-win').waitFor();assert.equal(await page.locator('.mg-sort-win-card').evaluate(e=>getComputedStyle(e).animationName),'none');assert.equal(await page.locator('.afx-banner,.sort-win-fx').count(),0);
+ for(const v of [{width:360,height:640},{width:960,height:432}]){await page.setViewportSize(v);const r=await page.locator('.mg-sort-win-card').boundingBox();assert(r&&r.x>=0&&r.y>=0&&r.x+r.width<=v.width+1&&r.y+r.height<=v.height+1,JSON.stringify({v,r}));}
+ assert.deepEqual(errs,[]);console.log('PASS all 12 existing generic success selectors, reject loss/hidden, close cleanup, reduced motion, compact/landscape bounds, zero JS errors');
+ }finally{await browser.close();server.close()}
+}
+main().catch(e=>{console.error(e);process.exit(1)});
