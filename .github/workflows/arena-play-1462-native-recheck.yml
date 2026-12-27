@@ -1,0 +1,194 @@
+name: ARENA Play1462 exact unsigned native-only retry (UID appId harness)
+on:
+  push:
+    branches: [candidate/arena-play-1462-batak-bilardo-tts]
+    paths: [.github/workflows/arena-play-1462-native-recheck.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  offline-native:
+    if: github.repository == 'FatihKoc81/ARENA' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tests/OfflinePlay1462Instrumentation.java
+            tests/TurkishVoice302Instrumentation.java
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;36.0.0'
+          accept-android-sdk-licenses: false
+      - name: Verify isolated unsigned candidate and prior normal provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52136685253 --jq .head_sha)" = 98f19f6fa3f1d6c1fc796da942165c563d4db1c9
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52136685253/jobs --jq '.jobs[]|select(.name=="compile" and .id==161215823268)|.conclusion')" = success
+          test "$(gh api repos/FatihKoc81/ARENA/actions/artifacts/17986108881 --jq .digest)" = sha256:8004c003a80f493e5a2a520ca1fc10d5333345cff18082fdd4bacebe300f025c
+          mkdir -p exact1462
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -o "$RUNNER_TEMP/normal.zip" https://api.github.com/repos/FatihKoc81/ARENA/actions/artifacts/17986108881/zip
+          echo "8004c003a80f493e5a2a520ca1fc10d5333345cff18082fdd4bacebe300f025c  $RUNNER_TEMP/normal.zip" | sha256sum --check --strict
+          unzip -p "$RUNNER_TEMP/normal.zip" ARENA-1462-UNSIGNED.aab > exact1462/ARENA-1462-UNSIGNED.aab
+          echo 'acaa79319540835d8cecde067cd8b26e1501e4b0ee83737db5328cebcb19264f  exact1462/ARENA-1462-UNSIGNED.aab' | sha256sum --check --strict
+          test "$(gh api repos/FatihKoc81/ARENA/actions/artifacts/17919340035 --jq .digest)" = sha256:3263c9aab498f4db8119f0df3d2f66e76c98ed3786b59db78e044fcd56d1b74f
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -o "$RUNNER_TEMP/priorplay.zip" https://api.github.com/repos/FatihKoc81/ARENA/actions/artifacts/17919340035/zip
+          echo "3263c9aab498f4db8119f0df3d2f66e76c98ed3786b59db78e044fcd56d1b74f  $RUNNER_TEMP/priorplay.zip" | sha256sum --check --strict
+          unzip -p "$RUNNER_TEMP/priorplay.zip" Arena-Mediation-1461-CLOSED-DEMO.aab > Base1461.aab
+          echo 'a81e10280a6175c38da6fbfc640aac3c1561c1b335745e9d86c5a233e390f153  Base1461.aab' | sha256sum --check --strict
+      - name: Generate temporary fixture-signed APK and instrumentation only
+        run: |
+          set -euo pipefail
+          umask 077
+          T="$RUNNER_TEMP/emutest"
+          mkdir -p "$T/classes" "$T/dex"
+          curl --fail --location --retry 2 --silent --show-error -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          echo "2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+          keytool -genkeypair -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Offline CI fixture' -alias fixture -keystore "$T/fixture.p12" -storetype PKCS12 -storepass emufixtureonly -keypass emufixtureonly >/dev/null
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle=exact1462/ARENA-1462-UNSIGNED.aab --output="$T/1462.apks" --mode=universal --ks="$T/fixture.p12" --ks-key-alias=fixture --ks-pass=pass:emufixtureonly --key-pass=pass:emufixtureonly
+          unzip -p "$T/1462.apks" universal.apk > "$T/1462.apk"
+          test -s "$T/1462.apk"
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle=Base1461.aab --output="$T/1461.apks" --mode=universal --ks="$T/fixture.p12" --ks-key-alias=fixture --ks-pass=pass:emufixtureonly --key-pass=pass:emufixtureonly
+          unzip -p "$T/1461.apks" universal.apk > "$T/1461.apk"
+          cat > "$T/AndroidManifest.xml" <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.fatihkoc.arena.fixture">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
+            <application android:label="Offline fixture" android:allowBackup="false"/>
+            <instrumentation android:name=".OfflinePlay1462Instrumentation" android:targetPackage="com.fatihkoc.arena.mobile" android:functionalTest="true"/>
+            <instrumentation android:name=".TurkishVoice302Instrumentation" android:targetPackage="com.fatihkoc.arena.mobile" android:functionalTest="true"/>
+          </manifest>
+          XML
+          B="$ANDROID_HOME/build-tools/36.0.0"
+          J="$ANDROID_HOME/platforms/android-35/android.jar"
+          javac -source 8 -target 8 -cp "$J" -d "$T/classes" tests/OfflinePlay1462Instrumentation.java tests/TurkishVoice302Instrumentation.java
+          jar cf "$T/testclasses.jar" -C "$T/classes" .
+          "$B/d8" --min-api 24 --lib "$J" --output "$T/dex" "$T/testclasses.jar"
+          "$B/aapt2" link -I "$J" --manifest "$T/AndroidManifest.xml" -o "$T/fixture-unsigned.apk"
+          zip -q -j "$T/fixture-unsigned.apk" "$T/dex/classes.dex"
+          "$B/zipalign" -f 4 "$T/fixture-unsigned.apk" "$T/fixture-aligned.apk"
+          "$B/apksigner" sign --ks "$T/fixture.p12" --ks-type PKCS12 --ks-key-alias fixture --ks-pass pass:emufixtureonly --key-pass pass:emufixtureonly --out "$T/fixture.apk" "$T/fixture-aligned.apk"
+          "$B/apksigner" verify "$T/fixture.apk"
+          "$B/apksigner" verify "$T/1462.apk"
+          # Build two disposable wrong-version APKs, signed only by CI fixture key.
+          # Native strict enabled() must reject each exact mismatch independently.
+          python - <<'PY'
+          import os,zipfile
+          from pathlib import Path
+          from copy import copy
+          T=Path(os.environ["RUNNER_TEMP"])/"emutest"
+          src=Path("exact1462/ARENA-1462-UNSIGNED.aab")
+          def sig(n):return n.upper().startswith("META-INF/") and (n.upper().endswith((".RSA",".DSA",".EC",".SF")) or n.upper()=="META-INF/MANIFEST.MF")
+          with zipfile.ZipFile(src) as z:
+              old=z.read("base/manifest/AndroidManifest.xml")
+              code=b'versionCode\x1a\x041462\x22\x02\x08\x02\x28\x9b\x84\x84\x08\x32\x05\x3a\x03\x30\xb6\x0b'
+              assert old.count(code)==1 and old.count(b'1.0.303-closed-test')==1
+              checks={"wrong-name":old.replace(b'1.0.303-closed-test',b'1.0.304-closed-test'),"wrong-code":old.replace(code,b'versionCode\x1a\x041463\x22\x02\x08\x02\x28\x9b\x84\x84\x08\x32\x05\x3a\x03\x30\xb7\x0b')}
+              for k,m in checks.items():
+                  assert len(m)==len(old) and m!=old
+                  with zipfile.ZipFile(T/(k+".aab"),"w") as b:
+                      for i in z.infolist():
+                          if not sig(i.filename):b.writestr(copy(i),m if i.filename=="base/manifest/AndroidManifest.xml" else z.read(i.filename))
+          PY
+          for wrong in wrong-name wrong-code; do
+            java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$T/$wrong.aab" --output="$T/$wrong.apks" --mode=universal --ks="$T/fixture.p12" --ks-key-alias=fixture --ks-pass=pass:emufixtureonly --key-pass=pass:emufixtureonly
+            unzip -p "$T/$wrong.apks" universal.apk > "$T/$wrong.apk"
+            "$B/apksigner" verify "$T/$wrong.apk"
+          done
+          "$B/aapt" dump badging "$T/wrong-name.apk" | grep -F "package: name='com.fatihkoc.arena.mobile' versionCode='1462' versionName='1.0.304-closed-test'"
+          "$B/aapt" dump badging "$T/wrong-code.apk" | grep -F "package: name='com.fatihkoc.arena.mobile' versionCode='1463' versionName='1.0.303-closed-test'"
+          rm -f "$T/fixture.p12"
+      - name: Prepare official Ubuntu runtime dependency and KVM
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libpulse0
+          test -c /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: Prepare offline test script
+        run: |
+          cat > "$RUNNER_TEMP/emutest/mediation-offline.sh" <<'BASH'
+          set -euo pipefail
+          A="$RUNNER_TEMP/emutest"
+          adb root >/dev/null
+          timeout 40 adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb shell settings put global anr_show_background 0
+          adb shell 'iptables -I OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -I OUTPUT ! -o lo -j REJECT'
+          adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+          echo 'All non-loopback external traffic blocked before install and launch.'
+          adb install --no-incremental "$A/1461.apk"
+          adb shell dumpsys package com.fatihkoc.arena.mobile > "$A/oldpkg"
+          grep -F 'versionCode=1461' "$A/oldpkg"
+          grep -m1 -E '^[[:space:]]*firstInstallTime=' "$A/oldpkg" | tr -d '\r' > "$A/oldtime"
+          grep -m1 -E '^[[:space:]]*(userId|appId)=' "$A/oldpkg" | tr -d ' \r' > "$A/olduid"
+          test -s "$A/oldtime" && test -s "$A/olduid"
+          adb install -r --no-incremental "$A/1462.apk"
+          adb shell dumpsys package com.fatihkoc.arena.mobile > "$A/newpkg"
+          grep -F 'versionCode=1462' "$A/newpkg"
+          grep -m1 -E '^[[:space:]]*firstInstallTime=' "$A/newpkg" | tr -d '\r' > "$A/newtime"
+          grep -m1 -E '^[[:space:]]*(userId|appId)=' "$A/newpkg" | tr -d ' \r' > "$A/newuid"
+          cmp "$A/oldtime" "$A/newtime"; cmp "$A/olduid" "$A/newuid"
+          echo 'PASS native Play1461 to1462 upgrade: same exact package UID and install time'
+          adb install -t --no-incremental "$A/fixture.apk"
+          adb shell dumpsys package com.fatihkoc.arena.mobile > "$A/pkg.txt"
+          grep -m1 'versionCode=1462' "$A/pkg.txt"
+          grep -m1 'versionName=1.0.303-closed-test' "$A/pkg.txt"
+          for run in first restart; do
+            adb shell am force-stop com.fatihkoc.arena.mobile
+            adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+            adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+            timeout 280 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.OfflinePlay1462Instrumentation | tee "$A/$run.txt"
+            grep -F 'PASS exact 1462 offline WebView/native binding' "$A/$run.txt"
+            grep -F 'INSTRUMENTATION_CODE: -1' "$A/$run.txt"
+            ! grep -F 'FAIL offline fixture' "$A/$run.txt"
+          done
+          adb shell am force-stop com.fatihkoc.arena.mobile
+          timeout 280 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.TurkishVoice302Instrumentation | tee "$A/tts.txt"
+          grep -F "PASS native Turkish Voice guard" "$A/tts.txt"
+          grep -F "INSTRUMENTATION_CODE: -1" "$A/tts.txt"
+          ! grep -F "FAIL Turkish Voice fixture" "$A/tts.txt"
+          # Both wrong variants are disposable, isolated fixtures; positive
+          # tests already passed before replacing the emulator app.
+          for wrong in wrong-name wrong-code; do
+            adb shell am force-stop com.fatihkoc.arena.mobile
+            adb install -r --no-incremental "$A/$wrong.apk"
+            adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+            adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+            timeout 280 adb shell am instrument -w -r -e expectDisabled yes com.fatihkoc.arena.fixture/.OfflinePlay1462Instrumentation | tee "$A/$wrong.txt"
+            grep -F 'PASS wrong-version demo remains disabled' "$A/$wrong.txt"
+            grep -F 'INSTRUMENTATION_CODE: -1' "$A/$wrong.txt"
+            ! grep -F 'FAIL offline fixture' "$A/$wrong.txt"
+          done
+          adb shell am force-stop com.fatihkoc.arena.mobile
+          adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+          echo 'Two offline launches/restarts and two independently wrong versions verified; no app network, no ad show/load/reward, no real account.'
+          BASH
+          bash -n "$RUNNER_TEMP/emutest/mediation-offline.sh"
+      - name: Actual exact 1462 offline install and restart
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim
+          disable-animations: true
+          script: bash "$RUNNER_TEMP/emutest/mediation-offline.sh"
+      - name: Discard disposable APKs and signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/emutest"
