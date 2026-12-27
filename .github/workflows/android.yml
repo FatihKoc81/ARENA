@@ -606,6 +606,12 @@ jobs:
               return f0.get(f0.size() / 2);
             }
 
+            public static boolean turkceUygun(Voice v) {
+              if(v==null||v.getLocale()==null||!"tr".equals(v.getLocale().getLanguage())) return false;
+              Set<String> f=v.getFeatures();
+              return f==null||!f.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED);
+            }
+
             @PluginMethod public void konus(PluginCall call) {
               if (!hazir) { call.reject("Ses motoru hazır değil."); return; }
               String metin = call.getString("metin", ""), ses = call.getString("ses", null);
@@ -614,9 +620,14 @@ jobs:
                 boolean bulundu = false;
                 if (ses != null) {
                   Set<Voice> vs = tts.getVoices();
-                  if (vs != null) for (Voice v : vs) if (v.getName().equals(ses)) { tts.setVoice(v); bulundu = true; break; }
+                  if (vs != null) for (Voice v : vs) if (v.getName().equals(ses)) {
+                    if (!turkceUygun(v)||tts.setVoice(v)!=TextToSpeech.SUCCESS) { call.reject("TR_VOICE_UNAVAILABLE"); return; }
+                    bulundu = true; break;
+                  }
                 }
-                if (!bulundu) tts.setLanguage(new Locale("tr", "TR"));
+                if (!bulundu && (ses!=null || tts.setLanguage(new Locale("tr", "TR")) < 0)) { call.reject("TR_VOICE_UNAVAILABLE"); return; }
+                Voice active=tts.getVoice();
+                if(!turkceUygun(active)||(ses!=null&&!ses.equals(active.getName()))) { call.reject("TR_VOICE_UNAVAILABLE"); return; }
                 tts.setSpeechRate(hiz == null ? 0.9f : hiz.floatValue());
                 tts.setPitch(1f);
                 String id = "k-" + System.nanoTime();
