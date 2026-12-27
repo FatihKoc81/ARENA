@@ -1,4 +1,4 @@
-name: Retry actual WebView fixture on unchanged signed Test304
+name: Retry actual neutral-gated WebView fixture on unchanged signed Test304
 on:
   push:
     branches: [candidate/arena-test-campaign-304]
