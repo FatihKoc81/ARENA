@@ -488,13 +488,27 @@
     }, function (e) { toast(hataMetni(e)); odaTemizle(); lobiCiz(); });
     oda.dinle.push(function () { ref.off("value", cb); });
     // bağlantı kopup gelirse üyeliği tazele; uygulama tamamen kapanırsa sunucu üyeliği siler
-    var uyeRef = ref.child("uye/" + uid);
+    var uyeRef = ref.child("uye/" + uid), entered=oda, reconnectEpoch=0;
     var bcb = db.ref(".info/connected").on("value", function (s) {
-      if (s.val() !== true || !oda || oda.kod !== kod) return;
-      uyeRef.onDisconnect().remove();
-      uyeRef.child("oturum").once("value").then(function (x) {
-        if (oda && oda.kod === kod && !x.exists()) uyeRef.set({ ad: adim(), foto: fotom(), t: firebase.database.ServerValue.TIMESTAMP, oturum: oturum }).catch(function () {});
-      }).catch(function () {});
+      if (oda!==entered) return;
+      var epoch=++reconnectEpoch;
+      entered.ilanUyeHazir=false;
+      if (s.val() !== true) return;
+      // A cached room can still show the host while the server's onDisconnect
+      // removal is pending. Re-establish our own membership and await server
+      // acknowledgement before publishing an advertisement requiring membership.
+      uyeRef.onDisconnect().remove().then(function(){
+        if(oda!==entered || epoch!==reconnectEpoch) return;
+        return uyeRef.transaction(function(cur){
+          if(oda!==entered || epoch!==reconnectEpoch) return;
+          if(cur && cur.oturum!==oturum) return; // a newer session owns this identity
+          return cur || {ad:adim(),foto:fotom(),t:firebase.database.ServerValue.TIMESTAMP,oturum:oturum};
+        },undefined,false);
+      }).then(function(r){
+        if(!r || !r.committed || oda!==entered || epoch!==reconnectEpoch) return;
+        entered.ilanUyeHazir=true;
+        if(entered.v && entered.v.acik && entered.v.kur===uid) ilanYaz();
+      }).catch(function(){});
     });
     oda.dinle.push(function () { db.ref(".info/connected").off("value", bcb); try { uyeRef.onDisconnect().cancel(); } catch (e) {} });
     if (window.ArenaSesliSohbet) { window.ArenaSesliSohbet.gir(ref, kod, oturum); oda.dinle.push(function () { window.ArenaSesliSohbet.cik(kod); }); }
@@ -552,12 +566,13 @@
   }
   var sonIlan = "";
   function ilanYaz() {
+    if(!oda || !oda.ilanUyeHazir || !oda.v || !oda.v.uye || !oda.v.uye[uid] || oda.v.uye[uid].oturum!==oda.oturum) return;
     var v = oda.v, kisi = Object.keys(v.uye || {}).length;
     var imza = oda.kod + ":" + kisi + ":" + v.durum + ":" + (v.tur | 0);
     if (imza === sonIlan) return; sonIlan = imza;
     var il = { ad: adim(), foto: fotom(), oyun: v.oyun, kisi: kisi, durum: v.durum || "bekliyor", t: firebase.database.ServerValue.TIMESTAMP };
     if (v.hizli) { il.hizli = true; if (v.p) il.p = v.p; }
-    kok.child("ilan/" + oda.kod).set(il).catch(function () {});
+    kok.child("ilan/" + oda.kod).set(il).catch(function () { if(sonIlan===imza) sonIlan=""; });
   }
   function uyelerHtml(v) {
     var ko = v.koltuk || {};
