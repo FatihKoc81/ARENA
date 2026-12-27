@@ -283,7 +283,6 @@
     checkers: { ad: "Dama", alt: "Türk daması: taşlar düz ve yana gider." },
     satranc: { ad: "Satranç", alt: "Bota karşı klasik satranç." },
     solitaire: { ad: "Solitaire", alt: "Kartları sırala, dört desteyi tamamla." },
-    blokbulmaca: { ad: "WoodFit", alt: "Blokları yerleştir, satır ve sütunları temizle." },
     okbulmaca: { ad: "Ok Bulmaca", alt: "Yolu açık oka dokun, tahtayı temizle." },
     xox: { ad: "XOX", alt: "Üçlü, dörtlü ya da beşli sırala." }
   };
@@ -923,18 +922,19 @@
 
   var AC = {
     checkers: function () { damaYeni(); damaCiz(); }, satranc: function () { s = null; szYeni(); szCiz(); }, solitaire: function () { slYeni(); slCiz(); },
-    blokbulmaca: function () { blYeni(); blCiz(); }, okbulmaca: function () { okYeni(); okCiz(); }, xox: function () { s = null; xoYeni(3, false); xoCiz(); }
+    okbulmaca: function () { okYeni(); okCiz(); }, xox: function () { s = null; xoYeni(3, false); xoCiz(); }
   };
-  function ac(k) { if (!AC[k]) return false; kur(); id = k; root.className = k === "checkers" ? "dama" : ""; AC[k](); try { W.dispatchEvent(new CustomEvent("arena:game-start", { detail: { id: k } })); } catch (e) {} return true; }
+  function removed304(k) { return k === "blokbulmaca" || k === "halkalar"; }
+  function ac(k) { if (removed304(k) || !AC[k]) return false; kur(); id = k; root.className = k === "checkers" ? "dama" : ""; AC[k](); try { W.dispatchEvent(new CustomEvent("arena:game-start", { detail: { id: k } })); } catch (e) {} return true; }
   W.ArenaMiniOyunlar = Object.assign({}, old || {}, {
-    ac: function (k) { if (AC[k]) return ac(k); return old && old.ac ? old.ac(k) : false; },
-    varMi: function (k) { return !!AC[k] || !!(old && old.varMi && old.varMi(k)); },
+    ac: function (k) { if (removed304(k)) return false; if (AC[k]) return ac(k); return old && old.ac ? old.ac(k) : false; },
+    varMi: function (k) { return !removed304(k) && (!!AC[k] || !!(old && old.varMi && old.varMi(k))); },
     kapat: function () { if (id) kapat(); else if (old && old.kapat) old.kapat(); },
-    liste: function () { return Object.keys(AC).concat(old && old.liste ? old.liste() : []); }
+    liste: function () { return Object.keys(AC).concat(old && old.liste ? old.liste() : []).filter(function(k){return !removed304(k);}); }
   });
   document.addEventListener("anasayfa", function () { if (id) kapat(); });
   // başka modüllerin (arena-oyunlar3.js) aynı ekranı kullanması için
-  Kural.ekle = function (k, bilgi, acF, eylemF) { BILGI[k] = bilgi; AC[k] = function () { s = null; acF(); }; EYLEM[k] = eylemF; };
+  Kural.ekle = function (k, bilgi, acF, eylemF) { if(removed304(k))return false; BILGI[k] = bilgi; AC[k] = function () { s = null; acF(); }; EYLEM[k] = eylemF; };
   Kural.ciz = function (g) { ciz(g); };
   Kural.aktif = function () { return id; };
   Kural.kok = function () { return root; };
