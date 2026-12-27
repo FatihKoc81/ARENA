@@ -70,6 +70,113 @@
       for (i = 0; i < renk; i++) { var y = kalan.slice(kes[i], kes[i + 1]); if (y.length >= 2) yollar.push(y); }
       return { R: R, C: C, hucre: kalan.slice().sort(function (a, b) { return a - b; }), cozum: yollar, uclar: yollar.map(function (y) { return [y[0], y[y.length - 1]]; }) };
     },
+    // Solo campaign: independently seeded, generated lazily. The original uret(sev,rnd)
+    // remains byte-compatible for old/new players racing together online.
+    KAMPANYA: 1000,
+    seviyeSayisi: function (sev) { return Math.max(1, Math.min(RY.KAMPANYA, Math.floor(Number(sev) || 1))); },
+    kampanyaProfil: function (sev) {
+      sev = RY.seviyeSayisi(sev);
+      var evre = Math.floor((sev - 1) / 100), tablo = [
+        [5,4,3],[5,5,3],[6,5,3],[6,6,4],[7,6,4],
+        [7,7,5],[8,7,5],[8,8,6],[9,8,6],[10,8,6]
+      ], a=tablo[evre];
+      return { R:a[0], C:a[1], renk:a[2], evre:evre+1, zorluk:(sev-1)/(RY.KAMPANYA-1),
+        asgari:4, secim:(sev-1)/(RY.KAMPANYA-1) };
+    },
+    _kampanyaRnd: function (sev, aday) {
+      var x=(Math.imul(sev+1127,0x9e3779b1)^Math.imul(aday+73,0x85ebca6b)^0xa341316c)>>>0;
+      return function () { x^=x<<13; x^=x>>>17; x^=x<<5; return (x>>>0)/4294967296; };
+    },
+    // Fast in-place backbite: reverse only the affected prefix/suffix of a
+    // Hamilton path. Every operation preserves a single non-self-intersecting,
+    // orthogonal cover of the complete grid. No search for unsolvable boards.
+    _kampanyaHamilton: function (R, C, rnd, n) {
+      var N=R*C,p=[],yer=new Array(N),komsu=new Array(N);
+      for(var i=0;i<N;i++){
+        var r=Math.floor(i/C),c=i%C,h=r*C+(r%2?C-1-c:c);
+        p[i]=h;yer[h]=i;komsu[i]=RY.komsu(i,R,C);
+      }
+      for(i=0;i<n*N;i++){
+        var bas=rnd()<.5, son=bas?p[0]:p[N-1],ks=komsu[son],j=yer[ks[Math.floor(rnd()*ks.length)]];
+        var a=bas?0:j+1,b=bas?j-1:N-1;
+        while(a<b){var t=p[a];p[a]=p[b];p[b]=t;yer[p[a]]=a;yer[p[b]]=b;a++;b--;}
+      }
+      return p;
+    },
+    // Independent difficulty metrics used for candidate ordering and tests:
+    // count route turns and contacts between differently coloured routes,
+    // plus excess detours beyond a straight Manhattan shortest path.
+    kampanyaOlcu: function (bul) {
+      var sahip=new Array(bul.R*bul.C).fill(-1),donus=0,adim=0,dolambac=0,temas=0,uzun=0;
+      bul.cozum.forEach(function(y,k){
+        uzun=Math.max(uzun,y.length);adim+=y.length-1;
+        var a=y[0],z=y[y.length-1];
+        dolambac+=y.length-1-Math.abs(Math.floor(a/bul.C)-Math.floor(z/bul.C))-Math.abs(a%bul.C-z%bul.C);
+        for(var i=0;i<y.length;i++){
+          sahip[y[i]]=k;
+          if(i>1 && y[i]-y[i-1]!==y[i-1]-y[i-2])donus++;
+        }
+      });
+      for(var h=0;h<sahip.length;h++){
+        if(sahip[h]<0)continue;
+        RY.komsu(h,bul.R,bul.C).forEach(function(k){if(k>h && sahip[k]>=0 && sahip[k]!==sahip[h])temas++;});
+      }
+      var puan=donus/Math.max(1,adim)+.25*dolambac/Math.max(1,adim)+.3*temas/Math.max(1,bul.hucre.length);
+      return { donus:donus, adim:adim, dolambac:dolambac, temas:temas, enUzun:uzun, puan:puan };
+    },
+    _kampanyaSeviye: function (sev,tuz) {
+      sev=RY.seviyeSayisi(sev);
+      var pr=RY.kampanyaProfil(sev), adaylar=[],N=pr.R*pr.C;
+      for(var a=0;a<8;a++){
+        var rnd=RY._kampanyaRnd(sev,a+(tuz||0)*8),p=RY._kampanyaHamilton(pr.R,pr.C,rnd,6+Math.floor(pr.zorluk*10));
+        // Give every colour a substantial route; distribute surplus with
+        // increasingly varied lengths at high levels.
+        var sayilar=new Array(pr.renk).fill(pr.asgari),arti=N-pr.renk*pr.asgari;
+        var agirlik=sayilar.map(function(){return 1+pr.zorluk*rnd()*2;});
+        while(arti-->0){
+          var toplam=agirlik.reduce(function(t,v,k){return t+v/(1+sayilar[k]-pr.asgari);},0);
+          var q=rnd()*toplam,k=0;
+          for(;k<sayilar.length-1;k++){q-=agirlik[k]/(1+sayilar[k]-pr.asgari);if(q<=0)break;}
+          sayilar[k]++;
+        }
+        var yollar=[],bas=0;
+        sayilar.forEach(function(n){var y=p.slice(bas,bas+n);bas+=n;if(rnd()<.5)y.reverse();yollar.push(y);});
+        var bul={R:pr.R,C:pr.C,hucre:Array.from({length:N},function(_,i){return i;}),cozum:yollar,
+          uclar:yollar.map(function(y){return [y[0],y[y.length-1]];}),seviye:sev,evre:pr.evre};
+        var olcu=RY.kampanyaOlcu(bul);
+        adaylar.push({bul:bul,puan:olcu.puan});
+      }
+      adaylar.sort(function(a,b){return a.puan-b.puan;});
+      // Select increasingly tangled layouts as the campaign advances (not
+      // merely a label). The growing board dimensions remain the primary curve.
+      return adaylar[Math.round(pr.secim*(adaylar.length-1))].bul;
+    },
+    // Only the few seed collisions found by the exhaustive campaign test
+    // require a different seed family. This keeps every endpoint layout
+    // distinct without preloading or generating the other 999 levels.
+    kampanya: function(sev) {
+      sev=RY.seviyeSayisi(sev);
+      var tekrar={19:1,30:1,46:1,53:1,59:1,79:1,85:1,98:2,181:1};return RY._kampanyaSeviye(sev,tekrar[sev]||0);
+    },
+    // Validate saved partial paths independently, including endpoints, holes,
+    // duplicate cells, orthogonal adjacency and no moves past the star.
+    kampanyaYollarGecerli: function (bul,yollar) {
+      if(!Array.isArray(yollar)||yollar.length!==bul.uclar.length)return false;
+      var dolu=new Set(),hucre=new Set(bul.hucre),uclar=new Map();
+      bul.uclar.forEach(function(u,k){uclar.set(u[0],k);uclar.set(u[1],k);});
+      for(var k=0;k<yollar.length;k++){
+        var y=yollar[k],u=bul.uclar[k];
+        if(!Array.isArray(y)||!y.length||y[0]!==u[0]||y.length>bul.hucre.length)return false;
+        for(var i=0;i<y.length;i++){
+          var h=y[i];
+          if(!Number.isInteger(h)||!hucre.has(h)||dolu.has(h)||(uclar.has(h)&&uclar.get(h)!==k))return false;
+          if(i&&RY.komsu(h,bul.R,bul.C).indexOf(y[i-1])<0)return false;
+          if(h===u[1]&&i!==y.length-1)return false;
+          dolu.add(h);
+        }
+      }
+      return true;
+    },
     // yollar: her renk için çizilen hücre dizisi. Hepsi baştan sona bağlı ve tüm hücreler dolu mu?
     bitti: function (bul, yollar) {
       var dolu = {};
@@ -579,17 +686,45 @@
   var RY_RENK = ["#a8d64a", "#4a90e2", "#f26b3a", "#f5b82e", "#9b6ad6", "#2ec4b6"];
   var ry = null;
   function ryYeni(sev) {
-    var yar = yrAktif("renkYolu");
-    sev = sev || (yar ? 1 : oku("arena_ry_sev", 1));
-    var b = RY.uret(yar ? sev : Math.max(1, sev + ZR("renkYolu", [-2, 0, 2, 4])), yar ? yr.rnd : undefined);   // yarışta herkese aynı bölümler, aynı sırayla
-    ry = { sev: sev, b: b, yol: b.uclar.map(function (u) { return [u[0]]; }), ip: oku("arena_ry_ip", 3), bitti: false, cizen: -1 };
+    var yar=yrAktif("renkYolu"), kayit=Number(oku("arena_ry_sev",1));
+    kayit=Number.isSafeInteger(kayit)&&kayit>0?kayit:1;
+    sev=sev || (yar?1:kayit);
+    // Keep legacy progress (including a previous infinite run beyond 1000)
+    // and old hint balance. Solo now has exactly 1000 deterministic stages.
+    var tamam=!yar && kayit>RY.KAMPANYA && sev>RY.KAMPANYA;
+    if(!yar)sev=RY.seviyeSayisi(sev);
+    var b=yar?RY.uret(sev,yr.rnd):RY.kampanya(sev);
+    var yollar=b.uclar.map(function(u){return [u[0]];});
+    var once=yar?null:oku("arena_ry_campaign_paths_v1",null),gecerli=once&&once.sev===sev&&RY.kampanyaYollarGecerli(b,once.yol);
+    if(gecerli){yollar=once.yol;tamam=false;}
+    else if(tamam)yollar=b.cozum.map(function(y){return y.slice();});
+    ry={sev:sev,b:b,yol:yollar,ip:oku("arena_ry_ip",3),bitti:tamam,cizen:-1};
+  }
+  function ryKaydet() {
+    if(!ry||yrAktif("renkYolu"))return;
+    if(!ry.bitti && RY.kampanyaYollarGecerli(ry.b,ry.yol))yaz("arena_ry_campaign_paths_v1",{sev:ry.sev,yol:ry.yol});
+  }
+  function ryTamamla() {
+    ry.bitti=true;
+    if(yrAktif("renkYolu")){
+      var y=yr;y.cozulen=(y.cozulen|0)+1;y.api.ilerle(y.cozulen);
+      setTimeout(function(){if(aktif("renkYolu")&&yr===y){ryYeni(ry.sev+1);ryCiz();}},450);
+      return;
+    }
+    // Never lower a saved next-stage value, whether a replay or migration
+    // from the earlier uncapped game.
+    var kayit=Number(oku("arena_ry_sev",1));
+    var n=Math.max(ry.sev+1,Number.isSafeInteger(kayit)&&kayit>0?kayit:1);
+    yaz("arena_ry_sev",n);yaz("arena_ry_campaign_paths_v1",null);
+    setTimeout(function(){if(aktif("renkYolu"))ryCiz();},250);
   }
   function ryHucreRenk(h) { for (var k = 0; k < ry.yol.length; k++) if (ry.yol[k].indexOf(h) >= 0) return k; return -1; }
   var ryBoyutIzle=null;
   function ryCiz() {
     var b=ry.b, R=b.R, C=b.C;
-    var ust='<div class="ry-bar"><div class="ry-level"><span>Seviye '+ry.sev+'</span></div><button class="ry-restart" data-a="ryBas" aria-label="Yeniden başlat"><span aria-hidden="true">↻</span>Yeniden başlat</button></div>';
-    A.ciz(ust+'<div class="ry-stage"><div class="ry-tah" id="ryTah"></div></div>'+(ry.bitti?'<div class="ry-ok">MÜKEMMEL!</div><button class="o4-btn ry-next" data-a="rySon">Sonraki seviye</button>':'<div class="ry-note">Noktadan başla, yıldıza kadar çiz. Bütün kareler dolsun.</div>')+
+    var yar=yrAktif("renkYolu"),son=!yar&&ry.sev===RY.KAMPANYA;
+    var ust='<div class="ry-bar"><div class="ry-level"><span>Seviye '+ry.sev+(yar?'':' / '+RY.KAMPANYA)+'</span></div><button class="ry-restart" data-a="ryBas" aria-label="Yeniden başlat"><span aria-hidden="true">↻</span>Yeniden başlat</button></div>';
+    A.ciz(ust+'<div class="ry-stage"><div class="ry-tah" id="ryTah"></div></div>'+(ry.bitti?(son?'<div class="ry-ok">1000 BÖLÜM TAMAMLANDI!</div><button class="o4-btn ry-next" data-a="ryBas">Son bölümü tekrar oyna</button>':'<div class="ry-ok">MÜKEMMEL!</div><button class="o4-btn ry-next" data-a="rySon">Sonraki seviye</button>'):'<div class="ry-note">Noktadan başla, yıldıza kadar çiz. Bütün kareler dolsun.</div>')+
       (yrAktif("renkYolu")?'<div class="ry-note">🏁 Yarış: çözdüğün bölüm '+(yr.cozulen|0)+'</div>':'<div class="ry-alt"><button data-a="ryIpucu" aria-label="İpucu"><span aria-hidden="true">💡</span>İpucu <i>'+ry.ip+'</i></button></div>'));
     var root=kok();root.classList.add("ryx");
     var stage=root.querySelector(".ry-stage"),tah=root.querySelector("#ryTah");
@@ -648,16 +783,12 @@
   }
   function ryBirak() {
     if (ry.cizen < 0) return; ry.cizen = -1;
-    if (RY.bitti(ry.b, ry.yol)) {
-      ry.bitti = true;
-      if (yrAktif("renkYolu")) { var y = yr; y.cozulen = (y.cozulen | 0) + 1; y.api.ilerle(y.cozulen); setTimeout(function () { if (aktif("renkYolu") && yr === y) { ryYeni(ry.sev + 1); ryCiz(); } }, 450); return; }
-      yaz("arena_ry_sev", ry.sev + 1); setTimeout(function () { if (aktif("renkYolu")) ryCiz(); }, 250);
-    }
+    if (RY.bitti(ry.b, ry.yol)) ryTamamla(); else ryKaydet();
   }
   A.ekle("renkYolu", { ad: "Renk Yolu", alt: "Noktayı yıldıza bağla, her kare dolsun" }, function () { ryYeni(); ryCiz(); }, function (a) {
-    if (a === "ryBas") { ry.yol = ry.b.uclar.map(function (u) { return [u[0]]; }); ry.bitti = false; ryCiz(); return; }
+    if (a === "ryBas") { ry.yol=ry.b.uclar.map(function(u){return [u[0]];});ry.bitti=false;ry.cizen=-1;ryKaydet();ryCiz();return; }
     if (a === "rySon" && yrAktif("renkYolu")) return;
-    if (a === "rySon") { ryYeni(ry.sev + 1); ryCiz(); return; }
+    if (a === "rySon") { if(!ry.bitti||ry.sev>=RY.KAMPANYA)return;ryYeni(ry.sev+1);ryCiz();return; }
     if (a === "ryIpucu") {
       if (ry.bitti || ry.ip <= 0 || yrAktif("renkYolu")) return;
       var k = -1; for (var j = 0; j < ry.yol.length; j++) if (ry.yol[j].join() !== ry.b.cozum[j].join()) { k = j; break; }
@@ -665,7 +796,7 @@
       ry.ip--; yaz("arena_ry_ip", ry.ip);
       ry.b.cozum[k].forEach(function (h) { var o = ryHucreRenk(h); if (o >= 0 && o !== k) ry.yol[o] = ry.yol[o].slice(0, Math.max(1, ry.yol[o].indexOf(h))); });
       ry.yol[k] = ry.b.cozum[k].slice();
-      if (RY.bitti(ry.b, ry.yol)) { ry.bitti = true; yaz("arena_ry_sev", ry.sev + 1); }
+      if (RY.bitti(ry.b,ry.yol))ryTamamla();else ryKaydet();
       ryCiz();
     }
   });
