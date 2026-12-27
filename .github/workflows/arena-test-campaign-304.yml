@@ -67,7 +67,7 @@ jobs:
           cd retired304-fixture
           ../node_modules/.bin/firebase emulators:exec --project demo-arena-retired --only auth,database 'node ../tools/arena-retired-online304.cjs'
           cd ../bilardo304-fixture
-          ../node_modules/.bin/firebase emulators:exec --project demo-arena-bilardo --only auth,database 'node ../tools/arena-bilardo303.cjs'
+          ../node_modules/.bin/firebase emulators:exec --project demo-arena-bilardo --only auth,database 'node ../tools/arena-bilardo304.cjs'
           cd ../batak304-fixture
           ../node_modules/.bin/firebase emulators:exec --project demo-arena-batak --only auth,database 'node ../tools/arena-batak302.cjs'
           cd ..
