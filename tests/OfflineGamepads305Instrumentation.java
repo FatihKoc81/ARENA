@@ -87,11 +87,11 @@ public final class OfflineGamepads305Instrumentation extends Instrumentation {
       req(Boolean.TRUE.equals(eval(w,ip+".ArenaIpUstasi.state().remaining==="+rp+"&&"+ip+".ArenaIpUstasi.state().cleared.length===0")),"New rope puzzle should start fully tangled");
       for(int m=0;m<32;m++){
         if(Boolean.TRUE.equals(eval(w,ip+".ArenaIpUstasi.state().cleared.length>0")))break;
-        eval(w,"(()=>{const f="+ip+",d=f.document;d.querySelector('#hint').click();const h=f.ArenaIpUstasi.state().hint;if(h)d.querySelector('[data-socket='+h.to+']')?.dispatchEvent(new f.PointerEvent('pointerdown',{bubbles:true,cancelable:true,button:0,pointerId:1,isPrimary:true,pointerType:'touch'}));return true})()");
+        req(Boolean.TRUE.equals(eval(w,"(()=>{const f="+ip+",d=f.document;d.querySelector('#hint').click();const h=f.ArenaIpUstasi.state().hint;if(!h)return false;const socket=Array.from(d.querySelectorAll('[data-socket]')).find(e=>Number(e.getAttribute('data-socket'))===h.to);if(!socket)return false;const before=f.ArenaIpUstasi.state().moves;socket.dispatchEvent(new f.PointerEvent('pointerdown',{bubbles:true,cancelable:true,button:0,pointerId:1,isPrimary:true,pointerType:'touch'}));return f.ArenaIpUstasi.state().moves===before+1})()")),"Native hint pointer event did not execute legal move");
         Thread.sleep(250);
       }
       until(w,ip+".ArenaIpUstasi.state().cleared.length>0&&"+ip+".ArenaIpUstasi.state().remaining<"+rp+"&&"+ip+".ArenaIpUstasi.state().ornaments>0",10000,"Actual native rope clearance and reward did not occur after legal hint moves");
-      req(Boolean.TRUE.equals(eval(w,"(()=>{const f="+ip+",s=f.ArenaIpUstasi.state();return s.cleared.every(i=>!f.document.querySelector('[data-pin='+2*i+']')&&!f.document.querySelector('[data-pin='+(2*i+1)+']'))})()")),"Cleared rope still has playable endpoints");
+      req(Boolean.TRUE.equals(eval(w,"(()=>{const f="+ip+",s=f.ArenaIpUstasi.state();return s.cleared.every(i=>!Array.from(f.document.querySelectorAll('[data-pin]')).some(e=>Math.floor(Number(e.getAttribute('data-pin'))/2)===i))})()")),"Cleared rope still has playable endpoints");
       checkpoint("Actual Android İp Ustası legal hint moves clear ropes, free sockets and earn ornamental reward");
     }
     eval(w,"ArenaTankBattleCity.kapat();ArenaHub.goHome();true");
