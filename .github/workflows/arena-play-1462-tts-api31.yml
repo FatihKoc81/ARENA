@@ -1,0 +1,117 @@
+name: ARENA Play1462 actual Android12 strict Turkish synthetic engine QA (NO SIGN NO UPLOAD)
+on:
+  push:
+    branches: [candidate/arena-play-1462-batak-bilardo-tts]
+    paths: ['.github/workflows/arena-play-1462-tts-api31.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;36.0.0'
+      - name: Retrieve exact independently verified unsigned normal Play candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52136685253 --jq .head_sha)" = 98f19f6fa3f1d6c1fc796da942165c563d4db1c9
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52136685253/jobs --jq '.jobs[]|select(.name=="compile" and .id==161215823268)|.conclusion')" = success
+          test "$(gh api repos/FatihKoc81/ARENA/actions/artifacts/17986108881 --jq .digest)" = sha256:8004c003a80f493e5a2a520ca1fc10d5333345cff18082fdd4bacebe300f025c
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -o normal.zip https://api.github.com/repos/FatihKoc81/ARENA/actions/artifacts/17986108881/zip
+          echo "8004c003a80f493e5a2a520ca1fc10d5333345cff18082fdd4bacebe300f025c  normal.zip" | sha256sum --check --strict
+          unzip -p normal.zip ARENA-1462-UNSIGNED.aab > ARENA-1462-UNSIGNED.aab
+          unzip -p normal.zip SHA256SUMS > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          echo 'acaa79319540835d8cecde067cd8b26e1501e4b0ee83737db5328cebcb19264f  ARENA-1462-UNSIGNED.aab' | sha256sum --check --strict
+          curl --fail --location --retry 2 --silent --show-error -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          echo "2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+      - name: disposable same-signature test fixture plus Android TTS service
+        run: |
+          set -euo pipefail
+          B="$ANDROID_HOME/build-tools/36.0.0"; J="$ANDROID_HOME/platforms/android-35/android.jar"
+          F="$RUNNER_TEMP/arena-tts"; mkdir -p "$F/classes" "$F/dex"
+          keytool -genkeypair -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Offline TTS fixture' -alias fixture -keystore "$F/fixture.p12" -storetype PKCS12 -storepass emufixtureonly -keypass emufixtureonly >/dev/null
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle=ARENA-1462-UNSIGNED.aab --output="$F/target.apks" --mode=universal --ks="$F/fixture.p12" --ks-key-alias=fixture --ks-pass=pass:emufixtureonly --key-pass=pass:emufixtureonly
+          unzip -p "$F/target.apks" universal.apk > "$F/target.apk"
+          "$B/apksigner" verify "$F/target.apk"
+          "$B/aapt" dump badging "$F/target.apk" | grep -F "package: name='com.fatihkoc.arena.mobile' versionCode='1462' versionName='1.0.303-closed-test'"
+          cat > "$F/AndroidManifest.xml" <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.fatihkoc.arena.fixture">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="31"/>
+            <application android:label="Offline Turkish TTS fixture" android:allowBackup="false">
+              <service android:name=".TurkishFixtureEngine" android:exported="true" android:label="Synthetic Turkish TTS">
+                <intent-filter><action android:name="android.intent.action.TTS_SERVICE"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+              </service>
+            </application>
+            <instrumentation android:name=".PlayTurkish1462Instrumentation" android:targetPackage="com.fatihkoc.arena.mobile" android:functionalTest="true"/>
+          </manifest>
+          XML
+          javac -source 8 -target 8 -cp "$J" -d "$F/classes" tests/PlayTurkish1462Instrumentation.java tests/TurkishFixtureEngine.java
+          jar cf "$F/testclasses.jar" -C "$F/classes" .
+          "$B/d8" --min-api 24 --lib "$J" --output "$F/dex" "$F/testclasses.jar"
+          "$B/aapt2" link -I "$J" --manifest "$F/AndroidManifest.xml" -o "$F/fixture-unsigned.apk"
+          zip -q -j "$F/fixture-unsigned.apk" "$F/dex/classes.dex"
+          "$B/zipalign" -f 4 "$F/fixture-unsigned.apk" "$F/fixture-aligned.apk"
+          "$B/apksigner" sign --ks "$F/fixture.p12" --ks-type PKCS12 --ks-key-alias fixture --ks-pass pass:emufixtureonly --key-pass pass:emufixtureonly --out "$F/fixture.apk" "$F/fixture-aligned.apk"
+          rm -f "$F/fixture.p12"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Offline test script for actual Android 12 emulator
+        run: |
+          cat > "$RUNNER_TEMP/tts31.sh" <<'SH'
+          set -euo pipefail
+          adb shell cmd connectivity airplane-mode enable || true
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb root
+          timeout 40 adb wait-for-device
+          adb shell 'iptables -I OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -I OUTPUT ! -o lo -j REJECT'
+          F="$RUNNER_TEMP/arena-tts"
+          adb install --no-incremental "$F/target.apk"
+          adb install -t --no-incremental "$F/fixture.apk"
+          adb shell settings put secure tts_default_synth com.fatihkoc.arena.fixture
+          adb shell settings get secure tts_default_synth | grep -F com.fatihkoc.arena.fixture
+          adb shell cmd package query-services --brief -a android.intent.action.TTS_SERVICE | grep -F com.fatihkoc.arena.fixture
+          adb logcat -b all -c
+          timeout 300 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.PlayTurkish1462Instrumentation | tee native-tts31.txt
+          adb logcat -d -s ArenaTTSFixture:I AndroidRuntime:E > native-tts31-engine.txt
+          grep -F 'PASS native Turkish Voice guard' native-tts31.txt
+          grep -F 'INSTRUMENTATION_CODE: -1' native-tts31.txt
+          grep -F 'voice=tr-fixture' native-tts31-engine.txt
+          ! grep -F 'voice=en-fixture' native-tts31-engine.txt
+          SH
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot-save
+          script: bash "$RUNNER_TEMP/tts31.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena-play1462-api31-TTS-evidence
+          path: native-tts31*.txt
+          if-no-files-found: ignore
