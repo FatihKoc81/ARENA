@@ -15,7 +15,8 @@
   var KOD_HARF = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   var MAKS = { sira: 6, yaris: 8 };
   var DISI = { canliSalon: 1, bilgiDuellosu: 1 };
-  function retired(id){return id==="colorMemory"||id==="game2048"||id==="wordScramble"||id==="ticTacToe"||id==="mathSprint"||id==="ipUstasi";}
+  function removed304(id){return id==="blokbulmaca"||id==="halkalar";}
+  function retired(id){return removed304(id)||id==="colorMemory"||id==="game2048"||id==="wordScramble"||id==="ticTacToe"||id==="mathSprint"||id==="ipUstasi";}
   var MASA_ON = { okey: 1, batak: 1, poker: 1 }; // poker kaldırıldı: eski odaya girişi masa-gercek.js reddeder
   var SURELER = [3, 5, 10];
   var DAVET_KEY = "arenaOdaDavetler";
@@ -534,6 +535,7 @@
   function uyeAd(v, u) { return (v.uye && v.uye[u] && v.uye[u].ad) || (v.skor && v.skor[u] && v.skor[u].ad) || "Oyuncu"; }
   function odaGuncelle() {
     var v = oda.v;
+    if(v && removed304(v.oyun)){odaTemizle();gizle();toast("Bu oyun artık mevcut değil.");return;}
     if (v.acik && v.kur === uid) ilanYaz();
     hzKontrol(v);
     if (v.tip === "yaris") {
@@ -963,6 +965,7 @@
 
   // ---------------------------------------------------------------- davet bildirimi
   function davetGonder(kod) {
+    if (oda && oda.v && removed304(oda.v.oyun)) return false;
     kod = kodTemiz(kod || (oda && oda.kod));
     if (kod.length !== 5) return;
     try {
