@@ -1,0 +1,96 @@
+name: ARENA Play1462 sign exact independently verified artifact (NO PLAY UPLOAD)
+on:
+  push:
+    branches: [candidate/arena-play-1462-batak-bilardo-tts]
+    paths: [.github/workflows/arena-play-1462-sign-exact.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sign-owner-license:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-play-1462-batak-bilardo-tts' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4bacaf9b3f37f5880388eca0157f7bf8460c4592
+          path: signing-base
+          persist-credentials: false
+          sparse-checkout: release.keystore.enc
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Immutable Test and independent Play unsigned QA gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +x
+          set -euo pipefail
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52135362255 --jq .head_sha)" = 03e3eed98e923d6eafb69bd1567d1520f32f282c
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52135362255 --jq .conclusion)" = success
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52136685253 --jq .head_sha)" = 98f19f6fa3f1d6c1fc796da942165c563d4db1c9
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52136685253/jobs --jq '.jobs[]|select(.name=="compile" and .id==161215823268)|.conclusion')" = success
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52138153273 --jq .head_sha)" = e3c96040d53b20d03782aae357251fcaedf708b9
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52138153273 --jq .conclusion)" = success
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52138153273/jobs --jq '.jobs[]|select(.name=="offline-native" and .id==161220539028)|.conclusion')" = success
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52137041734 --jq .head_sha)" = 95e6e2dac0a0aeed043db5041baff6509ac27f85
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52137041734 --jq .conclusion)" = success
+          test "$(gh api repos/FatihKoc81/ARENA/actions/artifacts/17986108881 --jq .digest)" = sha256:8004c003a80f493e5a2a520ca1fc10d5333345cff18082fdd4bacebe300f025c
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -o "$RUNNER_TEMP/normal.zip" https://api.github.com/repos/FatihKoc81/ARENA/actions/artifacts/17986108881/zip
+          unset GH_TOKEN
+          echo "8004c003a80f493e5a2a520ca1fc10d5333345cff18082fdd4bacebe300f025c  $RUNNER_TEMP/normal.zip" | sha256sum --check --strict
+          unzip -p "$RUNNER_TEMP/normal.zip" ARENA-1462-UNSIGNED.aab > ARENA-1462-UNSIGNED.aab
+          echo 'acaa79319540835d8cecde067cd8b26e1501e4b0ee83737db5328cebcb19264f  ARENA-1462-UNSIGNED.aab' | sha256sum --check --strict
+          test "$(stat -c %s ARENA-1462-UNSIGNED.aab)" = 31095693
+          curl --fail --location --retry 2 --silent --show-error -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          echo "2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=ARENA-1462-UNSIGNED.aab >/dev/null
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=ARENA-1462-UNSIGNED.aab > "$RUNNER_TEMP/manifest.xml"
+          grep -F 'package="com.fatihkoc.arena.mobile"' "$RUNNER_TEMP/manifest.xml"
+          grep -F 'versionCode="1462"' "$RUNNER_TEMP/manifest.xml"
+          grep -F 'versionName="1.0.303-closed-test"' "$RUNNER_TEMP/manifest.xml"
+          ! grep -qE 'REQUEST_INSTALL_PACKAGES|ArenaInstall|ArenaUpdate|debuggable=.true' "$RUNNER_TEMP/manifest.xml"
+      - name: Original Play upload signature on only exact QA artifact
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_PASS"
+          T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in signing-base/release.keystore.enc -out "$T/release.keystore"
+          keytool -J-Duser.language=en -list -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS > "$T/aliases.txt"
+          ALIAS=$(awk -F, '/PrivateKeyEntry/{print $1; exit}' "$T/aliases.txt")
+          test -n "$ALIAS"
+          actual=$(keytool -exportcert -alias "$ALIAS" -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS | sha256sum | cut -d' ' -f1)
+          test "$actual" = '22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a'
+          cp ARENA-1462-UNSIGNED.aab Arena-Mediation-1462-CLOSED-DEMO.aab
+          jarsigner -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS -sigalg SHA256withRSA -digestalg SHA-256 Arena-Mediation-1462-CLOSED-DEMO.aab "$ALIAS" >/dev/null
+          unset KEYSTORE_PASS
+          jarsigner -verify Arena-Mediation-1462-CLOSED-DEMO.aab | grep 'jar verified'
+          keytool -printcert -jarfile Arena-Mediation-1462-CLOSED-DEMO.aab | grep -i SHA256: | tr -d ': ' | tr 'A-F' 'a-f' | grep -F '22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a'
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=Arena-Mediation-1462-CLOSED-DEMO.aab >/dev/null
+          sha256sum Arena-Mediation-1462-CLOSED-DEMO.aab | tee Arena-Mediation-1462-CLOSED-DEMO.sha256
+          python - <<'PY'
+          import zipfile,re
+          a='ARENA-1462-UNSIGNED.aab';b='Arena-Mediation-1462-CLOSED-DEMO.aab'
+          with zipfile.ZipFile(a) as x,zipfile.ZipFile(b) as y:
+              aa={n for n in x.namelist() if not n.endswith('/')}
+              bb={n for n in y.namelist() if not n.endswith('/')}
+              assert aa<=bb
+              assert all(x.read(n)==y.read(n) for n in aa)
+              assert all(re.fullmatch(r'META-INF/(MANIFEST\.MF|[A-Za-z0-9_-]+\.(SF|RSA|DSA|EC))',n) for n in bb-aa)
+              print('Signed artifact preserves every pre-sign payload byte')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-Mediation-1462-CLOSED-DEMO-SIGNED-NO-PLAY-UPLOAD
+          path: |
+            Arena-Mediation-1462-CLOSED-DEMO.aab
+            Arena-Mediation-1462-CLOSED-DEMO.sha256
+          if-no-files-found: error
+          retention-days: 7
