@@ -1,4 +1,4 @@
-name: ARENA Test 1.0.311 - jigsaw gallery and exact straight color drag
+name: ARENA Test 1.0.311 - jigsaw gallery, straight color drag, reliable touch release
 on:
   push:
     branches: [candidate/arena-test-jigsaw-311]
