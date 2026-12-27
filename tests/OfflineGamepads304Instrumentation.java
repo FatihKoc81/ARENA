@@ -103,6 +103,9 @@ public final class OfflineGamepads304Instrumentation extends Instrumentation {
   until(w,"document.querySelector('.ts-action')&&!document.querySelector('.ts-action').disabled",20000,"Tetrix Gamepad Plus start not ready");
   eval(w,"document.querySelector('.ts-action').click();true");
   until(w,"ArenaTetrixSnakeDuo.state()?.phase==='playing'&&ArenaTetrixSnakeDuo.state().data.every(d=>d.cols===12&&d.visibleRows===20&&d.board.length===22&&d.board.every(r=>r.length===12))",12000,"Two actual 12x20 boards not launched");
+  // fresh() intentionally clears both neutral gates. Do not hold an axis
+  // until actual engine pad states acknowledge neutral after starting/rotation.
+  until(w,"!document.hidden&&ArenaTetrixSnakeDuo.state()?.phase==='playing'&&ArenaTetrixSnakeDuo.state().pads.every(p=>p.connected&&p.ready&&!p.left&&!p.right)",15000,"Actual dual game did not observe both neutral controls after start");
   JSONArray before=json(w,"ArenaTetrixSnakeDuo.state()").getJSONArray("data");double p1=before.getJSONObject(0).getDouble("x"),p2=before.getJSONObject(1).getDouble("x");
   eval(w,"__g({axis:[0,0,0,-1,-1]},{axis:[0,0,0,1,-1]});true");
   until(w,"ArenaTetrixSnakeDuo.state().data[0].x<"+p1+"&&ArenaTetrixSnakeDuo.state().data[1].x>"+p2,12000,"Independent 12x20 board movement failed");
