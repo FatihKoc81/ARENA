@@ -67,6 +67,9 @@
     var mini = window.ArenaMiniOyunlar;
     return { id: id, ad: d.name || (mini && mini.varMi && mini.varMi(id) ? id : id), ikon: d.icon || "🎮", acik: d.desc || "" };
   }
+  // Render the single official Renk Yolu icon in each room UI; all other games keep their original emoji.
+  function oyunIkonHtml(o, override) { return o && o.id === "renkYolu" ? '<img src="assets/game-art/oyun-renkYolu.svg?v=306" alt="" aria-hidden="true" style="width:1.25em;height:1.25em;object-fit:contain;vertical-align:-.22em;display:inline-block">' : esc(override || o.ikon); }
+  function oyunBaslikHtml(o) { return oyunIkonHtml(o) + " " + esc(o.ad); }
   // Kendi oyun ekranında oynanan iki kişilik maçlar (arena-oyunlar4.js): Mangala, Kart Partisi, Bilardo
   function O4() { return window.ArenaOyunlar4 && window.ArenaOyunlar4.online; }
   function dis(id) { var o = O4(); return !!(o && o.motor && o.motor[id]); }
@@ -306,7 +309,7 @@
       '<div class="oo-kodgir"><span class="oo-kodcer"><input id="ooKod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KOD" aria-label="Oda kodu"></span><button class="oo-bt altin" data-oo="katil">' + IKON_GRUP + 'Katıl</button></div></div>';
     if (secili) {
       var o = oyunBilgi(secili), t = tip(secili);
-      h += '<div class="oo-kart"><h3>' + esc(o.ikon + " " + o.ad) + "</h3>" +
+      h += '<div class="oo-kart"><h3>' + oyunBaslikHtml(o) + "</h3>" +
         '<p class="oo-p">' + (t === "sira" ? "Gerçek zamanlı, sıra tabanlı maç: iki oyuncu aynı tahtada karşılıklı oynar, diğerleri izler." :
           "Herkes aynı anda geri sayımla başlar; aynı tohumla aynı soru/bulmaca/dağıtım gelir. Canlı skor çubuğunda rakiplerini görürsün, en iyi sonuç kazanır (en fazla " + MAKS.yaris + " kişi).") + "</p>" +
         '<div class="oo-iki"><button class="oo-bt" data-oo="kur" data-acik="0">🔒 Özel oda kur</button><button class="oo-bt yesil" data-oo="kur" data-acik="1">🌐 Açık masa kur</button></div>' +
@@ -317,7 +320,7 @@
       if (fazla && !tumAcik) liste = liste.slice(0, VITRIN);
       h += '<div class="oo-kart oo-seckart"><div class="oo-bolum"><span>🎮 Oyun Seç, Oda Kur</span></div><div class="oo-izgara">' + liste.map(function (o) {
         var canli = tip(o.id) === "sira";
-        return '<button class="oo-oyun' + (VURGU[o.id] ? " " + VURGU[o.id] : "") + '" data-oo="sec" data-oyun="' + esc(o.id) + '"><b>' + esc(IKON[o.id] || o.ikon) + "</b><span>" + esc(o.ad) + "<small><i>" + (canli ? "👥" : "🏆") + "</i>" + (canli ? "Canlı maç" : "Skor yarışı") + "</small></span></button>";
+        return '<button class="oo-oyun' + (VURGU[o.id] ? " " + VURGU[o.id] : "") + '" data-oo="sec" data-oyun="' + esc(o.id) + '"><b>' + oyunIkonHtml(o, IKON[o.id]) + "</b><span>" + esc(o.ad) + "<small><i>" + (canli ? "👥" : "🏆") + "</i>" + (canli ? "Canlı maç" : "Skor yarışı") + "</small></span></button>";
       }).join("") + (!fazla || tumAcik ? '<button class="oo-oyun" data-oo="tavla"><b>🎲</b><span>Tavla<small><i>👥</i>Canlı Salon</small></span></button>' : "") + "</div></div>";
       if (fazla) h += '<button class="oo-tum" data-oo="tumOyunlar"><span class="d">' + (tumAcik ? "▴" : KARE) + "</span>" + (tumAcik ? "Daha Az Göster" : "Tüm Oyunlar") + '<span class="ok">' + (tumAcik ? "⌃" : "›") + "</span></button>";
       h += '<div class="oo-kart"><h3>🌐 Açık masalar</h3><div id="ooIlanlar">' + ilanHtml() + "</div></div>";
@@ -332,7 +335,7 @@
     if (!a.length) return '<div class="oo-bos">' + (secili ? "Bu oyun için şu an açık masa yok. İlk sen kur!" : "Şu an açık masa yok.") + "</div>";
     return a.map(function (x) {
       var o = x.oyun === "tavla" ? { ikon: "🎲", ad: "Tavla" } : oyunBilgi(x.oyun);
-      return '<button class="oo-satir" data-oo="ilan" data-kod="' + esc(x.kod) + '">' + avatar(x.ad, x.foto) + "<span><b>" + esc(x.ad) + "</b><small>" + esc(o.ikon + " " + o.ad) + " · " + (x.kisi || 1) + " kişi" + (x.durum === "oyunda" ? " · oyunda (izle)" : "") + '</small></span><span class="oo-sag">Katıl ›</span></button>';
+      return '<button class="oo-satir" data-oo="ilan" data-kod="' + esc(x.kod) + '">' + avatar(x.ad, x.foto) + "<span><b>" + esc(x.ad) + "</b><small>" + oyunBaslikHtml(o) + " · " + (x.kisi || 1) + " kişi" + (x.durum === "oyunda" ? " · oyunda (izle)" : "") + '</small></span><span class="oo-sag">Katıl ›</span></button>';
     }).join("");
   }
   function ilanDinle() {
@@ -382,7 +385,7 @@
   function davetHtml(a) {
     return a.map(function (x) {
       var o = x.oyun === "tavla" ? { ikon: "🎲", ad: "Tavla" } : oyunBilgi(x.oyun);
-      return '<button class="oo-satir" data-oo="ilan" data-kod="' + esc(x.kod) + '"><span style="font-size:24px;flex:none">' + esc(o.ikon) + "</span><span><b>" + esc((x.ad ? x.ad + " · " : "") + o.ad) + "</b><small>Kod " + esc(x.kod) + " · " + new Date(x.t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) + '</small></span><span class="oo-sag">Katıl ›</span></button>';
+      return '<button class="oo-satir" data-oo="ilan" data-kod="' + esc(x.kod) + '"><span style="font-size:24px;flex:none">' + oyunIkonHtml(o) + "</span><span><b>" + esc((x.ad ? x.ad + " · " : "") + o.ad) + "</b><small>Kod " + esc(x.kod) + " · " + new Date(x.t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) + '</small></span><span class="oo-sag">Katıl ›</span></button>';
     }).join("");
   }
   // Bildirimler paneli ikonları (sahibin görseli 2026-12-19, özgün çizim)
@@ -602,7 +605,7 @@
     var v = oda.v, o = oyunBilgi(v.oyun), h = "";
     var uyeSay = Object.keys(v.uye || {}).length;
     if (uyeSay >= 2 && window.ArenaArkadas) ArenaArkadas.odadanEkle(oda.kod, uyeSay);
-    var bas = esc(o.ikon + " " + o.ad) + "<small>Oda " + esc(oda.kod) + " · " + uyeSay + " kişi" + (v.acik ? " · açık masa" : " · özel") + "</small>";
+    var bas = oyunBaslikHtml(o) + "<small>Oda " + esc(oda.kod) + " · " + uyeSay + " kişi" + (v.acik ? " · açık masa" : " · özel") + "</small>";
     if (v.tip === "sira") {
       var ov = v.oyunVeri, ko = v.koltuk || {}, hazir = ko[0] && ko[1], benK = benimKoltuk(v);
       if (ov && v.durum === "oyunda" && (ov.kz === -1 || hazir)) { yaz(bas, dis(v.oyun) ? disHtml(v) : tahtaHtml(v)); return; }
@@ -821,7 +824,7 @@
     gizle();
     var s = document.createElement("div"); s.className = "oo-sayim"; s.id = "ooSayim";
     var o = oyunBilgi(v.oyun);
-    s.innerHTML = "<p>" + esc(o.ikon + " " + o.ad) + " · Oda " + esc(oda.kod) + "</p><b></b><p style=\"font-size:14px;color:#9fb3e0\">Herkes aynı anda başlıyor</p>";
+    s.innerHTML = "<p>" + oyunBaslikHtml(o) + " · Oda " + esc(oda.kod) + "</p><b></b><p style=\"font-size:14px;color:#9fb3e0\">Herkes aynı anda başlıyor</p>";
     document.body.appendChild(s);
     var son = -1;
     yaris.sayimIv = setInterval(function () {
@@ -1019,7 +1022,7 @@
     if (davetEl) davetEl.remove();
     var o = d.oyun === "tavla" ? { ikon: "🎲", ad: "Tavla" } : oyunBilgi(d.oyun);
     davetEl = document.createElement("div"); davetEl.className = "oo-davet"; davetEl.setAttribute("role", "alert");
-    davetEl.innerHTML = "<div>" + esc(o.ikon) + " <b>" + esc(d.ad || "Bir oyuncu") + "</b> seni <b>" + esc(o.ad) + "</b> odasına çağırıyor</div>" +
+    davetEl.innerHTML = "<div>" + oyunIkonHtml(o) + " <b>" + esc(d.ad || "Bir oyuncu") + "</b> seni <b>" + esc(o.ad) + "</b> odasına çağırıyor</div>" +
       '<span class="k">' + esc(kod) + '</span><div class="oo-iki"><button class="oo-bt yesil" data-k="1">Katıl</button><button class="oo-bt gri" data-k="0">Kapat</button></div>';
     davetEl.addEventListener("click", function (e) {
       var b = e.target.closest("[data-k]"); if (!b) return;
@@ -1178,7 +1181,7 @@
     var status = !bl ? "Sana yakın seviyede rakip aranıyor…" : !hz.ready || !hz.online ? "Sunucu bağlantısı bekleniyor…" : hz.sameAccount ? "Aynı hesap iki koltuğa oturamaz. Diğer rakipler aranıyor…" : hz.dur === "bot" || kalan === 0 ? "Eşleşme son kez doğrulanıyor…" : "Gerçek rakip aranıyor…";
     if (sy) { sy.textContent = bl && (!hz.ready || !hz.online) ? "…" : kalan; var st = el.querySelector(".hz-status"); if(st) st.textContent=status; return; }
     el.innerHTML = '<div style="width:min(86vw,360px);padding:26px 20px;border-radius:22px;background:linear-gradient(180deg,#132650,#0a1530);border:1px solid #2f5aa8;box-shadow:0 12px 40px #000a">' +
-      '<div style="font-size:42px">' + esc(o.ikon) + '</div><h3 style="margin:8px 0 4px;font-size:20px">' + esc(o.ad) + '</h3>' +
+      '<div style="font-size:42px">' + oyunIkonHtml(o) + '</div><h3 style="margin:8px 0 4px;font-size:20px">' + esc(o.ad) + '</h3>' +
       '<p class="hz-status" style="margin:0 0 14px;color:#a9c0ee">' + esc(status) + '</p>' +
       '<div class="hz-sn" style="font:900 46px/1 system-ui;color:#ffd34d">' + (bl && (!hz.ready || !hz.online) ? "…" : kalan) + '</div><p style="margin:10px 0 16px;color:#8fa6d6;font-size:13px">Rakip bulunamazsa ' + esc(window.ArenaZorluk ? window.ArenaZorluk.ad(window.ArenaZorluk.al(hz.oyun)) : "Orta") + ' botla başlar.</p>' +
       '<button data-hz="iptal" style="min-width:150px;height:46px;border-radius:999px;border:1px solid #ff6b7a;background:#3a0d18;color:#fff;font:700 16px system-ui">Vazgeç</button></div>';
