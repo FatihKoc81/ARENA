@@ -100,7 +100,8 @@
   // Düellosu olmayan oyunlar Oyun Odası üzerinden (oda kodu) oynanır.
   function odaOyunlari() { try { return (window.ArenaOda && ArenaOda.oyunlar) ? ArenaOda.oyunlar() : []; } catch (e) { return []; } }
   function odaOyunu(id) { return !OYUN[id] && odaOyunlari().some(function (o) { return o.id === id; }); }
-  function retired(id){return id==="colorMemory"||id==="game2048"||id==="wordScramble"||id==="ticTacToe"||id==="mathSprint"||id==="ipUstasi";}
+  function removed304(id){return id==="blokbulmaca"||id==="halkalar";}
+  function retired(id){return removed304(id)||id==="colorMemory"||id==="game2048"||id==="wordScramble"||id==="ticTacToe"||id==="mathSprint"||id==="ipUstasi";}
   function oyunVar(id) { return !!id && !retired(id) && (!!OYUN[id] || odaOyunu(id)); }
   // Sıralama/istek paneli açık kalırsa başlayan oyunun önünde durur: oyuna/odaya girerken kapatılır
   function panelKapat() { try { if (panel) panel.classList.remove("show"); } catch (e) {} }
@@ -112,7 +113,7 @@
   }
   function odaKurIcin(oyun) {
     return new Promise(function (ok, red) {
-      if (!window.ArenaOda || !ArenaOda.kurKod) { red(new Error("oda")); return; }
+      if (removed304(oyun) || !window.ArenaOda || !ArenaOda.kurKod) { red(new Error("oda")); return; }
       panelKapat();
       ArenaOda.kurKod(oyun, ok, red);
     });
@@ -364,7 +365,7 @@
     // açık turnuvalar
     kok.child("turnuva").orderByChild("durum").equalTo("bekliyor").limitToLast(20).on("value", function (s) {
       var a = [];
-      s.forEach(function (c) { var v = c.val() || {}; if (simdi() - (v.t || 0) < 15 * 60000) a.push({ id: c.key, v: v }); });
+      s.forEach(function (c) { var v = c.val() || {}; if (!removed304(v.oyun) && simdi() - (v.t || 0) < 15 * 60000) a.push({ id: c.key, v: v }); });
       turnuvaListe = a.reverse(); yenile();
     });
     var kayitli = null;
@@ -474,7 +475,7 @@
     { re: /Rotasyon/i, renk: "#8a3300", simge: "c", sira: 5, genis: true }
   ];
   function oyunKartlari(baslik, metin, cb) {
-    var ids = Object.keys(OYUN), ikon = {};
+    var ids = Object.keys(OYUN).filter(function(id){return !removed304(id);}), ikon = {};
     if (ids.indexOf("rotasyon") < 0) ids.push("rotasyon"); // Rotasyon her zaman listede
     odaOyunlari().forEach(function (o) { ikon[o.id] = o.ikon; if (ids.indexOf(o.id) < 0) ids.push(o.id); }); // tüm hub oyunları
     var RENK = ["#1d4e89", "#7a1f5c", "#2d6a2f", "#8a5a00", "#3b3f9e", "#9a2f2f", "#11616b", "#5b3a8c"];
@@ -517,7 +518,7 @@
   // Kabul edilen oda daveti: odayı daveti gönderen kurar, kodu davete yazar (kabul eden oradan katılır)
   var kurulanDavet = {};
   function davetOdaKur(ref, v) {
-    if (kurulanDavet[ref.key]) return;
+    if (!v || removed304(v.oyun) || kurulanDavet[ref.key]) return;
     kurulanDavet[ref.key] = 1;
     panelKapat();
     odaKurIcin(v.oyun).then(function (kod) {
@@ -672,10 +673,11 @@
   }
   var istekKabulEttim = {};
   function istekKabul(k, v) {
-    if (!v) return;
+    if (!v || removed304(v.oyun)) return;
     if (istekSure(v)) { toast("İsteğin süresi dolmuş."); return; }
     var ref = kok.child("istekler/" + k);
     function bitir(oyun) {
+      if(removed304(oyun))return;
       ref.update({ durum: "kabul", oyun: oyun, oyunAd: oyunAd(oyun) }).then(function () {
         istekKabulEttim[k] = simdi();
         pushGonder(v.from, "request_accepted", k);
@@ -994,6 +996,7 @@
 
   // ---------- düello ----------
   function duelOlustur(oyun, a, b, ekstra) {
+    if(removed304(oyun))return Promise.reject(new Error("Oyun artık mevcut değil."));
     var ref = kok.child("duels").push();
     var d = { oyun: oyun, seed: Math.floor(Math.random() * 2147483000) + 1, a: a.uid, b: b.uid, ad: {}, t: ts() };
     d.ad[a.uid] = a.ad; d.ad[b.uid] = b.ad;
@@ -1175,7 +1178,7 @@
   }
   function meydanOku() {
     if (!cevrimici(true)) return;
-    var ids = Object.keys(OYUN);
+    var ids = Object.keys(OYUN).filter(function(id){return !removed304(id);});
     if (!ids.length) { toast("Düello için kayıtlı oyun yok."); return; }
     bildirimIzni();
     if (meydan) return;
@@ -1217,12 +1220,13 @@
       if (turnuvaBen !== T) return;
       T.v = s.val();
       if (!T.v) { turnuvaOff(); try { localStorage.removeItem(ATK); } catch (e) {} yenile(); return; }
+      if (removed304(T.v.oyun)) {turnuvaOff();yenile();return;} // Preserve historical remote/local records, block active UI.
       turnuvaIsle(); yenile();
     });
   }
   function tAd(t, u) { return (t.oyuncular && t.oyuncular[u] && t.oyuncular[u].ad) || "Oyuncu"; }
   function turnuvaIsle() {
-    var T = turnuvaBen, t = T && T.v; if (!t || t.durum === "bitti") return;
+    var T = turnuvaBen, t = T && T.v; if (!t || removed304(t.oyun) || t.durum === "bitti") return;
     var m = t.maclar || {};
     if (t.durum === "basladi" && !T.basladiBildirim) { T.basladiBildirim = true; bildirim("🏆 Turnuva başladı", "Maçın hazır olunca haber vereceğiz."); }
     if (m.y1 && m.y2 && m.y1.kazanan && m.y2.kazanan && !m.f && (uid === m.y1.kazanan || uid === m.y2.kazanan)) {
@@ -1261,7 +1265,7 @@
     });
   }
   function turnuvaAc(oyun, sampiyonlar) {
-    if (!cevrimici(true)) return;
+    if (removed304(oyun) || !cevrimici(true)) return;
     if (sampiyonlar && !(L.tz > 0)) { toast("👑 Şampiyonlar Turnuvası sadece bir turnuva kazanmış oyunculara açık."); return; }
     bildirimIzni();
     var ref = kok.child("turnuva").push(), o = {};
@@ -1278,7 +1282,7 @@
     var ref = kok.child("turnuva/" + id);
     ref.once("value").then(function () {
       return ref.transaction(function (c) {
-        if (!c || c.durum !== "bekliyor") return;
+        if (!c || removed304(c.oyun) || c.durum !== "bekliyor") return;
         if (c.sampiyonlar && !(L.tz > 0)) return;   // sadece turnuva kazananlar
         c.oyuncular = c.oyuncular || {};
         if (c.oyuncular[uid]) return c;
@@ -1579,7 +1583,7 @@
 
   window.Arena = {
     ac: ac, meydanOku: meydanOku, bildirim: bildirim, bildirimTesti: function () { bildirimTesti(); },
-    kaydet: function (id, o) { OYUN[id] = o; },
+    kaydet: function (id, o) { if(removed304(id))return false; OYUN[id] = o; },
     // hesap silme: bu haftaki lig kaydının yolu (yoksa "")
     ligYolu: function () { return uid && L.grup >= 0 ? "ligPuan/" + L.hafta + "/" + L.lig + "/" + L.grup + "/" + uid : ""; },
     siraYazi: function () { return benYazi ? "Puan · " + benYazi : "Puan"; }
