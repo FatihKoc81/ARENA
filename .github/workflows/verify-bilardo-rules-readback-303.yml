@@ -1,0 +1,59 @@
+name: Verify live ARENA Bilardo rules (read only)
+on:
+  push:
+    branches: [candidate/arena-bilardo-rules-readback-303]
+    paths: ['.github/workflows/verify-bilardo-rules-readback-303.yml']
+permissions:
+  contents: read
+jobs:
+  readback:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-bilardo-rules-readback-303' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: GET exact official rules path, compare salon subtree in memory only
+        env:
+          SA: ${{ secrets.ARENA_FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set +x
+          node --input-type=module <<'JS'
+          import crypto from 'node:crypto';
+          import fs from 'node:fs';
+          try {
+            const sa=JSON.parse(process.env.SA || '{}');
+            if(!sa.private_key || !sa.client_email || sa.project_id!=='arena-mobile-1453') throw Error('Missing protected service account or exact project mismatch');
+            const key=crypto.createPrivateKey(String(sa.private_key).replace(/\\n/g,'\n'));
+            const b=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),t=Math.floor(Date.now()/1000);
+            const claim=b({alg:'RS256',typ:'JWT'})+'.'+b({iss:sa.client_email,aud:'https://oauth2.googleapis.com/token',iat:t,exp:t+300,scope:'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email'});
+            const assertion=claim+'.'+crypto.sign('RSA-SHA256',Buffer.from(claim),key).toString('base64url');
+            const tokenResponse=await fetch('https://oauth2.googleapis.com/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(30000),headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion})});
+            if(!tokenResponse.ok){console.log('OAuth credential readback unavailable HTTP '+tokenResponse.status);process.exitCode=1;}else{
+              const token=(await tokenResponse.json()).access_token;
+              if(!token) throw Error('No ephemeral token');
+              const endpoint='https://arena-mobile-1453-default-rtdb.europe-west1.firebasedatabase.app/.settings/rules.json';
+              // Exact official rules configuration URL, GET exclusively. No root/user data paths or mutations.
+              const response=await fetch(endpoint,{method:'GET',redirect:'error',signal:AbortSignal.timeout(30000),headers:{Authorization:'Bearer '+token}});
+              console.log('Official settings rules read-only HTTP '+response.status);
+              if(!response.ok){process.exitCode=1;}else{
+                const live=(await response.json())?.rules?.apps?.['$app']?.salon;
+                const repo=JSON.parse(fs.readFileSync('database_rules.json','utf8'))?.rules?.apps?.['$app']?.salon;
+                function sort(o){if(Array.isArray(o))return o.map(sort);if(o && typeof o==='object')return Object.fromEntries(Object.keys(o).sort().map(k=>[k,sort(o[k])]));return o;}
+                const hash=o=>crypto.createHash('sha256').update(JSON.stringify(sort(o))).digest('hex');
+                if(!live?.oda || !live?.ilan || !repo?.oda || !repo?.ilan) throw Error('Relevant salon subtree missing');
+                console.log('salon subtree equal: '+(hash(live)===hash(repo)));
+                console.log('room rules equal: '+(hash(live.oda)===hash(repo.oda)));
+                console.log('advertisement rules equal: '+(hash(live.ilan)===hash(repo.ilan)));
+                console.log('live salon SHA256: '+hash(live));
+                console.log('repository salon SHA256: '+hash(repo));
+                // A mismatch is a diagnostic result, not permission to update the live rules.
+                if(hash(live)!==hash(repo))process.exitCode=2;
+              }
+            }
+          } catch (_) { console.log('Read-only configuration comparison could not be completed; no values disclosed and no write method used.');process.exitCode=1; }
+          JS
