@@ -1,0 +1,63 @@
+name: Publish exact verified ARENA Test Jigsaw 311
+on:
+  push:
+    branches: [candidate/arena-test-jigsaw-311]
+    paths: ['.github/workflows/release-arena-test-jigsaw-311.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish-test:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-jigsaw-311' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Require exact fully verified compile, API31 voice and API34 upgrade jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/ARENA; build=df3805d8b6eee6d566e47b8a3d1e342f5001600a; run=52186402941
+          test "$(gh api repos/$repo/compare/$build...$GITHUB_SHA --jq '.files[].filename')" = '.github/workflows/release-arena-test-jigsaw-311.yml'
+          test "$(gh api repos/$repo/actions/runs/$run --jq .head_sha)" = "$build"
+          test "$(gh api repos/$repo/actions/runs/$run --jq .conclusion)" = success
+          gh api "repos/$repo/actions/runs/$run/jobs?filter=all&per_page=100" > gates.json
+          for job in compile native native-android12-voice; do test "$(jq -r --arg j "$job" '[.jobs[]|select(.name==$j)]|sort_by(.id)|last|.conclusion' gates.json)" = success; done
+          gh api repos/$repo/actions/runs/$run/artifacts --jq '.artifacts[] | select(.id==18006013465 and .name=="ARENA-Test-1.0.311-signed" and .expired==false and .digest=="sha256:d4b9d0b64f83bcb04f7a701882efac5a5e5ebbe2450f66657d066615db95e99c") | .id' | grep -Fx 18006013465
+          if gh api repos/$repo/git/ref/tags/arena-test-entry-311 >/dev/null 2>tagcheck.err; then echo 'Dedicated release already exists; never overwrite'; exit 1; else grep -q 'HTTP 404' tagcheck.err; fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '52186402941'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.311-signed
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify exact signed APK and package upgrade identity
+        run: |
+          set -euo pipefail
+          echo 'd52b84737489d2a08ec02416ec9a99d9cbc9beef39eee1c9f7747d765a846670  ArenaTest.apk' | sha256sum --check --strict
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1472' versionName='1.0.311'"
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "application-label:'ARENA Test'"
+      - name: Publish immutable dedicated Test release and verify public APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.txt <<'NOTES'
+          ARENA Test 1.0.311: Ok Labirenti dört farklı zorlukta birbirinden bağımsız 1000'er çözülebilir bölüm, farklı gerçek zorluk eğrileri ve ilerleme kayıtları; eski kayıt korunur. Ok basılı tutma yolu önizleme, yana çekince iptal, bırakınca fırlatma; engelde kırmızı fiziksel çarpışma, pinch yakınlaştırma ve gizli artı/eksi. Logo değişmedi. Renk Sırası küre/somun/blok görünümlerinde aynı renkli bitişik parçaları normal dokunma animasyonu aynen korunur; parmağı basılı tutup götürünce ilk önerideki gibi düz ve birlikte sürükleme, geçerli hedef vurgusu, iptal/geri alma ve dokunma. Yeni Türkçe bölüm tamamlama ve benzer ortak başarı efektleri; çift konfeti ve İngilizce başlık kaldırıldı, yatay ekranda panel sınırları düzeltildi. Sudoku son 9 kesin hücre otomatik animasyonla doldurma, iptal/ayar ve doğru sonuç. Yapboz 25/50/100/250/500/1000 gerçek parça, 24 yeni özgün çevrimdışı görsel (toplam 32), kategori, pinch/pan, kenar filtresi ve kaldığın yerden devam. İp Ustası, Renk Yolu, Bilardo ve diğer önceki işlemler korunur. Yalnız Test APK; Google Play normal sürüm değişmedi. Fiziksel cihazlarda canlı sunucu ve donanım ayrıca doğrulanmalıdır.
+          versionCode=1472
+          versionName=1.0.311
+          testPackage=com.fatihkoc.arena.mobile.test
+          signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+          sha256=d52b84737489d2a08ec02416ec9a99d9cbc9beef39eee1c9f7747d765a846670
+          NOTES
+          gh release create arena-test-entry-311 ArenaTest.apk --repo FatihKoc81/ARENA --target df3805d8b6eee6d566e47b8a3d1e342f5001600a --title 'ARENA Test 1.0.311 - Yapboz 32 görsel, Renk Sırası, Ok Labirenti ve Sudoku' --notes-file release-notes.txt --prerelease --latest=false
+          test "$(gh api repos/FatihKoc81/ARENA/git/ref/tags/arena-test-entry-311 --jq .object.sha)" = df3805d8b6eee6d566e47b8a3d1e342f5001600a
+          gh api repos/FatihKoc81/ARENA/releases/tags/arena-test-entry-311 --jq 'select(.prerelease==true and .draft==false) | .assets[] | select(.name=="ArenaTest.apk" and .digest=="sha256:d52b84737489d2a08ec02416ec9a99d9cbc9beef39eee1c9f7747d765a846670") | .browser_download_url' | grep -Fx 'https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-311/ArenaTest.apk'
+          status=$(curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 180 --output released.apk --write-out '%{http_code}' https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-311/ArenaTest.apk)
+          test "$status" = 200
+          echo 'd52b84737489d2a08ec02416ec9a99d9cbc9beef39eee1c9f7747d765a846670  released.apk' | sha256sum --check --strict
