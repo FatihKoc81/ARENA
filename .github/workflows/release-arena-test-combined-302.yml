@@ -1,0 +1,63 @@
+name: Publish exact verified ARENA Test combined 302
+on:
+  push:
+    branches: [candidate/arena-test-combined-302]
+    paths: ['.github/workflows/release-arena-test-combined-302.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish-test:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-combined-302' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Require exact fully verified compile, API31 voice and API34 upgrade jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/ARENA; build=03e3eed98e923d6eafb69bd1567d1520f32f282c; run=52135362255
+          test "$(gh api repos/$repo/compare/$build...$GITHUB_SHA --jq '.files[].filename')" = '.github/workflows/release-arena-test-combined-302.yml'
+          test "$(gh api repos/$repo/actions/runs/$run --jq .head_sha)" = "$build"
+          test "$(gh api repos/$repo/actions/runs/$run --jq .conclusion)" = success
+          gh api "repos/$repo/actions/runs/$run/jobs?filter=all&per_page=100" > gates.json
+          for job in compile native native-android12-voice; do test "$(jq -r --arg j "$job" '[.jobs[]|select(.name==$j)]|sort_by(.id)|last|.conclusion' gates.json)" = success; done
+          gh api repos/$repo/actions/runs/$run/artifacts --jq '.artifacts[] | select(.id==17986048142 and .name=="ARENA-Test-1.0.302-signed" and .expired==false and .digest=="sha256:8fdf709ad6900f5c249cd0e15b82e78cd153bf26183c0c3807ee883031b9eb60") | .id' | grep -Fx 17986048142
+          if gh api repos/$repo/git/ref/tags/arena-test-entry-302 >/dev/null 2>tagcheck.err; then echo 'Dedicated release already exists; never overwrite'; exit 1; else grep -q 'HTTP 404' tagcheck.err; fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: '52135362255'
+          github-token: ${{ github.token }}
+          name: ARENA-Test-1.0.302-signed
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify exact signed APK and package upgrade identity
+        run: |
+          set -euo pipefail
+          echo '6974975bd4a4f8c244b22269608945096eab330e765fdc8acf4b11f05e2e5e3d  ArenaTest.apk' | sha256sum --check --strict
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1463' versionName='1.0.302'"
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "application-label:'ARENA Test'"
+      - name: Publish immutable dedicated Test release and verify public APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.txt <<'NOTES'
+          ARENA Test 1.0.302: Batak davetleri aynı çevrimiçi masaya ve ayrı gerçek koltuklara yönlenir, Otur çalışır. Bilardo Hemen Oyna eşzamanlı iki cihazı aynı canlı masaya alır; tekrar dokunma ve yeniden bağlantı doğrulandı. Trilyoner Türkçe ses seçer, Türkçe ses verisi bulunmazsa İngilizceye dönmez ve gerçek ayar adımlarını gösterir. Birleşik paket yalıtılmış gerçek Firebase emülatöründe bağımsız hesaplarla, Android12 yerel ses korumasında, aynı imzalı Android yükseltmede doğrulandı. Fiziksel Galaxy A02s sesi ayrıca denenmelidir; Play sürümü ayrı pakettir.
+          versionCode=1463
+          versionName=1.0.302
+          testPackage=com.fatihkoc.arena.mobile.test
+          signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+          sha256=6974975bd4a4f8c244b22269608945096eab330e765fdc8acf4b11f05e2e5e3d
+          NOTES
+          gh release create arena-test-entry-302 ArenaTest.apk --repo FatihKoc81/ARENA --target 03e3eed98e923d6eafb69bd1567d1520f32f282c --title 'ARENA Test 1.0.302 - Batak, Bilardo ve Türkçe ses' --notes-file release-notes.txt --prerelease --latest=false
+          test "$(gh api repos/FatihKoc81/ARENA/git/ref/tags/arena-test-entry-302 --jq .object.sha)" = 03e3eed98e923d6eafb69bd1567d1520f32f282c
+          gh api repos/FatihKoc81/ARENA/releases/tags/arena-test-entry-302 --jq 'select(.prerelease==true and .draft==false) | .assets[] | select(.name=="ArenaTest.apk" and .digest=="sha256:6974975bd4a4f8c244b22269608945096eab330e765fdc8acf4b11f05e2e5e3d") | .browser_download_url' | grep -Fx 'https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-302/ArenaTest.apk'
+          status=$(curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 180 --output released.apk --write-out '%{http_code}' https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-302/ArenaTest.apk)
+          test "$status" = 200
+          echo '6974975bd4a4f8c244b22269608945096eab330e765fdc8acf4b11f05e2e5e3d  released.apk' | sha256sum --check --strict
