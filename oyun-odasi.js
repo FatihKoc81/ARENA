@@ -571,7 +571,15 @@
   function ilanYaz() {
     if(!oda || !oda.ilanUyeHazir || !oda.v || !oda.v.uye || !oda.v.uye[uid] || oda.v.uye[uid].oturum!==oda.oturum) return;
     var v = oda.v, kisi = Object.keys(v.uye || {}).length;
-    var imza = oda.kod + ":" + kisi + ":" + v.durum + ":" + (v.tur | 0);
+    // A live quick Bilardo table keeps its two reserved seats while a peer
+    // temporarily disconnects. Do not publish misleading one-person ads or
+    // repeatedly update the listing for each turn; the live room is authority.
+    // The stable two-seat signature avoids queuing an unnecessary membership-
+    // protected write when the host immediately reconnects after its peer.
+    var quickBilardo = v.oyun==="bilardo" && v.hizli && v.durum==="oyunda", seats=v.koltuk||{};
+    if(quickBilardo && (!seats[0] || !seats[1] || seats[0]===seats[1] || !v.uye[seats[0]] || !v.uye[seats[1]])) return;
+    if(quickBilardo) kisi=2;
+    var imza = oda.kod + ":" + kisi + ":" + v.durum + (quickBilardo?"":":"+(v.tur | 0));
     if (imza === sonIlan) return; sonIlan = imza;
     var il = { ad: adim(), foto: fotom(), oyun: v.oyun, kisi: kisi, durum: v.durum || "bekliyor", t: firebase.database.ServerValue.TIMESTAMP };
     if (v.hizli) { il.hizli = true; if (v.p) il.p = v.p; }
