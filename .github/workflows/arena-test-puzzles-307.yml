@@ -1,4 +1,4 @@
-name: ARENA Test 1.0.307 - Renk Yolu and gameplay-only Ip Ustasi
+name: ARENA Test 1.0.307 - puzzle gameplay and stable Bilardo advertisement
 on:
   push:
     branches: [candidate/arena-test-puzzles-307]
