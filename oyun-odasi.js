@@ -409,7 +409,7 @@
   // ---------------------------------------------------------------- oda kur / katıl / çık
   function odaKur(oyun, acik, cb, hata, ek) {
     if(retired(oyun)){if(hata)hata(new Error(oyun==="ipUstasi"?"İp Ustası tek kişilik bir oyundur.":"Oyun artık mevcut değil."));return false;}
-    if (MASA_ON[oyun] && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKur && !cb) { gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKur(acik, oyun); return; }
+    if (MASA_ON[oyun] && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKur && (!cb || oyun === "batak")) { gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKur(acik, oyun, cb, hata); return; }
     baglan().then(function () {
       var deneme = 0;
       (function dene() {
@@ -433,7 +433,7 @@
   function katil(kod) {
     kod = kodTemiz(kod);
     if (kod.length !== 5) { toast("Oda kodu 5 karakter olmalı."); return; }
-    if (oda && oda.kod === kod) { odaGoster(); return; }
+    if (oda && oda.kod === kod) { if (oda.v && oda.v.oyun === "batak" && window.ArenaGercekMasa) { odaTemizle(); gizle(); window.ArenaGercekMasa.onlineKatil(kod); } else odaGoster(); return; }
     baglan().then(function () {
       var ref = kok.child("oda/" + kod);
       return ref.once("value").then(function (s) {
@@ -453,7 +453,7 @@
           else toast("Tavla salonu açılamadı.");
           return;
         }
-        if (MASA_ON[v.oyun] && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKatil) { if (oda) odadanCik(true); gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKatil(kod); return; }
+        if (MASA_ON[v.oyun] && window.ArenaGercekMasa && window.ArenaGercekMasa.onlineKatil) { if (oda) { if (oda.kod === kod) odaTemizle(); else odadanCik(true); } gizle(); ilanBirak(); window.ArenaGercekMasa.onlineKatil(kod); return; }
         var uyeler = v.uye || {};
         if (!uyeler[uid] && Object.keys(uyeler).length >= (MAKS[v.tip] || 8)) { toast("Oda dolu."); return; }
         var cik = oda ? new Promise(function (ok) { odadanCik(true, ok); }) : Promise.resolve();

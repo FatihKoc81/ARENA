@@ -139,6 +139,7 @@
   }
   function kapat() {
     if (!kok) return;
+    if (onIstek) onIstek = null;
     if (ON) onCik(true);
     nesil++; sureDurdur(); var tur = g && g.tur; g = null; kok.hidden = true; kilidiAc(); pencere(null); try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (_) {}
     try { window.dispatchEvent(new CustomEvent("arena:game-close", { detail: { id: tur } })); } catch (_) {}
@@ -1703,49 +1704,117 @@
     if (!yalnizZemin) try { history.pushState({ agm: oy }, "", location.pathname + location.search + "#masa-" + oy); } catch (_) {}
   }
   function onHata(e) { durum("Çevrimiçi bağlantı kurulamadı" + (e && e.message ? " (" + String(e.message).slice(0, 50) + ")" : "") + ". İnternetini kontrol et.", true); }
-  function onlineKur(acik, oy) {
+  // Batak uses the exact same server room code in every entry point. RTDB rules
+  // validate chat ownership on room-level writes, so transact only the seat/game
+  // child, then reconcile a concurrent lobby->game start using authoritative state.
+  function batakKoltukNo(v, uid) {
+    if (!v) return -1;
+    if (v.batak && v.batak.s) { try { return JSON.parse(v.batak.s).kolt.indexOf(uid); } catch (_) { return -1; } }
+    var ko = v.koltuk || {}; for (var k = 0; k < 4; k++) if (ko[k] === uid) return k;
+    return -1;
+  }
+  function batakYer(kolt, eski, uyeler, uid, istek) {
+    var own = kolt.indexOf(uid); if (own >= 0) return own;
+    function bos(k) { var u = kolt[k]; return !u || (eski[k] === u && !uyeler[u]); }
+    if (istek != null) { var k = Number(istek); return Number.isInteger(k) && k >= 0 && k < 4 && bos(k) ? k : -1; }
+    for (var i = 0; i < 4; i++) if (bos(i)) return i;
+    return -1;
+  }
+  function batakOtur(ref, uid, istek, ad) {
+    var keep, son;
+    function oyunKoltuk(v, tercih) {
+      var V = v.batak, eski;
+      try { eski = JSON.parse(V.s).kolt; } catch (_) { return Promise.resolve(false); }
+      return ref.child("batak").transaction(function (cur) {
+        if (!cur || !cur.s) return cur === null ? null : undefined;
+        var S; try { S = JSON.parse(cur.s); } catch (_) { return; }
+        var k = batakYer(S.kolt, eski, v.uye || {}, uid, tercih);
+        if (k < 0) return;
+        if (S.kolt[k] === uid) return cur;
+        S.kolt[k] = uid; S.ad[k] = ad;
+        return { s: JSON.stringify(S), v: (cur.v || 0) + 1 };
+      }, undefined, false).then(function (r) { return r.committed && r.snapshot.val() && JSON.parse(r.snapshot.val().s).kolt.indexOf(uid) >= 0; });
+    }
+    // A live subscription keeps RTDB's transaction cache populated through first join.
+    return new Promise(function (ok, fail) { keep = ref.on("value", function (s) { son = s.val(); ok(s); }, fail); }).then(function (s) {
+      var v = s.val(); if (!v || v.oyun !== "batak" || !uyeVar(v, uid)) return false;
+      if (v.batak && v.batak.s) return oyunKoltuk(v, istek);
+      var ko = v.koltuk || {}, eski = [0, 1, 2, 3].map(function (i) { return ko[i] || ""; });
+      return ref.child("koltuk").transaction(function (cur) {
+        var c = cur || {}, kolt = [0, 1, 2, 3].map(function (i) { return c[i] || ""; });
+        var k = batakYer(kolt, eski, v.uye || {}, uid, istek); if (k < 0) return;
+        if (kolt[k] === uid) return c;
+        c[k] = uid; return c;
+      }, undefined, false).then(function (r) {
+        var c = r.snapshot.val() || {}, k = [0, 1, 2, 3].findIndex(function (i) { return c[i] === uid; });
+        if (!r.committed || k < 0) return false;
+        // A hand may have started while reserving the lobby seat. If so, claim the
+        // corresponding live seat; never write a new room or reset the hand.
+        return ref.once("value").then(function (fresh) { son = fresh.val() || son; return son && son.batak && son.batak.s ? oyunKoltuk(son, k).then(function (ok) { return ok || oyunKoltuk(son, null); }) : true; });
+      });
+    }).finally(function () { if (keep) ref.off("value", keep); });
+  }
+  var onIstek = null;
+  function onlineKur(acik, oy, cb, hata) {
     oy = ON_OYUN[oy] && oy !== "poker" ? oy : "okey";
+    if (onIstek) return onIstek.p;
+    if (ON) onCik(true);
     onSahne(oy); pencere('<h3>🌍 Online masa</h3><p class="agm-not">Masa kuruluyor…</p>');
-    onBaglan().then(function () {
+    var req = { tip: "kur", oy: oy }; onIstek = req;
+    req.p = onBaglan().then(function () {
       var deneme = 0;
-      (function dene() {
-        var kod = kodUret(), ref = salon().child("oda/" + kod), oturum = kodUret() + kodUret(), uye = {};
-        uye[onUid] = { ad: onAdim(), foto: "", t: firebase.database.ServerValue.TIMESTAMP, oturum: oturum };
-        ref.transaction(function (cur) { if (cur) return; return { kur: onUid, oyun: oy, tip: oy, acik: acik !== false, durum: "bekliyor", t: Date.now(), uye: uye, koltuk: { 0: onUid } }; }, function (err, ok) {
-          if (err || !ok) { if (++deneme < 4 && !err) dene(); else { pencere(null); onHata(err); } return; }
-          onGir(kod, oturum, oy);
-        }, false);
-      })();
-    }).catch(function (e) { pencere(null); onHata(e); });
+      return new Promise(function (ok, red) {
+        (function dene() {
+          if (onIstek !== req) return red(new Error("İptal edildi"));
+          var kod = kodUret(), ref = salon().child("oda/" + kod), oturum = kodUret() + kodUret(), uye = {}, uid = onUid;
+          uye[uid] = { ad: onAdim(), foto: "", t: firebase.database.ServerValue.TIMESTAMP, oturum: oturum };
+          ref.transaction(function (cur) { if (cur) return; return { kur: uid, oyun: oy, tip: oy, acik: acik !== false, durum: "bekliyor", t: Date.now(), uye: uye, koltuk: { 0: uid } }; }, function (err, confirmed) {
+            if (err || !confirmed) { if (++deneme < 4 && !err) dene(); else red(err || new Error("Masa kurulamadı")); return; }
+            if (onIstek !== req) { ref.child("uye/" + uid).transaction(function (m) { if (m && m.oturum === oturum) return null; }).catch(function () {}); return red(new Error("İptal edildi")); }
+            onGir(kod, oturum, oy); ok(kod);
+          }, false);
+        })();
+      });
+    }).then(function (kod) { if (onIstek === req) onIstek = null; if (cb) cb(kod); return kod; }).catch(function (e) { if (onIstek === req) { onIstek = null; pencere(null); onHata(e); } if (hata) hata(e); return null; });
+    return req.p;
   }
   function onlineKatil(kod) {
     kod = String(kod || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
     if (kod.length !== 5) { durum("Oda kodu 5 karakter olmalı."); return; }
-    if (ON && ON.kod === kod) return;
+    if (onIstek) { if (onIstek.kod === kod) return onIstek.p; durum("Önce devam eden bağlantıyı bekle.", true); return; }
+    if (ON && ON.kod === kod) { if (ON.oy === "batak" && ON.v && batakKoltukNo(ON.v, onUid) < 0) return onOtur(null); return Promise.resolve(kod); }
     if (ON) onCik(true);
     onSahne(); pencere('<div data-onbaglan></div><h3>🌍 Online masa</h3><p class="agm-not">' + kod + " odasına bağlanılıyor…</p>");
-    onBaglan().then(function () {
-      var ref = salon().child("oda/" + kod);
+    var req = { tip: "katil", kod: kod }; onIstek = req;
+    req.p = onBaglan().then(function () {
+      var ref = salon().child("oda/" + kod), uid = onUid;
       return ref.once("value").then(function (s) {
+        if (onIstek !== req) return null;
         var v = s.val();
-        if (!v) { pencere(null); durum("Bu kodla bir oda bulunamadı (kapanmış olabilir).", true); return; }
-        if (v.oyun === "poker") { pencere(null); durum("Poker ARENA'dan kaldırıldı.", true); return; }
-        if (!ON_OYUN[v.oyun]) { kapat(); if (window.ArenaOda) window.ArenaOda.katil(kod); return; }
+        if (!v) throw new Error("Bu kodla bir oda bulunamadı (kapanmış olabilir).");
+        if (v.oyun === "poker") throw new Error("Poker ARENA'dan kaldırıldı.");
+        if (!ON_OYUN[v.oyun]) { onIstek = null; kapat(); if (window.ArenaOda) window.ArenaOda.katil(kod); return null; }
         var oy = v.oyun;
         if (oy !== "okey") onSahne(oy, true);
-        var benVar = v.uye && v.uye[onUid];
-        if (!benVar && Object.keys(v.uye || {}).length >= 8) { pencere(null); durum("Masa dolu.", true); return; }
-        var oturum = kodUret() + kodUret();
-        /* sahip 2026-12-18: gelen oyuncu kendiliğinden oturtulmaz; boş koltuklarda "Otur" yazar, oyuncu dokunup oturur */
-        return ref.child("uye/" + onUid).set({ ad: onAdim(), foto: "", t: firebase.database.ServerValue.TIMESTAMP, oturum: oturum }).then(function () { onGir(kod, oturum, oy); });
+        var benVar = v.uye && v.uye[uid];
+        if (!benVar && Object.keys(v.uye || {}).length >= 8) throw new Error("Masa dolu.");
+        var oturum = kodUret() + kodUret(), ad = onAdim();
+        return ref.child("uye/" + uid).set({ ad: ad, foto: "", t: firebase.database.ServerValue.TIMESTAMP, oturum: oturum }).then(function () {
+          // A Batak invitation accepts a real available seat. If full, the same room opens as spectator.
+          return oy === "batak" ? batakOtur(ref, uid, null, ad) : false;
+        }).then(function () {
+          if (onIstek !== req) { return ref.child("uye/" + uid).transaction(function (m) { if (m && m.oturum === oturum) return null; }).then(function () { return null; }); }
+          onGir(kod, oturum, oy); return kod;
+        });
       });
-    }).catch(function (e) { pencere(null); onHata(e); });
+    }).then(function (kod) { if (onIstek === req) onIstek = null; return kod; }).catch(function (e) { if (onIstek === req) { onIstek = null; pencere(null); onHata(e); } return null; });
+    return req.p;
   }
   function onGir(kod, oturum, oy) {
     var ref = salon().child("oda/" + kod);
     oy = ON_OYUN[oy] && oy !== "poker" ? oy : "okey";
     ON = { oy: oy, n: onKoltukSay(oy), kod: kod, ref: ref, uid: onUid, seat: -1, ver: -1, v: null, S: null, oturum: oturum, dinle: [], botT: null, sonucEl: 0, bekleHtml: "" };
-    var cb = ref.on("value", function (s) { if (!ON || ON.kod !== kod) return; var v = s.val(); if (!v) { onCik(true); durum("Masa kapandı.", true); return; } ON.v = v; onGuncelle(); }, function (e) { onHata(e); });
+    var cb = ref.on("value", function (s) { if (!ON || ON.kod !== kod || ON.oturum !== oturum) return; var v = s.val(); if (!v) { onCik(true); durum("Masa kapandı.", true); return; } ON.v = v; onGuncelle(); }, function (e) { onHata(e); });
     ON.dinle.push(function () { ref.off("value", cb); });
     var onO = ON; ON.dinle.push(function () { clearTimeout(onO.bekT); clearInterval(onO.sayacT); });
     var mq = ref.child("msg").orderByChild("t").startAt(onSimdi() - 5000), mcb = mq.on("child_added", function (s) { var m = s.val(); if (m && ON) mesajGeldi(m); });
@@ -1769,7 +1838,12 @@
     }
     clearTimeout(o.botT); o.dinle.forEach(function (f) { try { f(); } catch (_) {} });
     var v = o.v || {}, kalan = Object.keys(v.uye || {}).filter(function (u) { return u !== o.uid; });
-    if (!kalan.length) o.ref.remove().then(function () { return salon().child("ilan/" + o.kod).remove(); }).catch(function () {});
+    if (o.oy === "batak") {
+      var uref = o.ref.child("uye/" + o.uid);
+      uref.once("value").then(function (snap) { var m = snap.val(); if (!m || m.oturum !== o.oturum) return; return uref.remove(); }).then(function () { return o.ref.once("value"); }).then(function (snap) {
+        var actual = snap.val(); if (actual && !Object.keys(actual.uye || {}).length) return o.ref.remove().then(function () { return salon().child("ilan/" + o.kod).remove(); });
+      }).catch(function () {});
+    } else if (!kalan.length) o.ref.remove().then(function () { return salon().child("ilan/" + o.kod).remove(); }).catch(function () {});
     else { var up = {}; if (v.kur === o.uid) up.kur = kalan[0]; up["uye/" + o.uid] = null; o.ref.update(up).catch(function () {}); }
     g = null; sureDurdur(); pencere(null);
     if (!sessiz) lobiyeDon();
@@ -1790,12 +1864,16 @@
     if (host) ilanYaz(v);
     if (ON.oy === "poker") altinYaz();
     var V = v[ON.oy];
-    if (!V || !V.s) { onBekle(v, host); return; }
+    if (!V || !V.s) { if (ON.oy === "batak") ON.seat = batakKoltukNo(v, onUid); onBekle(v, host); return; }
     var S; try { S = JSON.parse(V.s); } catch (_) { return; }
     clearTimeout(ON.bekT); ON.bekT = null; clearInterval(ON.sayacT); ON.sayacT = 0;
     var bag = kok.querySelector("[data-onbaglan]"); if (bag) pencere(null);
     var seat = S.kolt.indexOf(onUid);
     ON.izle = seat < 0; var yeniSeat = seat < 0 ? 0 : seat;
+    if (ON.oy === "batak" && ON.izle && !ON.oturP && !ON.koltukOnarildi) {
+      var ko = v.koltuk || {}, k = [0, 1, 2, 3].findIndex(function (i) { return ko[i] === onUid; });
+      if (k >= 0) { ON.koltukOnarildi = true; onOtur(null); }
+    }
     var eskiS = ON.seat === yeniSeat ? ON.S : null; ON.seat = yeniSeat;
     var yeniSurum = V.v !== ON.ver; ON.ver = V.v; ON.S = S;
     if (ON.oy !== "okey") { kartGuncelle(v, host, S, eskiS, yeniSurum); return; }
@@ -2094,6 +2172,15 @@
     if (el.textContent !== metin) el.textContent = metin;
   }
   function onOtur(k) {
+    if (ON && ON.oy === "batak") {
+      var o = ON;
+      if (o.oturP) return o.oturP;
+      o.oturP = batakOtur(o.ref, o.uid, k == null ? null : Number(k), onAdim()).then(function (ok) {
+        if (ON === o) { if (ok) { ses("tas"); durum("Masaya oturdun.", true); } else durum("Koltuk dolu. Boş koltuğu seçip tekrar dene.", true); }
+        return ok;
+      }).catch(function () { if (ON === o) durum("Oturulamadı, tekrar dene.", true); return false; }).finally(function () { o.oturP = null; });
+      return o.oturP;
+    }
     k = +k;
     if (!ON || !ON.v || !(k >= 0 && k < ON.n)) return;
     var v = ON.v, V = v[ON.oy];
@@ -2117,6 +2204,19 @@
   }
   function onBasla() {
     if (!ON || !ON.v) return;
+    if (ON.oy === "batak") {
+      var o = ON;
+      if (o.baslaP) return o.baslaP;
+      o.baslaP = o.ref.once("value").then(function (snap) {
+        var cur = snap.val();
+        if (!cur || cur.oyun !== "batak" || !uyeVar(cur, o.uid) || (cur.kur !== o.uid && uyeVar(cur, cur.kur)) || (cur.batak && cur.batak.s)) return;
+        var ko = cur.koltuk || {}, seen = {}, kolt = [0, 1, 2, 3].map(function (k) { var u = ko[k]; if (!uyeVar(cur, u) || seen[u]) return ""; seen[u] = true; return u; });
+        if (!kolt.some(Boolean)) return;
+        var ad = kolt.map(function (u, k) { return u ? cur.uye[u].ad : botAdiK("batak", k); });
+        return o.ref.child("batak").transaction(function (V) { if (V && V.s) return; return { s: JSON.stringify(onDagit("batak", kolt, ad, 3, 1, null, cur)), v: 1 }; }, undefined, false).then(function (r) { if (r.committed) return o.ref.child("durum").set("oyunda"); });
+      }).catch(function (e) { if (ON === o) onHata(e); }).finally(function () { o.baslaP = null; });
+      return o.baslaP;
+    }
     var v = ON.v, ko = v.koltuk || {};
     var oy = ON.oy, kolt = [], ad;
     for (var i = 0; i < ON.n; i++) kolt.push(uyeVar(v, ko[i]) ? ko[i] : "");
@@ -2176,5 +2276,5 @@
     if (OYUNLAR.indexOf(id) < 0) return;
     e.preventDefault(); e.stopImmediatePropagation(); ac2(id);
   }, true);
-  window.ArenaGercekMasa = { _botPlani: botPlani, _batak: { uygula: batakUygula, dagit: batakDagit, otoAcik: otoAcik, otoDegistir: otoDegistir, otoKontrol: otoKontrol }, _poker: { uygula: pokerUygula, dagit: pokerDagit }, onlineKur: onlineKur, onlineKatil: onlineKatil, online: function () { return ON ? { kod: ON.kod, seat: ON.seat } : null; }, _uygula: uygula, _dagit: dagit, ac: ac2, kapat: kapat, durum: function () { return g; } };
+  window.ArenaGercekMasa = { _botPlani: botPlani, _batak: { uygula: batakUygula, dagit: batakDagit, otoAcik: otoAcik, otoDegistir: otoDegistir, otoKontrol: otoKontrol }, _poker: { uygula: pokerUygula, dagit: pokerDagit }, onlineKur: onlineKur, onlineKatil: onlineKatil, online: function () { return ON ? { kod: ON.kod, seat: ON.izle ? -1 : ON.seat } : null; }, _uygula: uygula, _dagit: dagit, ac: ac2, kapat: kapat, durum: function () { return g; } };
 })();
