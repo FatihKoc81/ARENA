@@ -41,11 +41,14 @@ public final class TurkishVoice302Instrumentation extends Instrumentation {
   until(w,"window.__ttsGuard!=='pending'",25000);
   Object reject=eval(w,"window.__ttsGuard");req(reject instanceof String&&!reject.equals("BAD"),"Native missing named voice fell back");
   // If engine is available, strict error must be exact. On old emulator engine may be unavailable entirely.
-  req(((String)reject).contains("TR_VOICE_UNAVAILABLE")||((String)reject).contains("Ses motoru"),"Unexpected native failure");
-  // Actual packaged WebView recording, mocked only native transport: no web/default engine call after native failure.
-  eval(w,"(()=>{window.__fallbackCalls=0;window.__ttsDone='pending';const p=Capacitor.Plugins.ArenaSes;Object.defineProperty(p,'konus',{configurable:true,value:async()=>{throw Error('TR_VOICE_UNAVAILABLE')}});Object.defineProperty(p,'sesler',{configurable:true,value:async()=>({sesler:[]})});if(window.speechSynthesis)window.speechSynthesis.speak=()=>{__fallbackCalls++};ArenaTTS.speak('Türkçe soru.').then(x=>window.__ttsDone=x?'BAD':'blocked');return true})()");
-  until(w,"window.__ttsDone!=='pending'",20000);
-  req(Boolean.TRUE.equals(eval(w,"window.__ttsDone==='blocked'&&window.__fallbackCalls===0&&!!document.querySelector('#arena-turkce-ses-yardim')")),"Actual WebView did not suppress English fallback or guide user");
-  out.putString("stream","\nPASS native Turkish Voice guard (Turkish available, English and missing rejected), actual native invalid named voice rejection, actual packaged WebView unavailable path suppresses generic TTS and shows Turkish installation guide. Native real Turkish audio on owner hardware NOT simulated.\n");finish(Activity.RESULT_OK,out);
+  req(((String)reject).contains("TR_VOICE_UNAVAILABLE"),"Unexpected native failure, fixture engine should be ready");
+  eval(w,"(()=>{window.__ttsGood=\'pending\';Capacitor.Plugins.ArenaSes.konus({metin:\'Türkiye, Ankara.\',ses:\'tr-fixture\',hiz:.85}).then(x=>window.__ttsGood=x?.tamam===true?\'ok\':\'BAD\',e=>window.__ttsGood=String(e?.message||e));return true})()");
+  until(w,"window.__ttsGood!==\'pending\'",25000); req("ok".equals(eval(w,"window.__ttsGood")),"Actual native positive Turkish fixture engine call failed");
+  eval(w,"(()=>{window.__ttsEnglish=\'pending\';Capacitor.Plugins.ArenaSes.konus({metin:\'Eng test.\',ses:\'en-fixture\',hiz:.85}).then(()=>window.__ttsEnglish=\'BAD\',e=>window.__ttsEnglish=String(e?.message||e));return true})()");
+  until(w,"window.__ttsEnglish!==\'pending\'",25000);req(String.valueOf(eval(w,"window.__ttsEnglish")).contains("TR_VOICE_UNAVAILABLE"),"Actual native English named voice was not rejected");
+  // Actual packaged app bridge must use real Android fixture engine and report success.
+  eval(w,"(()=>{window.__bridgeGood='pending';ArenaTTS.speak('Türkçe soru.').then(x=>window.__bridgeGood=x?'ok':'BAD');return true})()");
+  until(w,"window.__bridgeGood!=='pending'",25000);req("ok".equals(eval(w,"window.__bridgeGood")),"Actual packaged WebView Turkish bridge positive path failed");
+  out.putString("stream","\nPASS native Turkish Voice guard (Turkish available, English and missing rejected), actual native valid Turkish synthetic engine accepted, actual native English and invalid named voices rejected, actual packaged WebView chose the native verified Turkish engine. Negative/no-engine UI separately proven in JS fixture. Native real Turkish audio on owner hardware NOT simulated.\n");finish(Activity.RESULT_OK,out);
  }catch(Throwable e){out.putString("stream","\nFAIL Turkish Voice fixture: "+e.getClass().getSimpleName()+": "+e.getMessage()+"\n");finish(Activity.RESULT_CANCELED,out);}}
 }
