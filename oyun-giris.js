@@ -11,6 +11,7 @@
   var V = "1";
   // bot: bota karşı mod var; solo: tek kişilik; online: gerçek online mod var
   var OYUN = {
+    okbulmaca: { ad: "Ok Labirenti", arka: "#10143a", tur: "solo", genel: true, kural: "Önü açık oka veya çizgisine dokun; ok kendi yönünde yılan gibi dışarı çıkar.<br>Başka bir ok yolu kapatıyorsa kırmızı yanar ve bir can azalır.<br>Her zorlukta ayrı 1000 bölüm vardır. İlerledikçe tahta, oklar ve çözüm karmaşıklığı artar. İki parmakla yakınlaştır veya uzaklaştır." },
     ipUstasi: { ad: "İp Ustası", arka: "#4b2d17", tur: "solo", genel: true, soloOnly: true, kural: "Renkli iplerin uçlarını sürükleyerek ya da önce uca, sonra boş yuvaya dokunarak taşı. Hiçbir ip bir diğerini kesmemeli. İpucu, geri al ve yeniden başlat düğmeleri vardır. 1000 bölümlük serüvende ip ve düğüm karmaşıklığı ilerledikçe artar; her bölüm çözülebilir ve ilerleme yerel kaydedilir." },
     bilardo: { ad: "Bilardo", arka: "#010e19", tur: "bot", kural: "8 top bilardo: bota karşı ya da online iki kişi.<br>Nişan için hedef topa dokun ya da parmağını masada kaydır; vurmak için soldaki ıstakayı aşağı çekip bırak. Sağ üstteki beyaz toptan vuruş noktasını seç, soldaki ıstaka standına dokunup ıstakanı değiştir.<br>İlk soktuğun tür (düz renkli ya da çizgili) senin grubun olur; önce kendi topuna vurmalısın.<br>Kendi toplarını bitirince siyah 8'i sok. Siyah erken girerse kaybedersin." },
     mangala: { ad: "Mangala", arka: "#16060d", tur: "bot", kural: "Türk mangalası: bota karşı ya da online iki kişi.<br>Kendi kuyularından birine dokun; taşlar sırayla birer birer dağıtılır.<br>Oyun bitince hazinesinde en çok taş olan kazanır." },
@@ -64,7 +65,11 @@
 
   function basarim() {
     var o = bilgi(sec), s;
-    if (sec === "ipUstasi") {
+    if (sec === "okbulmaca" && window.ArenaBulmacaEk && typeof window.ArenaBulmacaEk.okProgress==="function") {
+      var md=window.ArenaZorluk?window.ArenaZorluk.al("okbulmaca"):2, pr=window.ArenaBulmacaEk.okProgress(md);
+      var lev=Math.min(1000,Math.max(1,Number(pr.level)||1)), comp=Math.min(1000,Math.max(0,Number(pr.completed)||0));
+      s="Zorluk: <b>"+esc(window.ArenaZorluk?window.ArenaZorluk.ad(md):"Orta")+"</b><br>Seviye: <b>"+lev+" / 1000</b><br>Tamamlanan: <b>"+comp+" / 1000</b>"+(Number(pr.record)>1000?"<br>Önceki seri kaydı: <b>"+Number(pr.record)+"</b>":"");
+    } else if (sec === "ipUstasi") {
       var rp=oku("arenaIpUstasi_v1",{})||{}, rr=rp.records||{}, vals=Object.values(rr).filter(Number.isInteger);
       var lv=Math.min(1000,Math.max(1,Number(rp.level)||1)), done=Object.keys(rr).map(function(k){return Number(k.split(":").pop());}).filter(function(n){return Number.isInteger(n)&&n>=1&&n<=1000;});
       var onceki=Number(rp.legacyHighestLevel)||Number(rp.level)||1;
