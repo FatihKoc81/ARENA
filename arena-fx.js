@@ -34,7 +34,8 @@ function canvas(){if(cv)return cv;cv=document.createElement("canvas");cv.style.c
  document.body.appendChild(cv);cx=cv.getContext("2d");resize();window.addEventListener("resize",resize);return cv;}
 function resize(){if(!cv)return;dpr=Math.min(window.devicePixelRatio||1,3);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;}
 function star(c,r,rot){c.beginPath();for(var i=0;i<10;i++){var a=rot+i*Math.PI/5,q=i%2?r*.45:r;c.lineTo(Math.cos(a)*q,Math.sin(a)*q);}c.closePath();c.fill();}
-function burst(x,y,n,cols,o){o=o||{};canvas();for(var i=0;i<n;i++){var a=Math.random()*6.283,s=(o.speed||5)*(.3+Math.random());
+function reduced(){return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);}
+function burst(x,y,n,cols,o){if(reduced())return;o=o||{};canvas();for(var i=0;i<n;i++){var a=Math.random()*6.283,s=(o.speed||5)*(.3+Math.random());
  P.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-(o.up||0),g:o.g==null?.18:o.g,r:(o.size||5)*(.5+Math.random()),c:cols[i%cols.length],l:0,m:o.life||60+Math.random()*30,rot:Math.random()*6,vr:(Math.random()-.5)*.3,st:o.star?1:0});}
  if(!run){run=true;requestAnimationFrame(tick);}}
 function tick(){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.scale(dpr,dpr);
@@ -44,20 +45,30 @@ function tick(){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height
  if(P.length)requestAnimationFrame(tick);else{run=false;cx.clearRect(0,0,cv.width,cv.height);}}
 var GOLD=["#ffd45e","#fff0ae","#ffb02e","#ffffff"],RAIN=["#ff4d6d","#ffd45e","#4dd2ff","#7dff9b","#c58bff","#ff9a3d"];
 
-/* ---- Zafer afişi (INCREDIBLE!) ---- */
+/* ---- Sade, Türkçe zafer bildirimi: oyun kendi sonuç kartını gösteriyorsa ikinci kart yok. ---- */
 function css(){if(document.getElementById("arenaFxCss"))return;var s=document.createElement("style");s.id="arenaFxCss";
- s.textContent="@keyframes afxBan{0%{transform:translate(-50%,-50%) scale(0) rotate(-8deg);opacity:0}55%{transform:translate(-50%,-50%) scale(1.18) rotate(2deg);opacity:1}75%{transform:translate(-50%,-50%) scale(.96)}100%{transform:translate(-50%,-50%) scale(1)}}"+
- "@keyframes afxOut{to{opacity:0;transform:translate(-50%,-80%) scale(.9)}}"+
- ".afx-banner{position:fixed;left:50%;top:38%;z-index:2147483001;padding:14px 34px;font:1000 clamp(26px,8vw,44px)/1 system-ui,sans-serif;letter-spacing:2px;color:#fff;text-shadow:0 3px 0 #8a0f58,0 0 18px #ff7ad0;background:linear-gradient(180deg,#ff4fb8,#d3188f);border:3px solid #ffd45e;border-radius:14px;box-shadow:0 8px 30px #000a,0 0 40px #ff4fb888;pointer-events:none;animation:afxBan .6s cubic-bezier(.2,.9,.3,1.2) both,afxOut .5s 1.7s ease-in forwards}"+
- "#arenaMiniGames .mg-sort-tube{transition:transform .2s cubic-bezier(.2,.9,.3,1.3),filter .2s}#arenaMiniGames .mg-ball{will-change:transform}"+
- "#arenaMiniGames .mg-btn:active,#arena-table-modal button:active{transform:scale(.94)}";
+ s.textContent=`@keyframes afxEnter{from{opacity:0;transform:translate(-50%,-8px) scale(.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}@keyframes afxExit{to{opacity:0;transform:translate(-50%,-6px)}}@keyframes afxCheck{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+ .afx-banner{position:fixed;left:50%;top:max(85px,16%,env(safe-area-inset-top));z-index:2147483001;display:flex;align-items:center;gap:13px;max-width:calc(100% - 26px);padding:13px 20px 13px 14px;box-sizing:border-box;border-radius:19px;background:linear-gradient(145deg,#2b414c,#1b2b36);border:1px solid #60877e;box-shadow:0 9px 28px #0008;color:#f4fbfa;font:850 20px/1.15 system-ui,sans-serif;letter-spacing:-.025em;pointer-events:none;animation:afxEnter .28s ease-out both,afxExit .22s 1.1s forwards}
+ .afx-banner-symbol{width:43px;height:43px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#39877d,#1d5550);box-shadow:0 0 0 3px #83e7c91c}
+ .afx-banner-symbol svg{width:31px;height:31px;stroke:#b6fbe6;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.afx-banner-symbol path{stroke-width:3.5;stroke-dasharray:30;animation:afxCheck .28s .08s ease-out both}
+ .afx-banner-copy{display:grid;gap:3px}.afx-banner-copy small{font:700 10px/1 system-ui,sans-serif;letter-spacing:.12em;color:#a0d9cd}
+ #arenaMiniGames .mg-sort-tube{transition:transform .2s cubic-bezier(.2,.9,.3,1.3),filter .2s}#arenaMiniGames .mg-ball{will-change:transform}
+ #arenaMiniGames .mg-btn:active,#arena-table-modal button:active{transform:scale(.94)}
+ @media(max-height:500px){.afx-banner{top:10px;padding:8px 16px 8px 10px;font-size:17px}.afx-banner-symbol{width:33px;height:33px}.afx-banner-symbol svg{width:25px;height:25px}}
+ @media(prefers-reduced-motion:reduce){.afx-banner,.afx-banner-symbol path{animation:none!important}}
+ `;
  document.head.appendChild(s);}
-function banner(txt){css();var b=document.createElement("div");b.className="afx-banner";b.textContent=txt;document.body.appendChild(b);setTimeout(function(){b.remove();},2300);}
-function win(){if(!throttle("win",2500))return;try{dispatchEvent(new CustomEvent("arena:win"));}catch(e){}var w=innerWidth,h=innerHeight;play("win");
- banner(["INCREDIBLE!","AWESOME!","HARİKA!","MÜKEMMEL!"][Math.floor(Math.random()*4)]);
- burst(w/2,h*.4,40,GOLD,{speed:9,up:3,star:1,size:6,life:90});
- [.2,.8].forEach(function(k,i){setTimeout(function(){burst(w*k,h*.5,55,RAIN,{speed:8,up:6,size:4,life:110});play("sparkle");},250+i*220);});
- if(navigator.vibrate)try{navigator.vibrate([30,40,60]);}catch(e){}}
+var bannerNode=null,bannerTimer=0;
+function clearBanner(){clearTimeout(bannerTimer);if(bannerNode)bannerNode.remove();bannerNode=null;}
+function banner(txt){css();clearBanner();var b=document.createElement("div");b.className="afx-banner";b.setAttribute("role","status");b.setAttribute("aria-live","polite");
+ b.innerHTML='<span class="afx-banner-symbol" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="13"/><path d="m10 16 4 4 8-9"/></svg></span><span class="afx-banner-copy"><small>BAŞARI</small><span></span></span>';
+ b.querySelector(".afx-banner-copy span").textContent=txt||"Tebrikler!";document.body.appendChild(b);bannerNode=b;bannerTimer=setTimeout(function(){clearBanner();},1420);}
+function ownedPanel(){var e=document.querySelector("#arenaMiniGames.open .mg-sort-win");return !!(e&&e.isConnected&&e.getClientRects().length);}
+function win(options){options=options||{};if(options.owned||ownedPanel())clearBanner();if(!throttle("win",2500))return;try{dispatchEvent(new CustomEvent("arena:win"));}catch(e){}play("win");
+ if(!options.owned&&!ownedPanel())banner("Tebrikler!");
+ if(navigator.vibrate&&!reduced())try{navigator.vibrate([30,40,60]);}catch(e){}}
+window.addEventListener("arena:home",clearBanner);
+document.addEventListener("anasayfa",clearBanner, true);
 
 /* ---- Mevcut oyunlara bağlanma (DOM değişikliklerini izle) ---- */
 function center(el){var r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2];}
@@ -67,7 +78,7 @@ new MutationObserver(function(list){list.forEach(function(m){
   else if(t.classList.contains("sel")&&t.classList.contains("mg-sort-tube")&&throttle("sel",80))play("select");
   else if(t.classList.contains("hint")&&throttle("hint",300))play("sparkle");}
  else m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;
-  if(n.matches&&(n.matches(".mg-sort-win")||n.querySelector&&n.querySelector(".mg-sort-win")))win();
+  if(n.matches&&(n.matches(".mg-sort-win")||n.querySelector&&n.querySelector(".mg-sort-win")))win({owned:true});
   else if(n.classList&&n.classList.contains("sort-fx")&&throttle("fx",120))play("pour");});});
 }).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
 
@@ -80,8 +91,8 @@ document.addEventListener("pointerdown",function(e){var t=e.target.closest&&e.ta
 var ZAFER=/kazand[ıi]n|tebrikler|yeni rekor|tamamlad[ıi]n|b[üu]y[üu]k [öo]d[üu]l|elini bitirdin|kelimeyi .* buldun/i;
 var ZAFER_SEC=".mg-msg,.mg-big,.zq-sonuc h3,.ok-sonuc h3,.cs-sonuc h3,#at-result,#at-status,.dm-result,#sBaslik,.ppS,#ppSBaslik,.at-status";
 var sonZafer="",sonZaferT=0;
-function zaferKontrol(){var t=Date.now();if(t-sonZaferT<2500)return;var els=document.querySelectorAll(ZAFER_SEC);
- for(var i=0;i<els.length;i++){var e=els[i];if(!e.offsetParent&&getComputedStyle(e).position!=="fixed")continue;var x=(e.textContent||"").trim();
+function zaferKontrol(){if(ownedPanel())return;var t=Date.now();if(t-sonZaferT<2500)return;var els=document.querySelectorAll(ZAFER_SEC);
+ for(var i=0;i<els.length;i++){var e=els[i];if(!e.isConnected||!e.getClientRects().length||getComputedStyle(e).visibility==="hidden"||(!e.offsetParent&&getComputedStyle(e).position!=="fixed"))continue;var x=(e.textContent||"").trim();
   if(x&&ZAFER.test(x)&&!/bot .*kazand|rakip .*kazand|kazandı$/i.test(x)){var k=x.slice(0,80);if(k===sonZafer&&t-sonZaferT<15000)return;sonZafer=k;sonZaferT=t;win();return;}}}
 var zT=0;new MutationObserver(function(){clearTimeout(zT);zT=setTimeout(zaferKontrol,120);}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 window.ArenaFX={play:play,burst:burst,banner:banner,win:win};
