@@ -34,10 +34,11 @@
         var secilen = tr[0];
         if (profil === "male") secilen = tr.filter(function (v) { return erkekAd.test(v.name); })[0] || tr.filter(function (v) { return !kadinAd.test(v.name); })[1] || tr[1] || tr[0];
         else secilen = tr.filter(function (v) { return !erkekAd.test(v.name); })[0] || tr[0];
+        if (!secilen || !/^tr([-_]|$)/i.test(secilen.lang || "")) { if (window.ArenaTTS && window.ArenaTTS.turkceSesYardim) window.ArenaTTS.turkceSesYardim(); bitti(false); return; }
         var u = new SpeechSynthesisUtterance(metin);
         u.lang = "tr-TR"; u.rate = 0.85; u.pitch = 1; u.volume = 1;
-        if (secilen) u.voice = secilen;
-        u.onend = u.onerror = function () { bitti(); };
+        u.voice = secilen;
+        u.onend = function () { bitti(true); }; u.onerror = function () { bitti(false); };
         if (j !== jeton) { bitti(); return; }
         window.speechSynthesis.speak(u);
       } catch (e) { bitti(); }
@@ -51,8 +52,9 @@
     if (j !== jeton || arkaPlan()) return Promise.resolve();
     if (window.ArenaTTS && typeof window.ArenaTTS.speak === "function") {
       return Promise.resolve().then(function () { return window.ArenaTTS.speak(metin, profil); })
-        .catch(function () { if (j === jeton) return webSoyle(metin, profil, j); });
+        .catch(function () { if (j === jeton && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return webSoyle(metin, profil, j); return false; });
     }
+    if (yerelEklenti("ArenaSes") || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return Promise.resolve(false);
     return webSoyle(metin, profil, j);
   }
   // birlikte: mikrofon açık kalsın (soru okunurken de cevap dinlenir)
@@ -71,7 +73,11 @@
     function sonraki() {
       if (j !== jeton || k >= parcalar.length) return;
       o.no = k;
-      return tekSoyle(parcalar[k++], profil, j).then(sonraki);
+      return tekSoyle(parcalar[k++], profil, j).then(function (spoken) {
+        if (spoken === false || j !== jeton) return;
+        if (k < parcalar.length && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return new Promise(function (r) { setTimeout(r, 450); }).then(sonraki);
+        return sonraki();
+      });
     }
     if (birlikte && cevapAcik() && whisperUygun() && typeof navigator !== "undefined" && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       // mikrofon okumadan önce açılır: açılırken Android ses yolunu değiştiriyor, okumanın başı kayboluyordu
@@ -617,3 +623,4 @@
   window.ArenaSesli = { okumayiKes: okumayiKes, erkekSesVar: erkekSesVar, arkaPlan: arkaPlan, cevapAcik: cevapAcik, cevapAyarla: cevapAyarla, cevapDinle: cevapDinle, cevapDinlemeKes: cevapDinlemeKes, bildir: bildir, benzerlik: benzerlik, wavB64: wavB64, whisperUygun: whisperUygun, oku: oku, soyle: soyle, soyleParcali: soyleParcali, dinle: dinle, durdur: durdur, eslestir: eslestir, yankiMi: yankiMi, yankiAyikla: yankiAyikla, kelimeler: kelimeler, okumaMetni: okumaMetni, okumaParcalari: okumaParcalari, okunuyorMu: okunuyorMu, HARF: HARF };
   if (typeof module !== "undefined" && module.exports) module.exports = window.ArenaSesli;
 })();
+
