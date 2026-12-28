@@ -40,9 +40,10 @@
       if (!user) return {code:"account",message:"Hesap bağlantısı henüz tamamlanmadı. İnterneti ve oturum durumunu kontrol edip yeniden deneyin."};
       if (user.isAnonymous === true) return {code:"allow"};
       var billing = w.ArenaBillingLicense || w.ArenaBillingLicenseTest;
-      var access = billing && typeof billing.adEntitlement === "function" ? billing.adEntitlement() : null;
-      if (access === "ad-free" || (billing && typeof billing.available === "function" && billing.available() === true && billing.adFree() === true)) return {code:"ad-free",message:"Hesabınız reklamsız aboneliğe sahip. Reklam ve reklam ödülü kullanılamaz."};
-      if (access === "allow" || (billing && typeof billing.available === "function" && billing.available() === true && typeof billing.adFree === "function" && billing.adFree() === false)) return {code:"allow"};
+      var verifiedApi = billing && typeof billing.adEntitlement === "function";
+      var access = verifiedApi ? billing.adEntitlement() : null;
+      if (access === "ad-free" || (!verifiedApi && billing && typeof billing.available === "function" && billing.available() === true && billing.adFree() === true)) return {code:"ad-free",message:"Hesabınız reklamsız aboneliğe sahip. Reklam ve reklam ödülü kullanılamaz."};
+      if (access === "allow" || (!verifiedApi && billing && typeof billing.available === "function" && billing.available() === true && typeof billing.adFree === "function" && billing.adFree() === false)) return {code:"allow"};
       return {code:"entitlement",message:"Reklam hakkı sunucudan doğrulanamadı. İnternet bağlantısını kontrol edip tekrar deneyin."};
     } catch (e) { return {code:"entitlement",message:"Reklam hakkı doğrulanamadı. Lütfen daha sonra yeniden deneyin."}; }
   }
