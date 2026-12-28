@@ -64,8 +64,8 @@ public final class AdStatus325Instrumentation extends Instrumentation {
   homeEntry("#azHome .az-hs-gear[data-az=settings]","ArenaGamepadSettings.open();true","Settings");
   until("document.querySelector('[data-ags=ads]')",7000);
   click("document.querySelector('[data-ags=ads]')");
-  until("document.querySelector('#arenaAdStatus325')&&document.querySelector('[data-ags=ads-privacy]')",7000);
-  req(Boolean.TRUE.equals(eval("__clicks324>=4&&document.querySelector('#arenaAdStatus325').textContent.length>10&&Ekonomi.altin()===__gold324")),"visible settings status and no rewards");
+  until("document.querySelector('#arenaAdStatus324')&&document.querySelector('[data-ags=ads-privacy]')",7000);
+  req(Boolean.TRUE.equals(eval("__clicks324>=4&&document.querySelector('#arenaAdStatus324').textContent.length>10&&Ekonomi.altin()===__gold324")),"visible settings status and no rewards");
   checkpoint("actual Settings -> Reklamlar, no reward");
   eval("ArenaGamepadSettings.close();window.scrollTo(0,0);true");
   for(String path:new String[]{"arrow","pause","android-back"}){
