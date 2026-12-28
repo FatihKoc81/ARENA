@@ -60,16 +60,7 @@ public final class ArenaUnityTestApplication extends android.app.Application {
 }
 `);
 // Native fail-closed protection, independent of trusted web assets.
-// The plugin is its own Gradle module; app dependencies alone are not on its compile classpath.
-mutate('node_modules/@capacitor-community/admob/android/build.gradle',s=>s+`
-dependencies {
- implementation 'com.google.android.gms:play-services-ads:25.6.0'
- implementation 'com.unity3d.ads:unity-ads:4.22.0'
- implementation 'com.google.ads.mediation:unity:4.22.0.0'
- implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
-}
-configurations.configureEach { exclude group: 'com.google.android.libraries.ads.mobile.sdk', module: 'ads-mobile-sdk' }
-`);
+// Keep the verified Capacitor6 Kotlin compilation classpath; app packaging supplies updated GMA/Unity. Runtime reflective test-mode check fails closed if the adapter is absent.
 const plugin='node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/AdMob.java';
 mutate(plugin,s=>{
  const method=(name,body)=>{
@@ -82,7 +73,10 @@ mutate(plugin,s=>{
         boolean consent=false;
         try { consent=com.google.android.ump.UserMessagingPlatform.getConsentInformation(getContext()).canRequestAds(); }
         catch(RuntimeException ignored){}
-        if(!consent || !com.google.ads.mediation.unity.UnityMediationAdapter.isTestMode()){
+        boolean unityTest=false;
+        try { unityTest=Boolean.TRUE.equals(Class.forName("com.google.ads.mediation.unity.UnityMediationAdapter").getMethod("isTestMode").invoke(null)); }
+        catch(ReflectiveOperationException | RuntimeException ignored){}
+        if(!consent || !unityTest){
             call.reject("ARENA test: consent or Unity test mode unavailable");return false;
         }
         return true;
