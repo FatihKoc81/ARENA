@@ -1,4 +1,4 @@
-name: ARENA Test323 Unity sample-only candidate (module compile + local save gate)
+name: ARENA Test323 Unity sample-only candidate (compatible bridge + local save gate)
 on:
   push:
     branches: [candidate/arena-test-unity-323]
