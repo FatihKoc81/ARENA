@@ -133,7 +133,7 @@ body.dikey .ana{grid-template-columns:1fr;grid-template-rows:auto 1fr auto}.ana 
 <div id="bildirim"></div>
 <script src="pati-online.js"></script>
 <script src="arena-local-gamepads.js?v=299"></script>
-<script src="pati-local-duo.js?v=299"></script>
+<script src="pati-local-duo.js?v=pad322"></script>
 <script>
 (()=>{'use strict';
 const raceSlot=Number(new URLSearchParams(location.search).get('localRace'));let raceChild=false;try{raceChild=new URLSearchParams(location.search).has('localRace')&&[0,1].includes(raceSlot)&&parent!==window&&parent.location.origin===location.origin&&parent.ArenaPatiDuo?.acceptChild(window,raceSlot)}catch(_){}
@@ -198,25 +198,39 @@ let sonMod=null;function modUygula(){const k=kolModuMu();document.body.classList
 function kolArayuz(){document.querySelectorAll('.kolIkon').forEach(e=>{e.classList.toggle('bagli',kolBagli||kolTus);e.innerHTML='🎮'+(kolBagli||kolTus?' <b>✓</b>':'')});document.querySelectorAll('.kolDurum').forEach(e=>{e.classList.toggle('bagli',kolBagli||kolTus);e.textContent=kolBagli?'🎮 Bağlı: '+kolAdlari.map(a=>a.replace(/\s*\(.*?\)\s*/g,' ').trim().slice(0,32)).join(', ')+' · dokunmatik tuşlar '+(ayar.dokunmatik==='hep'?'açık':'gizli'):kolTus?'🎮 Tuş gönderen kol algılandı · ekrana dokununca dokunmatik moda dönülür':'Kol bağlı değil · dokunmatik mod'})}
 addEventListener('gamepadconnected',kolDurumGuncelle);addEventListener('gamepaddisconnected',()=>setTimeout(kolDurumGuncelle,0));
 // ---------- girdi ----------
-const tus={},dokun={},kolD={};let onceKol={};
+const tus={},dokun={},kolD={},rawPadHeld=new Set();let onceKol={};
+function rawPadActions(){const p={};for(const face of rawPadHeld)p[face]=true;return ArenaPatiDuo.actions(p,ayar.kolDuzen)}
 let ziplaTik=0;// kısa dokunuş iki kare arasında bitse de zıplama kaçmasın
-function giris(){if(raceChild)return {sol:!!kolD.sol,sag:!!kolD.sag,zipla:!!kolD.zipla||ziplaTik>0,kos:!!kolD.kos,asagi:!!kolD.asagi};return{sol:tus.sol||dokun.sol||kolD.sol,sag:tus.sag||dokun.sag||kolD.sag,zipla:tus.zipla||dokun.zipla||kolD.zipla||ziplaTik>0,kos:tus.kos||dokun.kos||kolD.kos,asagi:tus.asagi||dokun.asagi||kolD.asagi}}
-const TUS={ArrowLeft:'sol',a:'sol',A:'sol',ArrowRight:'sag',d:'sag',D:'sag',ArrowUp:'zipla',w:'zipla',W:'zipla',' ':'zipla',z:'zipla',Z:'zipla',GamepadA:'zipla',ButtonA:'zipla',x:'kos',X:'kos',Shift:'kos',GamepadX:'kos',ButtonX:'kos',GamepadB:'kos',ButtonB:'kos',ArrowDown:'asagi',s:'asagi',S:'asagi'};
-const TUSKOD={96:'zipla',97:'kos',99:'kos',100:'kos'};
+function giris(){if(raceChild)return {sol:!!kolD.sol,sag:!!kolD.sag,zipla:!!kolD.zipla||ziplaTik>0,kos:!!kolD.kos,asagi:!!kolD.asagi};const raw=rawPadActions();return{sol:tus.sol||dokun.sol||kolD.sol,sag:tus.sag||dokun.sag||kolD.sag,zipla:tus.zipla||dokun.zipla||kolD.zipla||raw.jump||ziplaTik>0,kos:tus.kos||dokun.kos||kolD.kos||raw.run,asagi:tus.asagi||dokun.asagi||kolD.asagi}}
+const TUS={ArrowLeft:'sol',a:'sol',A:'sol',ArrowRight:'sag',d:'sag',D:'sag',ArrowUp:'zipla',w:'zipla',W:'zipla',' ':'zipla',z:'zipla',Z:'zipla',x:'kos',X:'kos',Shift:'kos',ArrowDown:'asagi',s:'asagi',S:'asagi'};
+const FACEKOD={96:'a',97:'b',99:'x',100:'y'},FACEINDEX={a:0,b:1,x:2,y:3};
+function faceKey(e){let m=/^(?:Gamepad|Button)([ABXY])$/i.exec(e.key||'')||/^(?:Gamepad|Button)([ABXY])$/i.exec(e.code||'');return m?m[1].toLowerCase():/^Numpad/.test(e.code||'')?null:FACEKOD[e.keyCode]||null}
+function nativePadSource(){try{return !!(parent!==window&&parent.ArenaNativeGamepad?.isNative()||window.ArenaNativeGamepad?.isNative())}catch(_){return false}}
 function tusOlay(e,bas){if(raceChild||ArenaPatiDuo.active())return;if(e.target&&e.target.tagName==='INPUT')return;if(bas)sesAc();
  if(bas&&!kolTus&&(e.keyCode>=96&&e.keyCode<=110||/^(Gamepad|Button)/.test(e.key||'')||/^Gamepad/.test(e.code||'')||/^Arrow/.test(e.key||''))){kolTus=true;kolHatirla(true);modUygula()}
- const k=TUS[e.key]||TUSKOD[e.keyCode];
+ const face=faceKey(e);
+ if(face){
+   // Native canonical key events are already in the merged Gamepad snapshot;
+   // do not duplicate them as keyboard actions. Browser-only controller keys
+   // still work when an HID exposes buttons only through keyboard events.
+   const had=rawPadActions().jump;
+   if(!bas){rawPadHeld.delete(face);e.preventDefault();return}
+   if(nativePadSource()||kollar().some(p=>{const b=p.buttons&&p.buttons[FACEINDEX[face]];return b&&(b.pressed||b.value>.5)})){e.preventDefault();return}
+   if(menuAcik()){rawPadHeld.clear();if(!e.repeat){if(face==='a'){const f=menuOdak();if(f)f.click()}else if(face==='b')geri()}e.preventDefault();return}
+   rawPadHeld.add(face);if(!had&&rawPadActions().jump)ziplaTik=2;e.preventDefault();return
+ }
+ const k=TUS[e.key];
  if(menuAcik()){if(!bas)return;const kay=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.ayar;
   if(e.key==='ArrowUp'){menuGez(-1);e.preventDefault()}else if(e.key==='ArrowDown'){menuGez(1);e.preventDefault()}
   else if(e.key==='ArrowLeft'){if(kay)ayarAdim(kay,-1);else menuGez(-1);e.preventDefault()}else if(e.key==='ArrowRight'){if(kay)ayarAdim(kay,1);else menuGez(1);e.preventDefault()}
-  else if(e.key==='Escape'||e.key==='GoBack'||e.key==='BrowserBack'||e.keyCode===4||e.keyCode===97)geri();
-  else if((k==='zipla'||e.keyCode===96)&&e.key!=='Enter'&&e.key!==' '){const f=menuOdak();if(f)f.click()}return}
+  else if(e.key==='Escape'||e.key==='GoBack'||e.key==='BrowserBack'||e.keyCode===4)geri();
+  else if(k==='zipla'&&e.key!=='Enter'&&e.key!==' '){const f=menuOdak();if(f)f.click()}return}
  if(bas&&(e.key==='Escape'||e.key==='GoBack'||e.key==='BrowserBack'||e.keyCode===4)){geri();return}
  if(bas&&(e.key==='Enter'||e.key==='p'||e.key==='P'||e.keyCode===108)){if(durum==='sonuc'){sonucGec();return}duraklat();return}
  const kolTusu=e.keyCode>=96&&e.keyCode<=110||/^(Gamepad|Button)/.test(e.key||'')||/^Gamepad/.test(e.code||'');
  if(k&&kolTusu&&kolBagli){if(bas&&k==='zipla'&&!e.repeat)ziplaTik=2;tus[k]=false;e.preventDefault();return}
  if(k){if(bas&&k==='zipla'&&!tus.zipla)ziplaTik=2;tus[k]=bas;e.preventDefault()}}
-function tuslariBirak(){for(const k in tus)tus[k]=false}addEventListener('blur',tuslariBirak);document.addEventListener('visibilitychange',tuslariBirak);
+function tuslariBirak(){for(const k in tus)tus[k]=false;rawPadHeld.clear()}addEventListener('blur',tuslariBirak);document.addEventListener('visibilitychange',tuslariBirak);
 addEventListener('keydown',e=>tusOlay(e,true));addEventListener('keyup',e=>tusOlay(e,false));
 addEventListener('message',e=>{const d=e&&e.data;if(!d||d.type!=='arena-tus')return;tusOlay({key:d.key,code:d.code||'',keyCode:d.keyCode||0,target:null,preventDefault(){}},d.tip==='keydown')});
 // dokunmatik: parmak kaydırma ile yön değiştirme, çoklu dokunma
@@ -239,8 +253,8 @@ let kolYonT=0;
 function kolOku(){if(raceChild){const d=racePaused||raceStatus!=='playing'?{}:raceInput;if(d.jump&&!kolD.zipla)ziplaTik=2;kolD.sol=!!d.left;kolD.sag=!!d.right;kolD.zipla=!!d.jump;kolD.kos=!!d.run;kolD.asagi=!!d.down;return}if(ArenaPatiDuo.active()){Object.keys(kolD).forEach(k=>kolD[k]=false);return}kolDurumGuncelle();const l=kollar();let pad=null;for(const q of l)if(q.buttons&&q.buttons.some(b=>b&&b.pressed)||q.axes&&q.axes.some(a=>Math.abs(a)>.4)){pad=q;break}if(!pad)pad=l[0]||null;
  if(!pad){kolD.sol=kolD.sag=kolD.zipla=kolD.kos=kolD.asagi=false;onceKol={};return}sonKol=pad;
  // bütün kolların tuşları birleştirilir: bir kopyada tuş basılı görünmese de diğerinde görünür
- const P=n=>l.some(q=>{const x=q.buttons&&q.buttons[n];return!!(x&&(x.pressed||x.value>.5))}),ax=[0,1].map(i=>l.reduce((m,q)=>{const v=(q.axes&&q.axes[i])||0;return Math.abs(v)>Math.abs(m)?v:m},0)),ters=ayar.kolDuzen==='B';
- const d={sol:P(14)||(ax[0]||0)<-.45,sag:P(15)||(ax[0]||0)>.45,yuk:P(12)||(ax[1]||0)<-.55,asagi:P(13)||(ax[1]||0)>.55,zipla:ters?P(1):P(0),kos:(ters?P(0):P(1))||P(2)||P(3)||P(4)||P(5)||P(6)||P(7),start:P(9),sec:P(8),onay:P(0),iptal:P(1)};
+ const P=n=>l.some(q=>{const x=q.buttons&&q.buttons[n];return!!(x&&(x.pressed||x.value>.5))}),ax=[0,1].map(i=>l.reduce((m,q)=>{const v=(q.axes&&q.axes[i])||0;return Math.abs(v)>Math.abs(m)?v:m},0));const a=ArenaPatiDuo.actions({a:P(0),b:P(1),x:P(2),y:P(3),l1:P(4),r1:P(5),l2:P(6),r2:P(7)},ayar.kolDuzen);
+ const d={sol:P(14)||(ax[0]||0)<-.45,sag:P(15)||(ax[0]||0)>.45,yuk:P(12)||(ax[1]||0)<-.55,asagi:P(13)||(ax[1]||0)>.55,zipla:a.jump,kos:a.run,start:P(9),sec:P(8),onay:P(0),iptal:P(1)};
  if(menuAcik()){const t=performance.now(),y=d.yuk?-1:d.asagi?1:0,x=d.sol?-1:d.sag?1:0;const yon=y?'y'+y:x?'x'+x:'';
   if(yon&&(onceKol.yon!==yon||t>kolYonT)){const kay=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.ayar;if(y)menuGez(y);else if(kay)ayarAdim(kay,x);else menuGez(x);kolYonT=t+(onceKol.yon===yon?120:380)}onceKol.yon=yon;
   if((d.onay&&!onceKol.onay)||(d.start&&!onceKol.start)){const f=menuOdak();if(f){sesAc();f.click()}}if((d.iptal&&!onceKol.iptal)||(d.sec&&!onceKol.sec))geri();
@@ -768,7 +782,7 @@ function menuGoster(tur,odakSec){const ana=['ana','bolum','ayar','nasil','lider'
   satir('🎵 Müzik',kaydirici('muzik',0,100,10));satir('🔊 Ses Efektleri',kaydirici('efekt',0,100,10));
   satir('🎮 Dokunmatik Tuşlar',anahtar(()=>ayar.dokunmatik==='oto',v=>ayar.dokunmatik=v?'oto':'hep','OTOMATİK','HEP AÇIK'));
   satir('🖐 Tuş Boyutu',kaydirici('boyut',70,140,10));satir('◐ Tuş Saydamlığı',kaydirici('saydam',20,100,10));
-  satir('🎮 Kol Düzeni',anahtar(()=>ayar.kolDuzen==='A',v=>ayar.kolDuzen=v?'A':'B','A = ZIPLA','B = ZIPLA'));
+  satir('🎮 Kol Düzeni',anahtar(()=>ayar.kolDuzen==='A',v=>ayar.kolDuzen=v?'A':'B','A/X/Y ZIPLA · B KOŞ','B/X/Y ZIPLA · A KOŞ'));
   satir('📳 Titreşim',anahtar(()=>ayar.titresim,v=>ayar.titresim=v,'AÇIK','KAPALI'));
   satir('⛶ Tam Ekran',anahtar(()=>ayar.tamEkran,v=>{ayar.tamEkran=v;tamEkranUygula()},'AÇIK','KAPALI'));
   satir('👤 Oyuncu Adı',buton(ayar.ad||'PATİ','koyu',b=>{const a=prompt('Lider tablosu için adın:',ayar.ad||'PATİ');if(a!==null&&a.trim()){ayar.ad=a.trim().slice(0,12);b.textContent=ayar.ad;ayarKaydet()}}));
@@ -800,7 +814,7 @@ function adaCiz(g,w){const A=ADA[w],W=320,H=150;g.imageSmoothingEnabled=false;co
  const kq=NOKTA[3];g.save();g.translate(kq[0]+22,kq[1]-6);g.fillStyle=w===4?'#4a3a6a':'#e8e4ec';g.fillRect(-10,-14,20,16);g.fillRect(-14,-22,7,24);g.fillRect(7,-22,7,24);g.fillStyle=w===4?'#8a1ad8':'#d23a3a';g.beginPath();g.moveTo(-15,-22);g.lineTo(-10.5,-30);g.lineTo(-6,-22);g.moveTo(6,-22);g.lineTo(10.5,-30);g.lineTo(15,-22);g.fill();g.fillStyle='#3a2a4a';g.fillRect(-3,-6,6,8);g.restore()}
 function ikonUret(w,h,f){const c=document.createElement('canvas');c.width=w*3;c.height=h*3;const eski=ctx,ek=kam,ed=dunyaNo;ctx=c.getContext('2d');ctx.scale(3,3);kam=0;kpY=kp;kp=0;try{f()}catch(e){}ctx=eski;kam=ek;kp=kpY;dunyaNo=ed;return c.toDataURL()}
 let NASIL=null;function nasilSayfalari(){if(NASIL)return NASIL;const K=karoSeti(temaOlustur(0));const v=(t,ek)=>ikonUret(22,22,()=>{dusmanCiz(Object.assign({t,x:4,y:4,w:14,h:14,vx:-1,canli:true,f:0},ek||{}))});
- NASIL=[[['◀ ▶','Sağa / Sola git · parmağını kaldırmadan kaydırabilirsin'],['ZIPLA','Zıpla · basılı tutarsan daha yükseğe'],['KOŞ<br>AT','Basılı tut: koş · bas: pati darbesi ya da ateş topu'],['▼','◀▶ üstünden aşağı kaydır: kütüğe gir'],['🎮','Kol bağlanınca tuşlar kendiliğinden gizlenir'],['A X','Kol: A zıpla · X/B koş-saldır · Start duraklat']],
+ NASIL=[[['◀ ▶','Sağa / Sola git · parmağını kaldırmadan kaydırabilirsin'],['ZIPLA','Zıpla · basılı tutarsan daha yükseğe'],['KOŞ<br>AT','Basılı tut: koş · bas: pati darbesi ya da ateş topu'],['▼','◀▶ üstünden aşağı kaydır: kütüğe gir'],['🎮','Kol bağlanınca tuşlar kendiliğinden gizlenir'],['X Y','Kol: X/Y zıpla · A/B seçilen düzene göre zıpla veya koş-saldır · Start duraklat']],
   [[ikonUret(16,16,()=>di(ctx,K.kt[1],0,0)),'Pati kutusu: alttan vur'],[ikonUret(16,16,()=>altinCiz(0,0,1)),'Altın: 100 altın = +1 can'],[ikonUret(16,16,()=>esyaCiz({t:'mantar',x:2,y:2})),'Pati mantarı: büyürsün, tuğla kırarsın · vurulunca küçülürsün'],[ikonUret(16,16,()=>esyaCiz({t:'biber',x:2,y:4})),'Ateş biberi: KOŞ/AT ile ateş topu at'],[ikonUret(16,16,()=>esyaCiz({t:'otu',x:2,y:2})),'Kedi otu: kısa süre yenilmezlik'],[ikonUret(16,16,()=>esyaCiz({t:'kurabiye',x:2,y:2})),'Pati kurabiyesi: +1 can']],
   [[v('kirpi'),'Üstüne zıpla ya da pati darbesi'],[v('bocek'),'Böcek kabuğa saklanır: tekmele!'],[v('diken'),'Dikenli top: basma, ateş topu at'],[v('lavtopu'),'Lav topu: lavdan fırlar, kaç'],[ikonUret(32,32,()=>{ctx.translate(5,4);ctx.scale(.72,.72);const b={t:'boss',x:2,y:2,w:28,h:28,canli:true,f:0,yon:1,koruma:0,yer:true};dunyaNo=0;bossCiz(b)}),'Her bölgenin kalesinde boss: kafasına zıpla'],[ikonUret(16,16,()=>{di(ctx,K[BU1],0,0)}),'Oyuk kütükler gizli odalara götürür']]];return NASIL}
 let odakI=0;function menuButonlar(){return Array.from(menuEl.querySelectorAll('.mb')).filter(b=>!b.disabled)}
@@ -815,7 +829,7 @@ if(d.type!=='arena-pati-local-command')return;if(d.cmd==='start'&&!raceStarted){
 function soundRace(){if(raceChild){sesAcik=raceSlot===0&&sesAcik;muzikAcik=false;sesSeviye()}}
 
 window.SuperPati={online:()=>patiNet?.status()||null,durum:()=>({durum,bolum,puan,altin,can,x:oyuncu&&oyuncu.x,y:oyuncu&&oyuncu.y,guc:oyuncu&&oyuncu.guc,bitti:!!bitis,olum,menu:menuEl.dataset.tur,kolModu:kolModuMu(),VW,tema:tema&&tema.ad,arena:arena&&{kilit:arena.kilit,bitti:arena.bitti},bonus:!!anaDurum}),basla:yeniOyun,isinla:(x,y)=>{oyuncu.x=x;oyuncu.y=y;oyuncu.vy=0;oyuncu.binen=null;kam=Math.max(0,x-150)},tus,kolD,dokun,bayrakX:()=>bayrakX,harita:()=>harita,varlik:()=>varlik,esya:()=>esya,oyuncu:()=>oyuncu,kutuIc:()=>kutuIc,borular:()=>borular,platformlar:()=>platformlar,arenaBilgi:()=>arena,genis:()=>genis,sonucGec,ayar:()=>ayar,TOPLAM,bolumUret:n=>{bolumUret(n);return{genis,harita,varlik,platformlar,borular,arena,bayrakX}},adimla:n=>{for(let i=0;i<n;i++)guncelle()}};
-function openLocalDuo(){const k=kayit();ArenaPatiDuo.open({level:Math.max(0,Math.min(TOPLAM-1,(k.acik||1)-1)),difficulty:patiDifficulty(),onClose:()=>{onceKol={};menuGoster('ayar')}})}
+function openLocalDuo(){const k=kayit();ArenaPatiDuo.open({level:Math.max(0,Math.min(TOPLAM-1,(k.acik||1)-1)),difficulty:patiDifficulty(),layout:ayar.kolDuzen,onClose:()=>{onceKol={};menuGoster('ayar')}})}
 ayarUygula();boyutla();if(raceChild){document.body.classList.add("pati-race-child");document.getElementById("duraklat").style.display="none";menuGizle();soundRace();raceNotify('ready')}else {menuGoster('ana');if(new URLSearchParams(location.search).get('gamepadPlus')==='1')openLocalDuo()}requestAnimationFrame(dongu);
 })();
 </script></body></html>

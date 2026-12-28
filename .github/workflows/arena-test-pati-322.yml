@@ -1,0 +1,267 @@
+name: ARENA Test 1.0.322 - Super Pati X/Y gamepad jump
+on:
+  push:
+    branches: [candidate/arena-test-pati-322]
+    paths: ['.github/workflows/arena-test-pati-322.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compile:
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-pati-322'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Verify exact signed Test321 predecessor and Test322 input
+        run: |
+          set -euo pipefail
+          node --test tests/arena-test-firebase.test.cjs
+          curl --fail --location --retry 3 --max-time 180 --silent --show-error https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-321/ArenaTest.apk -o BaseArenaTest.apk
+          echo '4ae9b465da578ec93af14bb9fd4fa3f3662d608b2ec64479e9fae6184177eca0  BaseArenaTest.apk' | sha256sum --check --strict
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs BaseArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/aapt" dump badging BaseArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1482' versionName='1.0.321'"
+          python tools/arena-test-pati322.py BaseArenaTest.apk ArenaTest-unsigned.apk
+          node --test tests/arena-turkce-tts.test.cjs
+          "$BT/zipalign" -f -P 16 4 ArenaTest-unsigned.apk ArenaTest-aligned.apk
+      - name: Verify Pati X/Y actions, two pads and previous gamepad routes
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts playwright
+          npx playwright install --with-deps chromium
+          python - <<'PY2'
+          import zipfile
+          for apk,dst in [('BaseArenaTest.apk','entry-old'),('ArenaTest-unsigned.apk','entry-new')]:
+              with zipfile.ZipFile(apk) as z:
+                  for n in z.namelist():
+                      if n.startswith('assets/public/'):z.extract(n,dst)
+          PY2
+          ARENA_NEW_ROOT="$GITHUB_WORKSPACE/entry-new/assets/public" node tools/pati322-ui.cjs
+          ARENA_NEW_ROOT="$GITHUB_WORKSPACE/entry-new/assets/public" node tools/pad320-ui.cjs
+          ARENA_NEW_ROOT="$GITHUB_WORKSPACE/entry-new/assets/public" node tools/slidekey320-ui.cjs
+          ARENA_NEW_ROOT="$GITHUB_WORKSPACE/entry-new/assets/public" node tools/orientation318-ui.cjs
+      - name: Sign only with existing exact Test identity
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set +x
+          set -euo pipefail
+          test -n "$KEYSTORE_PASS"
+          umask 077
+          key="$RUNNER_TEMP/arena-test-308.keystore"
+          trap 'rm -f "$key"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in test.keystore.enc -out "$key"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --ks-key-alias arenatest --out ArenaTest.apk ArenaTest-aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e'
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1483' versionName='1.0.322'"
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "application-label:'ARENA Test'"
+          "$BT/zipalign" -c -P 16 4 ArenaTest.apk
+          sha256sum ArenaTest.apk | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-Test-1.0.322-signed
+          path: |
+            ArenaTest.apk
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+  native:
+    needs: compile
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-pati-322'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Test-1.0.322-signed
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;36.0.0'
+      - name: Require exact released predecessor and signed candidate
+        run: |
+          set -euo pipefail
+          sha256sum --check --strict SHA256SUMS
+          curl --fail --location --retry 3 --max-time 180 --silent --show-error https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-321/ArenaTest.apk -o BaseArenaTest.apk
+          echo '4ae9b465da578ec93af14bb9fd4fa3f3662d608b2ec64479e9fae6184177eca0  BaseArenaTest.apk' | sha256sum --check --strict
+          for f in BaseArenaTest.apk ArenaTest.apk;do "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$f" | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd';done
+          python - <<'PY2'
+          import zipfile
+          with zipfile.ZipFile('BaseArenaTest.apk') as old,zipfile.ZipFile('ArenaTest.apk') as new:
+              assert old.read('resources.arsc')==new.read('resources.arsc')
+              assert all(old.read(n)==new.read(n) for n in old.namelist() if n.endswith('.dex'))
+              import hashlib
+              assert hashlib.sha256(old.read('classes13.dex')).hexdigest()=='cd1ea312890f4ac32cd43d6439503ce1417918922922b5b05b6422fc90635294'
+              assert hashlib.sha256(new.read('classes13.dex')).hexdigest()=='cd1ea312890f4ac32cd43d6439503ce1417918922922b5b05b6422fc90635294'
+              assert old.read('assets/capacitor.plugins.json')==new.read('assets/capacitor.plugins.json')
+          PY2
+      - name: Build isolated fixture-signed copy and actual WebView instrumentation (no user key)
+        run: |
+          set -euo pipefail
+          umask 077
+          F="$RUNNER_TEMP/arena315-fixture"
+          mkdir -p "$F/classes" "$F/dex" "$F/assets"
+          B="$ANDROID_HOME/build-tools/36.0.0"; J="$ANDROID_HOME/platforms/android-35/android.jar"
+          keytool -genkeypair -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Offline 302 fixture' -alias fixture -keystore "$F/fixture.p12" -storetype PKCS12 -storepass emufixtureonly -keypass emufixtureonly >/dev/null
+          "$B/apksigner" sign --ks "$F/fixture.p12" --ks-type PKCS12 --ks-key-alias fixture --ks-pass pass:emufixtureonly --key-pass pass:emufixtureonly --out "$F/ArenaFixture.apk" ArenaTest.apk
+          "$B/apksigner" verify "$F/ArenaFixture.apk"
+          cat > "$F/AndroidManifest.xml" <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.fatihkoc.arena.fixture">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
+            <application android:label="Offline fixture" android:allowBackup="false"/>
+            <instrumentation android:name=".Pati322Instrumentation" android:targetPackage="com.fatihkoc.arena.mobile.test" android:functionalTest="true"/>
+          </manifest>
+          XML
+          javac -source 8 -target 8 -cp "$J" -d "$F/classes" tests/Pati322Instrumentation.java
+          jar cf "$F/testclasses.jar" -C "$F/classes" .
+          "$B/d8" --min-api 24 --lib "$J" --output "$F/dex" "$F/testclasses.jar"
+          "$B/aapt2" link -I "$J" -A "$F/assets" --manifest "$F/AndroidManifest.xml" -o "$F/fixture-unsigned.apk"
+          zip -q -j "$F/fixture-unsigned.apk" "$F/dex/classes.dex"
+          "$B/zipalign" -f 4 "$F/fixture-unsigned.apk" "$F/fixture-aligned.apk"
+          "$B/apksigner" sign --ks "$F/fixture.p12" --ks-type PKCS12 --ks-key-alias fixture --ks-pass pass:emufixtureonly --key-pass pass:emufixtureonly --out "$F/fixture.apk" "$F/fixture-aligned.apk"
+          "$B/apksigner" verify "$F/fixture.apk"
+          rm -f "$F/fixture.p12"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prepare offline exact same-package upgrade
+        run: |
+          cat > "$RUNNER_TEMP/test315.sh" <<'SH'
+          set -euo pipefail
+          adb shell cmd connectivity airplane-mode enable || true
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          pkg=com.fatihkoc.arena.mobile.test
+          adb install BaseArenaTest.apk
+          adb shell dumpsys package "$pkg" > old-package.txt
+          grep -F 'versionCode=1482' old-package.txt
+          old_uid=$(grep -m1 -E '^[[:space:]]*(userId|appId)=' old-package.txt | tr -d ' \r')
+          old_time=$(grep -m1 -E '^[[:space:]]*firstInstallTime=' old-package.txt | tr -d '\r')
+          test -n "$old_uid" && test -n "$old_time"
+          adb install -r ArenaTest.apk
+          adb shell dumpsys package "$pkg" > new-package.txt
+          grep -F 'versionCode=1483' new-package.txt
+          test "$old_uid" = "$(grep -m1 -E '^[[:space:]]*(userId|appId)=' new-package.txt | tr -d ' \r')"
+          test "$old_time" = "$(grep -m1 -E '^[[:space:]]*firstInstallTime=' new-package.txt | tr -d '\r')"
+          adb logcat -b all -c
+          adb shell am start -W -n "$pkg/com.fatihkoc.arena.mobile.MainActivity" | tee launch.txt
+          grep -F 'Status: ok' launch.txt
+          sleep 4
+          adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | grep -F "$pkg"
+          adb shell pm path com.google.android.gms | grep '^package:'
+          app_pid=$(adb shell pidof "$pkg" | tr -d '\r' | awk '{print $1}')
+          [[ "$app_pid" =~ ^[0-9]+$ ]]
+          adb shell ps -p "$app_pid" -o PID,NAME | grep -F "$pkg"
+          adb logcat -b all --pid="$app_pid" -d -s FirebaseApp FirebaseInitProvider AndroidRuntime > firebase-init.txt
+          if grep -E 'Default FirebaseApp failed to initialize|Default FirebaseApp is not initialized|FATAL EXCEPTION' firebase-init.txt;then exit 1;fi
+          echo 'PASS signed Test321 to Test322 in-place upgrade: same UID, install time, actual activity and Firebase PID; no account used.'
+          # Only the disposable emulator is reset after the real same-signer upgrade was proven.
+          adb shell am force-stop "$pkg"
+          for attempt in 1 2 3 4;do
+            timeout 30 adb wait-for-device || true
+            timeout 15 adb root || true
+            sleep 3
+            timeout 30 adb wait-for-device || true
+            test "$(timeout 10 adb shell id -u 2>/dev/null | tr -d '\r')" = 0 && break || true
+          done
+          test "$(timeout 15 adb shell id -u | tr -d '\r')" = 0
+          adb shell 'iptables -I OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -I OUTPUT ! -o lo -j REJECT'
+          adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
+          adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+          adb uninstall "$pkg"
+          F="$RUNNER_TEMP/arena315-fixture"
+          adb install --no-incremental "$F/ArenaFixture.apk"
+          adb install -t --no-incremental "$F/fixture.apk"
+          adb shell wm size 720x1600
+          adb shell wm density 320
+          : >native-gamepad-fixture.txt
+          timeout 10 adb shell am force-stop "$pkg" || true
+          timeout 20 adb shell pm clear "$pkg"
+          timeout -k 10 240 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.Pati322Instrumentation | tee -a native-gamepad-fixture.txt
+          grep -F 'PASS Test322 actual Android native Pati standard/hybrid X/Y jump, separate A/B layouts, two gamepads.' native-gamepad-fixture.txt
+          test "$(grep -Fc 'INSTRUMENTATION_CODE: -1' native-gamepad-fixture.txt)" = 1
+          SH
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-audio -memory 3072 -cores 4 -no-boot-anim -no-snapshot-save
+          script: bash "$RUNNER_TEMP/test315.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena322-native-fixture-logs
+          path: |
+            native-gamepad-fixture.txt
+            launch.txt
+            firebase-init.txt
+            native-*-logcat.txt
+            pati322-*.png
+          if-no-files-found: ignore
+      - name: Discard offline disposable fixture APKs
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/arena315-fixture"
+  publish-test:
+    needs: [compile,native]
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-pati-322' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Test-1.0.322-signed
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Publish only immutable fully verified Test322 APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum --check --strict SHA256SUMS
+          hash=$(sha256sum ArenaTest.apk | cut -d' ' -f1)
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1483' versionName='1.0.322'"
+          "$BT/aapt" dump badging ArenaTest.apk | grep -F "application-label:'ARENA Test'"
+          if gh api repos/FatihKoc81/ARENA/git/ref/tags/arena-test-entry-322 >/dev/null 2>tagcheck.err; then echo 'Dedicated release already exists; never overwrite'; exit 1; else grep -q 'HTTP 404' tagcheck.err; fi
+          cat >release-notes.txt <<'NOTES'
+          ARENA Test 1.0.322: Süper Pati X ve Y düğmeleri ikisi de zıplar; artık koş/saldırı tetiklemez. A/B seçilmiş kol düzenine göre ayrı kalır; omuz/tetik koş-saldırı, Gamepad Plus her oyuncu için ayrı eşleme. Test321 Bilardo ve bütün diğer oyunlar/hesaplar korunur. Play normal sürümüne dokunulmadı.
+          NOTES
+          printf '%s\n' 'versionCode=1483' 'versionName=1.0.322' 'testPackage=com.fatihkoc.arena.mobile.test' 'signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e' "sha256=$hash" >>release-notes.txt
+          gh release create arena-test-entry-322 ArenaTest.apk --repo FatihKoc81/ARENA --target "$GITHUB_SHA" --title 'ARENA Test 1.0.322 - Süper Pati X/Y zıplama' --notes-file release-notes.txt --prerelease --latest=false
+          test "$(gh api repos/FatihKoc81/ARENA/git/ref/tags/arena-test-entry-322 --jq .object.sha)" = "$GITHUB_SHA"
+          status=$(curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 4 --retry-all-errors --max-time 180 --output released.apk --write-out '%{http_code}' https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-322/ArenaTest.apk)
+          test "$status" = 200
+          echo "$hash  released.apk" | sha256sum --check --strict
