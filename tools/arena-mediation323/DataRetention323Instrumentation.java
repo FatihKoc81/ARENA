@@ -17,9 +17,13 @@ public final class DataRetention323Instrumentation extends Instrumentation {
   Activity a=startActivitySync(i);Object bridge=a.getClass().getMethod("getBridge").invoke(a);WebView w=(WebView)bridge.getClass().getMethod("getWebView").invoke(bridge);
   long stop=SystemClock.uptimeMillis()+90000;boolean ready=false;while(SystemClock.uptimeMillis()<stop){if(Boolean.TRUE.equals(eval(w,"document.readyState==='complete'&&Boolean(window.ArenaHub)"))){ready=true;break;}Thread.sleep(200);}
   if(!ready)throw new AssertionError("ARENA home unavailable");
+  o.putString("stream","\nOrigin "+phase+": "+eval(w,"location.origin")+"; localStorage length="+eval(w,"localStorage.length")+"\n");sendStatus(1,o);
   if("write".equals(phase)){if(!Boolean.TRUE.equals(eval(w,"(()=>{localStorage.setItem('arena-fixture-only-323','unchanged-local-data');return localStorage.getItem('arena-fixture-only-323')==='unchanged-local-data'})()")))throw new AssertionError("localStorage write");}
-  else if("read".equals(phase)){if(!Boolean.TRUE.equals(eval(w,"(()=>{const same=localStorage.getItem('arena-fixture-only-323')==='unchanged-local-data';localStorage.removeItem('arena-fixture-only-323');return same})()")))throw new AssertionError("lost WebView localStorage");}
+  else if("baseline".equals(phase)||"read".equals(phase)){if(!Boolean.TRUE.equals(eval(w,"localStorage.getItem('arena-fixture-only-323')==='unchanged-local-data'")))throw new AssertionError("lost WebView localStorage in "+phase+" origin="+eval(w,"location.origin"));}
   else throw new AssertionError("phase");
+  // Chromium LevelDB writes are asynchronous. Allow a real flush, then close the actual Activity cleanly.
+  if("write".equals(phase))Thread.sleep(10000);
+  runOnMainSync(a::finish);waitForIdleSync();Thread.sleep(2500);
   o.putString("stream","\nPASS actual ARENA WebView localStorage "+phase+" (offline disposable fixture)\n");finish(Activity.RESULT_OK,o);
  }catch(Throwable e){o.putString("stream","\nFAIL local data retention: "+e+"\n");finish(Activity.RESULT_CANCELED,o);}}
 }
