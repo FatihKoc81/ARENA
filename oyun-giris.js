@@ -2,7 +2,7 @@
    Üstte oyunun sahibin görselinden kesilmiş afişi (geri + ayarlar görselin içinde, üstlerine görünmez düğme), altta üç mod düğmesi ve
    Sıralama / Kurallar / Başarımlar. Düğmeler yalnız gerçekten var olan modları çalıştırır; online modu olmayan oyunlarda "Yakında".
    Sahip 2026-12-19: bütün oyunlar bu girişten açılır. Afişi olmayan oyunlarda kart resmi + ad. Modlar yalnız iki:
-   "Hemen Oyna" (iki kişilik oyunlarda yakın seviyeli gerçek rakip arar, 15 sn'de bulamazsa seçilen zorlukta bot; tek kişilik
+   "Hemen Oyna" (iki kişilik oyunlarda yakın seviyeli gerçek rakip arar, 10 sn'de bulamazsa seçilen zorlukta bot; tek kişilik
    oyunlarda doğrudan başlar) ve "Oda Kur" (kodlu oda, arkadaş daveti). Ayrı "Bota Karşı" / "Online" seçeneği yok.
    Üstte Kolay / Orta / Zor / Çok zor seçimi (zorluk.js). Masa oyunları (Okey, 101, Tavla, Batak) kendi salon lobisini kullanır. */
 (function () {
@@ -23,7 +23,7 @@
   var HARIC = { okey: 1, yuzbir: 1, batak: 1, canliSalon: 1, milyoner: 1, bilgiDuellosu: 1, tankBattleCity: 1, superPati: 1 };
   // Gerçek iki kişilik (sıra tabanlı) maçı olan oyunlar: Hemen Oyna rakip arar
   var RAKIP = { xox: 1, connectFour: 1, checkers: 1, satranc: 1, mangala: 1, kartParti: 1, bilardo: 1 };
-  var root = null, sec = null, kodAcik = false;
+  var root = null, sec = null, kodAcik = false, launchEpoch=0;
   function bilgi(id) {
     var o = OYUN[id]; if (o) return o;
     var d = (H().defs || {})[id]; if (!d) return null;
@@ -85,7 +85,7 @@
     pencere("🏆 " + o.ad + " · Başarımlar", s);
   }
 
-  function oyunaGec(f) { kapat(true); setTimeout(function () { try { f(); } catch (e) { console.error("Oyun girişi:", e); } }, 30); }
+  function oyunaGec(f) { kapat(true); var token=++launchEpoch; setTimeout(function () { if(token!==launchEpoch)return; try { f(); } catch (e) { console.error("Oyun girişi:", e); } }, 30); }
   function oynaBot() {
     var id = sec; oyunaGec(function () { var h = H(); if (h.launchGame) h.launchGame(id); });
   }
@@ -105,7 +105,7 @@
       if (String(v).replace(/[^A-Za-z0-9]/g, "").length !== 5) return pencere("Oda kodu", "Oda kodu 5 karakter olmalı.");
       return oyunaGec(function () { window.ArenaOda.katil(v); });
     }
-    // Hemen Oyna: iki kişilik oyunda yakın seviyeli rakip, 15 sn'de yoksa bot; tek kişilik oyunda doğrudan başlar
+    // Hemen Oyna: iki kişilik oyunda yakın seviyeli rakip, 10 sn'de yoksa bot; tek kişilik oyunda doğrudan başlar
     if (k === "oyna") {
       if (RAKIP[sec] && window.ArenaOda && window.ArenaOda.hizli) {
         var id = sec;
@@ -135,11 +135,12 @@
   }
   function acik() { return !!(root && root.classList.contains("ac")); }
   function kapat(oyunaGecis) {
+    if(!oyunaGecis)launchEpoch++;
     if (!acik()) return false;
     root.classList.remove("ac"); root.innerHTML = "";
     if (!oyunaGecis) { var h = H(); if (h.goHome) h.goHome(); }
     return true;
   }
-  document.addEventListener("anasayfa", function () { if (acik()) kapat(true); });
+  document.addEventListener("anasayfa", function () { launchEpoch++; if (acik()) kapat(true); });
   window.ArenaOyunGiris = { ac: ac, acik: acik, var: function (id) { return !removed304(id) && !!(OYUN[id] || (!HARIC[id] && (H().defs || {})[id])); }, kapatForLaunch: function(){return kapat(true)}, kapat: function () { return kapat(); }, geri: function () { return kapat(); } };
 })();

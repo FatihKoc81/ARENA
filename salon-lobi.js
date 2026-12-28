@@ -12,7 +12,7 @@
   var KISI = { yuzbir: 4, okey: 4, canliSalon: 2, batak: 4 };
   var SAHNE = { yuzbir: "assets/salon/sahne-okey.webp", okey: "assets/salon/sahne-okey.webp", canliSalon: "assets/kart-ref/canliSalon.webp", batak: "assets/kart-ref/batak.webp" };
   var root = null, sec = "okey", panel = null, ilanRef = null, ilanlar = [];
-  var hizliBekle = null;
+  var hizliBekle = null, launchEpoch=0;
   function hizliIptal() { if (hizliBekle) clearTimeout(hizliBekle.t); hizliBekle = null; }
 
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -123,7 +123,7 @@
     h += '<div class="sl-orta"><div class="sl-sol"></div>';
     h += '<div class="sl-sag">' +
       // sahip 2026-12-19: "Bota karşı" ayrı seçenek değil; Hemen Oyna rakip bulamazsa 15 sn'de bot oturur, zorluğu buradan
-      '<button class="sl-mod p" data-sl="hizli">' + SVG.kure + "<span><b>Hemen Oyna</b><small>Sana yakın seviyede rakip; 15 sn'de bulunmazsa bot</small></span></button>" +
+      '<button class="sl-mod p" data-sl="hizli">' + SVG.kure + "<span><b>Hemen Oyna</b><small>Sana yakın seviyede rakip; " + (sec==="canliSalon"?10:15) + " sn'de bulunmazsa bot</small></span></button>" +
       '<button class="sl-mod m" data-sl="kur">' + SVG.grup + "<span><b>Oda Kur</b><small>Kendi masanı oluştur, arkadaşlarını davet et</small></span></button>" +
       '<button class="sl-mod y" data-sl="zorluk">' + SVG.robot + "<span><b>Zorluk: " + zrAd() + "</b><small>Botların gücü · dokun: Kolay, Orta, Zor, Çok zor</small></span></button>" +
       '<button class="sl-mod a" data-sl="salonlar">' + SVG.grup + "<span><b>Salonlara Katıl</b><small>Açık masaları gör, hemen katıl</small></span></button></div></div>";
@@ -141,7 +141,7 @@
   }
 
   // ------------------------------------------------------------- modlar (mevcut oyun giriş noktaları)
-  function oyunBaslat(f) { oyunSay(sec, true); kapat(true); setTimeout(function () { try { f(); } catch (e) { console.error("Oyun Salonu:", e); } }, 30); }
+  function oyunBaslat(f) { oyunSay(sec, true); kapat(true); var token=++launchEpoch; setTimeout(function () { if(sec==="canliSalon"&&token!==launchEpoch)return; try { f(); } catch (e) { console.error("Oyun Salonu:", e); } }, 30); }
   function botla(k) {
     if (k === "yuzbir" && window.ArenaOkey101) return oyunBaslat(function () { window.ArenaOkey101.bot(); });
     if (k === "canliSalon" && window.ArenaCanliSalon) return oyunBaslat(function () { window.ArenaCanliSalon.bot(); });
@@ -410,6 +410,7 @@
   }
   // oyunaGecis: bir mod seçildi, oyun açılıyor (ana sayfaya dönülmez)
   function kapat(oyunaGecis) {
+    if(!oyunaGecis)launchEpoch++;
     hizliIptal();
     panelKapat();
     if (!root || !root.classList.contains("ac")) return false;
@@ -418,7 +419,7 @@
     return true;
   }
   function acik() { return !!(root && root.classList.contains("ac")); }
-  document.addEventListener("anasayfa", function () { if (acik()) kapat(true); });
+  document.addEventListener("anasayfa", function () { launchEpoch++; if (acik()) kapat(true); });
   window.ArenaSalonLobi = {
     ac: ac, kapat: function () { return kapat(); }, acik: acik, oyunlar: OYUN.slice(),
     geri: function () { if (!acik()) return false; if (panel) { panelKapat(); return true; } kapat(); return true; }

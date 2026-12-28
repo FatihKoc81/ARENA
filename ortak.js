@@ -604,6 +604,8 @@ window.altSatir = function () {
     try { if (window.ArenaSalonLobi && window.ArenaSalonLobi.geri && window.ArenaSalonLobi.geri()) return true; } catch (e) {}
     // 101 Okey masası (okey101.js): önce açık pencere, sonra masadan çıkış
     try { if (window.ArenaOkey101 && window.ArenaOkey101.geri && window.ArenaOkey101.geri()) return true; } catch (e) {}
+    // Canlı Tavla: use the actual close handler (panel first), not an unrelated hidden button.
+    try { if (window.ArenaCanliSalon&&window.ArenaCanliSalon.acikMi&&window.ArenaCanliSalon.acikMi()) { window.ArenaCanliSalon.kapat(); return true; } } catch (e) {}
     // sahip 2026-12-16 (Raf Eşleştir, Tank): katman oyunlar düğme aramadan doğrudan kapanır
     try { if ((document.getElementById("arenaTankLayer") || document.getElementById("arenaIframeLayer")) && window.ArenaTankBattleCity) { window.ArenaTankBattleCity.kapat(); return true; } } catch (e) {}
     try { if (window.ArenaBulmacaEk && window.ArenaBulmacaEk.acik && window.ArenaBulmacaEk.acik()) { window.ArenaBulmacaEk.kapat(); return true; } } catch (e) {}
@@ -670,6 +672,7 @@ window.altSatir = function () {
     // Aynı basış hem Capacitor hem "backbutton" olayından gelirse iki kez çalışmasın
     const t = Date.now(); if (t - sonBasis < 350) return; sonBasis = t;
     const kapandi = katmanKapat();
+    if(window.ArenaOrientation)window.ArenaOrientation.reconcile(true);
     const yeniden = () => { if (!tus) durum(); };
     if (anaMi()) {
       // Ana sayfada yanlışlıkla çıkışı önle: APK'da üç ardışık geri basış gerekir.
@@ -689,7 +692,7 @@ window.altSatir = function () {
       yeniden();
       return;
     }
-    if (!kapandi) { h1.click(); zorlaAna(); try { window.Ekonomi.kapat(); } catch (e) {} }           // oyundaysa ana sayfaya dön (açık pencere kalmasın)
+    if (!kapandi) { h1.click(); zorlaAna(); try { window.Ekonomi.kapat(); } catch (e) {} if(window.ArenaOrientation)window.ArenaOrientation.reconcile(true); }           // oyundaysa ana sayfaya dön (açık pencere kalmasın)
     yeniden();
   }
 

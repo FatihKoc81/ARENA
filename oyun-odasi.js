@@ -434,7 +434,9 @@
       })();
     }).catch(function (e) { toast("Çevrimiçi bağlantı kurulamadı."); if (hata) hata(e); });
   }
-  function katil(kod) {
+  function katil(kod, hizliSecim) {
+    if(hizliSecim&&HZ_OYUN[hizliSecim.oyun]){var game=hizliSecim.oyun;return hizli(game,function(){if(game==="tavla"&&window.ArenaCanliSalon)window.ArenaCanliSalon.bot();else if(hub().launchGame)hub().launchGame(game);},null,kod,hizliSecim.deadline);}
+    if(hz)hzIptal(null,false);
     kod = kodTemiz(kod);
     if (kod.length !== 5) { toast("Oda kodu 5 karakter olmalı."); return; }
     if (oda && oda.kod === kod) { if (oda.v && oda.v.oyun === "batak" && window.ArenaGercekMasa) { odaTemizle(); gizle(); window.ArenaGercekMasa.onlineKatil(kod); } else odaGoster(); return; }
@@ -443,6 +445,7 @@
       return ref.once("value").then(function (s) {
         var v = s.val();
         if (!v) { toast("Bu kodla bir oda bulunamadı (kapanmış olabilir)."); return; }
+        if(v.hizli&&v.durum==="bekliyor"&&v.hzSon&&v.hzSon<=simdi()){toast("Bu eşleşme süresi doldu.");return;}
         if(retired(v.oyun)){toast(v.oyun==="ipUstasi"?"İp Ustası tek kişilik bir oyundur.":"Bu oyun artık mevcut değil.");return;}
         if (v.oyun === "okey101") {               // 101 odaları kendi masasında açılır (okey101.js)
           if (oda) odadanCik(true);
@@ -576,13 +579,13 @@
     // repeatedly update the listing for each turn; the live room is authority.
     // The stable two-seat signature avoids queuing an unnecessary membership-
     // protected write when the host immediately reconnects after its peer.
-    var quickBilardo = v.oyun==="bilardo" && v.hizli && v.durum==="oyunda", seats=v.koltuk||{};
+    var quickBilardo = HZ_OYUN[v.oyun] && v.hizli && v.durum==="oyunda", seats=v.koltuk||{};
     if(quickBilardo && (!seats[0] || !seats[1] || seats[0]===seats[1] || !v.uye[seats[0]] || !v.uye[seats[1]])) return;
     if(quickBilardo) kisi=2;
     var imza = oda.kod + ":" + kisi + ":" + v.durum + (quickBilardo?"":":"+(v.tur | 0));
     if (imza === sonIlan) return; sonIlan = imza;
     var il = { ad: adim(), foto: fotom(), oyun: v.oyun, kisi: kisi, durum: v.durum || "bekliyor", t: firebase.database.ServerValue.TIMESTAMP };
-    if (v.hizli) { il.hizli = true; if (v.p) il.p = v.p; }
+    if (v.hizli) { il.hizli = true; if (v.p) il.p = v.p; if(v.hzSon) il.hzSon=v.hzSon; }
     kok.child("ilan/" + oda.kod).set(il).catch(function () { if(sonIlan===imza) sonIlan=""; });
   }
   function uyelerHtml(v) {
@@ -1119,6 +1122,7 @@
     return true;
   }
   function kapat() {
+    if(hz)hzIptal(null,false);
     ilanBirak();
     gizle();
     if (!oda) { try { if (hub().goHome) hub().goHome(); } catch (e) {} }
@@ -1160,6 +1164,7 @@
 
   // Android geri tuşu: ortak.js geri işleyicisi önce bunu sorar.
   function geri() {
+    if(hz){hzIptal();return true;}
     if (davetEl) { davetEl.remove(); davetEl = null; return true; }
     if (!acikMi()) {
       // Çevrimiçi maç ekranı açıkken geri: oda ekranına dön
@@ -1171,10 +1176,10 @@
     return true;
   }
 
-  // ---------------------------------------------------------------- Hemen oyna (sahip 2026-12-19)
-  // Oyun girişindeki "Hemen oyna": profil (oyun puanı, seviye, çip) yakın olan bekleyen oyuncuyla eşleşir. Bulamazsa açık
-  // bir "hızlı" masa kurup bekler; 15 sn içinde kimse gelmezse masayı kapatır ve seçilen zorlukta bot maçı açar.
-  var HZ_SURE = 15000, HZ_BL_SURE = 20000, hz = null;
+  // Two-player quick match: one wall-clock 10 s deadline per search, including
+  // auth/connection time. Never reopen a room or online game from a late callback.
+  var HZ_SURE = 10000, hz = null;
+  var HZ_OYUN = {xox:1,connectFour:1,checkers:1,satranc:1,mangala:1,kartParti:1,bilardo:1,tavla:1};
   function hzEl() {
     var el = document.getElementById("ooHizli"); if (el) return el;
     el = document.createElement("div"); el.id = "ooHizli";
@@ -1183,297 +1188,182 @@
     document.body.appendChild(el); return el;
   }
   function hzCiz() {
-    if (!hz) return;
-    var bl = hz.oyun === "bilardo", elapsed = bl && (!hz.ready || !hz.online) ? 0 : Date.now() - hz.t0;
-    var kalan = Math.max(0, Math.ceil(((bl ? HZ_BL_SURE : HZ_SURE) - elapsed) / 1000)), o = oyunBilgi(hz.oyun), el = hzEl(), sy = el.querySelector(".hz-sn");
-    var status = !bl ? "Sana yakın seviyede rakip aranıyor…" : !hz.ready || !hz.online ? "Sunucu bağlantısı bekleniyor…" : hz.sameAccount ? "Aynı hesap iki koltuğa oturamaz. Diğer rakipler aranıyor…" : hz.dur === "bot" || kalan === 0 ? "Eşleşme son kez doğrulanıyor…" : "Gerçek rakip aranıyor…";
-    if (sy) { sy.textContent = bl && (!hz.ready || !hz.online) ? "…" : kalan; var st = el.querySelector(".hz-status"); if(st) st.textContent=status; return; }
-    el.innerHTML = '<div style="width:min(86vw,360px);padding:26px 20px;border-radius:22px;background:linear-gradient(180deg,#132650,#0a1530);border:1px solid #2f5aa8;box-shadow:0 12px 40px #000a">' +
-      '<div style="font-size:42px">' + oyunIkonHtml(o) + '</div><h3 style="margin:8px 0 4px;font-size:20px">' + esc(o.ad) + '</h3>' +
-      '<p class="hz-status" style="margin:0 0 14px;color:#a9c0ee">' + esc(status) + '</p>' +
-      '<div class="hz-sn" style="font:900 46px/1 system-ui;color:#ffd34d">' + (bl && (!hz.ready || !hz.online) ? "…" : kalan) + '</div><p style="margin:10px 0 16px;color:#8fa6d6;font-size:13px">Rakip bulunamazsa ' + esc(window.ArenaZorluk ? window.ArenaZorluk.ad(window.ArenaZorluk.al(hz.oyun)) : "Orta") + ' botla başlar.</p>' +
-      '<button data-hz="iptal" style="min-width:150px;height:46px;border-radius:999px;border:1px solid #ff6b7a;background:#3a0d18;color:#fff;font:700 16px system-ui">Vazgeç</button></div>';
+    if(!hz)return;
+    var kalan=Math.max(0,Math.ceil((hz.deadline-Date.now())/1000)),o=oyunBilgi(hz.oyun==="tavla"?"canliSalon":hz.oyun),el=hzEl(),sy=el.querySelector(".hz-sn");
+    var status=!hz.online?"Sunucu bağlantısı bekleniyor…":"Gerçek rakip aranıyor…";
+    if(sy){sy.textContent=kalan;var st=el.querySelector(".hz-status");if(st)st.textContent=status;return;}
+    el.innerHTML='<div style="width:min(86vw,360px);padding:26px 20px;border-radius:22px;background:linear-gradient(180deg,#132650,#0a1530);border:1px solid #2f5aa8;box-shadow:0 12px 40px #000a"><div style="font-size:42px">'+oyunIkonHtml(o)+'</div><h3 style="margin:8px 0 4px;font-size:20px">'+esc(o.ad)+'</h3><p class="hz-status" style="margin:0 0 14px;color:#a9c0ee">'+esc(status)+'</p><div class="hz-sn" style="font:900 46px/1 system-ui;color:#ffd34d">'+kalan+'</div><p style="margin:10px 0 16px;color:#8fa6d6;font-size:13px">10 saniyede gerçek rakip yoksa botla başlar.</p><button data-hz="iptal" style="min-width:150px;height:46px;border-radius:999px;border:1px solid #ff6b7a;background:#3a0d18;color:#fff;font:700 16px system-ui">Vazgeç</button></div>';
   }
-  function hzKapat() { if (hz) { clearInterval(hz.saat); if(hz.disconnectListener) hz.disconnectListener(); hz = null; } var el = document.getElementById("ooHizli"); if (el) el.remove(); }
-  function hzIptal() { if(hz && hz.oyun==="bilardo") { hzBilardoDur(hz,"iptal"); return; } var h = hz; hzKapat(); if (oda && oda.v && oda.v.hizli) odadanCik(true); gizle(); if (h && h.iptal) try { h.iptal(); } catch (e) {} }
-  function hzBot() { if(hz && hz.oyun==="bilardo") { hzBilardoDur(hz,"bot"); return; } var h = hz; hzKapat(); if (oda && oda.v && oda.v.hizli) odadanCik(true); gizle(); if (h && h.bot) setTimeout(function () { try { h.bot(); } catch (e) { console.error("Hemen oyna bot:", e); } }, 60); }
-  function hzAdaylar(snap, oyun) {
-    var a = [], v = snap && snap.val ? snap.val() : snap, bugun = simdi();
-    if (v) Object.keys(v).forEach(function (kod) {
-      var x = v[kod]; if (!x || !x.hizli || x.oyun !== oyun || (x.kisi | 0) !== 1 || (x.durum && x.durum !== "bekliyor")) return;
-      if (bugun - (x.t || 0) > 40000 || (oda && oda.kod === kod)) return;
-      a.push({ kod: kod, p: x.p || null, t: x.t || 0 });
-    });
-    return a;
+  function hzAktif(h){return hz===h&&!h.done&&Date.now()<h.deadline&&(!h.uid||(firebase.auth().currentUser&&firebase.auth().currentUser.uid===h.uid));}
+  function hzState(v,game){return v&&(game==="tavla"?v.tavla:v.oyunVeri);}
+  function hzHazir(v,h){var k=v&&v.koltuk||{},a=v&&v.uye||{};return !!(v&&v.oyun===h.oyun&&v.hizli===true&&v.durum==="oyunda"&&hzState(v,h.oyun)&&k[0]&&k[1]&&k[0]!==k[1]&&a[k[0]]&&a[k[1]]&&(k[0]===h.uid||k[1]===h.uid)&&a[h.uid]&&a[h.uid].oturum===h.oturum&&!a[k[0]].bot&&!a[k[1]].bot);}
+  function hzUygun(v,h){var k=v&&v.koltuk||{},a=v&&v.uye||{};return !!(v&&v.oyun===h.oyun&&v.hizli===true&&v.acik===true&&v.durum==="bekliyor"&&!hzState(v,h.oyun)&&k[0]&&a[k[0]]&&k[0]!==h.uid&&!a[h.uid]&&!a[k[0]].bot&&!k[1]&&(!v.hzSon||v.hzSon>simdi()));}
+  function hzUye(h){return {ad:adim(),foto:fotom(),t:firebase.database.ServerValue.TIMESTAMP,oturum:h.oturum};}
+  function hzKapat(h) {
+    if(hz!==h)return;h.done=true;clearInterval(h.saat);clearTimeout(h.son);
+    if(h.disconnectListener)h.disconnectListener();
+    Object.keys(h.watch||{}).forEach(function(k){h.watch[k]();});
+    hz=null;var el=document.getElementById("ooHizli");if(el)el.remove();
   }
-  function hzTara() {
-    if (!hz || hz.tariyor || !kok) return;
-    if(hz.oyun==="bilardo") { hzBilardoTara(hz); return; }
-    hz.tariyor = true;
-    kok.child("ilan").orderByChild("t").limitToLast(80).once("value").then(function (s) {
-      if (!hz) return; hz.tariyor = false;
-      var ben = window.ArenaEslesme ? window.ArenaEslesme.profil(hz.oyun) : {};
-      // kendi masamız açıksa yalnız kodu bizimkinden küçük olana geçeriz: iki taraf aynı anda birbirine katılmaya çalışmaz
-      var ad = hzAdaylar(s, hz.oyun).filter(function (x) { return !(oda && oda.v && oda.v.hizli && oda.v.kur === uid) || x.kod < oda.kod; });
-      var sec = window.ArenaEslesme ? window.ArenaEslesme.sec(ad, ben, Date.now() - hz.t0) : ad[0];
-      if (sec) { var k = sec.kod; hz.katiliyor = k; katil(k); return; }
-      if (!oda && !hz.kuruyor) {
-        hz.kuruyor = true;
-        odaKur(hz.oyun, true, function () { if (hz) hz.kuruyor = false; }, function () { if (hz) hzBot(); }, { hizli: true, p: ben });
-      }
-    }).catch(function () { if (hz) hz.tariyor = false; });
-  }
-  // Bilardo quick match: one search, one pending room, canonical lower room code.
-  // Join membership first (existing rules permit only own member), then claim seat and start atomically.
-  function hzBLUye(h) { return { ad: adim(), foto: fotom(), t: firebase.database.ServerValue.TIMESTAMP, oturum: h.oturum }; }
-  function hzBLHazir(v, u, h) { var k = v && v.koltuk || {}, a = v && v.uye || {}; return !!(v && v.oyun==="bilardo" && v.hizli && v.durum==="oyunda" && v.oyunVeri && k[0] && k[1] && k[0]!==k[1] && a[k[0]] && a[k[1]] && (k[0]===u || k[1]===u) && a[u] && (!h || a[u].oturum===h.oturum)); }
-  function hzBLUygun(v) { var k=v && v.koltuk || {},a=v && v.uye || {}; return !!(v && v.oyun==="bilardo" && v.hizli && v.durum==="bekliyor" && !v.oyunVeri && k[0] && a[k[0]] && !k[1]); }
-  function hzBLOdaya(h, kod) {
-    if(hz!==h || (h.dur && h.dur!=="bot")) return false;
-    h.dur=null; hzKapat(); odaGir(kod,h.oturum); return true;
-  }
-  function hzBLTemizle(h, kod, soloOnly, keepMatch) {
-    if(!kod) return Promise.resolve(true);
-    var uid=h.uid;
-    if(!uid || (!firebase.auth().currentUser || firebase.auth().currentUser.uid!==uid)) return Promise.resolve(false);
-    var ref=kok.child("oda/"+kod), ur=ref.child("uye/"+uid);
-    return ref.once("value").then(function(ss) {
-      var v=ss.val(), u=v && v.uye && v.uye[uid];
-      if(!u || u.oturum!==h.oturum) return true;
-      return ref.transaction(function(cur) {
-        if(cur===null) return null; // force CAS against actual server rather than abort on empty local cache
-        var uye=cur && cur.uye || {}, k=cur && cur.koltuk || {}, me=uye[uid];
-        if(!cur || !me || me.oturum!==h.oturum) return;
-        if(keepMatch && hzBLHazir(cur,uid,h)) return; // Last-chance timeout must not destroy a committed match.
-        if(soloOnly && (hzBLHazir(cur,uid,h) || k[0]!==uid || Object.keys(uye).some(function(x){return x!==uid;}))) return;
-        var rest=Object.keys(uye).filter(function(x){return x!==uid;});
-        if(!rest.length) return null;
-        delete uye[uid]; if(cur.kur===uid) cur.kur=rest[0];
-        var seat=k[0]===uid?0:k[1]===uid?1:-1;
-        if(seat>=0) {
-          delete k[seat];
-          if(cur.oyunVeri && cur.oyunVeri.kz===-1 && k[1-seat]) {cur.oyunVeri.kz=1-seat;cur.oyunVeri.terk=true;}
-        }
+  // Only remove this search's own session, not a newer session of the same
+  // account. A remote committed game arriving after our deadline is marked
+  // abandoned, never launched beside the local bot.
+  function hzTemizle(h,kod,soloOnly){
+    if(!kod||!h.uid||!firebase.auth().currentUser||firebase.auth().currentUser.uid!==h.uid)return Promise.resolve(false);
+    var ref=kok.child("oda/"+kod),u=h.uid,ur=ref.child("uye/"+u);
+    return ref.once("value").then(function(s){
+      var v=s.val(),me=v&&v.uye&&v.uye[u];if(!me||me.oturum!==h.oturum)return true;
+      return ref.transaction(function(cur){
+        if(cur===null)return null;
+        var a=cur.uye||{},k=cur.koltuk||{},m=a[u];
+        if(!m||m.oturum!==h.oturum)return;
+        if(soloOnly&&(hzHazir(cur,h)||k[0]!==u||k[1]||Object.keys(a).some(function(x){return x!==u;})))return;
+        var rest=Object.keys(a).filter(function(x){return x!==u;});if(!rest.length)return null;
+        delete a[u];if(cur.sig)delete cur.sig[u];
+        if(cur.kur===u)cur.kur=rest[0];
+        var seat=k[0]===u?0:k[1]===u?1:-1,st=hzState(cur,h.oyun);
+        if(seat>=0){delete k[seat];if(st&&k[1-seat]){if(h.oyun==="tavla"&&st.kazanan<0){st.kazanan=1-seat;st.terk=true;st.hamle=(st.hamle|0)+1;}else if(h.oyun!=="tavla"&&st.kz===-1){st.kz=1-seat;st.terk=true;}}}
+        // An abandoned quick queue cannot advertise a phantom waiting opponent.
+        if(cur.durum==="bekliyor"&&seat===0){cur.acik=false;cur.hzSon=0;}
         return cur;
-      },undefined,false).then(function(r) {
-        if(!r.committed) return false;
-        return ur.onDisconnect().cancel().catch(function(){}).then(function(){
-          if(r.snapshot.exists()) return true;
-          return kok.child("ilan/"+kod).remove().catch(function(){}).then(function(){return true;});
-        });
+      },undefined,false).then(function(r){
+        if(!r.committed)return false;
+        // Cancel only this search's disconnect registration, not one for a
+        // newly started search or successful match of the same account.
+        var newer=(hz&&hz!==h&&hz.uid===u&&hz.rooms[kod])||(oda&&oda.kod===kod)||(window.ArenaCanliSalon&&window.ArenaCanliSalon.tani&&window.ArenaCanliSalon.tani().kod===kod);
+        if(!newer)ur.onDisconnect().cancel().catch(function(){});
+        if(!r.snapshot.exists())return kok.child("ilan/"+kod).remove().catch(function(){}).then(function(){return true;});
+        return true;
       });
     }).catch(function(){return false;});
   }
-  function hzBLKapatBekleyen(h, reason) {
-    if(hz!==h) return;
-    h.dur=reason;h.closed=true;
-    hzKapat();gizle();
-    if(reason==="baglanti") toast("Bilardo sunucusu doğrulanamadı. Yeniden dene.");
-    if(h.iptal)h.iptal();
+  function hzOpen(h,kod,v){
+    if(!hzAktif(h)||!hzHazir(v,h))return false;
+    h.matched=kod;hzKapat(h);
+    Object.keys(h.rooms).forEach(function(k){if(k!==kod)hzTemizle(h,k,false);});
+    if(h.oyun==="tavla"&&window.ArenaCanliSalon&&window.ArenaCanliSalon.hizliGir){gizle();window.ArenaCanliSalon.hizliGir(kod,h.oturum,h.uid,function(){hzTemizle(h,kod,false);});}else odaGir(kod,h.oturum);
+    return true;
   }
-  function hzBilardoDur(h, reason) {
-    if(hz!==h || h.dur) return;
-    h.dur=reason; clearInterval(h.saat);
-    if(reason!=="bot") hzBLKapatBekleyen(h,reason);
-    if(!h.tariyor) hzBLBitir(h);
+  function hzBitir(h,reason,notify){
+    if(hz!==h||h.done)return;
+    hzKapat(h);gizle();
+    Object.keys(h.rooms).forEach(function(k){hzTemizle(h,k,false);});
+    if(reason==="bot"){
+      toast("10 saniyede gerçek rakip bulunamadı; bot maçı açılıyor.");
+      if(h.bot)try{h.bot();}catch(e){console.error("Hemen oyna bot:",e);}
+    }else if(notify!==false&&h.iptal)try{h.iptal();}catch(e){}
   }
-  function hzBLBitir(h) {
-    if((hz!==h && !h.closed) || !h.dur || h.bitiyor) return;
-    h.bitiyor=true;
-    // Never tear down a confirmed two-seat match because the local timer expired.
-    var kodlar=[h.own,h.join].filter(function(k,i,a){return k && a.indexOf(k)===i;});
-    var bot=h.dur==="bot";
-    var timer=bot?setTimeout(function(){if(hz===h) hzBLKapatBekleyen(h,"baglanti");},8000):null;
-    function sonKontrol() {
-      return Promise.all(kodlar.map(function(k){
-        return kok.child("oda/"+k).once("value").then(function(s){return hzBLHazir(s.val(),uid,h)?k:null;});
-      })).then(function(ks){return ks.filter(Boolean)[0] || null;});
-    }
-    (bot?new Promise(function(ok){setTimeout(ok,1200);}).then(sonKontrol):Promise.resolve(null)).then(function(k){
-      if(k) return hzBLOdaya(h,k);
-      return Promise.all(kodlar.map(function(k){return hzBLTemizle(h,k,false,bot);})).then(function(ok){
-        if(bot && ok.some(function(x){return !x;})) return sonKontrol().then(function(k){
-          if(k) return hzBLOdaya(h,k);
-          h.dur="baglanti"; return false; // Do not present an uncertain network result as a bot match.
-        });
-        return false;
-      });
-    }).catch(function(){if(bot) h.dur="baglanti";return false;}).then(function(girdi){
-      clearTimeout(timer);
-      if(girdi || hz!==h) return;
-      var reason=h.dur;
-      hzKapat();gizle();
-      if(reason==="iptal" || reason==="baglanti" || h.sameAccount) {
-        if(reason==="baglanti") toast("Bilardo sunucusu doğrulanamadı. Yeniden dene.");
-        else if(reason==="bot" && h.sameAccount) toast("İki ayrı oyuncu hesabı kullanmalısın.");
-        if(h.iptal)h.iptal();
-      } else if(h.bot) {
-        toast("Gerçek rakip bulunamadı; bot maçı açılıyor.");
-        setTimeout(function(){try{h.bot();}catch(e){console.error("Hemen oyna bot:",e);}},60);
+  function hzIptal(oyun,notify) {if(hz&&(!oyun||hz.oyun===oyun))hzBitir(hz,"iptal",notify);}
+  function hzYeniVeri(game){return game==="tavla"?window.TavlaMotor.yeniOyun():motor(game).yeni();}
+  function hzBaslat(cur,h,second,initial){
+    var a=cur&&cur.uye||{},k=cur&&cur.koltuk||{};
+    if(!hzAktif(h)||!cur||cur.oyun!==h.oyun||cur.hizli!==true||!a[h.uid]||a[h.uid].oturum!==h.oturum||cur.durum!=="bekliyor"||hzState(cur,h.oyun)||!k[0]||!a[k[0]]||a[k[0]].bot||(!k[1]&&!second)||(cur.hzSon&&cur.hzSon<=simdi()))return;
+    if(second){if(k[1]&&k[1]!==h.uid)return;if(k[0]===h.uid)return;k[1]=h.uid;}else if(k[0]!==h.uid||cur.kur!==h.uid)return;
+    if(!k[1]||k[0]===k[1]||!a[k[1]]||a[k[1]].bot)return;
+    cur.koltuk=k;cur.durum="oyunda";cur.tur=(cur.tur|0)+1;
+    if(h.oyun==="tavla")cur.tavla=initial;else cur.oyunVeri=initial;
+    return cur;
+  }
+  function hzIzle(h,kod){
+    if(h.watch[kod]||!hzAktif(h))return;
+    var ref=kok.child("oda/"+kod),cb=function(s){
+      if(!hzAktif(h))return;
+      var v=s.val();if(hzOpen(h,kod,v))return;
+      // Existing clients using the explicit room-code route claim a seat
+      // first. Host initializes the real game transactionally if still in time.
+      if(v&&v.kur===h.uid&&v.durum==="bekliyor"&&v.koltuk&&v.koltuk[1]&&!h.starting){
+        h.starting=true;var initial=hzYeniVeri(h.oyun);
+        ref.transaction(function(cur){return hzBaslat(cur,h,false,initial);},undefined,false).then(function(r){if(r.committed&&!hzOpen(h,kod,r.snapshot.val())&&!hzAktif(h))hzTemizle(h,kod,false);}).catch(function(){}).then(function(){h.starting=false;});
       }
-    });
+    };
+    h.watch[kod]=function(){ref.off("value",cb);};ref.on("value",cb,function(){});
   }
-  function hzBLIlan(h,kod,ben) {
-    return kok.child("ilan/"+kod).set({ad:adim(),foto:fotom(),oyun:"bilardo",kisi:1,durum:"bekliyor",t:firebase.database.ServerValue.TIMESTAMP,hizli:true,p:ben}).then(function(){h.adAt=Date.now();});
-  }
-  function hzBLKur(h, ben) {
-    var kod=kodUret(), ref=kok.child("oda/"+kod), uye={}; uye[uid]=hzBLUye(h);
+  function hzKur(h,ben){
+    if(!hzAktif(h)||h.own)return Promise.resolve();
+    var kod=kodUret(),ref=kok.child("oda/"+kod),a={};a[h.uid]=hzUye(h);
+    h.own=kod;h.rooms[kod]=true;
     return ref.transaction(function(cur){
-      if(cur || h.dur || hz!==h) return;
-      return {kur:uid,oyun:"bilardo",tip:"sira",acik:true,durum:"bekliyor",t:simdi(),uye:uye,tur:0,sure:5,koltuk:{0:uid},hizli:true,p:ben};
+      if(cur||!hzAktif(h))return;
+      return {kur:h.uid,oyun:h.oyun,tip:"sira",acik:true,durum:"bekliyor",t:simdi(),uye:a,tur:0,sure:5,koltuk:{0:h.uid},hizli:true,p:ben,hzSon:simdi()+(h.deadline-Date.now())};
     },undefined,false).then(function(r){
-      if(!r.committed) return;
-      h.own=kod; if(h.dur || hz!==h) return;
-      return ref.child("uye/"+uid).onDisconnect().remove().then(function(){
-        return hzBLIlan(h,kod,ben);
+      if(!r.committed){if(h.own===kod)h.own=null;return;}
+      if(!hzAktif(h)){if(h.matched!==kod)return hzTemizle(h,kod,false);return;}
+      hzIzle(h,kod);
+      return ref.child("uye/"+h.uid).onDisconnect().remove().then(function(){
+        if(!hzAktif(h)){if(h.matched!==kod)return hzTemizle(h,kod,false);return;}
+        return kok.child("ilan/"+kod).set({ad:adim(),foto:fotom(),oyun:h.oyun,kisi:1,durum:"bekliyor",t:firebase.database.ServerValue.TIMESTAMP,hizli:true,p:ben,hzSon:simdi()+(h.deadline-Date.now())}).then(function(){if(!hzAktif(h)&&h.matched!==kod)return hzTemizle(h,kod,false);});
       });
-    });
+    }).catch(function(){if(h.own===kod)h.own=null;return hzTemizle(h,kod,false);});
   }
-  function hzBLKatil(h, kod) {
-    var ref=kok.child("oda/"+kod), ur=ref.child("uye/"+uid), member=hzBLUye(h);
-    h.join=kod;
-    return ref.once("value").then(function(ss){
-      var v=ss.val(), k=v && v.koltuk || {}, u=v && v.uye || {};
-      if(h.dur || hz!==h || !hzBLUygun(v) || k[0]===uid) return false;
-      return ur.set(member).then(function(){return ur.onDisconnect().remove();}).then(function(){
-        var initial=motor("bilardo").yeni();
-        return ref.once("value").then(function(){return ref.transaction(function(cur){
-          if(cur===null) return null;
-          var a=cur && cur.uye || {}, c=cur && cur.koltuk || {};
-          if(h.dur || hz!==h || !cur || cur.oyun!=="bilardo" || !cur.hizli || !a[uid] || a[uid].oturum!==h.oturum) return;
-          if(hzBLHazir(cur,uid,h)) return cur;
-          if(cur.durum!=="bekliyor" || cur.oyunVeri || !c[0] || c[0]===uid || !a[c[0]] || c[1]) return;
-          c[1]=uid;cur.koltuk=c;cur.durum="oyunda";cur.tur=(cur.tur|0)+1;cur.oyunVeri=initial;
-          return cur;
-        },undefined,false);}).then(function(r){return r.committed && hzBLHazir(r.snapshot.val(),uid,h);});
+  function hzKatil(h,kod){
+    if(!hzAktif(h))return Promise.resolve(false);
+    var ref=kok.child("oda/"+kod),ur=ref.child("uye/"+h.uid);h.rooms[kod]=true;
+    return ref.once("value").then(function(s){
+      if(!hzAktif(h)||!hzUygun(s.val(),h))return false;
+      // A transaction on the caller's own member prevents replacing an
+      // existing same-account session. Start is a separate room CAS.
+      return ur.transaction(function(cur){if(cur||!hzAktif(h))return;return hzUye(h);},undefined,false).then(function(r){
+        if(!r.committed)return false;
+        if(!hzAktif(h))return false;
+        hzIzle(h,kod);
+        return ur.onDisconnect().remove().then(function(){
+          if(!hzAktif(h))return false;
+          var initial=hzYeniVeri(h.oyun);return ref.transaction(function(cur){return hzBaslat(cur,h,true,initial);},undefined,false).then(function(r){return r.committed&&hzHazir(r.snapshot.val(),h)&&hzOpen(h,kod,r.snapshot.val());});
+        });
       });
     }).then(function(ok){
-      if(ok) return hzBLOdaya(h,kod);
-      return hzBLTemizle(h,kod,false).then(function(){h.join=null;return false;});
-    }).catch(function(e){h.joinError=true;console.warn("Bilardo katılma:",hataMetni(e));return hzBLTemizle(h,kod,false).then(function(){h.join=null;return false;});});
+      if(ok||h.matched===kod)return true;
+      return hzTemizle(h,kod,false).then(function(){if(h.watch[kod]){h.watch[kod]();delete h.watch[kod];}return false;});
+    }).catch(function(){if(h.matched===kod)return true;return hzTemizle(h,kod,false).then(function(){return false;});});
   }
-  function hzBilardoTara(h) {
-    if(hz!==h || h.tariyor || h.dur) return;
-    h.tariyor=true;h.oturum=h.oturum||kodUret()+kodUret();
-    var ben=window.ArenaEslesme?window.ArenaEslesme.profil("bilardo"):{};
+  function hzTara(h){
+    if(!hzAktif(h)||!h.online||h.tariyor||!h.uid)return;
+    h.tariyor=true;var ben=window.ArenaEslesme?window.ArenaEslesme.profil(h.oyun==="tavla"?"canliSalon":h.oyun):{};
     var own=h.own;
-    (own?kok.child("oda/"+own).once("value").then(function(s){
-      var v=s.val();
-      if(hzBLHazir(v,uid,h)) return hzBLOdaya(h,own);
-      // Older clients / manual joins can still occupy the waiting table with the existing room protocol.
-      var ko=v && v.koltuk || {}, users=v && v.uye || {};
-      if(v && v.kur===uid && v.durum==="bekliyor" && ko[0]===uid && ko[1] && ko[1]!==uid && users[ko[1]]) {
-        var initial=motor("bilardo").yeni();
-        return kok.child("oda/"+own).transaction(function(cur){
-          if(cur===null) return null;
-          var c=cur && cur.koltuk || {}, u=cur && cur.uye || {};
-          if(h.dur || hz!==h || !cur || cur.kur!==uid || cur.durum!=="bekliyor" || cur.oyunVeri || c[0]!==uid || !c[1] || c[1]===uid || !u[c[0]] || !u[c[1]]) return;
-          cur.durum="oyunda";cur.tur=(cur.tur|0)+1;cur.oyunVeri=initial;return cur;
-        },undefined,false).then(function(r){return hzBLHazir(r.snapshot.val(),uid,h)?hzBLOdaya(h,own):false;});
-      }
-      if(!v || !v.uye || !v.uye[uid] || v.uye[uid].oturum!==h.oturum) {h.own=null;h.adAt=0;}
-      else if(!h.dur && hz===h && hzBLUygun(v) && (!h.adAt || Date.now()-h.adAt>=8000)) {
-        return hzBLIlan(h,own,ben).then(function(){return false;});
-      }
-      return false;
-    }):Promise.resolve(false)).then(function(ready){
-      if(ready || h.dur || hz!==h) return;
+    (own?kok.child("oda/"+own).once("value").then(function(s){return hzOpen(h,own,s.val());}):Promise.resolve(false)).then(function(opened){
+      if(opened||!hzAktif(h))return;
       return kok.child("ilan").orderByChild("t").limitToLast(80).once("value").then(function(s){
-        if(h.dur || hz!==h) return;
-        // Skill similarity ranks real opponents, but cannot prevent a real match.
-        // Advertisements can survive disconnected members; inspect each candidate
-        // before abandoning our own room, skip invalid candidates for a short TTL.
-        var now=Date.now(), aday=hzAdaylar(s,"bilardo").filter(function(x){
-          return x.kod!==h.own && (!h.rejected[x.kod] || h.rejected[x.kod]<=now);
-        });
-        if(window.ArenaEslesme) aday.sort(function(a,b){return window.ArenaEslesme.mesafe(ben,a.p)-window.ArenaEslesme.mesafe(ben,b.p)||a.t-b.t||a.kod.localeCompare(b.kod);});
-        function sonraki(i) {
-          if(h.dur || hz!==h) return;
-          if(i>=aday.length || i>=8) { if(!h.own) return hzBLKur(h,ben); return; }
-          var a=aday[i];return kok.child("oda/"+a.kod).once("value").then(function(ss){
-            if(h.dur || hz!==h) return;
-            var v=ss.val(), k=v && v.koltuk || {};
-            if(!hzBLUygun(v) || k[0]===uid) {
-              if(hzBLUygun(v) && k[0]===uid) h.sameAccount=true;
-              h.rejected[a.kod]=Date.now()+15000;
-              return sonraki(i+1);
-            }
-            if(h.own && a.kod>=h.own) return sonraki(i+1); // canonical lower room
-            var old=h.own;
-            return (old?hzBLTemizle(h,old,true):Promise.resolve(true)).then(function(ok){
-              if(!ok || h.dur || hz!==h) return;
-              h.own=null;
-              return hzBLKatil(h,a.kod).then(function(joined){
-                if(joined || h.dur || hz!==h) return;
-                h.rejected[a.kod]=Date.now()+3000;
-                return sonraki(i+1);
-              });
+        if(!hzAktif(h))return;var x=s.val()||{},now=simdi();
+        var ad=Object.keys(x).filter(function(k){var a=x[k];return a&&a.hizli===true&&a.oyun===h.oyun&&(a.kisi|0)===1&&a.durum==="bekliyor"&&Number.isFinite(a.t)&&now-a.t>=-3000&&now-a.t<=HZ_SURE&&(!a.hzSon||a.hzSon>now)&&k!==h.own&&(!h.own||k<h.own)&&(!h.rejected[k]||h.rejected[k]<=Date.now());}).map(function(k){return {kod:k,p:x[k].p,t:x[k].t};});
+        if(window.ArenaEslesme)ad.sort(function(a,b){return window.ArenaEslesme.mesafe(ben,a.p)-window.ArenaEslesme.mesafe(ben,b.p)||a.t-b.t||a.kod.localeCompare(b.kod);});
+        if(h.preferred){var pk=h.preferred;h.preferred=null;ad=ad.filter(function(a){return a.kod!==pk;});ad.unshift({kod:pk});}
+        function next(i){
+          if(!hzAktif(h))return;if(i>=ad.length||i>=8){if(!h.own)return hzKur(h,ben);return;}
+          var k=ad[i].kod;return kok.child("oda/"+k).once("value").then(function(ss){
+            if(!hzAktif(h))return;if(!hzUygun(ss.val(),h)){h.rejected[k]=Date.now()+1500;return next(i+1);}
+            var old=h.own;return (old?hzTemizle(h,old,true):Promise.resolve(true)).then(function(ok){
+              if(!ok||!hzAktif(h))return;if(old&&h.watch[old]){h.watch[old]();delete h.watch[old];}h.own=null;
+              return hzKatil(h,k).then(function(joined){if(joined||!hzAktif(h))return;h.rejected[k]=Date.now()+1000;return next(i+1);});
             });
           });
         }
-        return sonraki(0);
+        return next(0);
       });
-    }).then(function(){h.lastScanOk=true;},function(e){h.lastScanOk=false;console.warn("Bilardo arama:",hataMetni(e));}).then(function(){
-      h.tariyor=false;
-      if(h.dur) {hzBLBitir(h);return;}
-      if(hz!==h) return;
-      if(h.ready && h.online && Date.now()-h.t0>=HZ_BL_SURE) hzBilardoDur(h,h.lastScanOk && !h.joinError?"bot":"baglanti");
-    });
+    }).catch(function(){}).then(function(){h.tariyor=false;});
   }
-  function hizli(oyun, bot, iptal) {
-    if(retired(oyun))return false;
-    if (hz && hz.oyun==="bilardo") return; // repeated taps cannot start overlapping Bilardo searches
-    if (hz) hzKapat();
-    if (oda) odadanCik(true);
-    hz = { oyun: oyun, bot: bot, iptal: iptal, t0: Date.now() };
-    var h=hz;
-    if(oyun==="bilardo") {
-      h.rejected={}; h.waitSince=Date.now();
-      kur(); hzCiz();
-      h.saat=setInterval(function(){
-        if(hz!==h || h.dur) return;
-        hzCiz();
-        if(h.ready && h.online) hzTara(); // A scan already in progress must settle before bot fallback.
-        else if(Date.now()-h.waitSince>=25000) hzBilardoDur(h,"baglanti");
-      },500);
-      baglan().then(function(){
-        if(hz!==h || h.dur) return;
-        h.uid=uid;
-        var ref=db.ref(".info/connected"), cb=function(s){
-          if(hz!==h || h.dur) return;
-          var online=s.val()===true;
-          if(online && !h.online) {
-            if(!h.ready) {h.ready=true;h.t0=Date.now();}
-            else h.t0+=Date.now()-h.waitSince; // Pause countdown during loss of connection.
-          } else if(!online && (h.online || !h.ready)) {h.waitSince=Date.now();}
-          h.online=online;hzCiz();
-          if(online) hzTara();
-        };
-        ref.on("value",cb);
-        h.disconnectListener=function(){ref.off("value",cb);};
-      }).catch(function(){if(hz===h) hzBilardoDur(h,"baglanti");});
-      return;
-    }
-    kur(); hzCiz();
-    hz.saat = setInterval(function () {
-      if (!hz) return;
-      if (Date.now() - hz.t0 >= HZ_SURE) { hzBot(); return; }
-      hzCiz();
-      if ((Date.now() - hz.t0) % 3000 < 1000) hzTara();
-    }, 1000);
-    baglan().then(function () { hzTara(); }).catch(function () { toast("Çevrimiçi bağlantı yok; botla başlıyor."); hzBot(); });
+  function hizli(oyun,bot,iptal,preferred,deadline){
+    if(retired(oyun)||!HZ_OYUN[oyun])return false;
+    if(hz)return true;
+    if(oda)odadanCik(true);
+    var t0=Date.now(),h=hz={oyun:oyun,bot:bot,iptal:iptal,t0:t0,deadline:Math.min(t0+HZ_SURE,Number(deadline)||t0+HZ_SURE),preferred:preferred,rooms:{},watch:{},rejected:{},oturum:kodUret()+kodUret()};
+    kur();hzCiz();h.son=setTimeout(function(){hzBitir(h,"bot");},Math.max(0,h.deadline-Date.now()));
+    h.saat=setInterval(function(){if(hz!==h)return;if(Date.now()>=h.deadline){hzBitir(h,"bot");return;}hzCiz();hzTara(h);},250);
+    baglan().then(function(){
+      if(!hzAktif(h))return;h.uid=uid;
+      var ref=db.ref(".info/connected"),cb=function(s){if(!hzAktif(h))return;h.online=s.val()===true;hzCiz();if(h.online)hzTara(h);};
+      h.disconnectListener=function(){ref.off("value",cb);};ref.on("value",cb);
+    }).catch(function(){/* Still count to the same deadline; never reopen a late queue. */});
+    return true;
   }
-  // Odada ikinci oyuncu oldu mu: eşleşme tamam; kurucu sıra tabanlı maçı kendisi başlatır
+  // Legacy/manual quick-room clients may still expose a waiting room after
+  // claiming a seat. Keep their existing host-start behavior only for valid
+  // two distinct human seats while their quick deadline is still open.
   function hzKontrol(v) {
-    if (!v || !v.hizli) return;
-    var kisi = Object.keys(v.uye || {}).length;
-    if (hz && kisi >= 2 && (v.oyun!=="bilardo" || hzBLHazir(v,uid))) hzKapat();
-    if (v.tip === "sira" && v.kur === uid && v.durum !== "oyunda" && !v.oyunVeri) {
-      var ko = v.koltuk || {};
-      if (ko[0] && ko[1] && !oda.hzBas) { oda.hzBas = 1; damaSec = -1; oda.ref.update({ durum: "oyunda", tur: (v.tur | 0) + 1, oyunVeri: motor(v.oyun).yeni() }).catch(function () { if (oda) oda.hzBas = 0; }); }
-    }
+    if(!v||!v.hizli||v.tip!=="sira"||v.kur!==uid||v.durum==="oyunda"||v.oyunVeri||(v.hzSon&&v.hzSon<=simdi()))return;
+    var ko=v.koltuk||{},a=v.uye||{};
+    if(ko[0]&&ko[1]&&ko[0]!==ko[1]&&a[ko[0]]&&a[ko[1]]&&!oda.hzBas){oda.hzBas=1;damaSec=-1;oda.ref.update({durum:"oyunda",tur:(v.tur|0)+1,oyunVeri:motor(v.oyun).yeni()}).catch(function(){if(oda)oda.hzBas=0;});}
   }
-
+  document.addEventListener("anasayfa",function(){if(hz)hzIptal(null,false);});
   window.ArenaOda = {
     ac: ac, kapat: kapat, katil: katil,
     oyunlar: function () { return oyunListesi(); },

@@ -28,7 +28,7 @@ function roomWait(a,r,code,uid,now,active){
   var ttl=n===2?10000:n===3?30000:15000;
   if(r.bz&&r.bz.n===n&&typeof r.bz.t==="number"){if(!Number.isFinite(r.bz.t)||r.bz.t<=now)return null;}
   else if(now-a.t>ttl)return null;
- }else if(a.oyun!=="bilardo"&&now-a.t>15000)return null;
+ }else if(now-a.t>10000||(r.hzSon&&r.hzSon<=now)||(a.hzSon&&a.hzSon<=now))return null;
  return {code:code,id:MAP[a.oyun],game:a.oyun,t:a.t,users:Array.from(seen)};
 }
 function rank(list,rooms,uid,now,active){
@@ -95,16 +95,16 @@ async function scan(){
  throw Error("queue changed");
 }
 async function play(button){
- if(busy)return false;busy=true;var token=++serial;
+ if(busy)return false;busy=true;var token=++serial,deadline=Date.now()+10000;
  if(button){button.disabled=true;button.setAttribute("aria-busy","true");}
  try{
-  var best=await bounded(scan(),15000);
+  var best=await bounded(scan(),10000);
   if(token!==serial||(button&&(!button.isConnected||!W.document.documentElement.classList.contains("az-home"))))return false;
   if(!best){message("Şu anda eşleşme bekleyen oyuncu yok.");return false;}
   // The exact existing room path revalidates the room again on join. It
   // preserves each game's seat/spectator and invitation behavior, never calls a bot.
   if(!W.ArenaOda||typeof W.ArenaOda.katil!=="function")throw Error("route");
-  W.ArenaOda.katil(best.code);return true;
+  W.ArenaOda.katil(best.code,FOUR[best.game]?undefined:{oyun:best.game,deadline:deadline});return true;
  }catch(_){if(token===serial)message("Eşleşme verilerine şu anda ulaşılamıyor. Bağlantını kontrol edip tekrar dene.");return false;}
  finally{if(token===serial){if(button){button.disabled=false;button.removeAttribute("aria-busy");} // prevent rapid duplicate route
   setTimeout(function(){if(token===serial)busy=false;},1000);}}

@@ -293,6 +293,7 @@
     return true;
   }
   function kapat() {
+    if(window.ArenaOda&&window.ArenaOda.hizliIptal)window.ArenaOda.hizliIptal("tavla",false);
     if (panoKapat()) return;
     if (cekmeceAcik()) { cekmece(false); return; }
     otoIptal();
@@ -441,6 +442,7 @@
       ref.once("value").then(function (s) {
         var v = s.val();
         if (!v) { toast("Bu kodla bir oda bulunamadı."); return; }
+        if(v.hizli&&v.durum==="bekliyor"&&v.hzSon&&v.hzSon<=Date.now()){toast("Bu eşleşme süresi doldu.");return;}
         if (v.oyun && v.oyun !== "tavla" && window.ArenaOda) { kapat(); window.ArenaOda.katil(kod); return; }
         var uyeler = v.uye || {};
         var oturum = kodUret() + kodUret();
@@ -939,7 +941,7 @@
     pano(lig ? "Başarılar" : "İstatistik", satir("Bota karşı", k.botG, k.botM) + satir("Çevrimiçi", k.onG, k.onM) +
       '<p class="cs-not">Kayıtlar bu cihazda tutulur.</p><div class="cs-izgara"><button class="cs-buton altin" data-cs="lig">🏆 Lig sıralaması</button><button class="cs-buton" data-cs="panoKapat">Kapat</button></div>');
   }
-  function salondanCikHepsi() { panoKapat(); if (oda) { odadanCik(); } if (bot) { bot = null; } otoIptal(); ilanBirak(); if (tahta) { tahta.yok(); tahta = null; } root.classList.remove("ac"); document.documentElement.classList.remove("cs-acik"); yonSerbest(); }
+  function salondanCikHepsi() { if(window.ArenaOda&&window.ArenaOda.hizliIptal)window.ArenaOda.hizliIptal("tavla",false);panoKapat(); if (oda) { odadanCik(); } if (bot) { bot = null; } otoIptal(); ilanBirak(); if (tahta) { tahta.yok(); tahta = null; } root.classList.remove("ac"); document.documentElement.classList.remove("cs-acik"); yonSerbest(); }
 
   // ---------------------------------------------------------------- tıklamalar
   function tikla(e) {
@@ -1238,48 +1240,37 @@
     requestAnimationFrame(boyutla);
   }
 
-  // ---------------------------------------------------------------- Hemen oyna (sahip 2026-12-19)
-  // Bekleyen ve profili (tavla puanı, seviye, çip) yakın hızlı masaya katılır; yoksa açık hızlı masa kurar.
-  // 15 sn içinde rakip gelmezse masayı kapatır, seçilen zorlukta bota karşı başlar. Rakip gelince kurucu oyunu başlatır.
-  var hz = null;
+  // Quick Tavla uses the same one-session, ten-second transactional
+  // seat search as the other actual two-player games. This module still
+  // owns the true Tavla online board and the existing local bot engine.
   function hizliKontrol(v) {
-    if (!v || !v.hizli) return;
-    var ko = v.koltuk || {};
-    if (hz && ko[0] && ko[1]) { clearTimeout(hz.t); hz = null; }
-    if (v.kur === uid && v.durum !== "oyunda" && ko[0] && ko[1] && !oda.hzBas) {
-      oda.hzBas = 1; oda.yigin = []; zarlar = []; zarIndeks = 0;
-      oda.ref.update({ tavla: T.yeniOyun(), durum: "oyunda" }).then(function () { mesajGonder("Oyun başladı! 🎲"); }).catch(function () { if (oda) oda.hzBas = 0; });
+    if (!v || !v.hizli || v.durum==="oyunda" || (v.hzSon && v.hzSon<=Date.now())) return;
+    var ko=v.koltuk||{},a=v.uye||{};
+    if (v.kur===uid && ko[0] && ko[1] && ko[0]!==ko[1] && a[ko[0]] && a[ko[1]] && !oda.hzBas) {
+      oda.hzBas=1;oda.yigin=[];zarlar=[];zarIndeks=0;
+      oda.ref.update({tavla:T.yeniOyun(),durum:"oyunda"}).then(function(){mesajGonder("Oyun başladı! 🎲");}).catch(function(){if(oda)oda.hzBas=0;});
     }
   }
   function hizli() {
-    ac(); if (oda) return true; bot = null;
-    if (hz) clearTimeout(hz.t);
-    var h = hz = { t0: Date.now() };
-    toast("Sana yakın seviyede rakip aranıyor… (15 sn)");
-    hz.t = setTimeout(function () {
-      if (hz !== h) return; hz = null;
-      var v = oda && oda.veri, ko = (v && v.koltuk) || {};
-      if (oda && v && v.durum !== "oyunda" && !(ko[0] && ko[1])) { odadanCik(); }
-      if (!oda) { toast("Rakip bulunamadı, botla başlıyor."); botBaslat(); }
-    }, 15000);
-    baglan().then(function () { return kok.child("ilan").orderByChild("t").limitToLast(80).once("value"); }).then(function (s) {
-      if (hz !== h) return;
-      var v = s.val() || {}, ad = [], ben = window.ArenaEslesme ? window.ArenaEslesme.profil("canliSalon") : {};
-      Object.keys(v).forEach(function (kod) { var x = v[kod]; if (x && x.oyun === "tavla" && (x.kisi | 0) === 1 && (x.durum || "bekliyor") === "bekliyor" && Date.now() - (x.t || 0) < 3 * 3600 * 1000) ad.push({ kod: kod, p: x.p || null, t: x.t || 0 }); });
-      var sec = window.ArenaEslesme ? window.ArenaEslesme.sec(ad, ben, 99999) : ad[0];
-      if (sec) odayaKatil(sec.kod); else odaKur(true, { hizli: true, p: ben });
-    }).catch(function () { if (hz === h) { clearTimeout(h.t); hz = null; botBaslat(); } });
-    return true;
+    ac();if(oda)return true;bot=null;
+    if(window.ArenaOda&&window.ArenaOda.hizli)return window.ArenaOda.hizli("tavla",function(){if(root&&root.classList.contains("ac")&&!oda)botBaslat();},function(){if(root&&root.classList.contains("ac")&&!oda)lobiCiz();});
+    toast("Çevrimiçi eşleşme kullanılamıyor.");botBaslat();return true;
+  }
+  function hizliGir(kod,oturum,expectedUid,cleanup) {
+    // Shared search committed both real seats and the Tavla game atomically.
+    // No second member write or seat claim; bind the existing online board.
+    if(oda)return false;bot=null;ac();
+    return baglan().then(function(){if(root&&root.classList.contains("ac")&&!oda&&uid===expectedUid)odaGir(kod,oturum);else if(cleanup)cleanup();}).catch(function(){if(cleanup)cleanup();});
   }
 
   window.ArenaCanliSalon = {
-    hizli: hizli,
+    hizli: hizli, hizliGir: hizliGir,
     ac: ac, kapat: kapat,
     bot: function () { ac(); if (oda) return true; botBaslat(); return true; },
     // Oyun Salonu lobisinden (salon-lobi.js): doğrudan açık oda kur
     odaKur: function () { ac(); if (oda) return true; bot = null; odaKur(true); return true; },
     // Bildirimden / Oyun Odası'ndan gelen kodla doğrudan masaya gir
-    katil: function (kod) { ac(); if (oda && oda.kod === String(kod || "").toUpperCase()) return true; if (oda) { toast("Önce bu odadan çık."); return true; } bot = null; odayaKatil(kod); return true; },
+    katil: function (kod) { if(window.ArenaOda&&window.ArenaOda.hizliIptal)window.ArenaOda.hizliIptal("tavla",false);ac(); if (oda && oda.kod === String(kod || "").toUpperCase()) return true; if (oda) { toast("Önce bu odadan çık."); return true; } bot = null; odayaKatil(kod); return true; },
     acikMi: function () { return !!(root && root.classList.contains("ac")); },
     // Salt okunur tanılama (test ve destek için): oyun durumu
     tani: function () { return { kod: oda && oda.kod, ekran: ekran, s: bot ? bot.s : (oda && oda.veri && oda.veri.tavla ? T.normal(oda.veri.tavla) : null) }; }

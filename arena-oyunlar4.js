@@ -849,7 +849,7 @@
   });
 
   // ================================================================== KART PARTİSİ arayüzü
-  var KP_AD = ["Sen", "Ela", "Can", "Mert"], KP_RENK_AD = { k: "Kırmızı", s: "Sarı", y: "Yeşil", m: "Mavi" }, KP_RENK = { k: "#e8453c", s: "#f5b82e", y: "#3fae4f", m: "#2f7be5" };
+  var KP_AD = ["Sen", "Bot Ela", "Bot Can", "Bot Mert"], KP_RENK_AD = { k: "Kırmızı", s: "Sarı", y: "Yeşil", m: "Mavi" }, KP_RENK = { k: "#e8453c", s: "#f5b82e", y: "#3fae4f", m: "#2f7be5" };
   var kp = null;
   function kpYeni() {
     var d = KP.deste(), eller = [[], [], [], []];

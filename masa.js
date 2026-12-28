@@ -342,9 +342,10 @@ window.ArenaMasaOyunlari={ac:id=>start(id),lobby,close:closeModal};
 /* Sahip 2026-12-03: hangi masa oyununda geri basılırsa Oyun Dünyası açılır */
 /* Sahip 2026-12-15 "Oyun masası asla dik ekran olmasın": masa ekranlarından biri görünürken yatay kilit sürekli korunur. */
 (function(){const IDS=['arena-table-modal','o1k','arenaSalon','agm'];
- function gor(el){if(!el||el.hidden||el.hasAttribute('hidden'))return false;const c=getComputedStyle(el);return c.display!=='none'&&c.visibility!=='hidden'&&el.getClientRects().length>0;}
+ function gor(el){if(!el||el.hidden||el.hasAttribute('hidden')||((el.id==='o1k'||el.id==='arenaSalon')&&!el.classList.contains('ac')))return false;const c=getComputedStyle(el);return c.display!=='none'&&c.visibility!=='hidden'&&el.getClientRects().length>0;}
  window.ArenaMasaAcik=function(){return IDS.some(id=>gor(document.getElementById(id)));};
- let son=false;setInterval(()=>{const a=window.ArenaMasaAcik();if(a&&(!son||innerHeight>innerWidth))lockLandscape();son=a;},500);})();
+ // The central lifecycle reconciler holds landscape only while a real table is visible.
+})();
 window.ArenaDunyayaDon=function(){dunyadan=false;return false;};
 /* Android geri tuşu, ESC ve tarayıcı geri hareketi oyun katmanını kapatır. */
 (function(){if(window.__arenaMasaBackBound)return;window.__arenaMasaBackBound=true;const visible=()=>!!(root&&!root.hidden);window.addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='Backspace')&&visible()){e.preventDefault();closeModal();}},true);window.addEventListener('popstate',()=>{if(visible())closeModal();});try{const C=window.Capacitor;let A=C&&C.Plugins&&C.Plugins.App;if(!A&&C&&typeof C.registerPlugin==='function')A=C.registerPlugin('App');if(A&&typeof A.addListener==='function')A.addListener('backButton',()=>{if(visible())closeModal();});}catch(_){}})();
