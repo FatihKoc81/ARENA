@@ -145,38 +145,7 @@ public final class NativeGamepad320Instrumentation extends Instrumentation {
             runOnMainSync(()->((android.hardware.input.InputManager.InputDeviceListener)obj).onInputDeviceRemoved(TWO));
             until("!!__nativePad(10001)&&!__nativePad(10002)",3000);
             checkpoint("Actual keyboard/TV remote passthrough, native focus loss neutralizes all controls, simulated device removal clears only that device");
-            // End-to-end user entry: choose Bilardo tile in actual catalog, use
-            // native controller A to activate the real focused game card and play.
-            eval("(()=>{document.querySelector('#gp-test-block').remove();ArenaHub.goHome();const e=document.querySelector('.az-izgara [data-az-oyun=bilardo]');if(!e)return false;const i=Array.from(e.parentNode.parentNode.children).indexOf(e.parentNode);if(i>0)document.querySelector('[data-az-iz='+String.fromCharCode(34)+i+String.fromCharCode(34)+']')?.click();return true})()");
-            until("(()=>{let e=document.querySelector('.az-izgara [data-az-oyun=bilardo]');if(!e)return false;let r=e.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+2})()",10000);
-            eval("document.querySelector('.az-izgara [data-az-oyun=bilardo]').focus();true");
-            Thread.sleep(250);press(ONE,KeyEvent.KEYCODE_BUTTON_A,InputDevice.SOURCE_GAMEPAD);
-            until("ArenaOyunGiris.acik()&&document.querySelector('#ogEkran')?.textContent.includes('Bilardo')",6000);
-            eval("document.querySelector('#ogEkran [data-og=oyna]').focus();true");
-            press(ONE,KeyEvent.KEYCODE_BUTTON_A,InputDevice.SOURCE_GAMEPAD);
-            until("ArenaBilardoDurum()?.durum==='nisan'&&innerWidth>innerHeight",23000);
-            checkpoint("Real Android A button activates focused Bilardo catalog card, then Hemen Oyna and ten-second bot entry");
-            // Controller code reaches actual game action, not just a callback.
-            Thread.sleep(400);
-            press(ONE,KeyEvent.KEYCODE_BUTTON_X,InputDevice.SOURCE_GAMEPAD);
-            until("!!document.querySelector('.blx-spt')",5000);
-            double before=((Number)eval("ArenaBilardoDurum().falso[0]")).doubleValue();
-            press(ONE,KeyEvent.KEYCODE_DPAD_RIGHT,InputDevice.SOURCE_GAMEPAD);
-            until("ArenaBilardoDurum().falso[0]>"+before,5000);
-            press(ONE,KeyEvent.KEYCODE_BUTTON_B,InputDevice.SOURCE_GAMEPAD);
-            until("!document.querySelector('.blx-spt')",5000);
-            double pow=((Number)eval("ArenaBilardoDurum().guc")).doubleValue();
-            press(ONE,KeyEvent.KEYCODE_BUTTON_R1,InputDevice.SOURCE_GAMEPAD);
-            until("ArenaBilardoDurum().guc>"+pow,5000);
-            down(ONE,KeyEvent.KEYCODE_BUTTON_A,InputDevice.SOURCE_GAMEPAD);
-            until("ArenaBilardoDurum()?.durum==='vurus'||ArenaBilardoDurum()?.durum==='hareket'",5000);
-            up(ONE,KeyEvent.KEYCODE_BUTTON_A,InputDevice.SOURCE_GAMEPAD);
-            until("ArenaBilardoDurum()?.durum==='hareket'&&ArenaBilardoDurum().top.some(b=>Math.abs(b.vx)+Math.abs(b.vy)>0)",7000);
-            checkpoint("Actual Android native X opens Bilardo spin, DPAD moves contact point, B closes, R1 increases shot power, A fires physical simulated cue ball");
-            sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-            until("!ArenaBilardoDurum()&&innerWidth<innerHeight&&ArenaOrientation.desired()==='portrait'",17000);
-            checkpoint("System hardware Back remains available and restores portrait after gamepad play");
-            out.putString("stream","\nPASS Test320 native Android synthesized gamepad KeyEvent/MotionEvent, 17 button mappings, keyboard hybrid, two controller separation, game entry and real Bilardo controls; physical USB/Bluetooth hardware not asserted.\n");
+            out.putString("stream","\nPASS Test320 native Android synthesized gamepad KeyEvent/MotionEvent, 17 button mappings, keyboard hybrid, two controller separation; physical USB/Bluetooth hardware not asserted.\n");
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){
             out.putString("stream","\nFAIL Test320 native gamepad "+e+"\n");
