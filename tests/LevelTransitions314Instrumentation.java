@@ -24,7 +24,8 @@ import java.util.concurrent.atomic.AtomicReference;
 /* Disposable fixture only, runs the actual candidate WebView offline. Virtual pads are explicitly
  * injected JavaScript fixtures; no claim that USB dongle hardware is attached to the emulator. */
 public final class LevelTransitions314Instrumentation extends Instrumentation {
- @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+ private Bundle args;
+ @Override public void onCreate(Bundle args){this.args=args;super.onCreate(args);start();}
  private static void req(boolean ok,String text){if(!ok)throw new AssertionError(text);}
  private Object eval(WebView web,String js)throws Exception{
   CountDownLatch l=new CountDownLatch(1);AtomicReference<String> r=new AtomicReference<>();
@@ -48,12 +49,15 @@ public final class LevelTransitions314Instrumentation extends Instrumentation {
   Activity a=startActivitySync(intent);Object bridge=a.getClass().getMethod("getBridge").invoke(a);WebView w=(WebView)bridge.getClass().getMethod("getWebView").invoke(bridge);
   until(w,"document.readyState==='complete'&&window.ArenaHub&&window.ArenaOyunGiris&&window.ArenaOyunlar3&&window.ArenaMatBulmaca&&document.querySelector('.az-izgara')",90000,"Actual Test314 WebView did not load active game catalog");
   String script;try(InputStream is=getContext().getAssets().open("level314-fixture.js");ByteArrayOutputStream bytes=new ByteArrayOutputStream()){byte[] buf=new byte[8192];int n;while((n=is.read(buf))!=-1)bytes.write(buf,0,n);script=new String(bytes.toByteArray(),StandardCharsets.UTF_8);}
+  String mode=args==null?null:args.getString("mode");req(mode!=null&&mode.matches("raf|slide|sudoku|math"),"Missing fixture mode");
+  checkpoint("Native fixture ready for "+mode);
+  req(Boolean.TRUE.equals(eval(w,"window.__level314Mode="+JSONObject.quote(mode)+";true")),"Fixture mode setup failed");
   eval(w,script);
-  until(w,"window.__level314?.done===true",180000,"Actual active completion paths did not finish");
+  try{until(w,"window.__level314?.done===true",120000,"Actual active completion path did not finish");}catch(Throwable e){throw new AssertionError(e.getMessage()+"; state="+eval(w,"JSON.stringify(window.__level314)"));}
   JSONObject result=json(w,"window.__level314");
   req(result.isNull("error"),"Native completion fixture failed: "+result);
-  JSONArray passed=result.getJSONArray("passed");req(passed.length()==4,"Native completion fixture count: "+result);
+  JSONArray passed=result.getJSONArray("passed");req(passed.length()==1,"Native completion fixture count: "+result);
   for(int i=0;i<passed.length();i++)checkpoint("Actual Android "+passed.getString(i));
-  out.putString("stream","\nPASS Test314 four active completion paths and larger controls, continuation/save.\n"); finish(Activity.RESULT_OK,out);
+  out.putString("stream","\nPASS Test314 active completion path and larger controls, continuation/save.\n"); finish(Activity.RESULT_OK,out);
  }catch(Throwable e){out.putString("stream","\nFAIL Android level transition fixture: "+e.getClass().getSimpleName()+": "+e.getMessage()+"\n");finish(Activity.RESULT_CANCELED,out);}}
 }
