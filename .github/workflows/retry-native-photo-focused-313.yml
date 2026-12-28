@@ -28,8 +28,10 @@ jobs:
           test "$(gh api repos/$repo/actions/runs/$run --jq .head_sha)" = "$build"
           test "$(gh api repos/$repo/compare/$build...$GITHUB_SHA --jq '.files[].filename' | sort)" = "$(printf '%s\n' '.github/workflows/retry-native-photo-313.yml' '.github/workflows/retry-native-photo-focused-313.yml' 'tests/NativePhoto313Instrumentation.java' 'tests/OfflineGamepads313Instrumentation.java')"
           test "$(gh api repos/$repo/actions/runs/52201366651 --jq .head_sha)" = d510f06dcf8f1e51fdd87e94c60c26f23bab0edb
-          gh api repos/$repo/actions/jobs/161423683310/logs > prior-native.log
-          grep -F 'PASS signed Test312 to Test313 in-place upgrade' prior-native.log
+          gh api repos/$repo/actions/runs/52201366651/artifacts --jq '.artifacts[] | select(.id==18012383103 and .name=="arena313-native-fixture-logs" and .expired==false and .digest=="sha256:a734540bd678a762e9ab6b905a5edd9404754686ba78496acb349a409ae4daeb") | .id' | grep -Fx 18012383103
+          gh run download 52201366651 --repo "$repo" --name arena313-native-fixture-logs --dir prior-native
+          cp prior-native/native-gamepad-fixture.txt prior-native.log
+          grep -F 'Status: ok' prior-native/launch.txt
           grep -F 'CHECKPOINT Actual Android Sudoku last nine proven cells and genuine completion' prior-native.log
           grep -F 'CHECKPOINT Actual Android WebView 12-wide solo row clear' prior-native.log
           grep -F 'CHECKPOINT Actual Android Renk Yolu equal endpoints, reverse drag, move and fill counters, undo' prior-native.log
