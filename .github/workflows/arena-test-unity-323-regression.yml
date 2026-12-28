@@ -1,4 +1,4 @@
-name: ARENA Test323 exact unsigned regression and same-signer gate
+name: ARENA Test323 exact unsigned regression (verified storage flush) and signer gate
 on:
   push:
     branches: [candidate/arena-test-unity-323]
