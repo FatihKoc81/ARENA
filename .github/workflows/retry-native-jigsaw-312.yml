@@ -1,4 +1,4 @@
-name: Retry exact signed Test312 native deterministic drag and gallery fixture
+name: Retry exact signed Test312 native deterministic drag, separated orientation and gallery fixture
 on:
   push:
     branches: [candidate/arena-test-jigsaw-312]
@@ -142,6 +142,7 @@ jobs:
           grep -F 'Actual Android Renk Yolu original new logo on home game card' native-gamepad-fixture.txt
           grep -F 'Actual Android Ok Labirenti hold preview, lateral cancel, release and hidden zoom buttons' native-gamepad-fixture.txt
           for mode in 1 2 3 4; do grep -F "Actual Android Ok Labirenti Hemen Oyna mode $mode independent level 1 and visible board" native-gamepad-fixture.txt; done
+          grep -F 'Actual Android home responsive after high-detail Yapboz close' native-gamepad-fixture.txt
           grep -F 'Actual Android Yapboz 1000 high-resolution texture and source gallery preserved' native-gamepad-fixture.txt
           grep -F 'Actual Android Yapboz drag locks correct piece and resumes saved progress' native-gamepad-fixture.txt
           for n in 25 50 100 250 500 1000; do grep -F "Actual Android Yapboz exact $n pieces with bounded tray DOM" native-gamepad-fixture.txt; done
