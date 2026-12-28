@@ -1,0 +1,78 @@
+name: ARENA Test323 exact WebView data retention diagnostic
+on:
+  push:
+    branches: [candidate/arena-test-unity-323]
+    paths: ['.github/workflows/arena-test-unity-323-data-retention.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA323-unsigned-candidate
+          run-id: 52376968613
+          github-token: ${{ github.token }}
+      - run: |
+          sha256sum -c UNSIGNED-SHA256SUMS
+          grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1484' versionName='1.0.323'" candidate-badging.txt
+          echo 'Reuse exact successful unsigned candidate from source 4c34b99d88589180153a427d19bee601fa6c83fa; no product binary change.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA323-unsigned-candidate
+          path: |
+            ArenaTest-unsigned.apk
+            UNSIGNED-SHA256SUMS
+            candidate-badging.txt
+            candidate-manifest.txt
+            dependencies323.txt
+          retention-days: 3
+  native-regression:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      matrix:
+        include:
+          - name: data-retention-and-ads
+            tests: Mediation323Instrumentation
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA323-unsigned-candidate
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;36.0.0'
+      - run: |
+          sha256sum -c UNSIGNED-SHA256SUMS
+          curl -fLsS --retry 3 https://github.com/FatihKoc81/ARENA/releases/download/arena-test-entry-322/ArenaTest.apk -o BaseArenaTest.apk
+          echo '5092503c974ce50504605fd9c1517b2b74cc0b6d066a1221adf6ca22bd267fc3  BaseArenaTest.apk' | sha256sum -c
+          bash tools/arena-mediation323/fixture.sh
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          TEST_GROUP: ${{ matrix.tests }}
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-audio -memory 3072 -cores 4 -no-boot-anim -no-snapshot-save
+          script: bash tools/arena-mediation323/native-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ARENA323-native-${{ matrix.name }}
+          path: evidence/
+          retention-days: 3
