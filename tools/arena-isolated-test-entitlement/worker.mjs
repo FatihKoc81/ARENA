@@ -46,9 +46,19 @@ async function defaultJwks(){
  const j=await r.json(),match=/max-age=(\d+)/i.exec(r.headers.get('Cache-Control')||'');
  return {keys:j?.keys,maxAge:match?Number(match[1]):300};
 }
-// Tests inject local keys/clock only by constructing a separate module object; live export
+async function defaultAccountLookup(token,apiKey){
+ // Official end-user account lookup is read-only despite POST; no admin OAuth or
+ // RTDB credentials. Discard the provider's other account fields immediately.
+ const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+encodeURIComponent(apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token}),redirect:'error',signal:AbortSignal.timeout(5000)});
+ if(r.status===400||r.status===401)return null;
+ if(!r.ok)throw Error('identity_unavailable');
+ const body=await r.json(),users=body?.users;
+ if(!Array.isArray(users)||users.length!==1)return null;
+ const u=users[0];return {uid:u?.localId,disabled:u?.disabled===true,validSince:u?.validSince};
+}
+// Tests inject local keys/lookup/clock only by constructing a separate module object; live export
 // has a fixed official key source, fixed Firebase project, fixed endpoint and no override.
-export function createWorker({fetchJwks=defaultJwks,now=Date.now}={}){
+export function createWorker({fetchJwks=defaultJwks,accountLookup=defaultAccountLookup,now=Date.now}={}){
  let keys=null,keysUntil=0,keyFetchAt=0,loading=null;
  async function jwks(force=false){
   const stamp=now();
@@ -78,7 +88,7 @@ export function createWorker({fetchJwks=defaultJwks,now=Date.now}={}){
    const key=await crypto.subtle.importKey('jwk',{kty:'RSA',n:k.n,e:k.e,alg:'RS256',ext:true},{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
    if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64(c),new TextEncoder().encode(a+'.'+b)))return null;
   }catch{return null;}
-  return p.sub;
+  return {uid:p.sub,token:m[1],authTime:p.auth_time};
  }
  function hasReader(env){
   if(env.ARENA_TEST_AD_READER_MODE==='service')return typeof env.ARENA_TEST_LEDGER_READER?.fetch==='function';
@@ -111,10 +121,17 @@ export function createWorker({fetchJwks=defaultJwks,now=Date.now}={}){
   }
   if(request.method!=='GET')return reply(origin,405,{error:'method_not_allowed'},{Allow:'GET, OPTIONS'});
   const permitted=parseAllowlist(env.ARENA_TEST_AD_UIDS);
-  if(env.ARENA_TEST_AD_ENABLED!=='true'||!permitted||!hasReader(env))return reply(origin,503,{error:'billing_not_enabled'});
-  let uid;try{uid=await identity(request.headers.get('Authorization'));}catch{return reply(origin,502,{error:'identity_unavailable'});}
-  if(!uid)return reply(origin,401,{error:'authentication'});
+  const webKey=env.ARENA_TEST_FIREBASE_WEB_API_KEY;
+  if(env.ARENA_TEST_AD_ENABLED!=='true'||!permitted||!hasReader(env)||typeof webKey!=='string'||!/^[A-Za-z0-9_-]{20,200}$/.test(webKey))return reply(origin,503,{error:'billing_not_enabled'});
+  let auth;try{auth=await identity(request.headers.get('Authorization'));}catch{return reply(origin,502,{error:'identity_unavailable'});}
+  if(!auth)return reply(origin,401,{error:'authentication'});
+  const uid=auth.uid;
   if(!permitted.has(uid))return reply(origin,403,{error:'license_tester_required'});
+  // Signed token alone cannot prove a currently active account. Confirm current status
+  // from this user's official read-only identity record before touching the Test reader.
+  let account;try{account=await accountLookup(auth.token,webKey);}catch{return reply(origin,502,{error:'identity_unavailable'});}
+  if(!account||account.uid!==uid||account.disabled===true||
+    !/^\d{1,14}$/.test(String(account.validSince))||!Number.isSafeInteger(Number(account.validSince))||Number(account.validSince)>auth.authTime)return reply(origin,401,{error:'authentication'});
   let entitlement;try{entitlement=await readObserved(env,uid);}catch{return reply(origin,503,{error:'wallet_unavailable'});}
   if(!entitlement)return reply(origin,503,{error:'wallet_unavailable'});
   return reply(origin,200,entitlement);
