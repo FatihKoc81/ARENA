@@ -2,10 +2,10 @@ const test=require("node:test"), assert=require("node:assert/strict"), fs=requir
 const src=fs.readFileSync("tts-bridge.js","utf8");
 function harness({native=true,reply,voices=[],webVoices=[]}={}){
  const calls=[],web=[],dom=[],elements=[];
- function element(){return {style:{},children:[],setAttribute(){},append(...q){q.forEach(x=>this.appendChild(x))},appendChild(x){this.children.push(x);x.parentNode=this;dom.push(x);return x},removeChild(x){this.children=this.children.filter(y=>y!==x);x.parentNode=null},set textContent(s){this.text=s}}}
- const document={body:element(),createElement(){const e=element();elements.push(e);return e}};
+ function element(){return {style:{},dataset:{},children:[],setAttribute(){},append(...q){q.forEach(x=>this.appendChild(x))},appendChild(x){this.children.push(x);x.parentNode=this;dom.push(x);return x},removeChild(x){this.children=this.children.filter(y=>y!==x);x.parentNode=null},set textContent(s){this.text=s},get textContent(){return this.text||""},querySelector(){return this.children.find(c=>c.dataset&&"ttsStatus" in c.dataset)||null}}}
+ const document={visibilityState:"visible",addEventListener(){},body:element(),createElement(){const e=element();elements.push(e);return e}};
  const p={sesler:async()=>({sesler:voices}),konus:async x=>{calls.push(x);return reply?reply(x):{tamam:true}},dur:async()=>{}};
- const window={Capacitor:{isNativePlatform:()=>native,Plugins:{ArenaSes:p}},speechSynthesis:{getVoices:()=>webVoices,speak:u=>{web.push(u);u.onend()},cancel(){}},SpeechSynthesisUtterance:function(t){this.text=t}};
+ const window={addEventListener(){},Capacitor:{isNativePlatform:()=>native,Plugins:{ArenaSes:p}},speechSynthesis:{getVoices:()=>webVoices,speak:u=>{web.push(u);u.onend()},cancel(){}},SpeechSynthesisUtterance:function(t){this.text=t}};
  const ctx={window,document,setTimeout:(f,ms)=>ms===1500?1:setTimeout(f,0),clearTimeout,Promise,Set};vm.runInNewContext(src,ctx);
  return {tts:window.ArenaTTS,calls,web,dom,elements,p};
 }
@@ -28,3 +28,5 @@ test("browser must pick explicit Turkish even when default English; no Turkish m
 test("cancel during native selection stops stale replays",async()=>{
  let release;const h=harness({reply:()=>new Promise(r=>release=r)});const speech=h.tts.speak("Eski soru");await Promise.resolve();await h.tts.stop();release({tamam:false});assert.equal(await speech,false);assert.equal(h.calls.length,1);assert.equal(h.dom.length,0);
 });
+
+test("native missing Turkish guide opens only explicit official store bridge, retry refreshes native voice",async()=>{let installed=false,opens=0,reloads=0;const h=harness({reply:()=>({tamam:installed})});h.p.paketiAc=async()=>{opens++};h.p.yenile=async()=>{reloads++;return {sesler:[{ad:"tr-fixture",kurulu:true}]}};assert.equal(await h.tts.speak("Türkçe"),false);const install=h.elements.find(e=>e.text?.includes("Türkçe ses paketini yükle"));assert(install);assert.equal(opens,0);await install.onclick();assert.equal(opens,1);installed=true;const retry=h.elements.find(e=>e.text==="Tekrar dene");await retry.onclick();await Promise.resolve();assert.equal(reloads,1);assert.equal(h.web.length,0);});
