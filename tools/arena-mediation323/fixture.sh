@@ -15,6 +15,22 @@ for t in "${tests[@]}";do
  sed -E 's/getLongVersionCode\(\)==14[0-9]{2}L?/getLongVersionCode()==1484L/g;s/"1\.0\.(2[0-9]{2}|3[0-9]{2})"\.equals\(info\.versionName\)/"1.0.323".equals(info.versionName)/g;s/"1\.0\.(2[0-9]{2}|3[0-9]{2})"\.equals\(p\.versionName\)/"1.0.323".equals(p.versionName)/g;s/"1\.0\.(2[0-9]{2}|3[0-9]{2})"\.equals\(f\.versionName\)/"1.0.323".equals(f.versionName)/g' "$src" > "$F/src/$t.java"
 done
 cp tools/arena-mediation323/{Mediation323Instrumentation,DataRetention323Instrumentation}.java "$F/src/"
+# Exact previous native fixture assets; no app payload changes.
+cp tools/{jigsaw315-fixture,quickmatch315-fixture,match10-native-fixture,level314-fixture,ok317-fixture}.js "$F/assets/"
+# Baseline comparison with unchanged 322 for any Bilardo touch-entry issue.
+sed -E 's/Bilardo321Instrumentation/Bilardo322BaselineInstrumentation/g;s/getLongVersionCode\(\)==1482/getLongVersionCode()==1483/g;s/"1\.0\.321"\.equals\(f\.versionName\)/"1.0.322".equals(f.versionName)/g' tests/Bilardo321Instrumentation.java > "$F/src/Bilardo322BaselineInstrumentation.java"
+# On failure record native actual UI and diagnostic geometry; keep all original assertions.
+python - "$F" <<'PY2'
+from pathlib import Path
+import sys
+for cl in ['Bilardo321Instrumentation','Bilardo322BaselineInstrumentation']:
+ p=Path(sys.argv[1])/'src'/f'{cl}.java';s=p.read_text()
+ mark=r'}catch(Throwable e){out.putString("stream","\nFAIL Test321 Bilardo native "'
+ assert mark in s
+ diag=r'}catch(Throwable e){try{shot(getTargetContext(),"bilardo-failed");checkpoint("DIAG "+eval("JSON.stringify({origin:location.origin,w:innerWidth,h:innerHeight,orientation:window.ArenaOrientation?.desired(),body:document.body.innerText.slice(0,450),active:!!window.ArenaBilardoDurum?.(),queue:!!window.ArenaOda})"));}catch(Throwable ignored){}out.putString("stream","\nFAIL Test321 Bilardo native "'
+ s=s.replace(mark,diag)
+ p.write_text(s)
+PY2
 python - "$F" <<'PY'
 import sys,pathlib
 f=pathlib.Path(sys.argv[1])
