@@ -1,4 +1,4 @@
-name: ARENA Test323 complete exact unsigned regression (original fixture assets, Bilardo baseline)
+name: ARENA Test323 remaining native touch controls and verified signer gate
 on:
   push:
     branches: [candidate/arena-test-unity-323]
@@ -16,8 +16,15 @@ jobs:
           name: ARENA323-unsigned-candidate
           run-id: 52376968613
           github-token: ${{ github.token }}
-      - run: |
+      - name: Require exact candidate and three previously green native groups
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           sha256sum -c UNSIGNED-SHA256SUMS
+          echo '4d83953cffb2cbf3911e8210afda7f801552721f1733316b27f05e5bd93b567c  ArenaTest-unsigned.apk' | sha256sum -c
+          gh run view 52380489264 --repo "$GITHUB_REPOSITORY" --json headSha | jq -e '.headSha=="8871a99a668bc9b0203002b723ea4c7db0c61a67"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52380489264/jobs" | jq -e '([.jobs[]|select(.id==162019587553 or .id==162019587607 or .id==162019587634)|.conclusion] | length==3 and all(.=="success"))'
+          echo 'Verified exact previous ads/Pati/gamepad, TTS/Jigsaw/match, Arrows/level passes.'
           grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1484' versionName='1.0.323'" candidate-badging.txt
           echo 'Reuse exact successful unsigned candidate from source 4c34b99d88589180153a427d19bee601fa6c83fa; no product binary change.'
       - uses: actions/upload-artifact@v4
@@ -35,17 +42,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
-      fail-fast: false
       matrix:
         include:
-          - name: ads-and-current-pati
-            tests: Mediation323Instrumentation Pati322Instrumentation NativeGamepad321UiInstrumentation
           - name: billiard-slidekey-orientation
             tests: Bilardo321Instrumentation SlideKey320Instrumentation Orientation320Instrumentation
-          - name: tts-jigsaw-match
-            tests: TurkishVoice320Instrumentation Jigsaw318Instrumentation Match318Instrumentation
-          - name: arrows-level
-            tests: Arrows317Instrumentation LevelTransitions314Instrumentation
     steps:
       - uses: actions/checkout@v4
         with:
