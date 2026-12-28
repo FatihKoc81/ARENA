@@ -84,7 +84,7 @@ public final class Pati322Instrumentation extends Instrumentation {
         eval("ArenaTankBattleCity.kapat();true");until("!document.querySelector('#arenaIframeLayer')&&innerWidth<innerHeight",18000);
     }
     private void check(int code,int source,boolean jump,boolean run,String label)throws Exception{
-        until("__pati()?.oyuncu()?.yer===true",10000);double y=((Number)eval("__pati().oyuncu().y")).doubleValue();
+        until("__pati()?.oyuncu()?.yer===true&&!__pati().oyuncu().zipBasili&&__pati().oyuncu().coyote>0&&!__pati().kolD.zipla&&!__pati().kolD.kos",12000);double y=((Number)eval("__pati().oyuncu().y")).doubleValue();
         down(ONE,code,source);
         until("!!__pati().kolD.zipla==="+jump+"&&!!__pati().kolD.kos==="+run,5000);
         if(jump)until("__pati().oyuncu().y<"+(y-2),4000);

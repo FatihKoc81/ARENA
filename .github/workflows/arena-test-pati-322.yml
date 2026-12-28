@@ -37,7 +37,7 @@ jobs:
           python tools/arena-test-pati322.py BaseArenaTest.apk ArenaTest-unsigned.apk
           node --test tests/arena-turkce-tts.test.cjs
           "$BT/zipalign" -f -P 16 4 ArenaTest-unsigned.apk ArenaTest-aligned.apk
-      - name: Verify Pati X/Y actions, two pads and previous gamepad routes
+      - name: Verify neutral-grounded Pati X/Y actions, two pads and previous gamepad routes
         run: |
           set -euo pipefail
           npm install --no-save --ignore-scripts playwright
