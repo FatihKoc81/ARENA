@@ -1,0 +1,97 @@
+name: ARENA Unity mediation isolated no-live-ads lab
+on:
+  push:
+    branches: ['verify/arena-unity-mediation-lab-322']
+    paths: ['.github/workflows/arena-unity-mediation-lab.yml']
+permissions:
+  contents: read
+jobs:
+  lab-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - run: |
+          gradle -p tools/arena-mediation-lab --no-daemon :app:assembleDebug
+          mkdir -p evidence
+          gradle -p tools/arena-mediation-lab --no-daemon :app:dependencies --configuration debugRuntimeClasspath > evidence/dependencies.txt
+          grep -F 'com.google.android.gms:play-services-ads:25.6.0' evidence/dependencies.txt
+          grep -F 'com.unity3d.ads:unity-ads:4.22.0' evidence/dependencies.txt
+          grep -F 'com.google.ads.mediation:unity:4.22.0.0' evidence/dependencies.txt
+          apk=tools/arena-mediation-lab/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > evidence/badging.txt
+          grep -F "package: name='com.fatihkoc.arena.mediationlab'" evidence/badging.txt
+          python - "$apk" <<'PY'
+          import zipfile,sys,re
+          with zipfile.ZipFile(sys.argv[1]) as z:
+            dex=b''.join(z.read(n) for n in z.namelist() if re.fullmatch(r'classes\d*\.dex',n))
+            for s in (b'Lcom/google/android/gms/ads/MobileAds;',b'Lcom/unity3d/ads/UnityAds;',b'Lcom/google/ads/mediation/unity/UnityMediationAdapter;',b'Lcom/google/android/ump/UserMessagingPlatform;'):
+              assert s in dex,s
+            assert b'ca-app-pub-8747781588851121' not in dex
+          print('PASS actual APK includes GMA, Unity SDK, adapter, UMP; no publisher ID')
+          PY
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim
+          disable-animations: true
+          script: bash tools/arena-mediation-lab/native-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena-unity-isolated-evidence
+          path: evidence/
+          retention-days: 3
+  capacitor-bridge-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - run: |
+          set -euo pipefail
+          mkdir -p /tmp/arena-bridge/www
+          cp tools/ArenaAdConsentPlugin.java /tmp/ArenaAdConsentPlugin.java
+          cd /tmp/arena-bridge
+          npm init -y >/dev/null
+          npm install --save-exact '@capacitor/core@6.2.1' '@capacitor/cli@6.2.1' '@capacitor/android@6.2.1' '@capacitor-community/admob@6.0.0' --no-audit --no-fund
+          printf '%s\n' '{"appId":"com.fatihkoc.arena.mediationlab.bridge","appName":"ARENA mediation bridge fixture","webDir":"www"}' > capacitor.config.json
+          printf '%s\n' '<html><body>ARENA isolated bridge</body></html>' > www/index.html
+          npx cap add android
+          npx cap sync android
+          node "$GITHUB_WORKSPACE/tools/arena-mediation-lab/attach-capacitor-bridge.cjs" .
+          dst=android/app/src/main/java/com/fatihkoc/arena/mediationlab/bridge/ArenaAdConsentPlugin.java
+          sed 's/package com.fatihkoc.arena.mobile;/package com.fatihkoc.arena.mediationlab.bridge;/' /tmp/ArenaAdConsentPlugin.java > "$dst"
+          gradle -p android --no-daemon :app:assembleDebug
+          echo 'PASS actual Capacitor AdMob v6 bridge and original ARENA UMP consent plugin compile against current Unity/GMA SDKs'
+      - run: |
+          node --test tests/ad-consent-demo.test.cjs
