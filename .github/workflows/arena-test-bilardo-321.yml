@@ -37,7 +37,7 @@ jobs:
           python tools/arena-test-bilardo321.py BaseArenaTest.apk ArenaTest-unsigned.apk
           node --test tests/arena-turkce-tts.test.cjs
           "$BT/zipalign" -f -P 16 4 ArenaTest-unsigned.apk ArenaTest-aligned.apk
-      - name: Verify actual Bilardo touch, physics and previous routes
+      - name: Verify direct pointerup spin, Bilardo physics and previous routes
         run: |
           set -euo pipefail
           npm install --no-save --ignore-scripts playwright

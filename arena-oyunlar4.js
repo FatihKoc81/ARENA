@@ -1168,6 +1168,13 @@
     function nokta(e) { var r = t.cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
     function sirada() { return !!(bl && bl.t === t && aktif("bilardo") && bl.durum === "nisan" && bl.sira === 0 && !bl.bitti && !bl.izle && !bl.top[0].cep && !bl.t.kap.querySelector(".blx-pen")); }
     function yakala(e) { try { t.cv.setPointerCapture(e.pointerId); } catch (_) {} }
+    // Open the spin chooser on the button's own completed touch rather
+    // than relying on a delayed compatibility click after a canvas gesture.
+    // Keyboard/gamepad clicks still use the existing action handler.
+    var spinBtn=t.kap.querySelector(".blx-falso"),spinTap=null;
+    spinBtn.addEventListener("pointerdown",function(e){if(e.isPrimary===false||!sirada())return;spinTap={pid:e.pointerId,x:e.clientX,y:e.clientY};});
+    spinBtn.addEventListener("pointercancel",function(){spinTap=null;});
+    spinBtn.addEventListener("pointerup",function(e){var a=spinTap;spinTap=null;if(!a||a.pid!==e.pointerId||Math.hypot(e.clientX-a.x,e.clientY-a.y)>16||!sirada())return;if(e.cancelable)e.preventDefault();e.stopPropagation();blFalsoPanel();});
     function modYaz(v) { mod = v; if (bl && bl.t === t) bl.input = v || ""; }
     function temizle() { var eskiPid = pid; pid = null; modYaz(null); dragged = false; if (eskiPid !== null) try { if (t.cv.hasPointerCapture(eskiPid)) t.cv.releasePointerCapture(eskiPid); } catch (_) {} }
     // Left meter owns its own broad hit-zone; the cue pull remains available.
@@ -1691,7 +1698,7 @@
     blYeni(); blBasla();
   }, function (a, i) {
     if (!bl) return;
-    if (a === "blFalso") { if (bl.durum === "nisan" && bl.sira === 0 && !bl.bitti && !bl.izle) blFalsoPanel(); return; }
+    if (a === "blFalso") { if (bl.durum === "nisan" && bl.sira === 0 && !bl.bitti && !bl.izle && !bl.t.kap.querySelector(".blx-pen")) blFalsoPanel(); return; }
     if (a === "blAyar") { blAyarPanel(); return; }
     if (a === "blKapa") { blPanel(""); return; }
     if (a === "blIstekaAc") { blIstekaPanel(); return; }
