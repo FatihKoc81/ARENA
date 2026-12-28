@@ -8,6 +8,7 @@ test('precise eligibility, fail closed and verified entitlement distinct from ch
  assert.equal(reklamErisim(w(null)).code,'account');
  assert.equal(reklamErisim(w({uid:'g',isAnonymous:true})).code,'allow');
  assert.equal(reklamErisim(w({uid:'a'},{available:()=>false})).code,'entitlement');
+ assert.equal(reklamErisim(w({uid:'a'},{available:()=>true,adFree:()=>false,adEntitlement:()=> 'unknown'})).code,'entitlement');
  assert.equal(reklamErisim(w({uid:'a'},{available:()=>false,adEntitlement:()=> 'allow'})).code,'allow');
  assert.equal(reklamErisim(w({uid:'a'},{available:()=>false,adEntitlement:()=> 'ad-free'})).code,'ad-free');
 });
