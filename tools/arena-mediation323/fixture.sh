@@ -14,7 +14,7 @@ for t in "${tests[@]}";do
  src="tests/$t.java"
  sed -E 's/getLongVersionCode\(\)==14[0-9]{2}L?/getLongVersionCode()==1484L/g;s/"1\.0\.(2[0-9]{2}|3[0-9]{2})"\.equals\(info\.versionName\)/"1.0.323".equals(info.versionName)/g;s/"1\.0\.(2[0-9]{2}|3[0-9]{2})"\.equals\(p\.versionName\)/"1.0.323".equals(p.versionName)/g;s/"1\.0\.(2[0-9]{2}|3[0-9]{2})"\.equals\(f\.versionName\)/"1.0.323".equals(f.versionName)/g' "$src" > "$F/src/$t.java"
 done
-cp tools/arena-mediation323/Mediation323Instrumentation.java "$F/src/"
+cp tools/arena-mediation323/{Mediation323Instrumentation,DataRetention323Instrumentation}.java "$F/src/"
 python - "$F" <<'PY'
 import sys,pathlib
 f=pathlib.Path(sys.argv[1])
