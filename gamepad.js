@@ -6,8 +6,9 @@
 (function (W) {
   "use strict";
   var D = W.document;
-  if (!W.navigator || !W.navigator.getGamepads || W.ArenaGamepad) return;
-  var EK = {}, onceki = {}, tekrar = {}, calisiyor = false, sonKol = 0;
+  if (!W.navigator || W.ArenaGamepad) return;
+  var gamepads=function(){try{return W.ArenaNativeGamepad?W.ArenaNativeGamepad.getGamepads():Array.from(W.navigator.getGamepads?.()||[])}catch(_){return []}};
+  var EK = {}, onceki = {}, tekrar = {}, calisiyor = false, sonKol = 0, blocked=false, padIndex=null, customDown={};
   var st = D.createElement("style");
   st.textContent = ".gp-odak{outline:3px solid #ffd24a!important;outline-offset:2px!important;box-shadow:0 0 0 6px #ffd24a55!important;border-radius:10px}";
   D.head.appendChild(st);
@@ -22,7 +23,7 @@
     var ust = D.elementFromPoint(x, y);
     return !!ust && (ust === el || el.contains(ust) || ust.contains(el));
   }
-  var SECICI = "button:not([disabled]),a[href],input:not([type=hidden]):not([disabled]),select,textarea,[tabindex]:not([tabindex='-1']),[data-a],[onclick],[role=button],.agm-bitirhs,.blk";
+  var SECICI = "button:not([disabled]),a[href],input:not([type=hidden]):not([disabled]),select,textarea,[tabindex]:not([tabindex='-1']),[data-a],[data-cs],[data-og],[data-mg],[onclick],[role=button],.agm-bitirhs,.blk";
   function adaylar() { return Array.prototype.filter.call(D.querySelectorAll(SECICI), gorunur); }
   function odakla(el) {
     var eski = D.querySelector(".gp-odak"); if (eski) eski.classList.remove("gp-odak");
@@ -70,23 +71,33 @@
     return false;
   }
   function tiklanir(el) { return el && el !== D.body && el.matches && el.matches(SECICI); }
+  function custom(ad,down) {
+    try { if (W.ArenaOyunlar4?.gamepad?.(ad,down))return true; if(W.ArenaCanliSalon?.gamepad?.(ad,down))return true;if(W.ArenaSnakeGamepad?.(ad,down))return true; }catch(e){console.error("Arena gamepad action",e)}
+    return false;
+  }
+  function defaultFocus(){
+    var l=adaylar().filter(function(x){return !x.matches('input,textarea')&&!/^(geri|kapat|ayarlar|menü|çıkış)$/i.test((x.getAttribute('aria-label')||x.textContent||'').trim());});
+    return l.find(function(x){return /oyna|başla|devam|zar at/i.test(x.textContent||x.getAttribute('aria-label')||'')})||l[0]||adaylar()[0]||null;
+  }
   function bas(ad) {
+    if(custom(ad,true)){customDown[ad]=true;return;}
     if (/^Arrow/.test(ad)) {
       if (tus("keydown", ad)) gez(ad === "ArrowLeft" ? -1 : ad === "ArrowRight" ? 1 : 0, ad === "ArrowUp" ? -1 : ad === "ArrowDown" ? 1 : 0);
       return;
     }
     if (ad === "A" || ad === "Start") {
-      var el = simdiki();
+      var el = simdiki()||defaultFocus();if(el&&el!==simdiki())odakla(el);
       if (tus("keydown", "Enter") && el && tiklanir(el) && el.tagName !== "INPUT" && el.tagName !== "TEXTAREA") el.click();
       return;
     }
-    if (ad === "B") { if (tus("keydown", "Escape")) geriBas(); return; }
+    if (ad === "B" || ad === "Select") { if (tus("keydown", "Escape")) geriBas(); return; }
     if (ad === "X") { tus("keydown", " "); return; }
     if (ad === "Y") { tus("keydown", "r"); return; }
-    if (ad === "LB" || ad === "RB") { gez(ad === "LB" ? -1 : 1, 0); }
+    if (ad === "LB" || ad === "RB" || ad === "LT" || ad === "RT") { gez(ad === "LB"||ad==="LT" ? -1 : 1, 0); }
   }
   function birak(ad) {
-    var k = { ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", A: "Enter", Start: "Enter", B: "Escape", X: " ", Y: "r" }[ad];
+    if(customDown[ad]){delete customDown[ad];custom(ad,false);return;}
+    var k = { ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", A: "Enter", Start: "Enter", B: "Escape", Select:"Escape", X: " ", Y: "r" }[ad];
     if (k) tus("keyup", k);
   }
   function bekle() {
@@ -95,29 +106,31 @@
     var a = D.activeElement; if (a && a.tagName === "IFRAME") return true;
     return D.hidden;
   }
-  function oku() {
-    var pads = W.navigator.getGamepads ? W.navigator.getGamepads() : [], pad = null;
+  function oku(schedule) {
+    var pads = gamepads(), pad = null;
     for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected) { pad = pads[i]; break; }
-    if (!pad) { calisiyor = false; return; }
-    W.requestAnimationFrame(oku);
+    if (!pad) { Object.keys(onceki).forEach(k=>{if(onceki[k])birak(k)});onceki={};customDown={};padIndex=null;calisiyor = false; return; }
+    if(schedule!==false)W.requestAnimationFrame(oku);
     var b = pad.buttons || [], ax = pad.axes || [], p = function (n) { return !!(b[n] && (b[n].pressed || b[n].value > 0.5)); };
     var durum = {
       ArrowUp: p(12) || (ax[1] || 0) < -0.5, ArrowDown: p(13) || (ax[1] || 0) > 0.5,
       ArrowLeft: p(14) || (ax[0] || 0) < -0.5, ArrowRight: p(15) || (ax[0] || 0) > 0.5,
-      A: p(0), B: p(1) || p(8), X: p(2), Y: p(3), Start: p(9), LB: p(4), RB: p(5)
+      A: p(0), B: p(1), Select:p(8), X: p(2), Y: p(3), Start: p(9), LB: p(4), RB: p(5),LT:p(6),RT:p(7)
     };
-    if (bekle()) { onceki = durum; return; }
+    if(pad.index!==padIndex){if(padIndex!==null){Object.keys(onceki).forEach(k=>{if(onceki[k])birak(k)});onceki=durum;}padIndex=pad.index;}
+    if (bekle()) { if(!blocked){Object.keys(onceki).forEach(k=>{if(onceki[k])birak(k)});blocked=true;}onceki=durum;return; }
+    if(blocked){onceki=durum;blocked=false;return;}
     var t = Date.now();
     Object.keys(durum).forEach(function (k) {
       if (durum[k] && !onceki[k]) { bas(k); tekrar[k] = t + 380; }
-      else if (durum[k] && /^Arrow/.test(k) && t >= tekrar[k]) { bas(k); tekrar[k] = t + 120; }
+      else if (durum[k] && (/^Arrow/.test(k)||/^(LB|RB|LT|RT)$/.test(k)) && t >= tekrar[k]) { bas(k); tekrar[k] = t + 120; }
       else if (!durum[k] && onceki[k]) birak(k);
     });
     onceki = durum; sonKol = t;
   }
   function basla() { if (calisiyor) return; calisiyor = true; W.requestAnimationFrame(oku); }
-  W.addEventListener("gamepadconnected", basla);
+  W.addEventListener("gamepadconnected", basla);W.addEventListener("arena:nativegamepad",function(){if(!calisiyor)basla();oku(false);});
   W.addEventListener("pointerdown", function () { var o = D.querySelector(".gp-odak"); if (o) o.classList.remove("gp-odak"); }, true);
-  setInterval(function () { if (!calisiyor) { var pads = W.navigator.getGamepads(); for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected) { basla(); break; } } }, 1500);
+  setInterval(function () { if (!calisiyor) { var pads = gamepads(); for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected) { basla(); break; } } }, 1500);
   W.ArenaGamepad = { gez: gez, bas: bas, geriBas: geriBas, adaylar: adaylar };
 })(window);

@@ -1236,6 +1236,20 @@
       if (!cv.width) boyutla(); else cizim();
     };
     this.oner = function (m) { secili = m.from; oneri = m; cizim(); };
+    // Select a real legal move with directions/shoulders; confirm through
+    // the identical touch callback. No synthetic dice or bypass of turn rules.
+    var padIndex=0,padKey="";
+    this.pad=function(ad){
+      var moves=etk&&etk.gecerli||[];
+      if(!moves.length||anim||kuyruk.length)return false;
+      var key=JSON.stringify(moves);
+      if(padKey!==key){padKey=key;padIndex=0;}
+      if(ad==="ArrowLeft"||ad==="ArrowUp"||ad==="LB"||ad==="LT")padIndex=(padIndex+moves.length-1)%moves.length;
+      else if(ad==="ArrowRight"||ad==="ArrowDown"||ad==="RB"||ad==="RT")padIndex=(padIndex+1)%moves.length;
+      else if(ad==="A"){var m=moves[padIndex];secili=null;oneri=null;padKey="";oyna([m]);return true;}
+      else return false;
+      this.oner(moves[padIndex]);return true;
+    };
     this.yok = function () { cancelAnimationFrame(raf); try { if (ro) ro.disconnect(); } catch (e) {} cv.remove(); };
     requestAnimationFrame(boyutla);
   }
@@ -1263,7 +1277,23 @@
     return baglan().then(function(){if(root&&root.classList.contains("ac")&&!oda&&uid===expectedUid)odaGir(kod,oturum);else if(cleanup)cleanup();}).catch(function(){if(cleanup)cleanup();});
   }
 
+  function padAction(ad,down){
+    if(!root||!root.classList.contains("ac")||ekran==="lobi"||!tahta)return false;
+    if(root.querySelector("#csPano")){if(ad==="B"||ad==="Select"||ad==="Start"){if(down)panoKapat();return true;}return false;}if(cekmeceAcik()){if(ad==="B"||ad==="Select"){if(down)cekmece(false);return true;}return false;}
+    var s=bot?bot.s:oda&&oda.veri&&oda.veri.tavla?T.normal(oda.veri.tavla):null,ben=bot?0:benimRengim();
+    if(!s||s.kazanan>=0)return false;
+    if(!down)return true;
+    if(ad==="Start"){ayarlarPano();return true;}
+    if(ad==="Select"||ad==="B"){kapat();return true;}
+    if(ad==="X"){var g=root.querySelector('[data-cs="geri"]:not(.pasif)');if(g)g.click();return true;}
+    if(ad==="Y"){var h=root.querySelector('[data-cs="oneri"]:not(.pasif)');if(h)h.click();return true;}
+    if(s.sira!==ben||(bot&&bot.dusun))return true;
+    if(tahta.pad(ad))return true;
+    if(ad==="A"){otoIptal();if(!s.zar){if(bot)botZar();else tavlaIslem("zar");}else if(!T.gecerli(s).length){if(bot)botSiraVer();else tavlaIslem("bitir");}return true;}
+    return /^Arrow|^(LB|RB|LT|RT)$/.test(ad);
+  }
   window.ArenaCanliSalon = {
+    gamepad:padAction,
     hizli: hizli, hizliGir: hizliGir,
     ac: ac, kapat: kapat,
     bot: function () { ac(); if (oda) return true; botBaslat(); return true; },

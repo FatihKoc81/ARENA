@@ -11,7 +11,8 @@ const number=v=>Math.max(-1,Math.min(1,Number(v)||0));
 const standard=g=>g.mapping==='standard'||g.mapping==null; // real browser exposes standard or empty
 const raw=g=>({axes:Array.from(g.axes||[],number).slice(0,32),buttons:Array.from(g.buttons||[],b=>!!(b&&(b.pressed||Number(b.value)>.5))).slice(0,64)});
 function list(){const found=new Map(),ws=[];try{if(root.top&&root.top!==root&&root.top.location.origin===root.location.origin)ws.push(root.top)}catch(_){}try{if(root.parent&&root.parent!==root&&!ws.includes(root.parent)&&root.parent.location.origin===root.location.origin)ws.push(root.parent)}catch(_){}ws.push(root);
- for(const w of ws){try{const a=w.navigator.getGamepads?w.navigator.getGamepads():[];for(const g of a){if(!g||!g.connected||!Number.isInteger(g.index)||g.index<0||found.has(g.index))continue;found.set(g.index,g)}}catch(_){}}
+ for(const w of ws){try{if(w.ArenaNativeGamepad?.isNative())return w.ArenaNativeGamepad.getGamepads()}catch(_){}}
+ for(const w of ws){try{const a=w.ArenaNativeGamepad?w.ArenaNativeGamepad.getGamepads():(w.navigator.getGamepads?w.navigator.getGamepads():[]);for(const g of a){if(!g||!g.connected||!Number.isInteger(g.index)||g.index<0||found.has(g.index))continue;found.set(g.index,g)}}catch(_){}}
  return [...found.values()].sort((a,b)=>a.index-b.index);
 }
 const signature=(g,i)=>JSON.stringify([String(g.id||'Gamepad').slice(0,200),g.axes?.length??0,g.buttons?.length??0,i]);
@@ -25,7 +26,7 @@ function decode(g,profile){const s=empty();if(!g)return s;s.connected=true;s.ind
  s.supported=true;s.ready=true;
  if(profile&&!standard(g)){for(const [k] of STEPS)s[k]=fired(profile.map[k],b)}
  else{const p=i=>b.buttons[i]===true,h=b.axes[0]||0,v=b.axes[1]||0;s.left=h<-DEAD||p(14);s.right=h>DEAD||p(15);s.up=v<-DEAD||p(12);s.down=v>DEAD||p(13);s.a=p(0);s.b=p(1);s.x=p(2);s.y=p(3);s.l1=p(4);s.r1=p(5);s.l2=p(6);s.r2=p(7);s.select=p(8);s.start=p(9)}
- s.fire=s.a||s.b||s.x||s.y||s.r1||s.l2||s.r2;s.jump=s.a;s.run=s.b||s.x||s.y||s.r1||s.r2;s.rotate=s.a||s.x;s.drop=s.y||s.r1;
+ s.fire=s.a||s.b||s.x||s.y||s.l1||s.r1||s.l2||s.r2;s.jump=s.a;s.run=s.b||s.x||s.y||s.l1||s.r1||s.l2||s.r2;s.rotate=s.a||s.x;s.drop=s.y||s.r1;
  return s;
 }
 const neutral=s=>!KEYS.some(k=>s[k]),token=g=>g.index+'\u0000'+String(g.id||'Gamepad');

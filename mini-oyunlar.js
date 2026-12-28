@@ -829,5 +829,16 @@ function open(k){if(retired(k)||!G[k])return false;sortDragCancel();sortTouch=nu
 var _renderAsil=render;render=function(){_renderAsil();
  // Sahip 2026-11-28 "Zihin Sprinti'ni çok kişili oynamaya aç": oyunun içinden Oyun Odası'na (aynı işlemler, canlı skor)
  try{if(id==="mathSprint"&&s&&!s.running&&window.ArenaOda){var mm=root.querySelector(".mg-main");if(mm&&!mm.querySelector('[data-mg="oda"]')){var ob=document.createElement("button");ob.className="mg-btn alt";ob.dataset.mg="oda";ob.textContent="👥 Arkadaşlarla oyna";ob.style.marginTop="10px";mm.appendChild(ob);}}}catch(e){}ortala();if(typeof requestAnimationFrame==='function')requestAnimationFrame(ortala);};
-window.ArenaMiniOyunlar={ac:open,kapat:close,varMi:function(k){return !retired(k)&&!!G[k];},liste:function(){return Object.keys(G).filter(k=>!retired(k));},/* Oyun Odası canlı skor için salt okunur durum: {id, done, won, score, moves} */durum:function(){if(!id||!s||!root||!root.classList.contains("open"))return null;if(id==="miniSudoku"&&window.ArenaSudoku&&window.ArenaSudoku.durum){var t=window.ArenaSudoku.durum();return t?{id:id,done:!!t.bitti,won:!!t.bitti&&!t.kaybetti,score:t.puan||0,moves:0}:null;}var sc=typeof s.score==="number"?s.score:(typeof s.correct==="number"?s.correct:0);if(id==="checkers"||id==="ticTacToe"||id==="connectFour"||id==="backgammon")return {id:id,done:!!s.done,won:!!s.done&&(s.winner==="r"||s.winner===1||/Kazand/.test(s.msg||"")),score:sc,moves:s.moves||0};if(id==="snake"||id==="mathSprint"||false)return {id:id,done:!!s.done,won:false,score:sc,moves:s.moves||0};return {id:id,done:!!s.done,won:s.won===undefined?!!s.done:!!s.won,score:sc,moves:s.moves||0};}};
+function padAction(ad,down){if(id!=="snake"||!s||!root?.classList.contains("open")||window.ArenaTetrixSnakeDuo?.active())return false;
+if(!down)return true;
+var dir={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[ad];
+if(dir){if(!s.done){snakeTurn(dir);if(!s.running)snakeStart();snakeDraw();}return true;}
+if(ad==="A"){if(!s.running){snakeStart();render();}return true;}
+if(ad==="Start"){if(s.running){stop();s.running=false;s.msg="Duraklatıldı";render();}else{snakeStart();render();}return true;}
+if(ad==="B"||ad==="Select"){close();return true;}
+if(ad==="X"){stop();snakeInit();render();return true;}
+if(ad==="Y"){var b=root.querySelector('[data-mg="snake-gamepad-plus"]');if(b)b.click();return true;}
+return false;}
+window.ArenaSnakeGamepad=padAction;
+window.ArenaMiniOyunlar={ac:open,kapat:close,gamepad:padAction,varMi:function(k){return !retired(k)&&!!G[k];},liste:function(){return Object.keys(G).filter(k=>!retired(k));},/* Oyun Odası canlı skor için salt okunur durum: {id, done, won, score, moves} */durum:function(){if(!id||!s||!root||!root.classList.contains("open"))return null;if(id==="miniSudoku"&&window.ArenaSudoku&&window.ArenaSudoku.durum){var t=window.ArenaSudoku.durum();return t?{id:id,done:!!t.bitti,won:!!t.bitti&&!t.kaybetti,score:t.puan||0,moves:0}:null;}var sc=typeof s.score==="number"?s.score:(typeof s.correct==="number"?s.correct:0);if(id==="checkers"||id==="ticTacToe"||id==="connectFour"||id==="backgammon")return {id:id,done:!!s.done,won:!!s.done&&(s.winner==="r"||s.winner===1||/Kazand/.test(s.msg||"")),score:sc,moves:s.moves||0};if(id==="snake"||id==="mathSprint"||false)return {id:id,done:!!s.done,won:false,score:sc,moves:s.moves||0};return {id:id,done:!!s.done,won:s.won===undefined?!!s.done:!!s.won,score:sc,moves:s.moves||0};}};
 })();

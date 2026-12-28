@@ -1617,7 +1617,7 @@
     blPanel('<div class="blx-kutu"><b>Menü</b><div class="ds"><button class="o4-btn" data-a="blKapa">Devam et</button>' +
       (bl.on ? '<button class="o4-btn gri" data-a="onOda">Odaya dön</button>' : '<button class="o4-btn gri" data-a="blYeni">Yeni oyun</button>') +
       '<button class="o4-btn gri" data-a="blIstekaAc">Istaka seç</button><button class="o4-btn gri" data-a="blSesAc">Ses: ' + (bl.ses ? "Açık" : "Kapalı") + '</button><button class="o4-btn gri" data-a="kapat">Çıkış</button></div>' +
-      '<p class="blx-k">Nişan: topa dokun ya da parmağını masada kaydır. Vuruş: beyaz topun arkasındaki ıstakayı geri çek ya da sol taraftan aşağı kaydır, sonra bırak. Vuruş noktası: sağ üstteki beyaz top. Istaka: soldaki standa dokun. İlk soktuğun tür (düz renkli ya da çizgili) senin olur; önce kendi topuna vur, en son siyah 8\'i sok.</p></div>');
+      '<p class="blx-k">Nişan: topa dokun ya da parmağını masada kaydır. Vuruş: beyaz topun arkasındaki ıstakayı geri çek ya da sol taraftan aşağı kaydır, sonra bırak. Vuruş noktası: sağ üstteki beyaz top. Istaka: soldaki standa dokun. Oyun kolu: sol/sağ nişan, yukarı/aşağı veya omuzlar güç, A vur, X falso, Y sıfırla, START menü. İlk soktuğun tür (düz renkli ya da çizgili) senin olur; önce kendi topuna vur, en son siyah 8\'i sok.</p></div>');
   }
   function blIstekaPanel() {
     var k = blPanel('<div class="blx-kutu blx-genis"><b>Istaka seç</b><div class="blx-ist">' + BL_ISTEKA.map(function (x, i) {
@@ -1697,6 +1697,37 @@
       aim:aim,kilavuz:k?JSON.parse(JSON.stringify(k)):null,top:bl.top.map(function(b){return {n:b.n,x:b.x,y:b.y,vx:b.vx,vy:b.vy,cep:!!b.cep,screen:ekran(b.x,b.y)};}),
       scale:o.s,meter:{x:m.x+r.left,y:m.y+r.top,h:BLG.guc[2]*o.k},field:{x:o.x+r.left,y:o.y+r.top,w:BL_H*o.s,h:BL_W*o.s},
       rail:bl.dusen.slice(),railMoving:Object.keys(bl.rail).map(Number),falling:bl.anim.map(function(x){return x.n;}),msg:bl.msg};
+  };
+
+  // Real standard pad controls use the same Bilardo aim, power, spin, and
+  // authoritative shot functions as touch. Menus retain common focus handling.
+  Kural.gamepad = function(ad,down){
+    if(!bl||!aktif("bilardo")||!bl.t||bl.bitti)return false;
+    var panel=bl.t.kap.querySelector(".blx-pen");
+    if(panel){
+      if(panel.classList.contains("blx-sp")){
+        if(!down)return true;
+        var x=bl.falso[0],y=bl.falso[1],ok=true;
+        if(ad==="ArrowLeft")x-=.1;else if(ad==="ArrowRight")x+=.1;
+        else if(ad==="ArrowUp")y+=.1;else if(ad==="ArrowDown")y-=.1;
+        else if(ad==="X"||ad==="Y"){x=0;y=0;}
+        else if(ad==="A"||ad==="B"||ad==="Start"||ad==="Select"){blPanel("");return true;}
+        else ok=false;
+        if(ok){var len=Math.hypot(x,y);if(len>1){x/=len;y/=len;}bl.falso=[Math.round(x*100)/100,Math.round(y*100)/100];blFalsoGoster();return true;}
+      }
+      if(down&&(ad==="B"||ad==="Select"||ad==="Start")){blPanel("");return true;}return false;
+    }
+    if(!down)return true;
+    if(ad==="Start"){blAyarPanel();return true;}
+    if(ad==="Select"||ad==="B"){if(bl.durum==="nisan"&&bl.guc>0){bl.guc=0;return true;}var b=bl.t.kap.querySelector('[data-a="kapat"]');if(b)b.click();return true;}
+    if(bl.durum!=="nisan"||bl.sira!==0||bl.izle||!bl.aim||bl.input)return true;
+    if(ad==="X"){blFalsoPanel();return true;}
+    if(ad==="Y"){blNisanBaslat();bl.falso=[0,0];blFalsoGoster();return true;}
+    if(ad==="ArrowLeft"||ad==="ArrowRight"){var t=(ad==="ArrowLeft"?-1:1)*.027,dx=bl.aim.dx,dy=bl.aim.dy;bl.aim={dx:dx*Math.cos(t)-dy*Math.sin(t),dy:dx*Math.sin(t)+dy*Math.cos(t)};return true;}
+    if(ad==="ArrowUp"||ad==="RB"||ad==="RT"){bl.guc=Math.min(1,bl.guc+.055);return true;}
+    if(ad==="ArrowDown"||ad==="LB"||ad==="LT"){bl.guc=Math.max(.05,bl.guc-.055);return true;}
+    if(ad==="A"){blAt(bl.aim.dx,bl.aim.dy,bl.guc>=.05?bl.guc:.55,bl.falso[0],bl.falso[1],bl.on?blOnVur:null);return true;}
+    return false;
   };
 
   // ================================================================== MANGALA arayüzü

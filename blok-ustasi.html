@@ -455,9 +455,9 @@ tahta.addEventListener('pointermove',e=>{if(!dok||!parca)return;const dx=e.clien
 tahta.addEventListener('pointerup',e=>{if(!dok)return;const dt=performance.now()-dok.t,dy=e.clientY-dok.sy,dx=e.clientX-dok.sx;const r=tahta.getBoundingClientRect();if(dy>H*2.5&&dt<250&&Math.abs(dx)<H*1.5)eylem('sert',true);else if(dy<-H*2.5&&dt<300)eylem('tut',true);else if(!dok.hareket&&dt<300&&Math.hypot(dx,dy)<12)eylem(e.clientX<r.left+r.width/2?'ccw':'cw',true);dok=null});
 
 /* ---- Oyun kolu: bağlıyken dokunmatik düğmeler gizlenir ---- */
-function kollar(){const l=[];const ek=w=>{try{const a=w.navigator.getGamepads?w.navigator.getGamepads():[];for(let i=0;i<a.length;i++)if(a[i]&&a[i].connected)l.push(a[i])}catch(e){}};ek(window);try{if(parent&&parent!==window)ek(parent)}catch(e){}return l}
+function kollar(){try{if(parent&&parent!==window&&parent.ArenaNativeGamepad)return parent.ArenaNativeGamepad.getGamepads()}catch(e){}try{if(window.ArenaNativeGamepad)return window.ArenaNativeGamepad.getGamepads();return Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(p=>p&&p.connected)}catch(e){return []}}
 // A döndür, B ters döndür, X/LB/RB tut, Y hızlı düşür, Start duraklat, Select geri, D-pad yön (yukarı = hızlı düşür)
-const KOL={0:'cw',1:'ccw',2:'tut',3:'sert',4:'tut',5:'tut',9:'duraklat',8:'geri',12:'sertY',13:'asagi',14:'sol',15:'sag'};let kolOnce={},kolVar=false,kolKontrol=0,duoNeutral=false;
+const KOL={0:'cw',1:'ccw',2:'tut',3:'sert',4:'tut',5:'tut',6:'tut',7:'tut',9:'duraklat',8:'geri',12:'sertY',13:'asagi',14:'sol',15:'sag'};let kolOnce={},kolVar=false,kolKontrol=0,duoNeutral=false;
 function kolDurum(v){if(v===kolVar)return;kolVar=v;document.body.classList.toggle('kol',v);requestAnimationFrame(()=>{tahtaBoyut();onizIsaret=-1});if(v&&sayfa==='ana'&&!document.querySelector('.odak'))odakKaydir(0)}
 addEventListener('gamepadconnected',()=>kolDurum(true));addEventListener('gamepaddisconnected',()=>{kolKontrol=0});
 function kolOku(){if(window.ArenaTetrixSnakeDuo&&window.ArenaTetrixSnakeDuo.active()){kolOnce={};return}const l=kollar();if(duoNeutral){if(l.some(p=>(p.buttons||[]).some(b=>b&&(b.pressed||b.value>.35))||(p.axes||[]).some(a=>Math.abs(a)>.35)))return;duoNeutral=false;kolOnce={}}if(!l.length){if(kolVar&&++kolKontrol>30)kolDurum(false);return}kolKontrol=0;if(!kolVar)kolDurum(true);
