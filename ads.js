@@ -32,20 +32,24 @@
   };
   // Signed-in entitlements are authoritative only after the current account's server
   // wallet has been resolved. Guests may receive ads; unknown accounts may not.
-  function reklamHakki(w) {
+  function reklamHakki(w) { var c=reklamErisim(w).code; return c==="allow"||c==="ad-free"?c:"unknown"; }
+  function reklamErisim(w) {
     try {
       var auth = w.firebase && w.firebase.apps && w.firebase.apps.length && w.firebase.auth();
       var user = auth && auth.currentUser;
-      if (!user) return "unknown";
-      if (user.isAnonymous === true) return "allow";
+      if (!user) return {code:"account",message:"Hesap bağlantısı henüz tamamlanmadı. İnterneti ve oturum durumunu kontrol edip yeniden deneyin."};
+      if (user.isAnonymous === true) return {code:"allow"};
       var billing = w.ArenaBillingLicense || w.ArenaBillingLicenseTest;
-      if (!billing || typeof billing.available !== "function" ||
-          typeof billing.adFree !== "function" || billing.available() !== true) return "unknown";
-      return billing.adFree() === true ? "ad-free" : "allow";
-    } catch (e) { return "unknown"; }
+      var access = billing && typeof billing.adEntitlement === "function" ? billing.adEntitlement() : null;
+      if (access === "ad-free" || (billing && typeof billing.available === "function" && billing.available() === true && billing.adFree() === true)) return {code:"ad-free",message:"Hesabınız reklamsız aboneliğe sahip. Reklam ve reklam ödülü kullanılamaz."};
+      if (access === "allow" || (billing && typeof billing.available === "function" && billing.available() === true && typeof billing.adFree === "function" && billing.adFree() === false)) return {code:"allow"};
+      return {code:"entitlement",message:"Reklam hakkı sunucudan doğrulanamadı. İnternet bağlantısını kontrol edip tekrar deneyin."};
+    } catch (e) { return {code:"entitlement",message:"Reklam hakkı doğrulanamadı. Lütfen daha sonra yeniden deneyin."}; }
   }
   function consentGate(adMob, nativeConsent) {
-    var initialized = false, valid = false, pending = null, epoch = 0;
+    var initialized = false, valid = false, pending = null, epoch = 0, reason = "";
+    function deny(text) { reason = text; return false; }
+    function err(e) { return " (" + hataAcikla(e).slice(0,100) + ")"; }
     async function nativeAllows() {
       if (!nativeConsent || typeof nativeConsent.canRequestAds !== "function") return false;
       try { var r = await nativeConsent.canRequestAds(); return r && r.canRequestAds === true; }
@@ -54,21 +58,21 @@
     async function run() {
       var generation = epoch;
       valid = false;
-      if (!adMob || typeof adMob.requestConsentInfo !== "function") return false;
+      if (!adMob || typeof adMob.requestConsentInfo !== "function" || !nativeConsent) return deny("Reklam servisi veya gizlilik bağlantısı hazır değil.");
       try {
         var info = await adMob.requestConsentInfo();
-        if (!info || generation !== epoch) return false;
+        if (!info || generation !== epoch) return deny("Reklam gizlilik durumu güncellendi. Yeniden deneyin.");
         if (info.status === "REQUIRED") {
-          if (!info.isConsentFormAvailable || typeof adMob.showConsentForm !== "function") return false;
+          if (!info.isConsentFormAvailable || typeof adMob.showConsentForm !== "function") return deny("Reklam gizlilik ekranı şu anda alınamadı. Ayarlar bölümünden durumunu kontrol edebilirsiniz.");
           await adMob.showConsentForm();
         }
         var allowed = await nativeAllows();
-        if (generation !== epoch || !allowed) return false;
-        if (!initialized) { await adMob.initialize({ initializeForTesting: true }); initialized = true; }
+        if (generation !== epoch || !allowed) return deny("Reklam gizlilik izni veya gerekli durum doğrulanmadı. Ayarlar → Reklamlar bölümünden mevcut seçenekleri görebilirsiniz.");
+        if (!initialized) { try { await adMob.initialize({ initializeForTesting: true }); initialized = true; } catch(e) { return deny("Test reklam servisi başlatılamadı" + err(e)); } }
         allowed = await nativeAllows();
-        if (generation !== epoch || !allowed) return false;
-        valid = true; return true;
-      } catch (_) { valid = false; return false; }
+        if (generation !== epoch || !allowed) return deny("Reklam gizlilik durumu değişti. Yeniden deneyin.");
+        reason = ""; valid = true; return true;
+      } catch (e) { valid = false; return deny("Reklam gizlilik bilgisi alınamadı. İnterneti kontrol edin" + err(e)); }
     }
     async function ready() {
       if (valid) {
@@ -91,9 +95,9 @@
         return await ready();
       } catch (_) { return false; }
     }
-    return { ready: ready, permits: permits, invalidate: invalidate, privacy: privacy };
+    return { ready: ready, permits: permits, invalidate: invalidate, privacy: privacy, reason: function(){return reason;} };
   }
-  if (typeof module !== "undefined" && module.exports) module.exports = { hataAcikla: hataAcikla, OLAY: OLAY, KOD: KOD, reklamHakki: reklamHakki, consentGate: consentGate };
+  if (typeof module !== "undefined" && module.exports) module.exports = { hataAcikla: hataAcikla, OLAY: OLAY, KOD: KOD, reklamHakki: reklamHakki, reklamErisim: reklamErisim, consentGate: consentGate };
   if (typeof window === "undefined") return;
 
   var C = window.Capacitor;
@@ -118,10 +122,15 @@
       if (old) old.remove();
       var t = document.createElement("div");
       t.id = "arenaAdUnavailableNotice";
+      t.setAttribute?.("role","status"); t.setAttribute?.("aria-live","polite");
       t.textContent = m || "Reklam şu anda kullanılamıyor. Oyuna devam edebilirsiniz.";
       t.style.cssText = "position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483000;max-width:88vw;background:rgba(25,38,65,.96);border:1px solid #527bb0;color:#fff;border-radius:12px;padding:9px 13px;font:600 12px system-ui,sans-serif;text-align:center;pointer-events:none";
       document.body.appendChild(t);
-      setTimeout(function () { t.remove(); }, hep ? 6000 : 2200);
+      if (hep) {
+        t.style.cssText += ";pointer-events:auto;bottom:calc(18px + env(safe-area-inset-bottom));font-size:14px;width:min(86vw,410px);padding:12px";
+        var b = document.createElement("button"); b.textContent = "Tamam"; b.style.cssText="display:block;margin:10px auto 0;padding:7px 20px;border-radius:9px;border:1px solid #9eb5df;background:#24436a;color:white;font-weight:700";
+        b.onclick=function(){t.remove();}; t.appendChild?.(b);
+      } else setTimeout(function () { t.remove(); }, 2200);
     } catch (e) {}
   }
 
@@ -146,7 +155,9 @@
   }
   // Ayarlar ekranı için: son reklam durumu (hesap.js gösterir)
   window.arenaReklamDurum = function () {
-    if (!AdMob) return "AdMob eklentisi bu sürümde yok";
+    if (!AdMob) return "Reklam servisi bu sürümde yok";
+    var access=reklamErisim(window);
+    if(access.code!=="allow") return access.message;
     var v = null; try { v = JSON.parse(localStorage.getItem("arenaReklamSonHata") || "null"); } catch (x) {}
     var ok = 0; try { ok = Number(localStorage.getItem("arenaReklamSonBasari")) || 0; } catch (x) {}
     if (v && v.t > ok) return "Son reklam gelmedi: " + v.m;
@@ -162,6 +173,7 @@
   }
   var consent = consentGate(AdMob, consentBridge);
   window.arenaReklamOnayi = function () { return consent.privacy(); };
+  window.arenaReklamSonNeden = function(){return window.__adHata || "";};
   window.addEventListener("focus", function () { consent.invalidate(); });
   var adBusy = false;
 
@@ -179,7 +191,10 @@
 
   function goster(tur, bitti) {
     var odul = tur === "odul";
-    if (adBusy || reklamHakki(window) !== "allow") { bitti(!odul); return; }
+    var access=reklamErisim(window);
+    if(adBusy) { if(odul) bildir("Bir reklam işlemi zaten devam ediyor. Lütfen bekleyin.",true); bitti(!odul); return; }
+    if(access.code!=="allow") { if(odul){window.__adHata="";hataYaz(access.message);bildir(access.message,true);} bitti(!odul); return; }
+    if(!AdMob){if(odul){window.__adHata="";hataYaz("Reklam servisi hazır değil.");bildir(window.__adHata,true);}bitti(!odul);return;}
     adBusy = true;
     if (AdMob) window.__adHata = "";
     var bitisti = false, kazandi = false, dl = null, zamanAsimi;
@@ -190,26 +205,28 @@
       clearTimeout(zamanAsimi);
       yukleGoster(false);
       if (dl) dl.temizle();
+      if (!ok && odul && !window.__adHata) hataYaz("Reklam tamamlanmadı. Ödül eklenmedi.");
       if (!ok && window.__adHata) bildir("Reklam gelmedi: " + window.__adHata, odul);
       bitti(ok);
     }
     yukleGoster(true);
-    zamanAsimi = setTimeout(function () { if (!window.__adHata) window.__adHata = "zaman aşımı"; son(false); }, 25000);
+    zamanAsimi = setTimeout(function () { if (!window.__adHata) hataYaz("Reklam zaman aşımına uğradı. İnterneti kontrol edip yeniden deneyin."); son(false); }, 25000);
 
     consent.ready().then(async function (approved) {
       if (bitisti) return;
       if (!approved || !await consent.permits() || bitisti || reklamHakki(window) !== "allow") {
+        if(odul && !bitisti) hataYaz(reklamErisim(window).message || consent.reason() || "Reklam gizlilik durumu değişti. Yeniden deneyin.");
         son(!odul); return;
       }
       var o = OLAY[odul ? "odul" : "gecis"], olaylar = {};
       if (odul) olaylar[o.odul] = function () { kazandi = true; };
-      olaylar[o.kapandi] = function () { son(odul ? kazandi : true); };
+      olaylar[o.kapandi] = function () { var ok=odul ? kazandi : true; if(ok) try{localStorage.setItem("arenaReklamSonBasari",String(Date.now()));}catch(_){} son(ok); };
       olaylar[o.yuklenemedi] = function (e) { hataYaz(e); }; // red de gelir; tekrar deneme kararını o verir
       olaylar[o.gosterilemedi] = function (e) { hataYaz(e); son(false); };
       dl = dinle(olaylar);
       var id = odul ? ID_ODUL_TEST : ID_GECIS_TEST;
       async function yukle() {
-        if (bitisti || !await consent.permits() || bitisti || reklamHakki(window) !== "allow") throw Error("Ad eligibility changed");
+        if (bitisti || !await consent.permits() || bitisti || reklamHakki(window) !== "allow") throw Error(reklamErisim(window).message || "Reklam izni değişti. Yeniden deneyin.");
         return odul ? AdMob.prepareRewardVideoAd({ adId: id, isTesting: true }) : AdMob.prepareInterstitial({ adId: id, isTesting: true });
       }
       return dl.hazir.then(function(){ if (bitisti) { dl.temizle(); throw Error("Ad expired"); } return yukle(); }).catch(function (e) {
@@ -219,10 +236,9 @@
         return new Promise(function (r) { setTimeout(r, 2000); }).then(function () { if (bitisti) throw e; window.__adHata = ""; return yukle(); });
       }).then(async function () {
         if (bitisti) return;
-        if (!await consent.permits() || bitisti || reklamHakki(window) !== "allow") { son(!odul); return; }
+        if (!await consent.permits() || bitisti || reklamHakki(window) !== "allow") { if(odul && !bitisti) hataYaz(reklamErisim(window).message || "Reklam gizlilik durumu değişti. Yeniden deneyin."); son(!odul); return; }
         clearTimeout(zamanAsimi); yukleGoster(false); // reklam yüklendi, gösterim süresi sınırsız
         window.__adHata = "";
-        try { localStorage.setItem("arenaReklamSonBasari", String(Date.now())); } catch (x) {}
         return odul ? AdMob.showRewardVideoAd() : AdMob.showInterstitial();
       });
     }).catch(function (e) { hataYaz(e); son(false); });
