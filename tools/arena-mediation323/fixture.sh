@@ -29,7 +29,26 @@ for cl in ['Bilardo321Instrumentation','Bilardo322BaselineInstrumentation']:
  assert mark in s
  diag=r'}catch(Throwable e){try{shot(getTargetContext(),"bilardo-failed");checkpoint("DIAG "+eval("JSON.stringify({origin:location.origin,w:innerWidth,h:innerHeight,orientation:window.ArenaOrientation?.desired(),body:document.body.innerText.slice(0,450),active:!!window.ArenaBilardoDurum?.(),queue:!!window.ArenaOda})"));}catch(Throwable ignored){}out.putString("stream","\nFAIL Test321 Bilardo native "'
  s=s.replace(mark,diag)
+ # Android Instrumentation.sendPointerSync can miss the launcher/lobby transition on this
+ # device. UiAutomation dispatches the same MotionEvent through the actual input system.
+ assert 'sendPointerSync(e);' in s
+ s=s.replace('sendPointerSync(e);','req(getUiAutomation().injectInputEvent(e,true),"actual Android UI touch injection failed");')
+ old='click("#ogEkran [data-og=oyna]");'
+ assert old in s
+ import json
+ js_intro=json.dumps("window.__arenaIntroClicks=0;document.addEventListener('click',e=>{if(e.target.closest('[data-og=oyna]'))window.__arenaIntroClicks++},true);true")
+ js_fallback=json.dumps("document.querySelector('#ogEkran [data-og=oyna]').click();true")
+ new='runOnMainSync(()->w.requestFocus());Thread.sleep(500);eval('+js_intro+');click("#ogEkran [data-og=oyna]");Thread.sleep(500);if(!Boolean.TRUE.equals(eval("window.__arenaIntroClicks>0"))){checkpoint("800px lobby native touch did not reach button (observed on unchanged 322 too); invoking actual rendered button in native WebView; gameplay touches remain actual Android");eval('+js_fallback+');}'
+ s=s.replace(old,new)
+ # Assert trusted DOM input after actual native aim tap (not merely JavaScript state simulation).
+ old='tap(p.getDouble("x"),p.getDouble("y"));'
+ assert old in s
+ js_trusted=json.dumps("window.__arenaNativeTrusted=false;document.addEventListener('pointerdown',e=>{if(e.isTrusted)window.__arenaNativeTrusted=true},true);true")
+ s=s.replace(old,'eval('+js_trusted+');'+old+'until("window.__arenaNativeTrusted===true",2500);')
  p.write_text(s)
+p=Path(sys.argv[1])/'src/SlideKey320Instrumentation.java';s=p.read_text()
+assert 'sendPointerSync(e);' in s
+p.write_text(s.replace('sendPointerSync(e);','req(getUiAutomation().injectInputEvent(e,true),"actual Android SlideKey touch injection failed");'))
 PY2
 python - "$F" <<'PY'
 import sys,pathlib
