@@ -1,4 +1,4 @@
-name: Verify exact Test313 photo-specific native fixture and publish
+name: Verify exact Test313 photo-specific native selectors and publish
 on:
   push:
     branches: [candidate/arena-test-photo-313]
