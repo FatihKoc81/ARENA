@@ -16,13 +16,13 @@ function jwt(clock,changes={},hChanges={}){
 const empty=()=>({version:2,gold:0,diamonds:0,continues:0,goldDebt:0,diamondsDebt:0,receipts:{},spends:{},subscriptions:{},welcome:false});
 const observed=(stamp,ledger=null,subject=uid)=>projectObservedLedger({uid:subject,namespace:'arenaMarketV2LicenseTest',httpStatus:200,sourceRevision:'offline-fixture-etag',observedAt:stamp,ledger});
 function harness(){
- let clock=Date.now(),value=null,reads=0,writes=0,origin='https://localhost';
- const worker=createWorker({now:()=>clock,fetchJwks:async()=>({keys:[key],maxAge:300})});
- const env={ARENA_TEST_AD_ENABLED:'true',ARENA_TEST_AD_UIDS:uid,ARENA_TEST_AD_READER_MODE:'snapshot',ARENA_TEST_ENTITLEMENT_READS:{
+ let clock=Date.now(),value=null,reads=0,writes=0,origin='https://localhost',lookup=async()=>({uid,disabled:false,validSince:'0'});
+ const worker=createWorker({now:()=>clock,fetchJwks:async()=>({keys:[key],maxAge:300}),accountLookup:async(token,apiKey)=>{assert.ok(token.includes('.'));assert.equal(apiKey,'fixture_public_web_key_325');return lookup(token);}});
+ const env={ARENA_TEST_AD_ENABLED:'true',ARENA_TEST_AD_UIDS:uid,ARENA_TEST_FIREBASE_WEB_API_KEY:'fixture_public_web_key_325',ARENA_TEST_AD_READER_MODE:'snapshot',ARENA_TEST_ENTITLEMENT_READS:{
   async get(k,type){reads++;assert.equal(k,await keyForUid(uid));assert.equal(type,'json');return value;},
   async put(){writes++;throw Error('NO WRITES')},async delete(){writes++;throw Error('NO WRITES')}
  }};
- return {env,worker,stamp:()=>clock,advance(ms){clock+=ms},record(x){value=x},counts:()=>({reads,writes}),go({method='GET',url=base,token=jwt(clock),withOrigin=origin,extra={}}={}){
+ return {env,worker,stamp:()=>clock,advance(ms){clock+=ms},record(x){value=x},lookup(fn){lookup=fn},counts:()=>({reads,writes}),go({method='GET',url=base,token=jwt(clock),withOrigin=origin,extra={}}={}){
   const headers={...(token?{Authorization:'Bearer '+token}:{}),...(withOrigin?{Origin:withOrigin}:{}),...extra};
   return worker.fetch(new Request(url,{method,headers}),env);
  }};
@@ -41,6 +41,14 @@ test('signed current Google Firebase test user only; blank, expired, bad provide
   const r=await h.go({token});assert.equal(r.status,401);assert.equal((await r.json()).error,'authentication');
  }
  let r=await h.go({token:jwt(now,{sub:other})});assert.equal(r.status,403);assert.equal((await r.json()).error,'license_tester_required');assert.deepEqual(h.counts(),{reads:0,writes:0});
+});
+test('current official account lookup must match UID and reject revoked, disabled or unavailable user before reader',async()=>{
+ const h=harness();h.record(observed(h.stamp()));
+ for(const account of [null,{uid:other,disabled:false,validSince:'0'},{uid,disabled:true,validSince:'0'},{uid,disabled:false,validSince:String(Math.floor(h.stamp()/1000))},{uid,disabled:false}]){
+  h.lookup(async()=>account);assert.equal((await h.go()).status,401);
+ }
+ h.lookup(async()=>{throw Error('lookup unavailable')});assert.equal((await h.go()).status,502);
+ assert.deepEqual(h.counts(),{reads:0,writes:0});
 });
 test('allowlist alone or missing/stale/wrong UID/forged-mode snapshot never makes eligible',async()=>{
  const h=harness();let r=await h.go();assert.equal(r.status,503);
