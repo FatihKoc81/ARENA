@@ -17,7 +17,7 @@
 
   const css = document.createElement("style");
   css.textContent = `
-  #isEkran:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"top top" ". ." "target target" "timer timer" "log log" "numbers numbers" "ops ops" "message message" "undo next" ". .";grid-template-rows:auto minmax(0,1fr) auto auto minmax(52px,72px) auto auto minmax(22px,auto) auto minmax(0,.42fr);gap:clamp(6px,1.3vh,11px);box-sizing:border-box;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#23365c 0%,#111d36 45%,#0a1328 100%);border:1px solid #536e9b;border-radius:28px;padding:clamp(10px,1.8vh,17px) clamp(12px,4vw,20px);box-shadow:0 12px 32px #02071580}
+  #isEkran:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"top top" ". ." "target target" "timer timer" "log log" "numbers numbers" "ops ops" "message message" "undo next" ". .";grid-template-rows:auto minmax(0,1fr) auto auto minmax(52px,72px) auto auto minmax(22px,auto) auto minmax(0,.42fr);gap:clamp(6px,1.3vh,11px);box-sizing:border-box;position:fixed!important;left:0!important;right:0!important;width:100%!important;max-width:none!important;margin:0!important;z-index:59;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#23365c 0%,#111d36 45%,#0a1328 100%);border:1px solid #536e9b;border-radius:28px;padding:clamp(10px,1.8vh,17px) clamp(12px,4vw,20px);box-shadow:0 12px 32px #02071580}
   #isEkran .isUst{grid-area:top;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#d2dbef;font-size:clamp(14px,4vw,18px);font-weight:700;text-align:left}
   #isEkran #isPuan{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:clamp(11px,3.4vw,14px);font-weight:800;padding:7px 10px;background:#283958;border:1px solid #586b89;border-radius:999px;color:#ffe4a1}
   #isEkran .isHedef{grid-area:target;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#aab9d2;font-size:13px;letter-spacing:.06em;font-weight:700;text-transform:uppercase;background:linear-gradient(150deg,#243858,#14233f);border:1px solid #3b567d;border-radius:18px;padding:clamp(8px,1.5vh,16px) 10px;line-height:1.25}
@@ -40,6 +40,8 @@
   #isEkran #isYeni{background:linear-gradient(150deg,#385885,#263e64);border-color:#647fab;color:#fff}
   #isEkran #isGeri:disabled{opacity:.43}
   @media(max-height:560px){#isEkran:not(.hidden){gap:4px;padding:6px 10px;overflow:auto;grid-template-areas:"top top" "target target" "timer timer" "log log" "numbers numbers" "ops ops" "message message" "undo next";grid-template-rows:auto auto auto minmax(22px,1fr) auto auto minmax(22px,auto) auto}#isEkran .isHedef{padding:4px}#isEkran .isHedef b{font-size:33px}#isEkran .isGrid button,#isEkran .isIsl button{height:44px}#isEkran #isGeri,#isEkran #isYeni{height:44px;min-height:44px}}
+  html.is-kilit body>#ana{display:none!important}
+  html.is-kilit.az-home body>h1{display:grid!important;position:fixed!important;top:0!important;left:0!important;right:0!important;z-index:60!important;margin:0!important}
   html.is-kilit,html.is-kilit body{overflow:hidden!important;overscroll-behavior:none!important;height:100%!important}
   `;
   document.head.append(css);
@@ -192,9 +194,10 @@
   // Keep the existing fixed ARENA header, while using the entire remaining viewport.
   function yerlestir() {
     if (ekran.classList.contains("hidden")) return;
-    ekran.style.top = "0px";
-    const ust = ekran.getBoundingClientRect().top + window.scrollY;
-    ekran.style.height = Math.max(300, window.innerHeight - ust - 12) + "px";
+    const baslik = document.querySelector("body>h1"), r = baslik && baslik.getBoundingClientRect();
+    const ust = r && r.height > 0 && r.bottom < window.innerHeight / 3 ? Math.max(0, r.bottom) : 58;
+    ekran.style.setProperty("top", ust + "px", "important");
+    ekran.style.height = Math.max(0, window.innerHeight - ust - 12) + "px";
   }
   function kilitle() {
     const ac = !ekran.classList.contains("hidden");

@@ -1,4 +1,4 @@
-name: ARENA Test 1.0.315 - Yapboz touch, Hedef Sayı and Hemen Oyna
+name: ARENA Test 1.0.315 - fixed viewport, touch and quickmatch
 on:
   push:
     branches: [candidate/arena-test-input-315]
