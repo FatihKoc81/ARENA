@@ -60,6 +60,16 @@ public final class ArenaUnityTestApplication extends android.app.Application {
 }
 `);
 // Native fail-closed protection, independent of trusted web assets.
+// The plugin is its own Gradle module; app dependencies alone are not on its compile classpath.
+mutate('node_modules/@capacitor-community/admob/android/build.gradle',s=>s+`
+dependencies {
+ implementation 'com.google.android.gms:play-services-ads:25.6.0'
+ implementation 'com.unity3d.ads:unity-ads:4.22.0'
+ implementation 'com.google.ads.mediation:unity:4.22.0.0'
+ implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+}
+configurations.configureEach { exclude group: 'com.google.android.libraries.ads.mobile.sdk', module: 'ads-mobile-sdk' }
+`);
 const plugin='node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/AdMob.java';
 mutate(plugin,s=>{
  const method=(name,body)=>{
@@ -85,7 +95,7 @@ mutate(plugin,s=>{
         return true;
     }
     public static final JSArray EMPTY_TESTING_DEVICES`);
- method('initialize','if (!arenaTestAllowed(call) || !Boolean.TRUE.equals(call.getBoolean("initializeForTesting",false))) { if (Boolean.FALSE.equals(call.getBoolean("initializeForTesting",false))) call.reject("ARENA test only"); return; }');
+ method('initialize','if (!arenaTestAllowed(call)) return; if (!Boolean.TRUE.equals(call.getBoolean("initializeForTesting",false))) { call.reject("ARENA test only"); return; }');
  // Wait until the actual GMA initialization callback, then recheck native consent.
  const old='public void onInitializationComplete(InitializationStatus initializationStatus) {}';
  if(!s.includes(old))throw Error('Unexpected AdMob initialization callback');
