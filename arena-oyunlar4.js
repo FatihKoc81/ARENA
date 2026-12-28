@@ -548,7 +548,7 @@
     var g = govde(); if (g) g.classList.add("o4");
     var kap = kok().querySelector(".o4-tuval"), cv = kap.querySelector("canvas"), ctx = cv.getContext("2d");
     var t = { kap: kap, cv: cv, ctx: ctx, w: 0, h: 0 };
-    t.boyut = function () { var r = kap.getBoundingClientRect(), d = Math.min(2, W.devicePixelRatio || 1); t.w = Math.max(1, r.width); t.h = Math.max(1, r.height); cv.width = Math.round(t.w * d); cv.height = Math.round(t.h * d); ctx.setTransform(d, 0, 0, d, 0, 0); };
+    t.boyut = function () { var r = kap.getBoundingClientRect(); t.w = Math.max(1, r.width); t.h = Math.max(1, r.height); var d = id === "bilardo" ? Math.min(3, W.devicePixelRatio || 1, Math.sqrt(2300000/(t.w*t.h))) : Math.min(2, W.devicePixelRatio || 1); t.dpr=d; cv.width = Math.round(t.w * d); cv.height = Math.round(t.h * d); ctx.setTransform(d, 0, 0, d, 0, 0); };
     t.boyut();
     return t;
   }
@@ -1020,7 +1020,7 @@
     menu: [162, 87, 63], falso: [2241, 87, 63], falsoTop: [2241, 88, 35], stand: [30, 515, 280, 525],
     kapsul: [[357, 57, 330, 66], [1714, 57, 330, 66]], puan: [[705, 50, 118, 65], [1576, 50, 120, 65]], ad: [[648, 30], [1772, 30]],
     avatar: [[837, 15, 146, 130], [1417, 15, 145, 130]], plaka: [1062, 38, 276, 92],
-    boru: [2145, 380, 945, 38], guc: [318, 300, 600, 30] };
+    boru: [2145, 380, 945, 38], guc: [265, 300, 600, 48] };
   var blZemin = null;
   function blZeminYukle() {
     if (blZemin) return; blZemin = new Image(); blZemin.decoding = "async";
@@ -1162,8 +1162,8 @@
       '<button class="blx-b blx-menu" data-a="blAyar" aria-label="Menü"></button>' +
       '<button class="blx-b blx-falso" data-a="blFalso" aria-label="Vuruş noktası"></button>');
     var rk = kok(); if (rk) rk.classList.add("blx");
-    bl.t = t; t.dpr = Math.min(2, W.devicePixelRatio || 1);
-    var mod = null, bas = null, pid = null, dragged = false;
+    bl.t = t;
+    var mod = null, bas = null, pid = null, dragged = false, edgeSign = 1;
     t.cv.style.touchAction = "none";
     function nokta(e) { var r = t.cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
     function sirada() { return !!(bl && bl.t === t && aktif("bilardo") && bl.durum === "nisan" && bl.sira === 0 && !bl.bitti && !bl.izle && !bl.top[0].cep && !bl.t.kap.querySelector(".blx-pen")); }
@@ -1171,7 +1171,17 @@
     function modYaz(v) { mod = v; if (bl && bl.t === t) bl.input = v || ""; }
     function temizle() { var eskiPid = pid; pid = null; modYaz(null); dragged = false; if (eskiPid !== null) try { if (t.cv.hasPointerCapture(eskiPid)) t.cv.releasePointerCapture(eskiPid); } catch (_) {} }
     // Left meter owns its own broad hit-zone; the cue pull remains available.
-    function metrede(p) { var d = bl.d, a = d.g(BLG.guc[0], BLG.guc[1]), m = Math.max(19, 60 * d.k); return Math.abs(p.x-a.x) < m && p.y >= a.y-m && p.y <= a.y+BLG.guc[2]*d.k+m; }
+    function metrede(p) { var d = bl.d, a = d.g(BLG.guc[0], BLG.guc[1]), m = Math.max(24, 74 * d.k); return Math.abs(p.x-a.x) <= m && p.y >= a.y-m && p.y <= a.y+BLG.guc[2]*d.k+m; }
+    // The right-hand margin, including the very last visible pixel, is a
+    // dedicated steering surface, never a power trigger. Choose the side of
+    // the current cue once for this gesture; crossing angles cannot flip it.
+    function sagKenar(p,d){return p.x>=d.x+BL_H*d.s+Math.max(2,BL_R*d.s*.6)||p.x>=t.w-Math.max(22,t.w*.035);}
+    function kenarNisan(p,ilk){
+      var q=blFizige(p.x,p.y),b=bl.top[0],dx=q.x-b.x,dy=q.y-b.y,len=Math.hypot(dx,dy);
+      if(len<BL_R*.8)return;
+      if(ilk)edgeSign=bl.aim&&dx*bl.aim.dx+dy*bl.aim.dy<0?-1:1;
+      bl.aim={dx:edgeSign*dx/len,dy:edgeSign*dy/len};
+    }
     function istekada(p) {
       if (!bl.aim) return false; var b = blEkrana(bl.top[0].x, bl.top[0].y), ux = bl.aim.dy, uy = -bl.aim.dx;
       var vx = p.x - b.x, vy = p.y - b.y, boy = vx * ux + vy * uy, yan = Math.abs(vx * -uy + vy * ux);
@@ -1186,6 +1196,7 @@
       if (pid !== null || e.isPrimary === false || (e.pointerType === "mouse" && e.button !== 0) || !bl || bl.t !== t || !bl.d) return;
       var p = nokta(e), d = bl.d, st = d.stand;
       if (sirada() && metrede(p)) { modYaz("guc"); bl.guc = 0; }
+      else if (sirada() && sagKenar(p,d)) { modYaz("kenar"); kenarNisan(p,true); }
       else if (sirada() && istekada(p)) { modYaz("cek"); bl.guc = 0; }
       else if (p.x >= st.x && p.x <= st.x + st.w && p.y >= st.y && p.y <= st.y + st.h && bl.durum === "nisan") modYaz("stand");
       else if (sirada() && p.x >= d.x - BL_R*d.s*2 && p.x <= d.x+BL_H*d.s+BL_R*d.s*2 &&
@@ -1202,6 +1213,7 @@
       }
       if (!sirada()) return;
       if (mod === "guc" || mod === "cek") bl.guc = gucHesapla(p);
+      else if (mod === "kenar" && dragged) kenarNisan(p,false);
       else if (dragged) blNisan(p, false);
       if (e.cancelable) e.preventDefault();
     });
@@ -1211,6 +1223,7 @@
       if (eskiMod === "stand" && !dragged && Math.hypot(p.x-bas.x,p.y-bas.y) < 14) { temizle(); if (bl && bl.t===t && bl.durum==="nisan") blIstekaPanel(); return; }
       if (nisan && (eskiMod === "guc" || eskiMod === "cek")) g = gucHesapla(p);
       if (nisan && eskiMod === "nisan" && dragged) blNisan(p,false);
+      if (nisan && eskiMod === "kenar") kenarNisan(p,false);
       temizle();
       if (nisan && g >= 0.05 && bl.aim) {
         bl.guc = g; blAt(bl.aim.dx, bl.aim.dy, g, bl.falso[0], bl.falso[1], bl.on ? blOnVur : null);
@@ -1267,7 +1280,7 @@
   function blDongu(z) {
     if (!aktif("bilardo") || !bl || !bl.t || !document.contains(bl.t.cv)) return;
     var dt = bl.son ? Math.min(0.1, (z - bl.son) / 1000) : 0.016; bl.son = z;
-    if (bl.t.w !== bl.t.kap.clientWidth || bl.t.h !== bl.t.kap.clientHeight) { bl.t.boyut(); bl.t.dpr = Math.min(2, W.devicePixelRatio || 1); }
+    if (Math.abs(bl.t.w - bl.t.kap.clientWidth) > .6 || Math.abs(bl.t.h - bl.t.kap.clientHeight) > .6) bl.t.boyut();
     if (bl.durum === "hareket") {
       bl.acc = (bl.acc || 0) + dt; var n = 0;
       while (bl.acc >= BL_ADIM && n < 90) { BLF.adim(bl.top, BL_ADIM, bl.vurus, blSes); bl.acc -= BL_ADIM; n++; if (BLF.durdu(bl.top)) break; }
@@ -1344,7 +1357,7 @@
     return { t: Math.max(0, t), nx: nx, ny: ny };
   }
   function blCizgi(c, a, b, w, renk) { var A_ = blEkrana(a.x, a.y), B_ = blEkrana(b.x, b.y); c.strokeStyle = renk; c.lineWidth = w; c.beginPath(); c.moveTo(A_.x, A_.y); c.lineTo(B_.x, B_.y); c.stroke(); }
-  function blKlavuzCizgi(c,a,b,w,renk) { blCizgi(c,a,b,w+1.15,"#121820ce"); blCizgi(c,a,b,w,renk || "#fff"); }
+  function blKlavuzCizgi(c,a,b,w,renk) { blCizgi(c,a,b,w+Math.max(1.65,BL_R*bl.d.s*.24),"#10100e"); blCizgi(c,a,b,w,renk || "#fff"); }
   function blKlavuzUc(a, dx,dy, max,haric) {
     var bant=blBantTemas(a.x,a.y,dx,dy), top=blIlkTemas(a.x,a.y,dx,dy,haric), t=Math.max(0,Math.min(max,bant.t,top?top.t:Infinity));
     return {x:a.x+dx*t,y:a.y+dy*t};
@@ -1356,8 +1369,8 @@
     if (!vur || vur.t>=bant.t) return k;
     var B=vur.b, nx=B.x-uc.x, ny=B.y-uc.y, d=Math.hypot(nx,ny)||1; nx/=d; ny/=d;
     var cos=Math.max(0,A_.dx*nx+A_.dy*ny), tx=A_.dx-nx*cos, ty=A_.dy-ny*cos, td=Math.hypot(tx,ty);
-    k.hedef=B.n; k.topBas={x:B.x,y:B.y}; k.topUc=blKlavuzUc(k.topBas,nx,ny,BL_R*(1.1+3.2*cos),[B.n]);
-    if(td>0.04) k.beyazUc=blKlavuzUc(uc,tx/td,ty/td,BL_R*(1.0+3.4*td),[B.n]);
+    k.hedef=B.n; k.topBas={x:B.x,y:B.y}; k.topUc=blKlavuzUc(k.topBas,nx,ny,BL_R*(2.0+4.8*cos),[B.n]);
+    if(td>0.04) k.beyazUc=blKlavuzUc(uc,tx/td,ty/td,BL_R*(1.8+5.0*td),[B.n]);
     var gr=bl.grup[bl.sira], temiz=gr&&!bl.top.some(function(x){return !x.cep&&blRenk(x.n)===gr;});
     k.yanlis=gr?(blRenk(B.n)!==gr&&!(B.n===8&&temiz)):B.n===8;
     return k;
@@ -1430,12 +1443,12 @@
     var b0=bl.top[0], aimVar=bl.aim&&!b0.cep&&!bl.bitti&&(bl.durum==="nisan"||bl.durum==="vurus")&&(bl.sira===0?!bl.izle:!bl.on);
     bl.kilavuz = aimVar ? blKlavuz() : null;
     if(bl.kilavuz){
-      var K=bl.kilavuz, lw=Math.max(.85,Math.min(1.6,BL_R*s*.17)), G=blEkrana(K.uc.x,K.uc.y), rr=BL_R*s;
+      var K=bl.kilavuz, lw=Math.max(1.35,Math.min(2.35,BL_R*s*.27)), G=blEkrana(K.uc.x,K.uc.y), rr=BL_R*s;
       c.lineCap="round"; c.lineJoin="round";
-      blKlavuzCizgi(c,K.bas,K.uc,lw,"#f6fffa");
-      if(K.topUc)blKlavuzCizgi(c,K.topBas,K.topUc,lw*0.84,"#f6fffa");
-      if(K.beyazUc)blKlavuzCizgi(c,K.uc,K.beyazUc,lw*0.84,"#f6fffa");
-      c.beginPath();c.arc(G.x,G.y,rr,0,7);c.lineWidth=lw+1.15;c.strokeStyle="#101820d9";c.stroke();c.lineWidth=lw;c.strokeStyle=K.yanlis?"#ff4149":"#f6fffa";c.stroke();
+      blKlavuzCizgi(c,K.bas,K.uc,lw,"#ffffff");
+      if(K.topUc)blKlavuzCizgi(c,K.topBas,K.topUc,lw*.9,"#ffffff");
+      if(K.beyazUc)blKlavuzCizgi(c,K.uc,K.beyazUc,lw*.9,"#ffffff");
+      c.beginPath();c.arc(G.x,G.y,rr,0,7);c.lineWidth=lw+Math.max(1.65,rr*.24);c.strokeStyle="#10100e";c.stroke();c.lineWidth=lw;c.strokeStyle=K.yanlis?"#ff4149":"#ffffff";c.stroke();
       if(K.yanlis){c.lineWidth=Math.max(1.2,lw);c.strokeStyle="#ff4149";c.beginPath();c.moveTo(G.x-rr*.58,G.y+rr*.58);c.lineTo(G.x+rr*.58,G.y-rr*.58);c.stroke();}
     }
     // toplar
@@ -1472,7 +1485,7 @@
   // Visible left pull-down meter: idle marker, increasing yellow→orange→red
   // during a single captured drag. The guide/cue and meter use the same power.
   function blGucCiz(c) {
-    var o=bl.d,k=o.k,g=Math.max(0,Math.min(1,bl.guc||0)),a=BLG.guc,p0=o.g(a[0],a[1]),hh=a[2]*k,ww=Math.max(11,a[3]*k),aktifGuc=bl.durum==="nisan"&&bl.sira===0&&!bl.bitti&&!bl.izle;
+    var o=bl.d,k=o.k,g=Math.max(0,Math.min(1,bl.guc||0)),a=BLG.guc,p0=o.g(a[0],a[1]),hh=a[2]*k,ww=Math.max(14,a[3]*k),aktifGuc=bl.durum==="nisan"&&bl.sira===0&&!bl.bitti&&!bl.izle;
     c.save();c.globalAlpha=aktifGuc||g>0?1:.45;
     c.fillStyle="#080d17dd";blYuvarlak(c,p0.x-ww/2,p0.y,ww,hh,Math.min(ww/2,5*k));c.fill();
     c.lineWidth=Math.max(1.15,3*k);c.strokeStyle=blAltinGr(c,p0.x-ww,p0.y,p0.x+ww,p0.y+hh);c.stroke();
@@ -1599,25 +1612,29 @@
   }
   function blPanel(html, sinif) { var k = bl.t.kap.querySelector(".blx-pen"); if (k) k.remove(); if (!html) return; k = document.createElement("div"); k.className = "blx-pen" + (sinif ? " " + sinif : ""); k.innerHTML = html; bl.t.kap.appendChild(k); return k; }
   function blFalsoPanel() {
-    var k=blPanel('<div class="blx-sp-bas">Vuruş noktası (falso)</div><div class="blx-spt" role="slider" aria-label="Beyaz top vuruş noktası"><i></i></div><div class="blx-sp-buttons"><button class="blx-spo" data-a="blSifir">Ortala</button><button class="blx-spo" data-a="blKapa">Tamam</button></div>',"blx-sp");
-    var top=k.querySelector(".blx-spt"),pid=null;
-    k.querySelectorAll(".blx-spo").forEach(function(btn){function komut(e){if(e.type==="pointerup"&&e.isPrimary===false)return;e.stopPropagation();if(e.cancelable)e.preventDefault();if(btn.dataset.a==="blKapa")blPanel("");else {bl.falso=[0,0];blFalsoGoster();}}btn.addEventListener("pointerup",komut);btn.addEventListener("click",komut);});
+    var k=blPanel('<div class="blx-sp-bas">Vuruş noktası (falso)</div><div class="blx-spt" role="slider" aria-label="Beyaz top vuruş noktası; dokunup bırakınca seçilir"><i></i></div><div class="blx-sp-buttons"><button class="blx-spo" data-a="blSifir">Ortala</button><button class="blx-spo" data-a="blKapa">Tamam</button></div>',"blx-sp");
+    var top=k.querySelector(".blx-spt"),pid=null,once=null,mac=bl;
+    k.querySelectorAll(".blx-spo").forEach(function(btn){function komut(e){if(e.type==="pointerup"&&e.isPrimary===false)return;e.stopPropagation();if(e.cancelable)e.preventDefault();if(btn.dataset.a==="blSifir")bl.falso=[0,0];blPanel("");}btn.addEventListener("pointerup",komut);btn.addEventListener("click",komut);});
     function sec(e){
       var r=top.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2*BL_FK),y=-(e.clientY-r.top-r.height/2)/(r.height/2*BL_FK),d=Math.hypot(x,y);
       if(d>1){x/=d;y/=d;}bl.falso=[Math.round(x*100)/100,Math.round(y*100)/100];blFalsoGoster();
     }
-    k.addEventListener("pointerdown",function(e){if(e.isPrimary===false||pid!==null||e.target.closest(".blx-spo"))return;
+    k.addEventListener("pointerdown",function(e){if(e.isPrimary===false||pid!==null||bl!==mac||e.target.closest(".blx-spo"))return;
+      if(e.cancelable)e.preventDefault();e.stopPropagation();
       var r=top.getBoundingClientRect();if(Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)>r.width*.56){blPanel("");return;}
-      pid=e.pointerId;sec(e);try{k.setPointerCapture(pid);}catch(_){}if(e.cancelable)e.preventDefault();});
-    k.addEventListener("pointermove",function(e){if(e.pointerId===pid){sec(e);if(e.cancelable)e.preventDefault();}});
-    k.addEventListener("pointerup",function(e){if(e.pointerId===pid){sec(e);pid=null;}});k.addEventListener("pointercancel",function(e){if(e.pointerId===pid)pid=null;});k.addEventListener("lostpointercapture",function(e){if(e.pointerId===pid)pid=null;});
+      once=bl.falso.slice();pid=e.pointerId;sec(e);try{k.setPointerCapture(pid);}catch(_){}
+    });
+    k.addEventListener("pointermove",function(e){if(e.pointerId===pid&&bl===mac){sec(e);if(e.cancelable)e.preventDefault();e.stopPropagation();}});
+    k.addEventListener("pointerup",function(e){if(e.pointerId===pid&&bl===mac){if(e.cancelable)e.preventDefault();e.stopPropagation();sec(e);pid=null;once=null;blPanel("");}});
+    function iptal(e){if(e.pointerId===pid&&bl===mac){pid=null;if(once)bl.falso=once;once=null;blFalsoGoster();}}
+    k.addEventListener("pointercancel",iptal);k.addEventListener("lostpointercapture",iptal);
     blFalsoGoster();
   }
   function blAyarPanel() {
     blPanel('<div class="blx-kutu"><b>Menü</b><div class="ds"><button class="o4-btn" data-a="blKapa">Devam et</button>' +
       (bl.on ? '<button class="o4-btn gri" data-a="onOda">Odaya dön</button>' : '<button class="o4-btn gri" data-a="blYeni">Yeni oyun</button>') +
       '<button class="o4-btn gri" data-a="blIstekaAc">Istaka seç</button><button class="o4-btn gri" data-a="blSesAc">Ses: ' + (bl.ses ? "Açık" : "Kapalı") + '</button><button class="o4-btn gri" data-a="kapat">Çıkış</button></div>' +
-      '<p class="blx-k">Nişan: topa dokun ya da parmağını masada kaydır. Vuruş: beyaz topun arkasındaki ıstakayı geri çek ya da sol taraftan aşağı kaydır, sonra bırak. Vuruş noktası: sağ üstteki beyaz top. Istaka: soldaki standa dokun. Oyun kolu: sol/sağ nişan, yukarı/aşağı veya omuzlar güç, A vur, X falso, Y sıfırla, START menü. İlk soktuğun tür (düz renkli ya da çizgili) senin olur; önce kendi topuna vur, en son siyah 8\'i sok.</p></div>');
+      '<p class="blx-k">Nişan: topa dokun ya da parmağını masada kaydır. Vuruş: beyaz topun arkasındaki ıstakayı geri çek ya da sol taraftan aşağı kaydır, sonra bırak. Vuruş noktası: sağ üstteki beyaz topu aç, falsoyu seçip bırak; panel kendiliğinden kapanır. Sağ kenarda parmağını kaydırarak ıstakayı çevir. Istaka: soldaki standa dokun. Oyun kolu: sol/sağ nişan, yukarı/aşağı veya omuzlar güç, A vur, X falso, Y sıfırla, START menü. İlk soktuğun tür (düz renkli ya da çizgili) senin olur; önce kendi topuna vur, en son siyah 8\'i sok.</p></div>');
   }
   function blIstekaPanel() {
     var k = blPanel('<div class="blx-kutu blx-genis"><b>Istaka seç</b><div class="blx-ist">' + BL_ISTEKA.map(function (x, i) {
@@ -1695,7 +1712,7 @@
     var aim=bl.aim&&{dx:bl.aim.dx,dy:bl.aim.dy}, k=bl.kilavuz;
     return {durum:bl.durum,sira:bl.sira,bot:!bl.on,grup:bl.grup.slice(),guc:bl.guc,falso:bl.falso.slice(),input:bl.input,
       aim:aim,kilavuz:k?JSON.parse(JSON.stringify(k)):null,top:bl.top.map(function(b){return {n:b.n,x:b.x,y:b.y,vx:b.vx,vy:b.vy,cep:!!b.cep,screen:ekran(b.x,b.y)};}),
-      scale:o.s,meter:{x:m.x+r.left,y:m.y+r.top,h:BLG.guc[2]*o.k},field:{x:o.x+r.left,y:o.y+r.top,w:BL_H*o.s,h:BL_W*o.s},
+      scale:o.s,dpr:t.dpr,meter:{x:m.x+r.left,y:m.y+r.top,h:BLG.guc[2]*o.k,w:Math.max(14,BLG.guc[3]*o.k),hit:Math.max(24,74*o.k)},guideWidth: Math.max(1.35,Math.min(2.35,BL_R*o.s*.27)),field:{x:o.x+r.left,y:o.y+r.top,w:BL_H*o.s,h:BL_W*o.s},
       rail:bl.dusen.slice(),railMoving:Object.keys(bl.rail).map(Number),falling:bl.anim.map(function(x){return x.n;}),msg:bl.msg};
   };
 
