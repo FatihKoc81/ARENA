@@ -31,10 +31,13 @@ public final class AdStatus324Instrumentation extends Instrumentation {
  @Override public void onStart(){Bundle out=new Bundle();try{
   Context c=getTargetContext();PackageInfo p=c.getPackageManager().getPackageInfo(c.getPackageName(),0);req(p.getLongVersionCode()==1485&&"1.0.324".equals(p.versionName),"exact candidate");
   a=startActivitySync(new Intent(Intent.ACTION_MAIN).setClassName(c.getPackageName(),"com.fatihkoc.arena.mobile.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));Object bridge=a.getClass().getMethod("getBridge").invoke(a);w=(WebView)bridge.getClass().getMethod("getWebView").invoke(bridge);
-  until("document.readyState==='complete'&&window.ArenaHub&&window.Ekonomi&&window.arenaReklamDurum&&document.querySelector('[data-az=market]')",90000);
-  eval("window.ArenaAuth?.kapat();window.__clicks324=0;document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('button'))window.__clicks324++},true);window.__gold324=Ekonomi.altin();true");
+  until("document.readyState==='complete'&&window.ArenaHub&&window.Ekonomi&&window.arenaReklamDurum&&document.querySelector('[data-header-hotspot=menu]')",90000);
+  eval("window.ArenaAuth?.kapat();ArenaHub.goHome();window.__clicks324=0;document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('button'))window.__clicks324++},true);window.__gold324=Ekonomi.altin();true");
   runOnMainSync(()->w.requestFocus());Thread.sleep(600);
-  click("document.querySelector('[data-az=market]')");
+  until("(()=>{let b=document.querySelector('[data-header-hotspot=menu]'),r=b?.getBoundingClientRect();return !!r&&r.height>10&&r.width>10&&r.top>=0&&b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})()",10000);
+  click("document.querySelector('[data-header-hotspot=menu]')");
+  until("document.querySelector('#arenaMenuUpdatePanel [data-ar-menu-market]')?.getBoundingClientRect().height>10",7000);
+  click("document.querySelector('#arenaMenuUpdatePanel [data-ar-menu-market]')");
   until("document.querySelector('.ek-ov.show .ek-opt')&&document.querySelector('.ek-ov.show').innerText.includes('Reklam izle')",7000);
   Thread.sleep(600);
   click("[...document.querySelectorAll('.ek-ov.show .ek-opt')].find(x=>x.textContent.includes('Reklam izle'))");
@@ -44,7 +47,7 @@ public final class AdStatus324Instrumentation extends Instrumentation {
   Thread.sleep(700);click("document.querySelector('#arenaAdUnavailableNotice button')");
   Thread.sleep(500);click("[...document.querySelectorAll('.ek-ov.show .ek-opt')].find(x=>x.textContent.trim()==='Kapat')");
   until("!document.querySelector('.ek-ov.show')",5000);
-  click("document.querySelector('[data-az=settings]')");
+  click("document.querySelector('[data-header-hotspot=settings]')");
   until("document.querySelector('[data-ags=ads]')",7000);
   click("document.querySelector('[data-ags=ads]')");
   until("document.querySelector('#arenaAdStatus324')&&document.querySelector('[data-ags=ads-privacy]')",7000);
