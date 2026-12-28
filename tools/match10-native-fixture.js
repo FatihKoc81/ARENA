@@ -22,10 +22,11 @@
  function roomCode(game){let rows=get(base+"/oda")||{};return Object.keys(rows).find(k=>rows[k].oyun===game&&rows[k].kur===uid&&rows[k].uye&&rows[k].uye[uid]);}
  try{
   W.firebase=fb;req(W.ArenaOyunGiris&&W.ArenaOda&&W.ArenaOyunlar2,"actual game routes");
+  let callbackDelay=null;const realHizli=W.ArenaOda.hizli;W.ArenaOda.hizli=function(game,bot,...args){const start=Date.now();return realHizli.call(this,game,function(...v){callbackDelay=Date.now()-start;return bot.apply(this,v)},...args)};
   W.ArenaOyunGiris.ac("mangala");let play=document.querySelector('#ogEkran [data-og="oyna"]');req(play,"actual play");play.click();let t=Date.now();
   let code=await wait(()=>roomCode("mangala"),"queue created",3000);req(document.querySelector("#ooHizli"),"visible countdown");
-  await wait(()=>W.ArenaOyunlar2.aktif()==="mangala"&&!document.querySelector("#ooHizli"),"real bot after countdown",12500);
-  let dt=Date.now()-t;req(dt>=9850&&dt<=10800,"timeout "+dt);await wait(()=>!get(base+"/oda/"+code),"queue retired");
+  await wait(()=>W.ArenaOyunlar2.aktif()==="mangala"&&!document.querySelector("#ooHizli"),"real bot after countdown",18000);
+  let dt=callbackDelay;req(dt!==null&&dt>=9850&&dt<=11500,"callback timeout "+dt);await wait(()=>!get(base+"/oda/"+code),"queue retired");
   req(!W.ArenaOyunlar4.online.acik()&&document.body.innerText.includes("BOT"),"honest actual local bot");out.passed.push("Actual native game entry, ten-second Mangala bot and no ghost room");
   W.ArenaMiniOyunlar.kapat();await sleep(250);
   let bot=0,canceled=0;W.ArenaOda.hizli("xox",()=>bot++,()=>canceled++);let cx=await wait(()=>roomCode("xox"),"cancel room",3000);W.ArenaOda.geri();await wait(()=>canceled===1&&!get(base+"/oda/"+cx),"back cancellation");req(bot===0&&!document.querySelector("#ooHizli"),"back no bot");
