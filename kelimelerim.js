@@ -17,22 +17,29 @@
 
   const css = document.createElement("style");
   css.textContent = `
-  #isEkran .isHedef{text-align:center;color:#7f89b8}
-  #isEkran .isHedef b{display:block;font-size:clamp(40px,6.4vh,60px);line-height:1.1;color:#fff}
-  #isEkran .isSure{height:8px;background:#232f4a;border-radius:8px;margin:10px 0;overflow:hidden}
-  #isEkran .isSure i{display:block;height:100%;width:100%;background:#2fbf71;transition:width 1s linear}
-  #isEkran .isGrid{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:10px}
-  #isEkran .isSay button{flex:0 0 calc((100% - 20px) / 3)}
-  #isEkran .isIsl button{flex:0 0 calc((100% - 30px) / 4)}
-  #isEkran .isGrid button{box-sizing:border-box;border:0;border-radius:999px;background:#232f4a;color:#fff;font:inherit;font-size:24px;font-weight:700;line-height:1.2;height:clamp(44px,7vh,64px);padding:0;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer}
-  #isEkran .isGrid button.secili{background:#5c1a1a}
-  #isEkran .isGrid button:disabled{opacity:.3;cursor:default}
-  #isEkran .isLog{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;white-space:pre-line;color:#7f89b8;line-height:1.45;margin-bottom:6px;text-align:center}
-  #isEkran .isMsg{text-align:center;font-weight:700;min-height:24px;margin-bottom:4px}
-  #isEkran .isUst{display:flex;justify-content:space-between;color:#7f89b8;margin-bottom:6px}
-  #isEkran:not(.hidden){display:flex;flex-direction:column;box-sizing:border-box;position:relative;overflow:hidden}
-  #isEkran > *{flex:none}
-  #isEkran > .isLog{flex:1 1 auto}
+  #isEkran:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"top top" ". ." "target target" "timer timer" "log log" "numbers numbers" "ops ops" "message message" "undo next" ". .";grid-template-rows:auto minmax(0,1fr) auto auto minmax(52px,72px) auto auto minmax(22px,auto) auto minmax(0,.42fr);gap:clamp(6px,1.3vh,11px);box-sizing:border-box;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#23365c 0%,#111d36 45%,#0a1328 100%);border:1px solid #536e9b;border-radius:28px;padding:clamp(10px,1.8vh,17px) clamp(12px,4vw,20px);box-shadow:0 12px 32px #02071580}
+  #isEkran .isUst{grid-area:top;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#d2dbef;font-size:clamp(14px,4vw,18px);font-weight:700;text-align:left}
+  #isEkran #isPuan{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:clamp(11px,3.4vw,14px);font-weight:800;padding:7px 10px;background:#283958;border:1px solid #586b89;border-radius:999px;color:#ffe4a1}
+  #isEkran .isHedef{grid-area:target;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#aab9d2;font-size:13px;letter-spacing:.06em;font-weight:700;text-transform:uppercase;background:linear-gradient(150deg,#243858,#14233f);border:1px solid #3b567d;border-radius:18px;padding:clamp(8px,1.5vh,16px) 10px;line-height:1.25}
+  #isEkran .isHedef b{display:block;font-size:clamp(40px,6.6vh,64px);letter-spacing:.01em;line-height:1.12;color:#ffdfa0;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #151a2b}
+  #isEkran .isSure{grid-area:timer;height:7px;background:#243450;border-radius:8px;overflow:hidden}
+  #isEkran .isSure i{display:block;height:100%;width:100%;background:#35c58a;transition:width 1s linear;border-radius:inherit}
+  #isEkran .isLog{grid-area:log;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;white-space:pre-line;color:#b4c3df;font-size:clamp(13px,3.5vw,16px);line-height:1.35;text-align:center;padding:4px 8px;background:#101e35;border:1px solid #293d5d;border-radius:13px}
+  #isEkran .isGrid{display:grid;gap:clamp(7px,2.2vw,11px);margin:0;align-content:center}
+  #isEkran .isSay{grid-area:numbers;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #isEkran .isIsl{grid-area:ops;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #isEkran .isGrid button{box-sizing:border-box;border:1px solid #5676a6;border-radius:16px;background:linear-gradient(160deg,#3d5988,#263b60);color:#fff;font:inherit;font-size:clamp(21px,5.8vw,28px);font-weight:800;font-variant-numeric:tabular-nums;height:clamp(52px,8vh,76px);min-width:0;padding:0 3px;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff19,0 3px 0 #111e35;touch-action:manipulation}
+  #isEkran .isIsl button{height:clamp(48px,6.8vh,62px);border-color:#97783e;background:linear-gradient(155deg,#65512a,#43381f);color:#ffdf9b;font-size:clamp(24px,7vw,31px)}
+  #isEkran .isGrid button.secili{background:linear-gradient(155deg,#e4bd66,#c38d34);border-color:#fff0b4;color:#17213b;box-shadow:0 0 0 2px #ffedb15c}
+  #isEkran .isGrid button:disabled{opacity:.38;cursor:default}
+  #isEkran .isGrid button:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+  #isEkran .isMsg{grid-area:message;text-align:center;font-size:clamp(12px,3.3vw,15px);font-weight:700;min-height:22px;line-height:1.25;overflow:hidden;align-self:center}
+  #isEkran #isGeri{grid-area:undo}
+  #isEkran #isYeni{grid-area:next}
+  #isEkran #isGeri,#isEkran #isYeni{width:100%;min-width:0;min-height:46px;height:clamp(46px,6vh,56px);margin:0;padding:4px 5px;border-radius:14px;border:1px solid #4c668e;background:#223653;color:#edf3ff;font-size:clamp(13px,3.8vw,16px);font-weight:750;white-space:nowrap;touch-action:manipulation;align-self:end}
+  #isEkran #isYeni{background:linear-gradient(150deg,#385885,#263e64);border-color:#647fab;color:#fff}
+  #isEkran #isGeri:disabled{opacity:.43}
+  @media(max-height:560px){#isEkran:not(.hidden){gap:4px;padding:6px 10px;overflow:auto;grid-template-areas:"top top" "target target" "timer timer" "log log" "numbers numbers" "ops ops" "message message" "undo next";grid-template-rows:auto auto auto minmax(22px,1fr) auto auto minmax(22px,auto) auto}#isEkran .isHedef{padding:4px}#isEkran .isHedef b{font-size:33px}#isEkran .isGrid button,#isEkran .isIsl button{height:44px}#isEkran #isGeri,#isEkran #isYeni{height:44px;min-height:44px}}
   html.is-kilit,html.is-kilit body{overflow:hidden!important;overscroll-behavior:none!important;height:100%!important}
   `;
   document.head.append(css);
@@ -41,7 +48,7 @@
   ekran.className = "kart hidden";
   ekran.id = "isEkran";
   ekran.innerHTML = `
-    <div class="isUst"><b>🔢 İşlem Oyunu</b><span id="isPuan">Puan: 0</span></div>
+    <div class="isUst"><b>Hedef Sayı</b><span id="isPuan">Puan: 0</span></div>
     <div class="isHedef">Hedef sayı<b id="isHedef">---</b></div>
     <div class="isSure"><i id="isBar"></i></div>
     <div class="isGrid isSay" id="isSay"></div>
@@ -182,17 +189,12 @@
     ciz();
   }
 
-  // Ekranı sabitle: sayfa kaymaz, kart "Yeni tur" düğmesi yüksekliği kadar aşağı iner ve alta tam sığar
+  // Keep the existing fixed ARENA header, while using the entire remaining viewport.
   function yerlestir() {
     if (ekran.classList.contains("hidden")) return;
-    const y = $("isYeni"), cs = getComputedStyle(y);
-    const KAYMA_ORAN = 0.6; // 1 = "Yeni Tur" düğmesi yüksekliği kadar; küçültürsen kart yukarı çıkar
-    const kayma = Math.round(y.offsetHeight * KAYMA_ORAN); // ortak.js'deki Trilyoner hesabıyla BİREBİR aynı (margin eklenmez)
     ekran.style.top = "0px";
-    ekran.style.height = "auto";
     const ust = ekran.getBoundingClientRect().top + window.scrollY;
-    ekran.style.top = kayma + "px";
-    ekran.style.height = Math.max(300, window.innerHeight - ust - kayma - 12) + "px";
+    ekran.style.height = Math.max(300, window.innerHeight - ust - 12) + "px";
   }
   function kilitle() {
     const ac = !ekran.classList.contains("hidden");

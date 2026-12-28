@@ -195,7 +195,7 @@ nav.addEventListener('click',function(e){
  var b=e.target.closest('[data-az-nav]');if(!b)return;e.preventDefault();var k=b.dataset.azNav;
  if(k==='home'){eveDon();window.scrollTo(0,0);return;}
  if(k==='games'){eveDon();window.scrollTo(0,0);return;}
- if(k==='play')return oyna(sonOyun());
+ if(k==='play'){if(window.ArenaQuickMatch)return window.ArenaQuickMatch.play(b);return window.Ekonomi&&Ekonomi.sor?Ekonomi.sor('Hemen Oyna','Eşleşme verilerine şu anda ulaşılamıyor.',[{t:'Tamam',c:'gri',f:function(){}}]):alert('Eşleşme verilerine şu anda ulaşılamıyor.');}
  if(k==='league')return H.league();
  if(k==='challenge')return H.challenge();
  if(k==='friends'){if(window.ArenaArkadas)return window.ArenaArkadas.panel();if(window.ArenaOda)return window.ArenaOda.ac();return H.soon('Arkadaşlar');}
