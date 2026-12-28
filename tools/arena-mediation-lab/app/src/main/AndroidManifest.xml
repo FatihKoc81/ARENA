@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <!-- Standalone lab: never a replacement for ARENA or a production release. -->
+  <application android:label="ARENA Unity Test Laboratuvarı" android:allowBackup="false" android:supportsRtl="true" android:theme="@style/LabTheme" android:usesCleartextTraffic="false">
+    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>
+    <meta-data android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT" android:value="true"/>
+    <!-- No adapter/measurement auto initialization prior to explicit consent. -->
+    <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup" android:exported="false" tools:node="merge">
+      <meta-data android:name="com.unity3d.services.core.configuration.AdsSdkInitializer" tools:node="remove"/>
+    </provider>
+    <activity android:name=".LabActivity" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>
