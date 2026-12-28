@@ -1,4 +1,4 @@
-name: ARENA Test324 exact final artifact native UI recheck
+name: ARENA Test324 exact artifact actual current home native controls
 on:
   push:
     branches: [candidate/arena-test-ad-status-324]
