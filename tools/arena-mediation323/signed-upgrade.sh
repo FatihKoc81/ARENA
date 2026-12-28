@@ -14,6 +14,10 @@ adb shell 'iptables -I OUTPUT ! -o lo -j REJECT'
 adb shell 'ip6tables -I OUTPUT ! -o lo -j REJECT'
 adb shell 'iptables -C OUTPUT ! -o lo -j REJECT'
 adb shell 'ip6tables -C OUTPUT ! -o lo -j REJECT'
+# Disposable emulator only: prevent unrelated launcher ANR dialogs overlaying the app.
+adb shell settings put global hide_error_dialogs 1
+test "$(adb shell settings get global hide_error_dialogs | tr -d '\r')" = 1
+adb shell am force-stop com.google.android.apps.nexuslauncher || true
 adb install --no-incremental BaseArenaTest.apk
 adb shell dumpsys package "$pkg" > evidence/old-package.txt
 grep -F 'versionCode=1483' evidence/old-package.txt
