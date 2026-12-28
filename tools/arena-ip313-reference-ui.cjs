@@ -1,0 +1,21 @@
+const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(process.env.ARENA_NEW_ROOT||'.');
+const s=http.createServer((q,r)=>{const p=new URL(q.url,'http://localhost').pathname;if(!['/ip-ustasi.html','/ip-ustasi.js','/tank-arena.js','/arena-level313.css'].includes(p))return r.end('<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><button id=b onclick="ArenaTankBattleCity.ac(\'ipUstasi\')">Aç</button><script src="/tank-arena.js"></script></body></html>');r.setHeader('Content-Type',p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'text/html');fs.createReadStream(path.join(root,p)).pipe(r)});
+(async()=>{await new Promise(r=>s.listen(0,'127.0.0.1',r));let b=await chromium.launch({executablePath:process.env.CHROMIUM_BINARY||undefined,headless:true,args:['--no-sandbox']});
+try{let c=await b.newContext({viewport:{width:432,height:960},hasTouch:true,isMobile:true,deviceScaleFactor:1}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(String(e)));await p.goto('http://127.0.0.1:'+s.address().port+'/');await p.evaluate(()=>localStorage.setItem('arenaIpUstasi_v1',JSON.stringify({schema:3,layout:'grid',level:8,highestLevel:8,difficulty:2,records:{'2:7':4}})));await p.locator('#b').click();let f=p.frames().find(x=>x.url().includes('ip-ustasi.html'));if(!f){await p.locator('#arenaIframeLayer iframe').waitFor();f=p.frames().find(x=>x.url().includes('ip-ustasi.html'))}
+await f.waitForFunction(()=>!!window.ArenaIpUstasi);const a=()=>f.evaluate(()=>ArenaIpUstasi.state());let before=await a();console.log('Reference level 8',before.pos,'move limit',before.limit,'crossings',before.crossingCount);
+assert.deepEqual(before.pos.slice(0,2).sort((a,b)=>a-b),[11,19]);assert.equal(before.crossingCount,3);assert.equal(before.limit,9);
+let i=before.pos.indexOf(11),pin=await f.locator('[data-pin="'+i+'"]').boundingBox(),hole=await f.locator('[data-socket="21"]').boundingBox(),cdp=await c.newCDPSession(p);
+const t=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
+let x=pin.x+pin.width/2,y=pin.y+pin.height/2,tx=hole.x+hole.width/2,ty=hole.y+hole.height/2;
+await t('touchStart',x,y);for(let j=1;j<=4;j++){await t('touchMove',x+(tx-x)*j/4,y+(ty-y)*j/4);await p.waitForTimeout(20)}await p.waitForTimeout(70);
+assert.ok(await f.locator('.rope-active path').first().getAttribute('d').then(x=>x.includes(' C')));if(process.env.SCREENSHOT_DIR)await p.screenshot({path:process.env.SCREENSHOT_DIR+'/Ip-Ustasi-313-Drag.png'});
+await t('touchEnd');await p.waitForTimeout(400);let next=await a();assert.equal(next.pos[i],21);assert.equal(next.moves,1);assert.equal(next.crossingCount,3);assert.equal(next.remaining,4);assert.equal(await f.locator('.rope-active').count(),0);assert.equal(await f.locator('#moves').innerText(),'1/9');
+if(process.env.SCREENSHOT_DIR)await p.screenshot({path:process.env.SCREENSHOT_DIR+'/Ip-Ustasi-313-Step.png'});
+await f.locator('#undo').tap();assert.deepEqual((await a()).pos,before.pos);assert.equal((await a()).moves,0);
+await f.locator('#resetTop').tap();assert.deepEqual((await a()).pos,before.pos);
+await f.locator('#hint').tap();let h=(await a()).hint;assert(h);await f.locator('[data-socket="'+h.to+'"]').tap();await p.waitForTimeout(400);assert.equal((await a()).moves,1);
+for(let j=0;j<40&&!(await a()).won;j++){await f.locator('#hint').tap();let h=(await a()).hint;await f.locator('[data-socket="'+h.to+'"]').tap();await p.waitForTimeout(330)}
+await f.locator('#win').waitFor({state:'visible'});assert(await f.locator('#next').evaluate(x=>x.getBoundingClientRect().height>=62));await f.locator('#next').tap();assert.equal((await a()).level,9);assert.equal((await a()).records['2:7'],4);
+await f.goto(f.url());await f.waitForFunction(()=>ArenaIpUstasi.state().level===9);assert.equal((await a()).records['2:7'],4);assert.deepEqual(errs,[]);console.log('PASS reference level 8 actual touch, elastic cord, settle / same 3 intersections, undo/reset, scored solve, larger next, continuation and save');
+}finally{await b.close();s.close()}})().catch(e=>{console.error(e);process.exit(1)});
