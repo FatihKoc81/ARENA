@@ -62,3 +62,58 @@
 @media(max-height:525px){
  #ao2 .rfo-son [data-a="sonraki"],#bek.bk .son [data-a="ileri"],#arenaMiniGames .sdp-perde:not(:has(.zr))>.btn[data-sd="yeni"],#mbk .son>.yo[data-a="yeniSec"],#mbk .son .odl>.devam[data-a="devam"]{min-height:46px!important;padding:8px 12px!important;font-size:16px!important;}
 }
+
+
+/* CSS selector-list fallback for WebViews older than :has() (Android 12).
+   Keep the existing modern result-only rules above and use direct controls
+   here so an unsupported selector cannot invalidate unrelated declarations.
+   Sudoku result button follows its result paragraph; settings button follows
+   a label and remains untouched. Never select navigation/header controls. */
+#arenaMiniGames .mg-sort-win .mg-sort-win-card,
+#ypz .son>div,
+#ao2 .rfo-son>div {
+    box-sizing:border-box!important; width:min(100%,420px)!important;max-width:calc(100vw - 28px)!important;
+    max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;overflow:auto;overscroll-behavior:contain;
+    border-radius:24px!important;color:#f1fbfc!important;border:1px solid #688892!important;
+    background:linear-gradient(145deg,#2a424e,#172938 65%,#13252e)!important;
+    box-shadow:0 18px 50px #001019aa,inset 0 1px #ffffff1a!important;
+}
+#arenaMiniGames .mg-sort-win .mg-sort-win-card button,
+#arenaMiniGames [data-mg="cm-next"],
+#ao2.ryx .ry-panel .ry-next,
+#bek .son [data-a="sonraki"],
+#bek .son [data-a="yeni"],
+#ypz .son [data-a="yeniresim"],
+#ao2 [data-a="kzSonraki"],
+#sDevam:not(.hidden),
+#ao2 .rfo-son [data-a="sonraki"],
+#bek.bk .son [data-a="ileri"],
+#arenaMiniGames .sdp-perde>p+button.btn[data-sd="yeni"],
+#mbk .son>.yo[data-a="yeniSec"],
+#mbk .son .odl>.devam[data-a="devam"] {
+    box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-height:62px!important;
+    padding:12px 16px!important;border-radius:15px!important;border:1px solid #81e5d0!important;
+    background:linear-gradient(180deg,#83e8d1,#45bda6)!important;color:#092d2b!important;
+    font:850 clamp(16px,4.3vw,19px)/1.15 system-ui,sans-serif!important;
+    text-align:center!important;text-shadow:none!important;box-shadow:0 5px 13px #0005!important;
+    transition:filter .15s ease,transform .15s ease;
+}
+#ao2 .rfo-son>div i{color:#ffda79}
+#bek .son [data-a="sonraki"]~button.ik,#bek .son [data-a="yeni"]~button.ik,#bek.bk .son [data-a="ileri"]~button.ik,#ypz .son [data-a="tekrar"]{min-height:48px!important;width:100%!important;color:#d2e5eb!important;background:#2c4653!important;border:1px solid #597681!important;border-radius:13px!important;}
+#arenaMiniGames .sdp-perde>p+button.btn[data-sd="yeni"]~button.btn.ikinci,#mbk .son>.as[data-a="acilis"]{min-height:48px!important}
+@media(max-height:525px){
+#arenaMiniGames .mg-sort-win .mg-sort-win-card button,
+#arenaMiniGames [data-mg="cm-next"],
+#ao2.ryx .ry-panel .ry-next,
+#bek .son [data-a="sonraki"],
+#bek .son [data-a="yeni"],
+#ypz .son [data-a="yeniresim"],
+#ao2 [data-a="kzSonraki"],
+#sDevam:not(.hidden),
+#ao2 .rfo-son [data-a="sonraki"],
+#bek.bk .son [data-a="ileri"],
+#arenaMiniGames .sdp-perde>p+button.btn[data-sd="yeni"],
+#mbk .son>.yo[data-a="yeniSec"],
+#mbk .son .odl>.devam[data-a="devam"]{min-height:46px!important;padding:8px 12px!important;font-size:16px!important;}
+#arenaMiniGames .mg-sort-win .mg-sort-win-card,#ypz .son>div,#ao2 .rfo-son>div{max-height:calc(100vh - 18px)!important;max-height:calc(100dvh - 18px)!important;}
+}

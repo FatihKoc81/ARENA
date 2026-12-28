@@ -1,4 +1,4 @@
-name: ARENA Test 1.0.314 - remaining active game completion controls
+name: ARENA Test 1.0.314 - compatible active game completion controls
 on:
   push:
     branches: [candidate/arena-test-level-314]
@@ -78,8 +78,9 @@ jobs:
           retention-days: 7
   native:
     needs: compile
+    if: github.repository == 'FatihKoc81/ARENA' && github.ref == 'refs/heads/candidate/arena-test-level-314'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
         with:
@@ -188,23 +189,37 @@ jobs:
           F="$RUNNER_TEMP/arena314-fixture"
           adb install --no-incremental "$F/ArenaFixture.apk"
           adb install -t --no-incremental "$F/fixture.apk"
-          timeout 420 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.LevelTransitions314Instrumentation | tee native-gamepad-fixture.txt
+          adb shell wm size 720x1520
+          adb shell wm density 320
+          : >native-gamepad-fixture.txt
+          for mode in raf slide sudoku math; do
+            timeout 10 adb shell am force-stop "$pkg" || true
+            timeout 20 adb shell pm clear "$pkg"
+            timeout 10 adb logcat -b all -c
+            echo "START native actual fixture mode=$mode"
+            set +e
+            timeout -k 10 180 adb shell am instrument -w -r -e mode "$mode" com.fatihkoc.arena.fixture/.LevelTransitions314Instrumentation 2>&1 | tee -a native-gamepad-fixture.txt
+            status=${PIPESTATUS[0]}
+            set -e
+            timeout -k 3 15 adb logcat -b all -d -v threadtime > "native-$mode-logcat.txt" || true
+            if [[ "$status" != 0 ]]; then timeout 10 adb devices -l || true; free -h; ps -eo pid,comm,rss --sort=-rss | head -20; tail -200 "native-$mode-logcat.txt"; exit "$status"; fi
+          done
           grep -F 'Actual Android Raf Eşleştir true completion and next' native-gamepad-fixture.txt
           grep -F 'Actual Android Blok Kaydır true completion and next' native-gamepad-fixture.txt
           grep -F 'Actual Android Sudoku actual auto completion and new game' native-gamepad-fixture.txt
           grep -F 'Actual Android Matematik Bulmaca actual solved, normal reward continue, new game' native-gamepad-fixture.txt
-          grep -F 'PASS Test314 four active completion paths and larger controls, continuation/save.' native-gamepad-fixture.txt
-          grep -F 'INSTRUMENTATION_CODE: -1' native-gamepad-fixture.txt
+          test "$(grep -Fc 'PASS Test314 active completion path and larger controls, continuation/save.' native-gamepad-fixture.txt)" = 4
+          test "$(grep -Fc 'INSTRUMENTATION_CODE: -1' native-gamepad-fixture.txt)" = 4
           ! grep -F 'FAIL Android level transition fixture' native-gamepad-fixture.txt
           SH
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 34
+          api-level: 31
           target: google_apis
           arch: x86_64
           profile: pixel_4
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot-save
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-audio -memory 3072 -cores 4 -no-boot-anim -no-snapshot-save
           script: bash "$RUNNER_TEMP/test314.sh"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -214,6 +229,7 @@ jobs:
             native-gamepad-fixture.txt
             launch.txt
             firebase-init.txt
+            native-*-logcat.txt
           if-no-files-found: ignore
       - name: Discard offline disposable fixture APKs
         if: always()
