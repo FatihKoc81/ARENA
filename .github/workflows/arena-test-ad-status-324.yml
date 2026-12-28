@@ -1,8 +1,11 @@
-name: ARENA Test324 exact ad status and offline regression
+name: ARENA Test324 final strict entitlement and native regression
 on:
   push:
     branches: [candidate/arena-test-ad-status-324]
     paths: ['.github/workflows/arena-test-ad-status-324.yml']
+concurrency:
+  group: arena-adstatus324-candidate
+  cancel-in-progress: true
 permissions:
   contents: read
   actions: read
