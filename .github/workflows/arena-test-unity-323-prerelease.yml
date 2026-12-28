@@ -1,0 +1,37 @@
+name: Publish verified isolated ARENA Test323 prerelease only
+on:
+  push:
+    branches: [candidate/arena-test-unity-323]
+    paths: ['.github/workflows/arena-test-unity-323-prerelease.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA323-signed-test-candidate
+          run-id: 52382614762
+          github-token: ${{ github.token }}
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;36.0.0'
+      - name: Verify exact successful run, APK bytes, original test signer and package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run view 52382614762 --repo "$GITHUB_REPOSITORY" --json conclusion,headSha | jq -e '.conclusion=="success" and .headSha=="5dcb13536b1e580c9987a599041e808c9335d2a5"'
+          sha256sum -c SHA256SUMS
+          echo '0b0fddc38dd2d89d2ab17daa0e366caa2a56e7390c6686cdeab569917d9dcb4a  ArenaTest.apk' | sha256sum -c
+          # Deliberately outside ARENA automatic updater prerelease tag regex.
+          [[ ! 'arena-unity-test-isolated-323' =~ ^arena-test-[a-z0-9-]+-[0-9]+$ ]]
+          B="$ANDROID_HOME/build-tools/36.0.0"
+          "$B/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$B/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1484' versionName='1.0.323'"
+          "$B/zipalign" -c -P 16 4 ArenaTest.apk
+          if gh release view arena-unity-test-isolated-323 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1;then echo 'Tag already exists; never overwrite';exit 1;fi
+          gh release create arena-unity-test-isolated-323 ArenaTest.apk SHA256SUMS --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --target 5dcb13536b1e580c9987a599041e808c9335d2a5 --title 'ARENA Test 1.0.323 - Unity mediation sample-only' --notes 'Separate ARENA Test candidate, Google sample ad units only, Unity test mode enforced, real UMP gate. No live ad delivery or Unity partner fill tested. Original Test signer and offline game/data regression verified. Existing stable Test updater and Google Play unchanged.'
