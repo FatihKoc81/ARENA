@@ -22,7 +22,16 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 adb install --no-incremental "$F/BaseArenaTest.apk"
 adb shell dumpsys package "$pkg" > evidence/old-package.txt
 grep -F 'versionCode=1483' evidence/old-package.txt
+adb install -t --no-incremental "$F/fixture.apk"
+adb shell wm size 720x1600
+adb shell wm density 320
+timeout -k 10 180 adb shell am instrument -w -r -e phase write com.fatihkoc.arena.fixture/.DataRetention323Instrumentation | tee evidence/retention-before.txt
+grep -F 'PASS actual ARENA WebView localStorage write' evidence/retention-before.txt
+grep -F 'INSTRUMENTATION_CODE: -1' evidence/retention-before.txt
 adb install -r --no-incremental "$F/ArenaTest-unsigned.apk"
+timeout -k 10 180 adb shell am instrument -w -r -e phase read com.fatihkoc.arena.fixture/.DataRetention323Instrumentation | tee evidence/retention-after.txt
+grep -F 'PASS actual ARENA WebView localStorage read' evidence/retention-after.txt
+grep -F 'INSTRUMENTATION_CODE: -1' evidence/retention-after.txt
 adb shell dumpsys package "$pkg" > evidence/new-package.txt
 grep -F 'versionCode=1484' evidence/new-package.txt
 for f in 'firstInstallTime=' 'userId='; do
@@ -33,9 +42,6 @@ grep -F 'Status: ok' evidence/launch.txt
 sleep 4
 adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | grep -F "$pkg"
 adb shell pm path com.google.android.gms
-adb install -t --no-incremental "$F/fixture.apk"
-adb shell wm size 720x1600
-adb shell wm density 320
 for t in $TEST_GROUP;do
  adb shell am force-stop "$pkg" || true
  adb shell pm clear "$pkg"
