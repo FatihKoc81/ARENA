@@ -33,3 +33,32 @@
  #arenaMiniGames .mg-sort-win .mg-sort-win-card button,#arenaMiniGames [data-mg="cm-next"],#ao2.ryx .ry-panel .ry-next,#bek .son>div:has([data-a="sonraki"],[data-a="yeni"]) button:first-of-type,#ypz .son [data-a="yeniresim"],#ao2 [data-a="kzSonraki"],#sDevam:not(.hidden){min-height:46px!important;padding:8px 12px!important;font-size:16px!important;}
  #arenaMiniGames .mg-sort-win .mg-sort-win-card,#ao2.ryx .ry-panel:has(.ry-next),#bek .son>div:has([data-a="sonraki"],[data-a="yeni"]),#ypz .son>div:has([data-a="yeniresim"]){max-height:calc(100dvh - 18px)!important;}
 }
+
+/* Test314: remaining active campaign completions. No generic reset, modal
+   settings, card-game hand advance or retired Arcade route is restyled. */
+#ao2 .rfo-son>div:has([data-a="sonraki"]),
+#bek.bk .son>div:has([data-a="ileri"]) {
+  box-sizing:border-box!important; width:min(100%,420px)!important; max-width:calc(100vw - 28px)!important;
+  max-height:calc(100dvh - 24px)!important; overflow:auto; overscroll-behavior:contain;
+  border-radius:24px!important; color:#f1fbfc!important; border:1px solid #688892!important;
+  background:linear-gradient(145deg,#2a424e,#172938 65%,#13252e)!important;
+  box-shadow:0 18px 50px #001019aa,inset 0 1px #ffffff1a!important;
+}
+#ao2 .rfo-son>div:has([data-a="sonraki"]) i{color:#ffda79;}
+#bek.bk .son>div:has([data-a="ileri"]) button.ik{min-height:48px!important;width:100%!important;color:#d2e5eb!important;background:#2c4653!important;border:1px solid #597681!important;border-radius:13px!important;}
+#ao2 .rfo-son [data-a="sonraki"],
+#bek.bk .son [data-a="ileri"],
+#arenaMiniGames .sdp-perde:not(:has(.zr))>.btn[data-sd="yeni"],
+#mbk .son>.yo[data-a="yeniSec"],
+#mbk .son .odl>.devam[data-a="devam"]{
+  box-sizing:border-box!important;width:min(100%,420px)!important;max-width:100%!important;min-height:62px!important;
+  padding:12px 16px!important;border-radius:15px!important;border:1px solid #81e5d0!important;
+  background:linear-gradient(180deg,#83e8d1,#45bda6)!important;color:#092d2b!important;
+  font:850 clamp(16px,4.3vw,19px)/1.15 system-ui,sans-serif!important;
+  text-align:center!important;text-shadow:none!important;box-shadow:0 5px 13px #0005!important;
+}
+#arenaMiniGames .sdp-perde:not(:has(.zr)):has(>.btn[data-sd="yeni"])>.btn.ikinci,
+#mbk .son>.as[data-a="acilis"]{min-height:48px!important}
+@media(max-height:525px){
+ #ao2 .rfo-son [data-a="sonraki"],#bek.bk .son [data-a="ileri"],#arenaMiniGames .sdp-perde:not(:has(.zr))>.btn[data-sd="yeni"],#mbk .son>.yo[data-a="yeniSec"],#mbk .son .odl>.devam[data-a="devam"]{min-height:46px!important;padding:8px 12px!important;font-size:16px!important;}
+}
