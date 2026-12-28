@@ -1,4 +1,4 @@
-name: ARENA Test323 remaining native touch controls and verified signer gate
+name: ARENA Test323 final trusted native touch controls and verified signer gate
 on:
   push:
     branches: [candidate/arena-test-unity-323]
