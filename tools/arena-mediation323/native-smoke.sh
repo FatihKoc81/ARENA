@@ -28,7 +28,14 @@ adb shell wm density 320
 timeout -k 10 180 adb shell am instrument -w -r -e phase write com.fatihkoc.arena.fixture/.DataRetention323Instrumentation | tee evidence/retention-before.txt
 grep -F 'PASS actual ARENA WebView localStorage write' evidence/retention-before.txt
 grep -F 'INSTRUMENTATION_CODE: -1' evidence/retention-before.txt
+adb shell am force-stop "$pkg"
+adb shell "run-as $pkg find app_webview -maxdepth 4 -type f" > evidence/webview-paths-before.txt || true
+timeout -k 10 180 adb shell am instrument -w -r -e phase baseline com.fatihkoc.arena.fixture/.DataRetention323Instrumentation | tee evidence/retention-baseline.txt
+grep -F 'PASS actual ARENA WebView localStorage baseline' evidence/retention-baseline.txt
+grep -F 'INSTRUMENTATION_CODE: -1' evidence/retention-baseline.txt
+adb shell am force-stop "$pkg"
 adb install -r --no-incremental "$F/ArenaTest-unsigned.apk"
+adb shell "run-as $pkg find app_webview -maxdepth 4 -type f" > evidence/webview-paths-after.txt || true
 timeout -k 10 180 adb shell am instrument -w -r -e phase read com.fatihkoc.arena.fixture/.DataRetention323Instrumentation | tee evidence/retention-after.txt
 grep -F 'PASS actual ARENA WebView localStorage read' evidence/retention-after.txt
 grep -F 'INSTRUMENTATION_CODE: -1' evidence/retention-after.txt
