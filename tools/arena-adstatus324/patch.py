@@ -50,7 +50,16 @@ with zipfile.ZipFile(base) as z:
  idx=one(idx,'ekonomi.js?v=20261223-market-preview','ekonomi.js?v=adstatus324')
  idx=one(idx,'ads.js?v=20261218-hata','ads.js?v=adstatus324')
  idx=one(idx,'arena-gamepad-settings.js?v=entry300','arena-gamepad-settings.js?v=adstatus324')
- changes={'AndroidManifest.xml':manifest(z.read('AndroidManifest.xml')),p+'ads.js':newads,p+'arena-gamepad-settings.js':(root/'arena-gamepad-settings.js').read_bytes(),p+'ekonomi.js':es.encode(),p+'arena-billing-license.js':bs.encode(),p+'index.html':idx.encode(),p+'sw.js':one(z.read(p+'sw.js').decode(),'arena-unity323','arena-adstatus324').encode(),p+'guncelleme.js':one(z.read(p+'guncelleme.js').decode(),'var TEST_BUILD = 1484;','var TEST_BUILD = 1485;').encode()}
+ tet=z.read(p+'blok-ustasi.html');tank=z.read(p+'tank-arena.js')
+ assert blob(tet)=='f5d68cd99516f5dc72d63c9e9521c564249c494e'
+ assert blob(tank)=='590975decef3f73c42fe77c68582a1602881da62'
+ ts=tet.decode(); ks=tank.decode()
+ ts=one(ts,"function anaMenu(){if(basladi&&!bitti&&(satir>0||skor>0)){bitti=true;sonucIsle(false)}basladi=false;katman.classList.add('gizli');panel.innerHTML='';modlariKur();sayfaGoster('ana')}","function anaMenu(){if(basladi&&!bitti&&(satir>0||skor>0)){bitti=true;sonucIsle(false)}basladi=false;katman.classList.add('gizli');panel.innerHTML='';if(parent!==window){arenaDon();return}modlariKur();sayfaGoster('ana')}")
+ ts=one(ts,"if(m==='duraklat'){devam();return}if(m==='son'){anaMenu();return}","if(m==='duraklat'){anaMenu();return}if(m==='son'){anaMenu();return}")
+ ts=one(ts,"if(sayfa==='oyun'){if(basladi&&!bitti)duraklatAc();else anaMenu();return}arenaDon()","if(sayfa==='oyun'){anaMenu();return}arenaDon()")
+ ks=one(ks,'blok-ustasi.html?v=pad320&direct=1','blok-ustasi.html?v=back324')
+ idx=one(idx,'tank-arena.js?v=pati322','tank-arena.js?v=back324')
+ changes={'AndroidManifest.xml':manifest(z.read('AndroidManifest.xml')),p+'ads.js':newads,p+'arena-gamepad-settings.js':(root/'arena-gamepad-settings.js').read_bytes(),p+'ekonomi.js':es.encode(),p+'arena-billing-license.js':bs.encode(),p+'index.html':idx.encode(),p+'blok-ustasi.html':ts.encode(),p+'tank-arena.js':ks.encode(),p+'sw.js':one(z.read(p+'sw.js').decode(),'arena-unity323','arena-adstatus324').encode(),p+'guncelleme.js':one(z.read(p+'guncelleme.js').decode(),'var TEST_BUILD = 1484;','var TEST_BUILD = 1485;').encode()}
  assert all(z.read(n)!=v for n,v in changes.items())
  with zipfile.ZipFile(out,'w',allowZip64=False) as o:
   for i in z.infolist():
