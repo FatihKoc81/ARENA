@@ -25,6 +25,14 @@ grep -F 'versionCode=1483' evidence/old-package.txt
 adb install -t --no-incremental "$F/fixture.apk"
 adb shell wm size 720x1600
 adb shell wm density 320
+if [[ "$TEST_GROUP" == *Bilardo321Instrumentation* ]];then
+ # Compare the exact original 322 touchscreen entry route at the same physical/CSS width.
+ adb shell pm clear "$pkg"
+ adb shell wm size 720x1600
+ timeout -k 10 240 adb shell am instrument -w -r -e width 800 com.fatihkoc.arena.fixture/.Bilardo322BaselineInstrumentation | tee evidence/Bilardo322Baseline-800.log || true
+ adb shell am force-stop "$pkg"
+ adb shell pm clear "$pkg"
+fi
 timeout -k 10 180 adb shell am instrument -w -r -e phase write com.fatihkoc.arena.fixture/.DataRetention323Instrumentation | tee evidence/retention-before.txt
 grep -F 'PASS actual ARENA WebView localStorage write' evidence/retention-before.txt
 grep -F 'INSTRUMENTATION_CODE: -1' evidence/retention-before.txt
@@ -55,6 +63,8 @@ run_one(){
  adb shell pm clear "$pkg"
  adb logcat -c
  timeout -k 10 360 adb shell am instrument -w -r "$@" "com.fatihkoc.arena.fixture/.$t" | tee "evidence/$label.log"
+ adb exec-out screencap -p > "evidence/$label.png" || true
+ adb pull "/data/data/$pkg/cache/bilardo-failed.png" "evidence/$label-failed.png" 2>/dev/null || true
  adb logcat -d -s AndroidRuntime:E ArenaMediation323:I FirebaseApp:I > "evidence/$label-logcat.txt"
  grep -F 'INSTRUMENTATION_CODE: -1' "evidence/$label.log"
  grep -F 'PASS ' "evidence/$label.log"
@@ -72,6 +82,10 @@ for t in $TEST_GROUP;do
    adb shell wm size "$((width*2))x$((width*40/9))"
    run_one "$t" "$t-$width" -e width "$width"
   done;;
+ Jigsaw318Instrumentation)
+  adb shell wm size 720x1600
+  run_one "$t" "$t-puzzle"
+  run_one "$t" "$t-match" -e mode match;;
  LevelTransitions314Instrumentation)
   adb shell wm size 720x1520
   for mode in raf slide sudoku math;do run_one "$t" "$t-$mode" -e mode "$mode";done;;
