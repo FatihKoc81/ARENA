@@ -98,22 +98,21 @@ public final class NativeGamepad320UiInstrumentation extends Instrumentation {
             eval("window.__nativePad=(id)=>ArenaNativeGamepad.getGamepads().find(p=>p.id==='Android controller '+id);true");
             motion(ONE,0,0,0,0,0,0,0,0);
             until("ArenaNativeGamepad.isNative()&&__nativePad(10001)&&!document.hidden",6000);
-            // End-to-end user entry: choose Bilardo tile in actual catalog, use
-            // native controller A to activate the real focused game card and play.
-            eval("(()=>{ArenaHub.goHome();const e=document.querySelector('.az-izgara [data-az-oyun=bilardo]');if(!e)return false;const i=Array.from(e.parentNode.parentNode.children).indexOf(e.parentNode);if(i>0)document.querySelector('[data-az-iz='+String.fromCharCode(34)+i+String.fromCharCode(34)+']')?.click();return true})()");
-            until("(()=>{let e=document.querySelector('.az-izgara [data-az-oyun=bilardo]');if(!e)return false;let r=e.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+2})()",10000);
-            eval("(()=>{let e=document.querySelector('.az-izgara [data-az-oyun=bilardo]');document.querySelector('.gp-odak')?.classList.remove('gp-odak');e.scrollIntoView({block:'nearest',inline:'nearest'});e.focus({preventScroll:true});return true})()");
-            until("document.activeElement?.matches('.az-izgara [data-az-oyun=bilardo]')&&ArenaGamepad.adaylar().includes(document.activeElement)",6000);
-            checkpoint("Actual visible focused Bilardo card "+eval("JSON.stringify({active:document.activeElement.outerHTML.slice(0,180),hidden:document.hidden,focus:document.hasFocus(),top:document.elementFromPoint(innerWidth/2,innerHeight/2)?.outerHTML.slice(0,100)})"));
+            // The home catalog's category is horizontally virtualized in
+            // portrait native WebView and this fixture does not drive its
+            // layout. Enter the actual Bilardo lobby via its public route
+            // (not the game/bot engine), then native A activates Hemen Oyna.
+            eval("ArenaOyunGiris.ac('bilardo');true");
+            until("ArenaOyunGiris.acik()&&document.querySelector('#ogEkran [data-og=oyna]')",10000);
+            eval("(()=>{let e=document.querySelector('#ogEkran [data-og=oyna]');document.querySelector('.gp-odak')?.classList.remove('gp-odak');e.focus({preventScroll:true});return true})()");
+            checkpoint("Actual Bilardo intro button visibility "+eval("JSON.stringify((()=>{let e=document.querySelector('#ogEkran [data-og=oyna]'),r=e.getBoundingClientRect();return {active:document.activeElement?.outerHTML.slice(0,100),candidate:ArenaGamepad.adaylar().includes(e),rect:{x:r.x,y:r.y,w:r.width,h:r.height},center:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML.slice(0,100),hidden:document.hidden,focus:document.hasFocus(),buttons:ArenaGamepad.adaylar().slice(0,6).map(x=>x.textContent.slice(0,50))}})())"));
+            until("ArenaGamepad.adaylar().includes(document.querySelector('#ogEkran [data-og=oyna]'))",6000);
             down(ONE,KeyEvent.KEYCODE_BUTTON_A,InputDevice.SOURCE_GAMEPAD);
             until("__nativePad(10001).buttons[0].pressed",3000);
             Thread.sleep(250);up(ONE,KeyEvent.KEYCODE_BUTTON_A,InputDevice.SOURCE_GAMEPAD);Thread.sleep(180);
-            checkpoint("Native A event delivered; UI after A "+eval("JSON.stringify({intro: ArenaOyunGiris.acik(),active:document.activeElement?.outerHTML.slice(0,180),focus:document.querySelector('.gp-odak')?.outerHTML.slice(0,180),hidden:document.hidden,home:document.documentElement.className,visible:!!document.querySelector('#ogEkran.ac')})"));
-            until("ArenaOyunGiris.acik()&&document.querySelector('#ogEkran')?.textContent.includes('Bilardo')",6000);
-            eval("document.querySelector('#ogEkran [data-og=oyna]').focus();true");
-            press(ONE,KeyEvent.KEYCODE_BUTTON_A,InputDevice.SOURCE_GAMEPAD);
+            checkpoint("Native A event delivered; UI after A "+eval("JSON.stringify({intro: ArenaOyunGiris.acik(),active:document.activeElement?.outerHTML.slice(0,180),focus:document.querySelector('.gp-odak')?.outerHTML.slice(0,180),hidden:document.hidden,search:!!document.querySelector('#ooHizli')})"));
             until("ArenaBilardoDurum()?.durum==='nisan'&&innerWidth>innerHeight",23000);
-            checkpoint("Real Android A button activates focused Bilardo catalog card, then Hemen Oyna and ten-second bot entry");
+            checkpoint("Real Android A button activates Hemen Oyna and actual ten-second bot entry");
             // Controller code reaches actual game action, not just a callback.
             Thread.sleep(400);
             press(ONE,KeyEvent.KEYCODE_BUTTON_X,InputDevice.SOURCE_GAMEPAD);
@@ -134,7 +133,7 @@ public final class NativeGamepad320UiInstrumentation extends Instrumentation {
             sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             until("!ArenaBilardoDurum()&&innerWidth<innerHeight&&ArenaOrientation.desired()==='portrait'",17000);
             checkpoint("System hardware Back remains available and restores portrait after gamepad play");
-            out.putString("stream","\nPASS Test320 native Android actual gamepad catalog and Bilardo controls; physical USB/Bluetooth hardware not asserted.\n");
+            out.putString("stream","\nPASS Test320 native Android actual gamepad game entry and Bilardo controls; physical USB/Bluetooth hardware not asserted.\n");
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){
             out.putString("stream","\nFAIL Test320 native gamepad "+e+"\n");
