@@ -42,14 +42,35 @@ grep -F 'Status: ok' evidence/launch.txt
 sleep 4
 adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' | grep -F "$pkg"
 adb shell pm path com.google.android.gms
-for t in $TEST_GROUP;do
+run_one(){
+ t="$1";label="$2";shift 2
  adb shell am force-stop "$pkg" || true
  adb shell pm clear "$pkg"
  adb logcat -c
- timeout -k 10 360 adb shell am instrument -w -r "com.fatihkoc.arena.fixture/.$t" | tee "evidence/$t.log"
- adb logcat -d -s AndroidRuntime:E ArenaMediation323:I FirebaseApp:I > "evidence/$t-logcat.txt"
- grep -F 'INSTRUMENTATION_CODE: -1' "evidence/$t.log"
- grep -F 'PASS ' "evidence/$t.log"
- ! grep -F 'FATAL EXCEPTION' "evidence/$t-logcat.txt"
+ timeout -k 10 360 adb shell am instrument -w -r "$@" "com.fatihkoc.arena.fixture/.$t" | tee "evidence/$label.log"
+ adb logcat -d -s AndroidRuntime:E ArenaMediation323:I FirebaseApp:I > "evidence/$label-logcat.txt"
+ grep -F 'INSTRUMENTATION_CODE: -1' "evidence/$label.log"
+ grep -F 'PASS ' "evidence/$label.log"
+ ! grep -F 'FATAL EXCEPTION' "evidence/$label-logcat.txt"
+}
+for t in $TEST_GROUP;do
+ case "$t" in
+ Bilardo321Instrumentation)
+  for width in 800 960;do
+   adb shell wm size "$((width*9/10))x$((width*2))"
+   run_one "$t" "$t-$width" -e width "$width"
+  done;;
+ SlideKey320Instrumentation)
+  for width in 360 432;do
+   adb shell wm size "$((width*2))x$((width*40/9))"
+   run_one "$t" "$t-$width" -e width "$width"
+  done;;
+ LevelTransitions314Instrumentation)
+  adb shell wm size 720x1520
+  for mode in raf slide sudoku math;do run_one "$t" "$t-$mode" -e mode "$mode";done;;
+ *)
+  adb shell wm size 720x1600
+  run_one "$t" "$t";;
+ esac
 done
 echo 'PASS isolated real Android upgrade and native fixture group'
