@@ -23,7 +23,7 @@ public final class AdStatus324Instrumentation extends Instrumentation {
   while(SystemClock.uptimeMillis()<end){if(Boolean.TRUE.equals(eval("Boolean("+js+")")))return;Thread.sleep(120);}throw new AssertionError("Timeout "+js+" body "+eval("document.body.innerText.slice(0,400)"));
  }
  void click(String expression)throws Exception{
-  JSONObject p=new JSONObject(String.valueOf(eval("(()=>{const b="+expression+";if(!b)return '';b.scrollIntoView({block:'center'});let r=b.getBoundingClientRect();return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2,dpr:devicePixelRatio,hit:b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})})()")));
+  JSONObject p=new JSONObject(String.valueOf(eval("(()=>{const b="+expression+";if(!b)return '';b.scrollIntoView({block:'center'});let r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,d=b.ownerDocument,hit=b.contains(d.elementFromPoint(x,y));if(d!==document){let f=d.defaultView.frameElement.getBoundingClientRect();x+=f.left;y+=f.top;}return JSON.stringify({x,y,dpr:devicePixelRatio,hit})})()")));
   req(p.getBoolean("hit"),"actual button obscured "+expression+" "+p);int[] loc=new int[2];runOnMainSync(()->w.getLocationOnScreen(loc));
   float x=loc[0]+(float)(p.getDouble("x")*p.getDouble("dpr")),y=loc[1]+(float)(p.getDouble("y")*p.getDouble("dpr"));long t=SystemClock.uptimeMillis();
   for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){MotionEvent e=MotionEvent.obtain(t,SystemClock.uptimeMillis(),action,x,y,0);e.setSource(InputDevice.SOURCE_TOUCHSCREEN);req(getUiAutomation().injectInputEvent(e,true),"Android touchscreen injection");e.recycle();Thread.sleep(110);}
@@ -49,6 +49,17 @@ public final class AdStatus324Instrumentation extends Instrumentation {
   click("document.querySelector('[data-ags=ads]')");
   until("document.querySelector('#arenaAdStatus324')&&document.querySelector('[data-ags=ads-privacy]')",7000);
   req(Boolean.TRUE.equals(eval("__clicks324>=6&&document.querySelector('#arenaAdStatus324').textContent.length>10&&Ekonomi.altin()===__gold324")),"visible settings status and no rewards");
-  out.putString("stream","\nPASS Android trusted Market -> Reklam izle -> visible precise failure and inline no reward, accessible Settings -> Reklamlar and privacy option, unchanged balance. Offline only.\n");finish(Activity.RESULT_OK,out);
+  eval("ArenaGamepadSettings.close();true");
+  for(String path:new String[]{"arrow","pause","android-back"}){
+   eval("ArenaHub.launchGame('tetrisPro');true");
+   until("window.__f324?.()||document.querySelector('#arenaIframeLayer iframe')?.contentWindow?.__blok?.durum().sayfa==='oyun'",30000);
+   req(Boolean.TRUE.equals(eval("(()=>{let f=document.querySelector('#arenaIframeLayer iframe');return f?.src.includes('direct=1')&&f.contentWindow.__blok.durum().mod==='klasik'&&f.contentWindow.__blok.durum().sayfa==='oyun'})()")),"original direct Classic launch");
+   Thread.sleep(500);
+   if(path.equals("arrow")) click("document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelector('#geri')");
+   else if(path.equals("pause")){click("document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelector('#dur')");until("document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelector('#katman').dataset.tur==='duraklat'",5000);click("[...document.querySelector('#arenaIframeLayer iframe').contentDocument.querySelectorAll('#panel button')].find(b=>b.textContent.trim().toLocaleLowerCase('tr')==='ana menü')");}
+   else {getUiAutomation().injectInputEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_BACK),true);getUiAutomation().injectInputEvent(new KeyEvent(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_BACK),true);}
+   until("!document.querySelector('#arenaIframeLayer')&&document.querySelector('.az-izgara')?.getBoundingClientRect().width>0&&innerWidth<innerHeight",10000);
+  }
+  out.putString("stream","\nPASS Android trusted Market -> Reklam izle -> visible precise failure and inline no reward, accessible Settings -> Reklamlar and privacy option, unchanged balance; original Tetrix direct Classic, in-game arrow/pause Ana Menü/Android Back all directly return ARENA home. Offline only.\n");finish(Activity.RESULT_OK,out);
  }catch(Throwable e){out.putString("stream","\nFAIL AdStatus324: "+e+"\n");finish(Activity.RESULT_CANCELED,out);}}
 }
