@@ -1,0 +1,54 @@
+package com.fatihkoc.arena.fixture;
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageInfo;
+import android.os.*;
+import android.webkit.WebView;
+import android.view.*;
+import org.json.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicReference;
+
+public final class AdStatus324Instrumentation extends Instrumentation {
+ WebView w;Activity a;
+ @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+ void req(boolean b,String msg){if(!b)throw new AssertionError(msg);}
+ Object eval(String js)throws Exception{
+  CountDownLatch l=new CountDownLatch(1);AtomicReference<String> r=new AtomicReference<>();
+  runOnMainSync(()->w.evaluateJavascript(js,v->{r.set(v);l.countDown();}));req(l.await(15,TimeUnit.SECONDS),"WebView timeout");
+  return new JSONTokener(r.get()==null?"null":r.get()).nextValue();
+ }
+ void until(String js,long ms)throws Exception{
+  long end=SystemClock.uptimeMillis()+ms;
+  while(SystemClock.uptimeMillis()<end){if(Boolean.TRUE.equals(eval("Boolean("+js+")")))return;Thread.sleep(120);}throw new AssertionError("Timeout "+js+" body "+eval("document.body.innerText.slice(0,400)"));
+ }
+ void click(String expression)throws Exception{
+  JSONObject p=new JSONObject(String.valueOf(eval("(()=>{const b="+expression+";if(!b)return '';b.scrollIntoView({block:'center'});let r=b.getBoundingClientRect();return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2,dpr:devicePixelRatio,hit:b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})})()")));
+  req(p.getBoolean("hit"),"actual button obscured "+expression+" "+p);int[] loc=new int[2];runOnMainSync(()->w.getLocationOnScreen(loc));
+  float x=loc[0]+(float)(p.getDouble("x")*p.getDouble("dpr")),y=loc[1]+(float)(p.getDouble("y")*p.getDouble("dpr"));long t=SystemClock.uptimeMillis();
+  for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){MotionEvent e=MotionEvent.obtain(t,SystemClock.uptimeMillis(),action,x,y,0);e.setSource(InputDevice.SOURCE_TOUCHSCREEN);req(getUiAutomation().injectInputEvent(e,true),"Android touchscreen injection");e.recycle();Thread.sleep(110);}
+ }
+ @Override public void onStart(){Bundle out=new Bundle();try{
+  Context c=getTargetContext();PackageInfo p=c.getPackageManager().getPackageInfo(c.getPackageName(),0);req(p.getLongVersionCode()==1485&&"1.0.324".equals(p.versionName),"exact candidate");
+  a=startActivitySync(new Intent(Intent.ACTION_MAIN).setClassName(c.getPackageName(),"com.fatihkoc.arena.mobile.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));Object bridge=a.getClass().getMethod("getBridge").invoke(a);w=(WebView)bridge.getClass().getMethod("getWebView").invoke(bridge);
+  until("document.readyState==='complete'&&window.ArenaHub&&window.Ekonomi&&window.arenaReklamDurum&&document.querySelector('[data-az=market]')",90000);
+  eval("window.ArenaAuth?.kapat();window.__clicks324=0;document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('button'))window.__clicks324++},true);window.__gold324=Ekonomi.altin();true");
+  runOnMainSync(()->w.requestFocus());Thread.sleep(600);
+  click("document.querySelector('[data-az=market]')");
+  until("document.querySelector('.ek-ov.show .ek-opt')&&document.querySelector('.ek-ov.show').innerText.includes('Reklam izle')",7000);
+  Thread.sleep(600);
+  click("[...document.querySelectorAll('.ek-ov.show .ek-opt')].find(x=>x.textContent.includes('Reklam izle'))");
+  until("document.querySelector('#arenaAdUnavailableNotice')&&document.querySelector('.ek-ov.show').innerText.includes('Ödül eklenmedi')",40000);
+  req(Boolean.TRUE.equals(eval("__clicks324>=2&&Ekonomi.altin()===__gold324&&!!localStorage.getItem('arenaReklamSonHata')")),"trusted actual market/notice and no reward");
+  req(Boolean.TRUE.equals(eval("document.querySelector('#arenaAdUnavailableNotice').innerText.length>20")),"precise reason visible");
+  Thread.sleep(700);click("document.querySelector('#arenaAdUnavailableNotice button')");
+  Thread.sleep(500);click("[...document.querySelectorAll('.ek-ov.show .ek-opt')].find(x=>x.textContent.trim()==='Kapat')");
+  until("!document.querySelector('.ek-ov.show')",5000);
+  click("document.querySelector('[data-az=settings]')");
+  until("document.querySelector('[data-ags=ads]')",7000);
+  click("document.querySelector('[data-ags=ads]')");
+  until("document.querySelector('#arenaAdStatus324')&&document.querySelector('[data-ags=ads-privacy]')",7000);
+  req(Boolean.TRUE.equals(eval("__clicks324>=6&&document.querySelector('#arenaAdStatus324').textContent.length>10&&Ekonomi.altin()===__gold324")),"visible settings status and no rewards");
+  out.putString("stream","\nPASS Android trusted Market -> Reklam izle -> visible precise failure and inline no reward, accessible Settings -> Reklamlar and privacy option, unchanged balance. Offline only.\n");finish(Activity.RESULT_OK,out);
+ }catch(Throwable e){out.putString("stream","\nFAIL AdStatus324: "+e+"\n");finish(Activity.RESULT_CANCELED,out);}}
+}
