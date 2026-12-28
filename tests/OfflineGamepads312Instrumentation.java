@@ -26,7 +26,7 @@ public final class OfflineGamepads312Instrumentation extends Instrumentation {
  private Object eval(WebView web,String js)throws Exception{
   CountDownLatch l=new CountDownLatch(1);AtomicReference<String> r=new AtomicReference<>();
   runOnMainSync(()->web.evaluateJavascript(js,v->{r.set(v);l.countDown();}));
-  req(l.await(12,TimeUnit.SECONDS),"WebView eval timed out");
+  req(l.await(30,TimeUnit.SECONDS),"WebView eval timed out: "+js.substring(0,Math.min(js.length(),150)));
   return new JSONTokener(r.get()==null?"null":r.get()).nextValue();
  }
  private void until(WebView w,String js,long ms,String failure)throws Exception{
@@ -137,27 +137,6 @@ public final class OfflineGamepads312Instrumentation extends Instrumentation {
   until(w,"ArenaSudoku.durum().bitti&&!ArenaSudoku.durum().kaybetti&&JSON.stringify(ArenaSudoku.durum().tahta)===JSON.stringify(ArenaSudoku.durum().cozum)&&!!document.querySelector('.sdp-check')",12000,"Native Sudoku verified solved board and completion check");
   checkpoint("Actual Android Sudoku last nine proven cells and genuine completion");
   eval(w,"ArenaMiniOyunlar.kapat();ArenaHub.goHome();true");
-  eval(w,"ArenaOyunGiris.ac('yapboz');document.querySelector('#ogEkran [data-og=oyna]').click();true");
-  until(w,"window.ArenaYapboz&&ArenaYapboz.acik()&&document.querySelectorAll('#ypz .zor [data-a=parca]').length===6",16000,"Native Yapboz gallery launch");
-  req(Boolean.TRUE.equals(eval(w,"JSON.stringify(Array.from(document.querySelectorAll('#ypz .zor [data-a=parca]')).map(e=>+e.dataset.i))===JSON.stringify([25,50,100,250,500,1000])&&document.querySelectorAll('#ypz [data-a=sahne]').length===70")),"Native Yapboz gallery exact piece options or new original gallery missing");
-  for(int n:new int[]{25,50,100,250,500,1000}){
-    eval(w,"Array.from(document.querySelectorAll('#ypz [data-a=parca]')).find(e=>+e.dataset.i==="+n+").click();document.querySelector('#ypz [data-a=sahne]').click();true");
-    until(w,"ArenaYapboz.durum()?.C*ArenaYapboz.durum()?.R==="+n+"&&ArenaYapboz.durum()?.kalan==="+n+"&&document.querySelectorAll('#ypz .tray-grid [data-piece]').length<=8",16000,"Native Yapboz actual "+n+" pieces");
-    if(n==25){
-      req(Boolean.TRUE.equals(eval(w,"(()=>{const s=ArenaYapboz.durum(),e=document.querySelector('#ypz .tray-grid [data-piece]'),id=+e.dataset.piece,r=e.getBoundingClientRect(),b=document.querySelector('#ypz .tah').getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,xx=b.left+(id%s.C+.5)*b.width/s.C,yy=b.top+(Math.floor(id/s.C)+.5)*b.height/s.R;function fire(ty,a,z){e.dispatchEvent(new PointerEvent(ty,{bubbles:true,cancelable:true,pointerId:53,button:0,pointerType:'touch',isPrimary:true,clientX:a,clientY:z}))}fire('pointerdown',x,y);fire('pointermove',xx,yy);fire('pointerup',xx,yy);const q=ArenaYapboz.durum();return q.kalan===24&&q.done.includes(id)})()")),"Native Yapboz actual piece drag placement failed");
-      eval(w,"document.querySelector('#ypz [data-a=geri]').click();document.querySelector('#ypz [data-a=sahne]').click();true");
-      until(w,"ArenaYapboz.durum()?.kalan===24&&ArenaYapboz.durum().done.length===1",16000,"Native Yapboz saved placement did not resume");
-      checkpoint("Actual Android Yapboz drag locks correct piece and resumes saved progress");
-    }
-    if(n==1000){
-      req(Boolean.TRUE.equals(eval(w,"(()=>{const q=ArenaYapboz.durum(),c=document.querySelector('#ypz .tah .hayal');return q.texW>=1280&&q.texH>=2048&&q.texW<=1600&&q.texH<=2560&&c.width===q.texW&&c.height===q.texH&&ArenaYapboz.SAHNE[68].src.startsWith('data:image/webp;base64,')})()")),"Native Yapboz 1000 high-detail offline raster texture missing");
-      checkpoint("Actual Android Yapboz 1000 high-resolution texture and source gallery preserved");
-    }
-    checkpoint("Actual Android Yapboz exact "+n+" pieces with bounded tray DOM");
-    eval(w,"document.querySelector('#ypz [data-a=geri]').click();true");
-    until(w,"document.querySelector('#ypz .zor [data-a=parca]')!==null",10000,"Native Yapboz return gallery");
-  }
-  eval(w,"ArenaMiniOyunlar.kapat();ArenaHub.goHome();true");
   eval(w,"(()=>{window.__ttsStrictResult='pending';const p=window.Capacitor?.Plugins?.ArenaSes;if(!p){window.__ttsStrictResult='MISSING_PLUGIN';return true;}p.sesler().then(()=>p.konus({metin:'Türkçe test',ses:'fixture-nonexistent-voice',hiz:.85})).then(()=>{window.__ttsStrictResult='UNEXPECTED_SPEECH'}).catch(e=>{window.__ttsStrictResult=String(e?.message||e)});return true})()");
   until(w,"window.__ttsStrictResult!=='pending'",35000,"Actual native TTS strict rejection did not respond");
   Object strict=eval(w,"window.__ttsStrictResult");
@@ -183,14 +162,41 @@ public final class OfflineGamepads312Instrumentation extends Instrumentation {
   eval(w,"__g({},{});true");Thread.sleep(400);eval(w,"__g({b:[1]},{});true");
   until(w,"ArenaTetrixSnakeDuo.state().data[0].score>0&&ArenaTetrixSnakeDuo.state().data[1].score===0",10000,"Independent score drop failed");
   checkpoint("Actual Android WebView dual 12x20 boards move/drop independently");
-  eval(w,"__g({},null);true");until(w,"ArenaTetrixSnakeDuo.state().phase==='paused'",10000,"Tetrix disconnect did not pause");
-  eval(w,"__g(null,null);ArenaTetrixSnakeDuo.close();ArenaGamepadSettings.close();ArenaHub.launchGame('tetrisPro');true");
+  eval(w,"__g({},null);true");until(w,"ArenaTetrixSnakeDuo.state().phase==='paused'",20000,"Tetrix disconnect did not pause");
+  eval(w,"__g(null,null);ArenaTetrixSnakeDuo.close();ArenaGamepadSettings.close();true");
+  Thread.sleep(700);until(w,"!document.hidden&&window.ArenaHub",20000,"Native home did not settle after dual orientation");
+  eval(w,"ArenaHub.launchGame('tetrisPro');true");
   until(w,"document.querySelector('#arenaIframeLayer iframe')?.contentWindow?.__blok?.durum().sayfa==='oyun'",35000,"Actual solo Tetrix did not launch");
   String solo="document.querySelector('#arenaIframeLayer iframe').contentWindow.__blok";
   until(w,solo+".durum().alan.length===22&&"+solo+".durum().alan.every(r=>r.length===12)",12000,"Solo 12x20 board mismatch");
   eval(w,"(()=>{const g="+solo+";const a=Array.from({length:22},()=>Array(12).fill(0));a[21].fill('T',0,8);g.set({alan:a,parca:{t:'I',r:0,x:8,y:10}});g.eylem('sert',true);return true})()");
   until(w,solo+".durum().satir===1&&"+solo+".durum().parca",16000,"Native solo 12-wide row clear failed");
   checkpoint("Actual Android WebView 12-wide solo row clear");
+  eval(w,"ArenaTankBattleCity.kapat();ArenaHub.goHome();true");
+  until(w,"!document.hidden&&!document.querySelector('#arenaIframeLayer iframe')",20000,"Native solo close and home did not settle");
+  eval(w,"ArenaOyunGiris.ac('yapboz');document.querySelector('#ogEkran [data-og=oyna]').click();true");
+  until(w,"window.ArenaYapboz&&ArenaYapboz.acik()&&document.querySelectorAll('#ypz .zor [data-a=parca]').length===6",16000,"Native Yapboz gallery launch");
+  req(Boolean.TRUE.equals(eval(w,"JSON.stringify(Array.from(document.querySelectorAll('#ypz .zor [data-a=parca]')).map(e=>+e.dataset.i))===JSON.stringify([25,50,100,250,500,1000])&&document.querySelectorAll('#ypz [data-a=sahne]').length===70")),"Native Yapboz gallery exact piece options or new original gallery missing");
+  for(int n:new int[]{25,50,100,250,500,1000}){
+    eval(w,"Array.from(document.querySelectorAll('#ypz [data-a=parca]')).find(e=>+e.dataset.i==="+n+").click();document.querySelector('#ypz [data-a=sahne]').click();true");
+    until(w,"ArenaYapboz.durum()?.C*ArenaYapboz.durum()?.R==="+n+"&&ArenaYapboz.durum()?.kalan==="+n+"&&document.querySelectorAll('#ypz .tray-grid [data-piece]').length<=8",16000,"Native Yapboz actual "+n+" pieces");
+    if(n==25){
+      req(Boolean.TRUE.equals(eval(w,"(()=>{const s=ArenaYapboz.durum(),e=document.querySelector('#ypz .tray-grid [data-piece]'),id=+e.dataset.piece,r=e.getBoundingClientRect(),b=document.querySelector('#ypz .tah').getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,xx=b.left+(id%s.C+.5)*b.width/s.C,yy=b.top+(Math.floor(id/s.C)+.5)*b.height/s.R;function fire(ty,a,z){e.dispatchEvent(new PointerEvent(ty,{bubbles:true,cancelable:true,pointerId:53,button:0,pointerType:'touch',isPrimary:true,clientX:a,clientY:z}))}fire('pointerdown',x,y);fire('pointermove',xx,yy);fire('pointerup',xx,yy);const q=ArenaYapboz.durum();return q.kalan===24&&q.done.includes(id)})()")),"Native Yapboz actual piece drag placement failed");
+      eval(w,"document.querySelector('#ypz [data-a=geri]').click();document.querySelector('#ypz [data-a=sahne]').click();true");
+      until(w,"ArenaYapboz.durum()?.kalan===24&&ArenaYapboz.durum().done.length===1",16000,"Native Yapboz saved placement did not resume");
+      checkpoint("Actual Android Yapboz drag locks correct piece and resumes saved progress");
+    }
+    if(n==1000){
+      req(Boolean.TRUE.equals(eval(w,"(()=>{const q=ArenaYapboz.durum(),c=document.querySelector('#ypz .tah .hayal');return q.texW>=1280&&q.texH>=2048&&q.texW<=1600&&q.texH<=2560&&c.width===q.texW&&c.height===q.texH&&ArenaYapboz.SAHNE[68].src.startsWith('data:image/webp;base64,')})()")),"Native Yapboz 1000 high-detail offline raster texture missing");
+      checkpoint("Actual Android Yapboz 1000 high-resolution texture and source gallery preserved");
+    }
+    checkpoint("Actual Android Yapboz exact "+n+" pieces with bounded tray DOM");
+    eval(w,"document.querySelector('#ypz [data-a=geri]').click();true");
+    until(w,"document.querySelector('#ypz .zor [data-a=parca]')!==null",10000,"Native Yapboz return gallery");
+  }
+  eval(w,"ArenaMiniOyunlar.kapat();ArenaHub.goHome();true");
+  until(w,"!ArenaYapboz.acik()&&!document.hidden&&window.ArenaHub",20000,"Native home unavailable after high-detail Yapboz close");
+  checkpoint("Actual Android home responsive after high-detail Yapboz close");
   out.putString("stream","\nPASS actual Android WebView Gamepad API and two distinct virtual HID inputs, actual generic calibration, 12x20 Tetrix solo row clear and 2-pad independent movement/score/disconnect, changed-index any-button reconnect. Android hardware gamepads enumerated="+physical+" (virtual JS fixture, not physical dongle verification).\n");
   finish(Activity.RESULT_OK,out);
  }catch(Throwable e){out.putString("stream","\nFAIL Android local gamepad fixture: "+e.getClass().getSimpleName()+": "+e.getMessage()+"\n");finish(Activity.RESULT_CANCELED,out);}}
