@@ -1,4 +1,4 @@
-name: ARENA Test323 exact unsigned regression (verified storage flush) and signer gate
+name: ARENA Test323 complete exact unsigned regression (original fixture assets, Bilardo baseline)
 on:
   push:
     branches: [candidate/arena-test-unity-323]
