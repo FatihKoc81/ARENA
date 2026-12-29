@@ -1,0 +1,207 @@
+name: ARENA Test326 longer Pati campaign, native route regression and signed upgrade
+on:
+  push:
+    branches: [candidate/arena-test-pati-campaign-326]
+    paths: ['.github/workflows/arena-test-pati-campaign-326.yml']
+concurrency:
+  group: arena-pati326-candidate
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA325-signed-test-candidate
+          run-id: 52410700301
+          github-token: ${{ github.token }}
+          path: previous/
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Verify exact baseline and build isolated candidate
+        run: |
+          set -euo pipefail
+          mv previous/ArenaTest.apk BaseArenaTest.apk
+          (cd previous && sed 's|ArenaTest.apk|../BaseArenaTest.apk|' SHA256SUMS | sha256sum -c)
+          B="$ANDROID_HOME/build-tools/36.0.0"
+          "$B/apksigner" verify --print-certs BaseArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          python tools/arena-pati326/patch.py BaseArenaTest.apk ArenaTest-unsigned.apk
+          "$B/aapt" dump badging ArenaTest-unsigned.apk > candidate-badging.txt
+          grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1487' versionName='1.0.326'" candidate-badging.txt
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('packaged-pati326.html').read_text()
+          Path('packaged-pati326-inline.js').write_text(re.findall(r'<script>(.*?)</script>',s,re.S)[0])
+          PY
+          node --check packaged-pati326-inline.js
+          node tools/arena-pati326/route-test.mjs packaged-pati326.html | tee pati-route-metrics.txt
+          sha256sum ArenaTest-unsigned.apk > UNSIGNED-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA326-unsigned-candidate
+          path: |
+            ArenaTest-unsigned.apk
+            UNSIGNED-SHA256SUMS
+            candidate-badging.txt
+            pati-route-metrics.txt
+          retention-days: 3
+  native-regression:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: pati-campaign
+            tests: Pati326CampaignInstrumentation
+          - name: pati-gamepad-regression
+            tests: Pati322Instrumentation NativeGamepad321UiInstrumentation
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA326-unsigned-candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA325-signed-test-candidate
+          run-id: 52410700301
+          github-token: ${{ github.token }}
+          path: previous/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;36.0.0'
+      - run: |
+          sha256sum -c UNSIGNED-SHA256SUMS
+          mv previous/ArenaTest.apk BaseArenaTest.apk
+          (cd previous && sed 's|ArenaTest.apk|../BaseArenaTest.apk|' SHA256SUMS | sha256sum -c)
+          # Existing native helper and fixtures: adapt package/version assertions only.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tools/arena-mediation323/fixture.sh');s=p.read_text().replace('1483','1486').replace('1484L/g','1487L/g').replace('1.0.323".equals','1.0.326".equals').replace('1.0.322".equals','1.0.325".equals')
+          s=s.replace('cp tools/arena-mediation323/{Mediation323Instrumentation,DataRetention323Instrumentation}.java "$F/src/"','cp tools/arena-mediation323/{Mediation323Instrumentation,DataRetention323Instrumentation}.java "$F/src/"\ncp tools/arena-pati326/Pati326CampaignInstrumentation.java "$F/src/"\ncp tools/arena-pati326/pati326-route-fixture.js "$F/assets/"')
+          p.write_text(s)
+          p=Path('tools/arena-mediation323/native-smoke.sh');s=p.read_text().replace('versionCode=1484','versionCode=1487').replace('versionCode=1483','versionCode=1486');p.write_text(s)
+          PY
+          bash tools/arena-mediation323/fixture.sh
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          TEST_GROUP: ${{ matrix.tests }}
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-audio -memory 3072 -cores 4 -no-boot-anim -no-snapshot-save
+          script: bash tools/arena-mediation323/native-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ARENA326-native-${{ matrix.name }}
+          path: evidence/
+          retention-days: 3
+  signed-candidate:
+    needs: [build,native-regression]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA326-unsigned-candidate
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Sign only after native regression with same verified Test identity
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set +x
+          set -euo pipefail
+          sha256sum -c UNSIGNED-SHA256SUMS
+          test -n "$KEYSTORE_PASS"
+          umask 077
+          key="$RUNNER_TEMP/arena323-test.keystore"
+          trap 'rm -f "$key"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in test.keystore.enc -out "$key"
+          B="$ANDROID_HOME/build-tools/36.0.0"
+          "$B/zipalign" -f -P 16 4 ArenaTest-unsigned.apk ArenaTest-aligned.apk
+          "$B/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --ks-key-alias arenatest --out ArenaTest.apk ArenaTest-aligned.apk
+          "$B/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$B/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1487' versionName='1.0.326'"
+          sha256sum ArenaTest.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA326-signed-test-candidate
+          path: |
+            ArenaTest.apk
+            SHA256SUMS
+          retention-days: 7
+  same-signer-upgrade:
+    needs: signed-candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA326-signed-test-candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA325-signed-test-candidate
+          run-id: 52410700301
+          github-token: ${{ github.token }}
+          path: previous/
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - run: |
+          sha256sum -c SHA256SUMS
+          mv previous/ArenaTest.apk BaseArenaTest.apk
+          (cd previous && sed 's|ArenaTest.apk|../BaseArenaTest.apk|' SHA256SUMS | sha256sum -c)
+          for f in BaseArenaTest.apk ArenaTest.apk;do "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$f" | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd';done
+          sed -i 's/versionCode=1484/versionCode=1487/g;s/versionCode=1483/versionCode=1486/g;s/Test322 signer -> 323/Test325 signer -> 326/g' tools/arena-mediation323/signed-upgrade.sh
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-audio -memory 3072 -cores 4 -no-boot-anim -no-snapshot-save
+          script: bash tools/arena-mediation323/signed-upgrade.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ARENA326-same-signer-evidence
+          path: evidence/
+          retention-days: 3

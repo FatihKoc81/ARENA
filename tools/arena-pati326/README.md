@@ -1,0 +1,7 @@
+# Süper Pati Test326 — uzun özgün platform bölümleri
+Isolated successor to exact signed Test325 (run 52410700301, artifact 18099155823). Separate from ad-entitlement lab. No Play, production, advertisement, login or payment changes.
+
+- 20 authored obstacle rhythm sequences in five existing original worlds. 636–978 tiles, 3 checkpoints per level and a themed boss every fourth level. Early route has 2-tile gaps, later up to 4; 12 to 57 enemies by stage. Optional reward shelves and moving platforms; optional short hidden room cannot skip half a level. Existing original cat, environment art and music are unchanged.
+- Two-way camera, progress strip with three checkpoint ticks, timer based on route length and real 60 Hz seconds; respawn restores last attained checkpoint.
+- Automated actual map and collision code terrain traversal measures walking and sprint frame counts. The route test excludes enemies on purpose, and measures castle approach before the boss. Native WebView fixture repeats walk, checks actual Android joystick/camera, checkpoint fall/respawn, boss collision/gate (isolated stomp fixture), finish/next stage and stored unlock. These are minimum terrain traversal times, not claims of human playtime.
+- Build only from verified previous signed test artifact; strict text splice and manifest version bump, no native byte changes; package remains com.fatihkoc.arena.mobile.test. Sign with existing Test certificate only after native jobs pass, then offline same signer upgrade checks.

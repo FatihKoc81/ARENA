@@ -17,7 +17,7 @@ function open(opts){if(session)return;const root=$('section','pati-duo'),bar=$('
  function control(cmd){s.frames.forEach(f=>post(f,{type:'arena-pati-local-command',cmd}))}
  function show(t,n){gate.hidden=false;setText(msg,t);setText(note,n)}
  function startRound(){if(session!==s||!s.manager.ready())return;clearTimeout(s.resultTimer);s.resultTimer=null;s.terminalAt=[null,null];s.data=[null,null];s.phase='loading';s.ready=[false,false];s.manualPause=false;s.manager.clear();show('Hazırlanıyor…','İki oyun aynı bölümde başlayacak.');start.hidden=true;again.hidden=true;
-  s.frames.forEach((f,i)=>{f.src='super-pati.html?v=pad322&localRace='+i+'&run='+Math.random().toString(36).slice(2);});
+  s.frames.forEach((f,i)=>{f.src='super-pati.html?v=pati326&localRace='+i+'&run='+Math.random().toString(36).slice(2);});
  }
  function finish(){if(session!==s||s.phase==='result')return;let a=s.data[0],b=s.data[1],ta=s.terminalAt[0],tb=s.terminalAt[1],winner=null;
   if(a?.status==='finished'&&b?.status==='finished'){if(Math.abs(ta-tb)>40)winner=ta<tb?0:1}
