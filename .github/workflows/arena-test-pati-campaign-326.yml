@@ -1,4 +1,4 @@
-name: ARENA Test326 longer Pati campaign, native route regression and signed upgrade
+name: ARENA Test326 Pati long campaign and native route regression (exact baseline cache key)
 on:
   push:
     branches: [candidate/arena-test-pati-campaign-326]
