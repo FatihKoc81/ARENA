@@ -1,0 +1,26 @@
+name: ARENA isolated ad entitlement lab 326 (offline only)
+on:
+  push:
+    branches: [candidate/arena-ad-entitlement-readonly-lab-326]
+    paths:
+      - 'tools/arena-ad-entitlement-lab326/**'
+      - '.github/workflows/arena-ad-entitlement-lab326.yml'
+permissions:
+  contents: read
+jobs:
+  signed-fixture-and-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Verify exact candidate JS and offline Google signature contract; no deployment
+        run: |
+          node --check tools/arena-ad-entitlement-lab326/worker.mjs
+          node --check tools/arena-ad-entitlement-lab326/arena-billing-license.js
+          node --check tools/arena-ad-entitlement-lab326/ads.js
+          node --test tools/arena-ad-entitlement-lab326/entitlement.test.mjs

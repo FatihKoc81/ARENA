@@ -1,0 +1,22 @@
+# ARENA Test326 isolated ad entitlement lab candidate
+
+This is a deliberately non-deployed lab source candidate for the outstanding Test325 authorization issue. The previous Test325 APK, existing update path, normal app, Play listing, and production notification/billing/Firebase servers are unchanged. A fixture passing the workflow is not a real-device ad impression, Firebase account verification or AdMob approval.
+
+## What changed
+* `worker.mjs`: exact GET `/v1/entitlement` with verified Google Firebase RS256 ID token from the ARENA project, non-anonymous Google sign-in, owner UID allowlist, a separate explicitly populated entitlement store and expiry. No service-account, Android Publisher, billing, reward, production database, receipt/credit, write or delete route or client-supplied grant. A missing/expired/invalid record denies access, rather than fabricating an eligible account.
+* Local WebView candidate `arena-billing-license.js` separates this read from existing test checkout. It validates server account, test-only sample mode, exact response and short expiry; unconfigured URL, account change, stale/forged/malformed reply or an inaccessible server fails closed. The existing test purchase bridge still needs its own legitimate authorization.
+* `ads.js`: only native ARENA Test, verified owner sample access, official sample ad IDs and native consent. No guest/legacy-billing fallback. Even an SDK reward event in this **diagnostic** cannot grant game currency; UI records successful sample display separately from any real reward. This is not a production ad path.
+
+References: [Firebase ID token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens), [Firebase decoded token](https://firebase.google.com/docs/reference/admin/node/firebase-admin.auth.decodedidtoken). As with local signature-only JWT verification, Firebase immediate revocation detection would require a separate authorized account lookup; the lab limits exposure via a fresh allowlist and short expiring operator record. Removing the allowlisted UID or record revokes lab access, subject to KV consistency and the client response TTL (60s).
+
+## Required before any actual deployment or Android package
+1. Obtain scope for a **separate, read-only test project/worker and dedicated entitlement store**. Do not modify the production notification Worker or Firebase databases. Do not create paid services, share secrets, enable Publisher scopes, or alter advertiser records. Deployment has not been authorized by this source change.
+2. Keep `ARENA_AD_LAB_READONLY_ENABLED` disabled initially. Bind a new isolated KV namespace as `ARENA_AD_LAB_RECORDS`, and configure `ARENA_AD_LAB_UIDS` with the independently verified owner Google Firebase UID only. An explicitly approved, short-lived record has schema `{schema:1,testOnly:true,mode:"sample-only",uid:<matching-owner-UID>,policy:"sample"|"ad-free",expiresAt:<UTC epoch ms>}`, stored under `entitlement:<uid>`. Do not fabricate a production subscription, wallet, purchase, or reward.
+3. Verify the HTTPS worker URL and owner-only unauthenticated/authorized gates before replacing the single literal `__UNCONFIGURED_LAB_ENTITLEMENT_URL__` in the candidate client with the exact verified HTTPS URL + `/v1/entitlement`. The source deliberately cannot request a token while unconfigured. Never inject an arbitrary URL through localStorage or WebView runtime.
+4. Build an exact Test-only package from verified signed Test325. Change version/cache and the two JS assets only, verify package/signature/data-preserving upgrade, ensure Google sample IDs remain the only ad IDs, and run the original native Market/Settings/Tetrix and consent regressions. No Play or production uploads without explicit user instruction.
+5. Actual physical validation: the authorized signed-in Google owner may explicitly try a sample diagnostic with valid consent. No real ad requests/impressions, genuine earnings or gold should be claimed/credited by this test.
+
+## Local tests
+`node --test tools/arena-ad-entitlement-lab326/entitlement.test.mjs`
+
+The offline fixture uses newly generated RSA keys, a real signed-token verification operation, a private in-memory record and an intercepted public-key response. Network and AdMob are not called. A synthetic SDK callback is intentionally tested only to ensure **no reward is granted**, not to signal a real response. No candidate APK will be produced until the real isolated endpoint exists; no fake hostname or grant is embedded in production.
