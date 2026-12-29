@@ -1,0 +1,80 @@
+name: Publish exact verified ARENA Test326 APK only
+on:
+  push:
+    branches: [distribution/arena-test-pati-326]
+    paths: ['.github/workflows/publish-arena-test-pati-326.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-arena-test-pati-326-exact
+  cancel-in-progress: false
+jobs:
+  publish-exact-test-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: arena-test-pati-campaign-326
+      EXPECTED_HEAD: c8babd8e4d856230888e0486d3c4a18decbcf0d3
+      ORIGINAL_RUN: '52534106542'
+      ORIGINAL_ARTIFACT: '18149942454'
+      ORIGINAL_ZIP_DIGEST: sha256:2479e40771765d41f8a126edc7c42e6be5f79672ad78a38c2f3e455ed7fe646f
+    steps:
+      - name: Verify exact completed candidate and original signed artifact
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'FatihKoc81/ARENA'
+          gh api "repos/$GITHUB_REPOSITORY" | jq -e '.visibility=="public"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ORIGINAL_RUN" | jq -e --arg head "$EXPECTED_HEAD" '.head_sha==$head and .status=="completed" and .conclusion=="success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ORIGINAL_ARTIFACT" | jq -e --arg digest "$ORIGINAL_ZIP_DIGEST" '.name=="ARENA326-signed-test-candidate" and .expired==false and .digest==$digest'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA326-signed-test-candidate
+          run-id: 52534106542
+          github-token: ${{ github.token }}
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Validate exact signed test APK, not a rebuild
+        run: |
+          set -euo pipefail
+          test "$(wc -l < SHA256SUMS)" = 1
+          grep -Eq '^[0-9a-f]{64}  ArenaTest.apk$' SHA256SUMS
+          sha256sum -c SHA256SUMS
+          B="$ANDROID_HOME/build-tools/36.0.0"
+          "$B/apksigner" verify --print-certs ArenaTest.apk > signer.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd' signer.txt
+          grep -F 'Signer #1 certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e' signer.txt
+          "$B/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1487' versionName='1.0.326'"
+          sha256sum ArenaTest.apk
+      - name: Publish unique non-latest prerelease without touching stable releases
+        run: |
+          set -euo pipefail
+          before=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          echo "Stable latest before: $before"
+          test "$before" != "$TAG"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; abort rather than overwrite.'
+            exit 1
+          fi
+          sum=$(sha256sum ArenaTest.apk | cut -d' ' -f1)
+          printf '%s\n' 'ARENA Test 1.0.326 — Süper Pati uzun bölüm güncellemesi.' '20 bölüm, 3 kontrol noktası/bölüm, kademeli zorluk ve 5 boss. İmzalı Test325 üzerine kurulum ve Android regresyonları başarıyla doğrulandı.' 'Yalnızca Test APK; Play veya üretim sürümü değil. Reklam ve diğer oyunlar değişmedi.' '' 'versionCode=1487' 'versionName=1.0.326' 'testPackage=com.fatihkoc.arena.mobile.test' 'signerSHA1=3d3a3b511a1fff42b148b98ab5bdc31feb58a93e' "sha256=$sum" 'verifiedRun=52534106542' 'verifiedArtifact=18149942454' > release-notes.txt
+          gh release create "$TAG" ArenaTest.apk --repo "$GITHUB_REPOSITORY" --target "$EXPECTED_HEAD" --title 'ARENA Test 1.0.326 — Süper Pati' --notes-file release-notes.txt --draft --prerelease --latest=false
+          rel=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json databaseId --jq .databaseId)
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rel" | jq -e --arg tag "$TAG" --arg digest "sha256:$sum" '.tag_name==$tag and .draft==true and .prerelease==true and (.assets|length)==1 and .assets[0].name=="ArenaTest.apk" and .assets[0].state=="uploaded" and .assets[0].digest==$digest'
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" | jq -e --arg digest "sha256:$sum" '.draft==false and .prerelease==true and (.assets|length)==1 and .assets[0].digest==$digest'
+          after=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          echo "Stable latest after: $after"
+          test "$after" = "$before"
+      - name: Verify direct public APK through full unauthenticated HTTP GET
+        run: |
+          set -euo pipefail
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/ArenaTest.apk"
+          # No authentication header; follows public asset redirect and downloads full file.
+          code=$(curl --fail --silent --show-error --location --retry 4 --retry-delay 2 --output downloaded-ArenaTest.apk --write-out '%{http_code}' "$url")
+          test "$code" = 200
+          cmp -s ArenaTest.apk downloaded-ArenaTest.apk
+          sha256sum downloaded-ArenaTest.apk
+          echo "PASS public HTTP $code; exact originally signed bytes, stable latest untouched: $url"
