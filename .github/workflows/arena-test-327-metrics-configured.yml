@@ -33,10 +33,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
-      - name: Exact baseline and compile, private optional metrics, no signature
+      - name: Exact baseline and compile, scoped optional metrics, no signature
         env:
           ARENA_TEST_FIREBASE_CONFIG: ${{ secrets.ARENA_TEST_FIREBASE_CONFIG }}
-          FK_METRICS_CONFIG: ${{ secrets.FK_METRICS_ARENA_QA_CONFIG }}
         run: |
           set -euo pipefail
           mv prior/ArenaTest.apk BaseArenaTest.apk
