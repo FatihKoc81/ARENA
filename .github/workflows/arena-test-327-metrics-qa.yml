@@ -1,0 +1,54 @@
+name: ARENA Test327 metrics config-free QA build
+on:
+  push:
+    branches: [candidate/arena-test-327-metrics-qa]
+    paths: ['tools/fk-presence/**','.github/workflows/arena-test-327-metrics-qa.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA326-signed-test-candidate
+          run-id: 52534106542
+          github-token: ${{ github.token }}
+          path: prior
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Exact baseline and compile, no metrics config or signature
+        env:
+          ARENA_TEST_FIREBASE_CONFIG: ${{ secrets.ARENA_TEST_FIREBASE_CONFIG }}
+        run: |
+          set -euo pipefail
+          mv prior/ArenaTest.apk BaseArenaTest.apk
+          echo 'c2f794c27b57db8120bc2398713cbf1a6a7826f9ef05b747d93e16b2c9f4713e  BaseArenaTest.apk' | sha256sum -c
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs BaseArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          node --check tools/fk-presence/overlay/assets/public/hesap.js
+          bash tools/fk-presence/android-prepare.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA327-unsigned-config-free
+          path: |
+            ArenaTest-unsigned.apk
+            UNSIGNED-SHA256SUMS
+            candidate-badging.txt
+            dependencies327.txt
+          retention-days: 3
