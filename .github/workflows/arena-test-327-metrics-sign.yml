@@ -1,0 +1,142 @@
+name: ARENA Test327 exact verified configured Test signer and release
+on:
+  push:
+    branches: [candidate/arena-test-327-metrics-sign]
+    paths: ['.github/workflows/arena-test-327-metrics-sign.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  signed-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA327-unsigned-configured
+          run-id: 52791116132
+          github-token: ${{ github.token }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Validate exact configured build and native test metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=FatihKoc81/ARENA
+          test "$(gh api repos/$repo/actions/runs/52791116132 --jq .head_sha)" = 9274f3e47dc8d39cff0b4ad78fc2fbec1286324d
+          test "$(gh api repos/$repo/actions/runs/52791116132 --jq .conclusion)" = success
+          for j in build native;do test "$(gh api repos/$repo/actions/runs/52791116132/jobs --jq ".jobs[]|select(.name==\"$j\")|.conclusion")" = success;done
+          gh api repos/$repo/actions/runs/52791116132/artifacts --jq '.artifacts[]|select(.id==18257631672 and .name=="ARENA327-unsigned-configured" and .digest=="sha256:e8433683f851c3f584eccdf4a516d816ed450023125bf7576000f848d80926f5" and .expired==false)|.id'|grep -Fx 18257631672
+          gh api repos/$repo/actions/runs/52791116132/artifacts --jq '.artifacts[]|select(.id==18258585762 and .name=="ARENA327-configured-native" and .digest=="sha256:fdd46c0a2730285cc051f47b024d3e1cc70a043e32f30bfa8574716ede17c16c" and .expired==false)|.id'|grep -Fx 18258585762
+          gh api repos/$repo/actions/artifacts/18257631672/zip > "$RUNNER_TEMP/exact.zip"
+          echo "e8433683f851c3f584eccdf4a516d816ed450023125bf7576000f848d80926f5  $RUNNER_TEMP/exact.zip"|sha256sum -c
+          unzip -p "$RUNNER_TEMP/exact.zip" ArenaTest-unsigned.apk > "$RUNNER_TEMP/exact.apk"
+          cmp ArenaTest-unsigned.apk "$RUNNER_TEMP/exact.apk"
+          unzip -Z1 ArenaTest-unsigned.apk | grep -Fx assets/fk-presence-test.json
+      - name: Sign only after native regression with same verified Test identity
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set +x
+          set -euo pipefail
+          sha256sum -c UNSIGNED-SHA256SUMS
+          test -n "$KEYSTORE_PASS"
+          umask 077
+          key="$RUNNER_TEMP/arena323-test.keystore"
+          trap 'rm -f "$key"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in test.keystore.enc -out "$key"
+          B="$ANDROID_HOME/build-tools/36.0.0"
+          "$B/zipalign" -f -P 16 4 ArenaTest-unsigned.apk ArenaTest-aligned.apk
+          "$B/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --ks-key-alias arenatest --out ArenaTest.apk ArenaTest-aligned.apk
+          "$B/apksigner" verify --print-certs ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          "$B/aapt" dump badging ArenaTest.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1488' versionName='1.0.327'"
+          python - <<'PY'
+          import hashlib,zipfile
+          def payload(p):
+           with zipfile.ZipFile(p) as z:
+            names=[n for n in z.namelist() if not n.endswith('/') and not(n.upper().startswith('META-INF/') and (n.upper().endswith(('.RSA','.DSA','.EC','.SF')) or n.upper()=='META-INF/MANIFEST.MF'))]
+            assert len(names)==len(set(names))
+            return {n:hashlib.sha256(z.read(n)).digest() for n in names}
+          assert payload('ArenaTest-unsigned.apk')==payload('ArenaTest.apk')
+          PY
+          sha256sum ArenaTest.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA327-signed-test-candidate
+          path: |
+            ArenaTest.apk
+            SHA256SUMS
+          retention-days: 7
+  same-signer-upgrade:
+    needs: signed-candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA327-signed-test-candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA326-signed-test-candidate
+          run-id: 52534106542
+          github-token: ${{ github.token }}
+          path: previous/
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - run: |
+          sha256sum -c SHA256SUMS
+          mv previous/ArenaTest.apk BaseArenaTest.apk
+          (cd previous && sed 's|ArenaTest.apk|../BaseArenaTest.apk|' SHA256SUMS | sha256sum -c)
+          echo 'c2f794c27b57db8120bc2398713cbf1a6a7826f9ef05b747d93e16b2c9f4713e  BaseArenaTest.apk' | sha256sum -c
+          for f in BaseArenaTest.apk ArenaTest.apk;do "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$f" | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd';done
+          sed -i 's/versionCode=1484/versionCode=1488/g;s/versionCode=1483/versionCode=1487/g;s/Test322 signer -> 323/Test326 signer -> 327/g' tools/arena-mediation323/signed-upgrade.sh
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-audio -memory 3072 -cores 4 -no-boot-anim -no-snapshot-save
+          script: bash tools/arena-mediation323/signed-upgrade.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ARENA327-same-signer-evidence
+          path: evidence/
+          retention-days: 3
+  publish:
+    needs: [signed-candidate,same-signer-upgrade]
+    runs-on: ubuntu-24.04
+    permissions: {contents: write, actions: read}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: ARENA327-signed-test-candidate}
+      - name: Publish exact test APK only
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          repo=FatihKoc81/ARENA
+          tag=arena-test-327
+          ! gh api "repos/$repo/releases/tags/$tag" >/dev/null 2>&1
+          ! gh api "repos/$repo/git/ref/tags/$tag" >/dev/null 2>&1
+          sha=$(sha256sum ArenaTest.apk|awk '{print $1}')
+          gh release create "$tag" ArenaTest.apk --repo "$repo" --target 9274f3e47dc8d39cff0b4ad78fc2fbec1286324d --title 'ARENA Test 327' --prerelease --latest=false --notes "Ayrı, varsayılan kapalı isteğe bağlı anonim QA ölçümü. Test326 özgün oyunlar ve Pati bölümleri korundu, test reklamı değişmedi. Play ve normal APK değişmedi. SHA-256: $sha"
+          code=$(curl -fsSL --retry 3 -w '%{http_code}' "https://github.com/$repo/releases/download/$tag/ArenaTest.apk" -o "$RUNNER_TEMP/public.apk")
+          test "$code" = 200 && cmp ArenaTest.apk "$RUNNER_TEMP/public.apk"
+          echo "PUBLIC_APK_SHA256=$sha"
