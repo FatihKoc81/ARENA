@@ -89,6 +89,7 @@ jobs:
           p.write_text(s)
           p=Path('tools/arena-mediation323/native-smoke.sh');s=p.read_text().replace('versionCode=1484','versionCode=1488').replace('versionCode=1483','versionCode=1487');p.write_text(s)
           PY
+          sed -i 's/getLongVersionCode()==1487/getLongVersionCode()==1488/;s/"1.0.326".equals(info.versionName)/"1.0.327".equals(info.versionName)/' tools/arena-pati326/Pati326CampaignInstrumentation.java
           bash tools/arena-mediation323/fixture.sh
           sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
