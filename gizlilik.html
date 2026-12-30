@@ -30,7 +30,7 @@
 <body>
 <main>
   <h1>ARENA Gizlilik Politikası</h1>
-  <p><strong>Son güncelleme:</strong> 17 Aralık 2026</p>
+  <p><strong>Son güncelleme:</strong> 30 Aralık 2026</p>
 
   <p>Bu gizlilik politikası, ARENA adlı bilgi ve kelime oyunu uygulamasını kullanan kişilerin bilgilerinin nasıl işlendiğini açıklar.</p>
 
@@ -71,6 +71,12 @@
   <h2>5. Verilerin saklanması ve güvenliği</h2>
   <p>Bilgiler, uygulamanın çalışması için gerekli olduğu sürece ilgili hizmetlerde saklanabilir. Verilerin güvenliğini korumak için makul teknik ve idari önlemler alınır. İnternet üzerinden yapılan hiçbir veri aktarımının tamamen risksiz olduğu garanti edilemez.</p>
 
+  <h2>5a. İsteğe bağlı anonim kullanım ölçümü</h2>
+  <p>Google Play üzerinden dağıtılan ARENA sürümünde, yalnızca açıkça izin verdiğinizde ve uygulama ön plandayken, ayrı bir Firebase projesine uygulamaya özgü anonim kurulum kimliği ve sunucu zaman damgası yaklaşık 60 saniyede bir gönderilebilir. Bu özellik varsayılan olarak kapalıdır. Ölçüm için ayrı bir anonim Firebase Authentication hesabı kullanılır; mevcut ARENA hesabınız, giriş bilgileriniz veya Google hesabınız ile ilişkilendirilmez.</p>
+  <p>Bu ölçümün amacı yakın zamandaki uygulama kullanımını toplu olarak tahmin etmek ve hizmetin güvenilirliğini izlemektir. Sonuç Google Play kayıtları, yükleme veya testçi sayısı ya da kesin kişi sayısı olarak değerlendirilmez. Ölçüm kayıtlarına e-posta, telefon, konum, sohbet, ses, oyun ilerlemesi veya reklam kimliği gönderilmez. Firebase Authentication, Realtime Database ve Play Integrity hizmetleri güvenlik için IP adresi, uygulama/cihaz teknik bilgileri ve bütünlük doğrulama bilgilerini Google'ın kendi hizmet kuralları kapsamında işleyebilir. Play Integrity yalnız kötüye kullanımı önlemek için kullanılır; bütünlük belirteçleri takip kimliği olarak saklanmaz, reklam, profil çıkarma veya parmak izi oluşturma amacıyla kullanılmaz.</p>
+  <p>Ölçüm verileri ayrı Firebase Realtime Database projesinde şifreli bağlantı ile iletilir ve yetkili yönetim panelinde toplu olarak gösterilir. Panel son 7 günlük ölçümü gösterir; eski ham veritabanı kayıtları yönetim paneli açıldığında düzenli temizlenir ve temizliğe kadar daha eski kayıtlar kalabilir. Google hizmet günlükleri Google'ın kendi saklama kurallarına tabidir. Ayarlardaki “Anonim kullanım ölçümü” bölümünden izninizi her zaman kapatabilir ve kendi ölçüm kaydınızın, kurulum eşlemesinin ve ayrı anonim Firebase hesabınızın silinmesini isteyebilirsiniz. Yeni ölçüm durur; bağlantı yoksa silme işlemi yeniden bağlanıldığında tekrar denenir. Bu işlem oyun hesabınızı ya da kayıtlarınızı silmez.</p>
+  <p>Google Firebase ve Play Integrity hakkında: <a href="https://firebase.google.com/support/privacy">Firebase gizlilik ve güvenlik bilgileri</a>, <a href="https://developer.android.com/google/play/integrity">Play Integrity API</a>.</p>
+
   <h2>6. Verilerin paylaşılması</h2>
   <p>Kişisel bilgiler satılmaz. Reklam gösterimi için yukarıda belirtilen bilgiler Google AdMob tarafından işlenir. Veriler, uygulamanın çalışması için kullanılan teknik hizmet sağlayıcılarla ve hukuken gerekli olduğu durumlarda yetkili makamlarla paylaşılabilir. Çevrimiçi oyun özelliklerinde kullanıcı adı ve oyun puanı diğer kullanıcılara gösterilebilir.</p>
 
@@ -92,6 +98,7 @@
   <hr>
   <h2 lang="en">English summary</h2>
   <p lang="en">ARENA is a game app. You can play as a guest or sign in with Google, email and password, or a phone number. We store your account ID, username, email or phone number, game progress, scores, friends and notification tokens in Google Firebase to run the game. If you turn on voice answers, a short recording of your answer is sent over an encrypted connection to an AI service on Cloudflare to turn it into text and is not stored by ARENA. The Android app shows Google AdMob ads, which may use your advertising ID, IP address and device information. We do not sell personal data. You can delete your account in the app (Profile → Account settings → Delete my account permanently) or by following the <a href="veri-silme.html">account deletion page</a>. Contact: fatihkoc7@gmail.com If you choose voice chat when entering an online room, your microphone audio is streamed live, encrypted and peer to peer (or through a Cloudflare relay only to pass it on), to the other players in that room who also joined voice chat. Voice chat is not recorded or stored.</p>
+  <p lang="en"><strong>Optional usage measurement:</strong> The Google Play build may send an app-specific anonymous installation ID and server timestamp approximately every 60 seconds while the app is in the foreground, only after explicit opt-in (off by default). A separate anonymous Firebase Authentication account is used for measurement and is not linked to your game or Google account. Google Firebase and Play Integrity may process IP, app/device technical and integrity information for security; integrity is an anti-abuse gate, not a tracking identifier. The owner dashboard shows aggregated recent usage estimates, not Google Play enrollment, installs, tester counts or exact people. No email, phone, location, conversations, audio, gameplay progress or advertising identifiers are sent to the measurement records. The dashboard displays the last seven days; older raw database records are cleaned when the dashboard is opened and may remain until cleanup. Google service logs follow their own retention. Turn off measurement and request deletion of your own timestamp, installation binding and anonymous measurement account in Settings; if offline, deletion is retried when connected. Game account and progress remain untouched.</p>
 </main>
 </body>
 </html>
