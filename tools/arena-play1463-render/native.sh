@@ -13,6 +13,11 @@ T="$RUNNER_TEMP/emutest";P=com.fatihkoc.arena.mobile;F=com.fatihkoc.arena.fixtur
 adb install "$T/1462.apk";adb install "$T/fixture.apk"
 adb shell am instrument -w -e mode seed "$F" | tee evidence/seed.txt
 grep -F 'PASS old actual package seeded' evidence/seed.txt
+sleep 8
+adb shell am force-stop "$P"
+adb shell am instrument -w -e mode old-persist "$F" | tee evidence/old-persist.txt
+grep -F 'PASS baseline actually retained' evidence/old-persist.txt
+sleep 5
 adb shell dumpsys package "$P" > evidence/old-package.txt
 grep -F 'versionCode=1462' evidence/old-package.txt
 uid=$(grep -m1 -E '^[[:space:]]*(userId|appId)=' evidence/old-package.txt | tr -d ' \r')
