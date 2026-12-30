@@ -1,0 +1,186 @@
+name: ARENA Play1463 narrow render quality (NO PLAY UPLOAD)
+on:
+  push:
+    branches: [candidate/arena-play-1463-render]
+    paths: ['tools/arena-play1463-render/**','.github/workflows/arena-play-1463-render.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '20'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Mediation-1462-CLOSED-DEMO-SIGNED-NO-PLAY-UPLOAD
+          run-id: 52138948988
+          github-token: ${{ github.token }}
+          path: baseline/
+      - name: Exact prior active Play lineage and constrained render changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52138948988 --jq .head_sha)" = 0bc101d863e5fd958797ec22ffd7e0c342034166
+          test "$(gh api repos/FatihKoc81/ARENA/actions/runs/52138948988 --jq .conclusion)" = success
+          test "$(gh api repos/FatihKoc81/ARENA/actions/artifacts/17988025914 --jq .digest)" = sha256:8ea3075181a2a19b138c8ea9c49e112548d82819911cb8915d0f8d0764acd1e1
+          unset GH_TOKEN
+          (cd baseline; sha256sum -c Arena-Mediation-1462-CLOSED-DEMO.sha256)
+          echo '21522466a2a6ff58d9110c6871f7c9bff6a2756974921482909929d4d3eb0735  baseline/Arena-Mediation-1462-CLOSED-DEMO.aab' | sha256sum -c
+          jarsigner -verify baseline/Arena-Mediation-1462-CLOSED-DEMO.aab | grep 'jar verified'
+          keytool -printcert -jarfile baseline/Arena-Mediation-1462-CLOSED-DEMO.aab | grep -i SHA256: | tr -d ': ' | tr 'A-F' 'a-f' | grep -F '22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a'
+          python tools/arena-play1463-render/patch.py baseline/Arena-Mediation-1462-CLOSED-DEMO.aab ARENA-1463-UNSIGNED.aab | tee changed.txt
+          node tools/arena-play1463-render/unit.cjs
+          python - <<'PY'
+          import zipfile,re,subprocess
+          with zipfile.ZipFile('ARENA-1463-UNSIGNED.aab') as z:
+           p='base/assets/public/'
+           for f in ['arena-gamepad-settings.js','arena-oyunlar4.js','arena-render-quality.js','canli-salon.js','yapboz.js','tetrix-snake-local-duo.js','pati-local-duo.js','tank-arena-closed-1457.js','arena-owner-boot-1457.js','sw.js']:
+            subprocess.run(['node','--check','-'],input=z.read(p+f),check=True)
+           for f in ['super-pati.html','super-pati-closed-1457.html','tank-savasi.html','tank-savasi-closed-1457.html','blok-ustasi.html']:
+            for j in re.findall(r'<script>(.*?)</script>',z.read(p+f).decode(),re.S):subprocess.run(['node','--check','-'],input=j.encode(),check=True)
+          PY
+          curl -fsSL --retry 2 https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+          echo '2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  '"$RUNNER_TEMP"'/bundletool.jar' | sha256sum -c
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=ARENA-1463-UNSIGNED.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=ARENA-1463-UNSIGNED.aab > manifest.xml
+          grep -F 'package="com.fatihkoc.arena.mobile"' manifest.xml
+          grep -F 'versionCode="1463"' manifest.xml
+          grep -F 'versionName="1.0.304-closed-test"' manifest.xml
+          grep -F 'targetSdkVersion="36"' manifest.xml
+          ! grep -qE 'REQUEST_INSTALL_PACKAGES|ArenaInstall|ArenaUpdate|debuggable=.true' manifest.xml
+          sha256sum ARENA-1463-UNSIGNED.aab | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-1463-render-unsigned
+          path: |
+            ARENA-1463-UNSIGNED.aab
+            SHA256SUMS
+            manifest.xml
+            changed.txt
+          retention-days: 7
+  offline-native:
+    needs: compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platform-tools platforms;android-35 build-tools;36.0.0'}
+      - uses: actions/download-artifact@v4
+        with: {name: ARENA-1463-render-unsigned}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA-Mediation-1462-CLOSED-DEMO-SIGNED-NO-PLAY-UPLOAD
+          run-id: 52138948988
+          github-token: ${{ github.token }}
+          path: baseline/
+      - name: Offline CI-only universal fixture APKs (not release keys)
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          (cd baseline; sha256sum -c Arena-Mediation-1462-CLOSED-DEMO.sha256)
+          T="$RUNNER_TEMP/emutest";mkdir -p "$T/classes" "$T/dex"
+          curl -fsSL --retry 2 https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+          echo '2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  '"$RUNNER_TEMP"'/bundletool.jar' | sha256sum -c
+          keytool -genkeypair -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Offline CI fixture' -alias fixture -keystore "$T/fixture.p12" -storetype PKCS12 -storepass emufixtureonly -keypass emufixtureonly >/dev/null
+          for n in 1462 1463;do
+            a=ARENA-1463-UNSIGNED.aab
+            if [ "$n" = 1462 ];then a=baseline/Arena-Mediation-1462-CLOSED-DEMO.aab;fi
+            java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$a" --output="$T/$n.apks" --mode=universal --ks="$T/fixture.p12" --ks-key-alias=fixture --ks-pass=pass:emufixtureonly --key-pass=pass:emufixtureonly
+            unzip -p "$T/$n.apks" universal.apk > "$T/$n.apk"
+          done
+          cat > "$T/AndroidManifest.xml" <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.fatihkoc.arena.fixture">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
+            <application android:label="Offline fixture" android:allowBackup="false"/>
+            <instrumentation android:name=".Render1463Instrumentation" android:targetPackage="com.fatihkoc.arena.mobile" android:functionalTest="true"/>
+          </manifest>
+          XML
+          B="$ANDROID_HOME/build-tools/36.0.0";J="$ANDROID_HOME/platforms/android-35/android.jar"
+          javac -source 8 -target 8 -cp "$J" -d "$T/classes" tools/arena-play1463-render/Render1463Instrumentation.java
+          jar cf "$T/testclasses.jar" -C "$T/classes" .
+          "$B/d8" --min-api 24 --lib "$J" --output "$T/dex" "$T/testclasses.jar"
+          "$B/aapt2" link -I "$J" --manifest "$T/AndroidManifest.xml" -o "$T/fixture-unsigned.apk"
+          zip -q -j "$T/fixture-unsigned.apk" "$T/dex/classes.dex"
+          "$B/zipalign" -f 4 "$T/fixture-unsigned.apk" "$T/fixture-aligned.apk"
+          "$B/apksigner" sign --ks "$T/fixture.p12" --ks-type PKCS12 --ks-key-alias fixture --ks-pass pass:emufixtureonly --key-pass pass:emufixtureonly --out "$T/fixture.apk" "$T/fixture-aligned.apk"
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-audio -memory 3072 -cores 4 -no-boot-anim -no-snapshot-save
+          script: bash tools/arena-play1463-render/native.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: ARENA-1463-render-native-evidence, path: evidence/, retention-days: 7}
+  sign:
+    needs: [compile,offline-native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4bacaf9b3f37f5880388eca0157f7bf8460c4592
+          path: signing-base
+          persist-credentials: false
+          sparse-checkout: release.keystore.enc
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/download-artifact@v4
+        with: {name: ARENA-1463-render-unsigned}
+      - name: Original existing owner Play upload cert, not new key
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          sha256sum -c SHA256SUMS
+          test -n "$KEYSTORE_PASS"
+          T=$(mktemp -d);trap 'rm -rf "$T"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in signing-base/release.keystore.enc -out "$T/release.keystore"
+          keytool -J-Duser.language=en -list -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS > "$T/aliases.txt"
+          ALIAS=$(awk -F, '/PrivateKeyEntry/{print $1; exit}' "$T/aliases.txt");test -n "$ALIAS"
+          actual=$(keytool -exportcert -alias "$ALIAS" -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS | sha256sum | cut -d' ' -f1)
+          test "$actual" = '22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a'
+          cp ARENA-1463-UNSIGNED.aab Arena-1463-LOW-PLAY.aab
+          jarsigner -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS -sigalg SHA256withRSA -digestalg SHA-256 Arena-1463-LOW-PLAY.aab "$ALIAS" >/dev/null
+          unset KEYSTORE_PASS
+          jarsigner -verify Arena-1463-LOW-PLAY.aab | grep 'jar verified'
+          keytool -printcert -jarfile Arena-1463-LOW-PLAY.aab | grep -i SHA256: | tr -d ': ' | tr 'A-F' 'a-f' | grep -F '22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a'
+          curl -fsSL --retry 2 https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+          echo '2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  '"$RUNNER_TEMP"'/bundletool.jar' | sha256sum -c
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=Arena-1463-LOW-PLAY.aab
+          python - <<'PY'
+          import zipfile,re
+          with zipfile.ZipFile('ARENA-1463-UNSIGNED.aab') as a,zipfile.ZipFile('Arena-1463-LOW-PLAY.aab') as b:
+           aa={n for n in a.namelist() if not n.endswith('/')}
+           bb={n for n in b.namelist() if not n.endswith('/')}
+           assert aa<=bb and all(a.read(n)==b.read(n) for n in aa)
+           assert all(re.fullmatch(r'META-INF/(MANIFEST\.MF|[A-Za-z0-9_-]+\.(SF|RSA|DSA|EC))',n) for n in bb-aa)
+           print('PASS all original unsigned payload bytes preserved')
+          PY
+          sha256sum Arena-1463-LOW-PLAY.aab | tee Arena-1463-LOW-PLAY.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-1463-LOW-PLAY-SIGNED-NO-PLAY-UPLOAD
+          path: |
+            Arena-1463-LOW-PLAY.aab
+            Arena-1463-LOW-PLAY.sha256
+          retention-days: 7
