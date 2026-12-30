@@ -76,7 +76,8 @@ with zipfile.ZipFile(base) as old:
     assert z.read(dname)==custom
     assert {n for n in original_assets if z.read(n)!=original_assets[n]}==set(changes)
     assert z.read('assets/capacitor.plugins.json')==changes['assets/capacitor.plugins.json']
-    assert not any(n.endswith('fk-presence-test.json') for n in z.namelist())
+    assert 'assets/fk-presence-test.json' in z.namelist()
+    assert z.read('assets/fk-presence-test.json')==new.read('assets/fk-presence-test.json')
     assert 'Lcom/fk/presence/FkPresencePlugin;' in newclasses
     assert z.read('assets/public/ads.js')==old.read('assets/public/ads.js')
     # Existing official sample units only. No changed reward, game, menu, data or API Javascript.

@@ -14,6 +14,8 @@ python "$ROOT/tools/fk-presence/rebuild.py" extract "$ROOT/BaseArenaTest.apk" "$
 npx cap sync android
 node "$ROOT/tools/fk-presence/prepare.cjs" "$P"
 python "$ROOT/tools/fk-presence/patch_generated_android.py" "$P"
+python "$ROOT/tools/fk-metrics-config.py" "$P/android/app/src/main/assets/fk-presence-test.json" arena com.fatihkoc.arena.mobile.test
+unset FK_METRICS_CONFIG
 # Existing, independently verified ARENA Test Firebase configuration. Never print the client config.
 node "$ROOT/tools/arena-test-firebase.cjs" com.fatihkoc.arena.mobile.test
 # Reproduce app icon background color and maintain app theme/splash.
