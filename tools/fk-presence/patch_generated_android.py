@@ -14,7 +14,7 @@ assert "UnityMediationAdapter.setTestMode(true)" in j
 assert "com.android.application" in g
 if 'org.jetbrains.kotlin:kotlin-gradle-plugin:' not in r:
     assert 'dependencies {' in r
-    r=r.replace('dependencies {',"dependencies {\n        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'",1)
+    r=r.replace('dependencies {',"dependencies {\n        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0'",1)
 if "apply plugin: 'kotlin-android'" not in g:
     g+="\napply plugin: 'kotlin-android'\nandroid { kotlinOptions { jvmTarget = '17' }; compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }\n"
 g+="""\n// fk-presence-test-only; never copy to Play app
