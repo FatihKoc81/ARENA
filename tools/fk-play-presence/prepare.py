@@ -23,7 +23,7 @@ with zipfile.ZipFile(base) as z:
  f=p/'sw.js';f.write_text(once(f.read_text(),'arena-render1463','arena-presence1464'))
  f=p/'arena-gamepad-settings.js';s=f.read_text()
  old="add('render','Oyun çözünürlüğü',({low:'Düşük',medium:'Orta',high:'Yüksek'})[window.ArenaRenderQuality.get()],()=>{page='render';draw()})"
- new=old+";add('fkPlayPresence','Anonim kullanım ölçümü','İsteğe bağlı · Varsayılan kapalı',async()=>{const f=window.Capacitor?.Plugins?.FkPlayPresence;try{if(!f||!(await f.available()).available){alert('Kullanım ölçümü bu sürümde etkin değil.');return}await f.show()}catch(_){alert('Kullanım ölçümü açılamadı.')}})"
+ new=old+";add('fkPlayPresence','Anonim kullanım sayımı','Açık · buradan kapatılabilir',async()=>{const f=window.Capacitor?.Plugins?.FkPlayPresence;try{if(!f||!(await f.available()).available){alert('Kullanım sayımı bu sürümde etkin değil.');return}await f.show()}catch(_){alert('Kullanım sayımı açılamadı.')}})"
  f.write_text(once(s,old,new))
  assert (p/'ads.js').read_bytes()==z.read('base/assets/public/ads.js')
  # No test binary/web assets, no other game/account/billing change.
