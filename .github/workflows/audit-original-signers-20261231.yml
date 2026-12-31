@@ -1,0 +1,53 @@
+name: ARENA original signing key possession audit
+on:
+  push:
+    branches: [audit/original-signers-20261231]
+permissions:
+  contents: read
+jobs:
+  challenge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9cd852f53258b46e837e1102c8fc5d0b3fa3bdb8
+          sparse-checkout: test.keystore.enc
+          sparse-checkout-cone-mode: false
+          path: original-test
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 4bacaf9b3f37f5880388eca0157f7bf8460c4592
+          sparse-checkout: release.keystore.enc
+          sparse-checkout-cone-mode: false
+          path: original-play
+          persist-credentials: false
+      - name: Sign ephemeral challenge with original private keys and verify public fingerprint only
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_PASS"
+          umask 077
+          T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+          for kind in test play; do
+            if [ "$kind" = test ]; then
+              encrypted=original-test/test.keystore.enc; expected=f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd
+            else
+              encrypted=original-play/release.keystore.enc; expected=22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a
+            fi
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in "$encrypted" -out "$T/$kind.p12"
+            keytool -J-Duser.language=en -list -keystore "$T/$kind.p12" -storetype PKCS12 -storepass:env KEYSTORE_PASS > "$T/aliases"
+            ALIAS=$(awk -F, '/PrivateKeyEntry/{print $1; exit}' "$T/aliases")
+            test -n "$ALIAS"
+            actual=$(keytool -exportcert -alias "$ALIAS" -keystore "$T/$kind.p12" -storetype PKCS12 -storepass:env KEYSTORE_PASS | sha256sum | cut -d' ' -f1)
+            test "$actual" = "$expected"
+            printf 'ARENA signing possession %s %s\n' "$kind" "$GITHUB_RUN_ID" > "$T/challenge.txt"
+            jar --create --file "$T/$kind.jar" -C "$T" challenge.txt
+            jarsigner -keystore "$T/$kind.p12" -storetype PKCS12 -storepass:env KEYSTORE_PASS -sigalg SHA256withRSA -digestalg SHA-256 "$T/$kind.jar" "$ALIAS" >/dev/null
+            jarsigner -verify "$T/$kind.jar" | grep -q 'jar verified'
+            keytool -printcert -jarfile "$T/$kind.jar" | grep -i SHA256: | tr -d ': ' | tr 'A-F' 'a-f' | grep -qF "$expected"
+            printf 'PASS ARENA %s public certificate SHA256 %s; verified signed ephemeral challenge\n' "$kind" "$expected"
+          done
