@@ -1,0 +1,18 @@
+{
+ "once": [],
+ "once_yon": [
+  "bas-sag:right",
+  "asagi-kaydir:right",
+  "sola-kaydir:down",
+  "yukari-kaydir:up",
+  "birak:"
+ ],
+ "sonra": [],
+ "sonra_yon": [
+  "bas-sag:right",
+  "asagi-kaydir:down",
+  "sola-kaydir:down",
+  "yukari-kaydir:up",
+  "birak:"
+ ]
+}

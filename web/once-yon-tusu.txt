@@ -1,0 +1,5 @@
+bas-sag:right
+asagi-kaydir:right
+sola-kaydir:down
+yukari-kaydir:up
+birak:
