@@ -3,7 +3,7 @@ import fs from 'fs';
 const OUT = process.argv[2]; const bekle = ms => new Promise(r => setTimeout(r, ms));
 const list = await (await fetch('http://127.0.0.1:9222/json')).json();
 fs.writeFileSync(OUT + '/sayfalar.json', JSON.stringify(list, null, 1));
-const pg = list.find(p => p.type === 'page' && /localhost|capacitor|https?:/.test(p.url)) || list[0];
+const pg = list.find(p => p.type === 'page' && /^https?:\/\/localhost/.test(p.url)) || list.find(p => p.type === 'page' && !/doubleclick|googleads|googlesyndication/.test(p.url)) || list[0];
 const ws = new WebSocket(pg.webSocketDebuggerUrl); let id = 0; const bek = {};
 ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && bek[m.id]) { bek[m.id](m); delete bek[m.id] } };
 await new Promise(r => ws.onopen = r);
