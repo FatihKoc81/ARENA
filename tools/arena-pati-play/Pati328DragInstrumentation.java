@@ -68,6 +68,7 @@ public final class Pati328DragInstrumentation extends Instrumentation {
     private boolean bekle(String js,long ms)throws Exception{long d=SystemClock.uptimeMillis()+ms;while(SystemClock.uptimeMillis()<d){if(Boolean.TRUE.equals(eval("(()=>{try{return Boolean("+js+")}catch(e){return false}})()")))return true;Thread.sleep(40);}return false;}
 
     private String d(String js)throws Exception{return evs(js);}
+    private void tekOyuncu()throws Exception{for(int t=0;t<4;t++){dokun(ekranSec(".mb.sari.buyuk"));if(bekle("['oyun','giris'].includes(__pati().durum().durum)",6000))return;cp("TEK OYUNCU dokunusu tutmadi, yeniden "+(t+1));Thread.sleep(1500);}}
     @Override public void onStart(){
         Bundle out=new Bundle();boolean hepsi=true;
         try{
@@ -77,7 +78,7 @@ public final class Pati328DragInstrumentation extends Instrumentation {
             until("document.readyState==='complete'&&window.ArenaHub&&document.querySelector('.az-izgara')",90000);
             eval("window.__pati=()=>document.querySelector('#arenaIframeLayer iframe')?.contentWindow?.SuperPati;window.__patiFrame=()=>document.querySelector('#arenaIframeLayer iframe')?.contentWindow;localStorage.setItem('arenaZorluk_superPati','1');ArenaHub.launchGame('superPati');true");
             until("__pati()&&__pati().durum().menu==='ana'&&innerWidth>innerHeight",25000);
-            Thread.sleep(1200);dokun(ekranSec(".mb.sari.buyuk"));
+            Thread.sleep(1200);tekOyuncu();
             until("__pati().durum().durum==='oyun'",20000);Thread.sleep(1500);
             float dpr=((Number)eval("devicePixelRatio")).floatValue();
             float[] sag=ekran("sag"),sol=ekran("sol"),zip=ekran("zipla");

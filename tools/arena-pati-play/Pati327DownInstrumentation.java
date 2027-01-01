@@ -68,6 +68,7 @@ public final class Pati327DownInstrumentation extends Instrumentation {
     private boolean bekle(String js,long ms)throws Exception{long d=SystemClock.uptimeMillis()+ms;while(SystemClock.uptimeMillis()<d){if(Boolean.TRUE.equals(eval("(()=>{try{return Boolean("+js+")}catch(e){return false}})()")))return true;Thread.sleep(40);}return false;}
     private static final String KUTUGE="(()=>{const S=__pati();const b=S.borular().find(q=>q.tip==='giris');if(!b)return false;const o=S.oyuncu();S.isinla(b.c*16+16-o.w/2,b.r*16-o.h-2);return true})()";
     private boolean kutugeGit()throws Exception{if(!Boolean.TRUE.equals(eval(KUTUGE)))return false;return bekle("__pati().oyuncu().yer===true&&!__pati().oyuncu().boru",4000);}
+    private void tekOyuncu()throws Exception{for(int t=0;t<4;t++){dokun(ekranSec(".mb.sari.buyuk"));if(bekle("['oyun','giris'].includes(__pati().durum().durum)",6000))return;cp("TEK OYUNCU dokunusu tutmadi, yeniden "+(t+1));Thread.sleep(1500);}}
     @Override public void onStart(){
         Bundle out=new Bundle();boolean hepsi=true;
         try{
@@ -78,7 +79,7 @@ public final class Pati327DownInstrumentation extends Instrumentation {
             until("document.readyState==='complete'&&window.ArenaHub&&document.querySelector('.az-izgara')",90000);
             eval("window.__pati=()=>document.querySelector('#arenaIframeLayer iframe')?.contentWindow?.SuperPati;window.__patiFrame=()=>document.querySelector('#arenaIframeLayer iframe')?.contentWindow;localStorage.setItem('arenaZorluk_superPati','1');ArenaHub.launchGame('superPati');true");
             until("__pati()&&__pati().durum().menu==='ana'&&innerWidth>innerHeight",25000);
-            eval("(()=>{const W=__patiFrame();W.__hatalar=[];W.addEventListener('error',e=>W.__hatalar.push(String(e.message)));return true})()");Thread.sleep(1200);dokun(ekranSec(".mb.sari.buyuk"));
+            eval("(()=>{const W=__patiFrame();W.__hatalar=[];W.addEventListener('error',e=>W.__hatalar.push(String(e.message)));return true})()");Thread.sleep(1200);tekOyuncu();
             until("__pati().durum().durum==='oyun'",20000);Thread.sleep(800);
             float[] as=ekran("asagi"),sag=ekran("sag");
             cp("ASAGI_TUSU gorunur="+(as[4]>0)+" genislik="+as[2]+" yukseklik="+as[3]+" x="+as[0]+" y="+as[1]+" sag_x="+sag[0]);
