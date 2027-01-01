@@ -799,6 +799,8 @@ jobs:
           grep -E "versionCode|versionName" android/app/build.gradle
 
       - name: ARENA Tank Test paketini hazırla (ayrı paket adı, imzasız)
+        env:
+          RUN_NO: ${{ github.run_number }}
         run: |
           node <<'NODE'
           const fs = require('fs');
@@ -820,20 +822,36 @@ jobs:
             cfg.client.push(c);
           }
           fs.writeFileSync(gs, JSON.stringify(cfg, null, 2));
-          const ix = 'android/app/src/main/assets/public/index.html';
-          let h = fs.readFileSync(ix, 'utf8');
-          if (!h.includes('ARENA_TEST')) h = h.replace(/<head[^>]*>/i, m => m + '<script>window.ARENA_TEST=true</script>');
-          fs.writeFileSync(ix, h);
+          // Tank testi ARENA Test değildir: güncelleme kartı hiçbir sürüm önermesin diye sürüm kodu çok yüksek (yalnız bu test paketi).
+          let b2 = fs.readFileSync(g, 'utf8').replace(/versionCode [0-9]+/, 'versionCode ' + (2000000 + Number(process.env.RUN_NO || 0))).replace(/versionName "[^"]*"/, 'versionName "tank-test-' + (process.env.RUN_NO || 0) + '"');
+          fs.writeFileSync(g, b2);
           NODE
           grep -n applicationId android/app/build.gradle
           grep -c "tank-savasi.html?v=20270101tank" android/app/src/main/assets/public/tank-arena.js
       - name: APK derle (debug anahtarı, Play anahtarı yok)
         working-directory: android
         run: ./gradlew assembleDebug
-      - name: APK
+      - name: APK ve denetim
         run: |
+          set -e
           cp android/app/build/outputs/apk/debug/app-debug.apk ArenaTankTest.apk
-          ls -la ArenaTankTest.apk; sha256sum ArenaTankTest.apk
+          BT=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)
+          mkdir -p cikti/apk; K=cikti/apk/denetim.txt
+          { echo "== ArenaTankTest.apk"; ls -l ArenaTankTest.apk; sha256sum ArenaTankTest.apk
+            "${BT}aapt2" dump badging ArenaTankTest.apk | grep -E "^package|sdkVersion|targetSdk|application-label:|native-code"
+            "${BT}apksigner" verify -v --print-certs ArenaTankTest.apk | grep -vE "^WARNING"
+            echo; echo "== Yayındaki arena-test/ArenaTest.apk (telefondaki ARENA Test güncellemesi bunu indirir)"
+            curl -sSL -o /tmp/ArenaTest.apk https://github.com/FatihKoc81/ARENA/releases/download/arena-test/ArenaTest.apk && ls -l /tmp/ArenaTest.apk && file /tmp/ArenaTest.apk
+            "${BT}aapt2" dump badging /tmp/ArenaTest.apk | grep -E "^package|sdkVersion|targetSdk|application-label:" || echo "ArenaTest.apk okunamadı"
+            "${BT}apksigner" verify -v --print-certs /tmp/ArenaTest.apk | grep -vE "^WARNING" || echo "ArenaTest.apk imza doğrulaması başarısız"
+            unzip -tq /tmp/ArenaTest.apk || echo "ArenaTest.apk zip bozuk"
+          } > $K 2>&1 || true
+          cat $K
+          cp ArenaTankTest.apk cikti/apk/ArenaTankTest.apk
+      - name: APK'yı çıktı dalına koy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/tank-test/cikti-gonder.sh apk
       - uses: actions/upload-artifact@v4
         with:
           name: arena-tank-test-apk
