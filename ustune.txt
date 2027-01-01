@@ -1,0 +1,13 @@
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+    versionCode=1488 minSdk=24 targetSdk=36
+PASS 326 ustune 327, ilk kurulum zamani ayni
+Starting: Intent { cmp=com.fatihkoc.arena.mobile.test/com.fatihkoc.arena.mobile.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.fatihkoc.arena.mobile.test/com.fatihkoc.arena.mobile.MainActivity
+TotalTime: 2761
+WaitTime: 2793
+Complete

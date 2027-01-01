@@ -1,0 +1,7 @@
+          mOrientation=SCREEN_ORIENTATION_NOSENSOR
+  mLastOrientationSource=WindowedMagnification:0:31@156969782
+  deepestLastOrientationSource=ActivityRecord{c166811 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t11}
+    mForceDefaultOrientation=false
+    mCurrentAppOrientation=SCREEN_ORIENTATION_NOSENSOR
+    mLastOrientation=5
+    WindowOrientationListener
