@@ -1,7 +1,7 @@
 name: ARENA Play1464 native rebuild and configured production measurement verification
 on:
   push:
-    branches: [candidate/arena-play-1464-presence-configured]
+    branches: [candidate/arena-play-1464-presence-configured, 'claude/sayim-izinsiz']
     paths: ['.github/workflows/arena-play-1464-presence-configured.yml','tools/fk-play-presence/**']
 permissions:
   contents: read
