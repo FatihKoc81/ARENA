@@ -1,4 +1,4 @@
-name: Süper Pati • imzasız WebView ölçümü
+name: Süper Pati • imzasız paket ve gerçek oyun doğrulaması
 on:
   push:
     branches: [chatgpt/super-pati-gercekci]
@@ -6,13 +6,59 @@ on:
       - .github/workflows/super-pati-webview.yml
       - super-pati.html
       - assets/pati/**
-      - tools/arena-pati326/webview-check.*
+      - tools/arena-pati326/**
 permissions:
   contents: read
+  actions: read
+concurrency:
+  group: super-pati-realistic
+  cancel-in-progress: true
 jobs:
-  kontrol:
+  desktop:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+          sparse-checkout: |
+            assets/pati
+            tools/arena-pati326
+      - name: 40 parkur ve kontrol noktaları
+        run: node tools/arena-pati326/route-test.mjs super-pati.html | tee route-metrics.txt
+      - name: İki tam kaynak sürümünü hazırla
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/pati/baseline/assets" "$RUNNER_TEMP/pati/current/assets"
+          base=c8babd8e4d856230888e0486d3c4a18decbcf0d3
+          for f in super-pati.html pati-online.js pati-local-duo.js arena-local-gamepads.js; do
+            git show "$base:$f" > "$RUNNER_TEMP/pati/baseline/$f"
+            cp "$f" "$RUNNER_TEMP/pati/current/"
+          done
+          cp -r assets/pati "$RUNNER_TEMP/pati/baseline/assets/"
+          cp -r assets/pati "$RUNNER_TEMP/pati/current/assets/"
+      - name: Gerçek Chrome hareketi ve önce/sonra görüntüleri
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pati-venv"
+          "$RUNNER_TEMP/pati-venv/bin/pip" install --no-cache-dir playwright pillow
+          "$RUNNER_TEMP/pati-venv/bin/python" -m playwright install ffmpeg
+          "$RUNNER_TEMP/pati-venv/bin/python" tools/arena-pati326/realistic-evidence.py "$RUNNER_TEMP/pati" "$RUNNER_TEMP/pati-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Pati-gercekci-gorseller-ve-oynanis
+          path: |
+            route-metrics.txt
+            ${{ runner.temp }}/pati-evidence/*.png
+            ${{ runner.temp }}/pati-evidence/*.jpg
+            ${{ runner.temp }}/pati-evidence/*.mp4
+            ${{ runner.temp }}/pati-evidence/metrics.json
+            tools/arena-pati326/VARLIKLAR.md
+          retention-days: 7
+  unsigned:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,46 +66,62 @@ jobs:
           sparse-checkout: |
             assets/pati
             tools/arena-pati326
-      - name: Yürüyüş ve koşu rotaları
-        run: node tools/arena-pati326/route-test.mjs super-pati.html
-      - name: Yerel dosyalar
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA326-signed-test-candidate
+          run-id: 52534106542
+          github-token: ${{ github.token }}
+          path: baseline/
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;36.0.0'
+      - name: Sürüm ve paket adı korunmuş yeni imzasız çıktı
         run: |
-          mkdir -p "$RUNNER_TEMP/pati/assets"
-          cp super-pati.html pati-online.js pati-local-duo.js arena-local-gamepads.js tools/arena-pati326/webview-check.html "$RUNNER_TEMP/pati/"
-          cp -r assets/pati "$RUNNER_TEMP/pati/assets/"
-      - name: Chrome • dokunmatik düzen ve FPS
+          set -euo pipefail
+          (cd baseline && sha256sum -c SHA256SUMS)
+          B="$ANDROID_HOME/build-tools/36.0.0"
+          "$B/apksigner" verify --print-certs baseline/ArenaTest.apk | grep -F 'Signer #1 certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd'
+          mkdir -p out
+          python3 tools/arena-pati326/package-realistic.py baseline/ArenaTest.apk Pati-unaligned.apk | tee out/package-metrics.txt
+          "$B/zipalign" -P 16 -f 4 Pati-unaligned.apk out/ARENA-Test326-PatiGercekci-unsigned.apk
+          "$B/zipalign" -c -P 16 4 out/ARENA-Test326-PatiGercekci-unsigned.apk
+          "$B/aapt" dump badging out/ARENA-Test326-PatiGercekci-unsigned.apk | grep -F "package: name='com.fatihkoc.arena.mobile.test' versionCode='1487' versionName='1.0.326'" | tee out/badging.txt
+          if "$B/apksigner" verify out/ARENA-Test326-PatiGercekci-unsigned.apk; then echo 'Expected unsigned output'; exit 1; fi
+          (cd out && sha256sum ARENA-Test326-PatiGercekci-unsigned.apk > UNSIGNED-SHA256SUMS)
+          stat --printf='ALIGNED_APK_BYTES %s\n' out/ARENA-Test326-PatiGercekci-unsigned.apk | tee -a out/package-metrics.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pati-Test326-unsigned
+          path: out/
+          retention-days: 7
+  android-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            assets/pati
+            tools/arena-pati326
+      - name: Yerel kaynak ve Android KVM
         run: |
-          check="$PWD/tools/arena-pati326/webview-check.py"
-          cd "$RUNNER_TEMP/pati"
-          python3 "$check" & server=$!
-          sleep 1
-          google-chrome --headless --no-first-run --window-size=960,519 --force-device-scale-factor=1.5 --user-data-dir="$RUNNER_TEMP/pati-chrome" http://127.0.0.1:8413/webview-check.html > "$RUNNER_TEMP/chrome.log" 2>&1 &
-          wait "$server"
-      - name: Sanal telefon • Android WebView
-        if: always()
-        run: |
-          set -eu
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p "$RUNNER_TEMP/pati/current/assets" "$RUNNER_TEMP/android-evidence"
+          cp super-pati.html pati-online.js pati-local-duo.js arena-local-gamepads.js "$RUNNER_TEMP/pati/current/"
+          cp -r assets/pati "$RUNNER_TEMP/pati/current/assets/"
           sudo setfacl -m u:"$(id -un)":rw /dev/kvm
-          image='system-images;android-33;default;x86_64'
-          sdkmanager --install 'emulator' "$image" >/dev/null
-          echo no | avdmanager create avd -n Pati -k "$image" -d pixel_4
-          emulator -avd Pati -gpu swiftshader_indirect -no-audio -no-window -no-boot-anim -no-snapshot -cores 2 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 180 adb wait-for-device
-          timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
-          adb shell input keyevent 82
-          adb shell settings put system accelerometer_rotation 0
-          adb shell settings put system user_rotation 1
-          adb shell wm size 1080x2400
-          adb shell wm density 420
-          adb reverse tcp:8413 tcp:8413
-          url=http://127.0.0.1:8413/webview-check.html
-          adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -d "$url"
-          check="$PWD/tools/arena-pati326/webview-check.py"
-          cd "$RUNNER_TEMP/pati"
-          python3 "$check" & server=$!
-          sleep 2
-          adb shell am start -W -a android.intent.action.VIEW -d "$url"
-          sleep 7
-          adb shell dumpsys window | grep -E 'mCurrentFocus' || true
-          wait "$server"
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 31
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-audio -memory 3072 -cores 4 -no-boot-anim -no-snapshot-save
+          script: bash tools/arena-pati326/android-browser-check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Pati-sanal-telefon-tarayici
+          path: ${{ runner.temp }}/android-evidence/
+          retention-days: 7
