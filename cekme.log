@@ -1,0 +1,39 @@
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK ▶ basili yuruyus {"sag":true,"hizli":false,"vx":1.94}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK ▶ saga cekince hizli kosu {"hizli":true,"vx":3.14,"kosIsik":true,"atKare":0}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK kosarken ZIPLA ikinci parmakla
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK geri cekince yuruyuse dondu
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK ◀ sola cekince hizli kosu {"hizli":true,"vx":-3.14}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK birakinca durdu
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT JS_HATALARI []
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_RESULT: stream=
+PASS Pati328 cekerek kosu
+OK ▶ basili yuruyus {"sag":true,"hizli":false,"vx":1.94}
+OK ▶ saga cekince hizli kosu {"hizli":true,"vx":3.14,"kosIsik":true,"atKare":0}
+OK kosarken ZIPLA ikinci parmakla
+OK geri cekince yuruyuse dondu
+OK ◀ sola cekince hizli kosu {"hizli":true,"vx":-3.14}
+OK birakinca durdu
+JS_HATALARI []
+
+INSTRUMENTATION_CODE: -1
