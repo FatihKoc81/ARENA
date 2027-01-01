@@ -828,7 +828,7 @@ jobs:
           fs.writeFileSync(g, b2);
           NODE
           grep -n applicationId android/app/build.gradle
-          grep -c "tank-savasi.html?v=20270101tank" android/app/src/main/assets/public/tank-arena.js
+          grep -c "tank-savasi.html?v=tank326gercekci" android/app/src/main/assets/public/tank-arena.js
       - name: APK derle (debug anahtarı, Play anahtarı yok)
         working-directory: android
         run: ./gradlew assembleDebug
