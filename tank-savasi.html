@@ -96,21 +96,21 @@ const RENK={p0:['#62d64a','#1d6a1a','#d4ffbf'],p1:['#47a8ff','#123f80','#cfe8ff'
 // Gerçekçi tank (sahip 2027-01-01): palet+çamurluk+gövde, taret ve namlu ayrı katman. Ateşte namlu geri teper, gövde hafif geri sallanır,
 // namlu ağzında alev, duman ve palet tozu çıkar. Çarpışma kutusu (32x32), hızlar ve kurallar değişmedi.
 const TS=3,TB=48,TKY=25.5,TSPR={};
-const TOLCU={n:{w:22,l:31,p:5.4,tw:7.2,tl:7,nb:2.2,nu:3},h:{w:19,l:28,p:4.6,tw:6,tl:5.8,nb:1.7,nu:6},g:{w:23,l:31,p:5.6,tw:7.6,tl:7.4,nb:2.9,nu:1.4},z:{w:25,l:31,p:6.6,tw:8.2,tl:7.6,nb:2.6,nu:2.6}};
+const TOLCU={n:{w:26,l:32,p:6,tw:8.6,tl:8,nb:2.6,nu:.6},h:{w:23,l:29,p:5.2,tw:7,tl:6.6,nb:2,nu:3.6},g:{w:27,l:32,p:6.2,tw:9,tl:8.4,nb:3.3,nu:0},z:{w:28,l:32,p:7,tw:9.4,tl:8.4,nb:3,nu:.8}};
 function karis(h1,h2,t){let a=parseInt(h1.slice(1),16),b=parseInt(h2.slice(1),16),x=[a>>16&255,a>>8&255,a&255],y=[b>>16&255,b>>8&255,b&255];return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')+')'}
-function tRenk(rk){let [a,d,l]=RENK[rk]||RENK.e;return{b:karis(a,'#4f5541',.34),k:karis(a,'#14160e',.58),a:karis(a,'#e6e2ca',.3),dk:karis(d,'#0a0b07',.45),l:l}}
+function tRenk(rk){let [a,d,l]=RENK[rk]||RENK.e;let b=karis(a,'#4d533f',.46);return{b:b,k:karis(a,'#1a1c13',.66),a:karis(a,'#c9c6ad',.5),dk:karis(d,'#0a0b07',.5),l:l}}
 function tTuval(f){return tuval(TB*TS,TB*TS,g=>{g.scale(TS,TS);f(g)})}
 function tRnd(s){let t=s|0;return()=>(t=(t*9301+49297)%233280)/233280}
 function kuleYol(g,cx,cy,w,l,tip){g.beginPath();if(tip==='h'){rr(g,cx-w,cy-l,w*2,l*2,w*.7);return}if(tip==='g'){rr(g,cx-w,cy-l,w*2,l*2,1.3);return}let f=tip==='z'?.5:.72;[[-w*f,-l],[w*f,-l],[w,-l*.42],[w,l*.72],[w*.78,l],[-w*.78,l],[-w,l*.72],[-w,-l*.42]].forEach((p,i)=>i?g.lineTo(cx+p[0],cy+p[1]):g.moveTo(cx+p[0],cy+p[1]));g.closePath()}
-function leke(g,c,rn,x,y,w,h,n){g.fillStyle=c;g.globalAlpha=.3;for(let i=0;i<n;i++){let r=1.2+rn()*2.4;g.beginPath();g.ellipse(x+rn()*w,y+rn()*h,r*1.6,r,rn()*3,0,7);g.fill()}g.globalAlpha=1}
+function leke(g,c,rn,x,y,w,h,n){g.fillStyle=c;g.globalAlpha=.22;for(let i=0;i<n;i++){let r=1.2+rn()*2.4;g.beginPath();g.ellipse(x+rn()*w,y+rn()*h,r*1.6,r,rn()*3,0,7);g.fill()}g.globalAlpha=1}
 function govde(tip,rk,faz){let key='g'+tip+rk+faz;if(TSPR[key])return TSPR[key];let o=TOLCU[tip]||TOLCU.n,c=tRenk(rk);return TSPR[key]=tTuval(g=>{
  let xL=24-o.w/2,xR=24+o.w/2,y0=24-o.l/2,y1=24+o.l/2,p=o.p,rn=tRnd(tip.charCodeAt(0)*31+rk.length*7);
  // paletler: zincir baklaları harekette kayar
  [xL,xR-p].forEach(x=>{g.fillStyle='#101113';rr(g,x,y0+.5,p,o.l-1,1.8);g.fill();g.save();rr(g,x+.3,y0+.8,p-.6,o.l-1.6,1.5);g.clip();
   for(let y=y0-2.2+faz*1.1;y<y1+2;y+=2.2){g.fillStyle='#393c40';g.fillRect(x+.3,y,p-.6,1.3);g.fillStyle='#676b71';g.fillRect(x+.3,y,p-.6,.35);g.fillStyle='#1d1f22';g.fillRect(x+p/2-.4,y+.25,.8,.8)}g.restore()});
  // çamurluklar ve yan kutular: paletin ortasını örter, ön ve arkada palet görünür
- let fy0=y0+5,fy1=y1-3.4;[xL-.3,xR-p-.3].forEach((x,i)=>{let gr=g.createLinearGradient(x,0,x+p+.6,0);gr.addColorStop(0,i?c.b:c.a);gr.addColorStop(1,i?c.k:c.b);g.fillStyle=gr;g.fillRect(x,fy0,p+.6,fy1-fy0);g.fillStyle='rgba(0,0,0,.5)';g.fillRect(x,fy0,p+.6,.45);g.fillRect(x,fy1-.45,p+.6,.45);g.fillRect(i?x+p+.2:x,fy0,.4,fy1-fy0);
-  for(let y=fy0+1.6;y<fy1-3.5;y+=6.2){g.fillStyle=c.k;g.fillRect(x+.9,y,p-1.2,4.4);g.fillStyle='rgba(255,255,255,.14)';g.fillRect(x+.9,y,p-1.2,.45);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+.9,y+4,p-1.2,.4)}});
+ let fy0=y0+5,fy1=y1-3.4;[xL-.3,xR-p-.3].forEach((x,i)=>{let gr=g.createLinearGradient(x,0,x+p+.6,0);gr.addColorStop(0,i?c.b:c.b);gr.addColorStop(1,i?c.k:c.b);g.fillStyle=gr;g.fillRect(x,fy0,p+.6,fy1-fy0);g.fillStyle='rgba(0,0,0,.5)';g.fillRect(x,fy0,p+.6,.45);g.fillRect(x,fy1-.45,p+.6,.45);g.fillRect(i?x+p+.2:x,fy0,.4,fy1-fy0);
+  g.strokeStyle='rgba(0,0,0,.38)';g.lineWidth=.3;for(let y=fy0+1.6;y<fy1-3.5;y+=6.4)g.strokeRect(x+1,y,p-1.4,4.6);g.fillStyle='rgba(0,0,0,.45)';for(let y=fy0+1.2;y<fy1;y+=3.2)g.fillRect(i?x+p-.2:x+.5,y,.35,.35)});
  // gövde üst plakası
  let xa=xL+p-.4,xb=xR-p+.4;g.beginPath();g.moveTo(xa,y0+3.2);g.lineTo(xa+2.4,y0+.3);g.lineTo(xb-2.4,y0+.3);g.lineTo(xb,y0+3.2);g.lineTo(xb,y1-.7);g.lineTo(xa,y1-.7);g.closePath();
  let hg=g.createLinearGradient(xa,0,xb,0);hg.addColorStop(0,c.k);hg.addColorStop(.2,c.b);hg.addColorStop(.5,c.a);hg.addColorStop(.8,c.b);hg.addColorStop(1,c.k);g.fillStyle=hg;g.fill();g.strokeStyle=c.dk;g.lineWidth=.5;g.stroke();
@@ -139,14 +139,14 @@ function kule(tip,rk){let key='k'+tip+rk;if(TSPR[key])return TSPR[key];let o=TOL
  // nişancı dürbünü
  g.fillStyle='#1c2024';g.fillRect(cx-w*.66,cy-l+1,2.1,1.7);g.fillStyle='#86cde8';g.fillRect(cx-w*.66+.3,cy-l+1.15,1.5,.55);
  // komutan kubbesi ve periskoplar
- let kx=cx+w*.38,ky=cy+l*.14,kr=w*.34;g.fillStyle=c.dk;g.beginPath();g.arc(kx,ky,kr+.55,0,7);g.fill();let kg=g.createRadialGradient(kx-kr*.4,ky-kr*.4,.2,kx,ky,kr);kg.addColorStop(0,c.a);kg.addColorStop(1,c.k);g.fillStyle=kg;g.beginPath();g.arc(kx,ky,kr,0,7);g.fill();
+ let kx=cx+w*.4,ky=cy+l*.16,kr=w*.29;g.fillStyle=c.dk;g.beginPath();g.arc(kx,ky,kr+.55,0,7);g.fill();let kg=g.createRadialGradient(kx-kr*.4,ky-kr*.4,.2,kx,ky,kr);kg.addColorStop(0,c.a);kg.addColorStop(1,c.k);g.fillStyle=kg;g.beginPath();g.arc(kx,ky,kr,0,7);g.fill();
  g.fillStyle='#15181b';for(let i=0;i<6;i++){let a=-Math.PI/2+i*Math.PI/3;g.fillRect(kx+Math.cos(a)*(kr+.1)-.42,ky+Math.sin(a)*(kr+.1)-.42,.84,.84)}g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=.3;g.beginPath();g.arc(kx,ky,kr*.55,0,7);g.stroke();
  // yükleyici kapağı, havalandırma
  g.fillStyle=c.k;g.beginPath();g.arc(cx-w*.42,cy+l*.2,w*.24,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=.3;g.stroke();g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.arc(cx-w*.05,cy+l*.55,.6,0,7);g.fill();
  // sis bombası atıcıları
  g.fillStyle='#1d2024';[-1,1].forEach(s=>{for(let i=0;i<3;i++){g.beginPath();g.arc(cx+s*(w-.95),cy-l*.42+i*1.3,.5,0,7);g.fill()}});
  // takım işareti
- g.fillStyle=c.l;g.globalAlpha=.92;g.beginPath();let ix=cx-w*.42,iy=cy-l*.35;g.moveTo(ix-1.6,iy-.9);g.lineTo(ix,iy+.5);g.lineTo(ix+1.6,iy-.9);g.lineTo(ix+1.6,iy+.2);g.lineTo(ix,iy+1.6);g.lineTo(ix-1.6,iy+.2);g.closePath();g.fill();g.globalAlpha=1;
+ let ix=cx-w*.44,iy=cy-l*.3;g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.arc(ix,iy,1.55,0,7);g.fill();g.fillStyle=c.l;g.beginPath();g.arc(ix,iy,1.2,0,7);g.fill();g.fillStyle=c.dk;g.beginPath();g.arc(ix,iy,.5,0,7);g.fill();
  // anten
  g.fillStyle='#111';g.beginPath();g.arc(cx-w*.72,cy+l*.72,.55,0,7);g.fill();g.strokeStyle='rgba(15,15,15,.75)';g.lineWidth=.3;g.beginPath();g.moveTo(cx-w*.72,cy+l*.72);g.lineTo(cx-w*.72-1.4,cy+l*.72+6.5);g.stroke()})}
 function namluS(tip,rk){let key='n'+tip+rk;if(TSPR[key])return TSPR[key];let o=TOLCU[tip]||TOLCU.n,c=tRenk(rk);return TSPR[key]=tTuval(g=>{let cx=24,b=o.nb,y0=o.nu,y1=TKY-o.tl+2,bg=g.createLinearGradient(cx-b/2,0,cx+b/2,0);bg.addColorStop(0,c.dk);bg.addColorStop(.4,c.a);bg.addColorStop(1,c.dk);
@@ -159,7 +159,7 @@ var ATIS=[],ALEV=[],DUMAN=[];
 const DUM=tuval(64,64,g=>{let v=g.createRadialGradient(32,32,0,32,32,32);v.addColorStop(0,'rgba(222,218,206,.95)');v.addColorStop(.5,'rgba(165,161,152,.55)');v.addColorStop(1,'rgba(120,118,112,0)');g.fillStyle=v;g.fillRect(0,0,64,64)}),
  TOZ=tuval(64,64,g=>{let v=g.createRadialGradient(32,32,0,32,32,32);v.addColorStop(0,'rgba(176,150,112,.85)');v.addColorStop(.55,'rgba(140,118,86,.45)');v.addColorStop(1,'rgba(120,100,70,0)');g.fillStyle=v;g.fillRect(0,0,64,64)});
 function dumanEkle(x,y,vx,vy,r,b,m,a,t){if(DUMAN.length<110)DUMAN.push({x,y,vx,vy,r,b,l:0,m,a,t})}
-function atisKaydet(x,y,d,oyuncu){ATIS.push({x,y,d,k:kare});if(ATIS.length>24)ATIS.shift();let ux=DX[d],uy=DY[d],vx=-uy,vy=ux,cx=x+16,cy=y+16,mx=cx+ux*21,my=cy+uy*21;ALEV.push({x:mx,y:my,d,k:kare});if(ALEV.length>12)ALEV.shift();
+function atisKaydet(x,y,d,oyuncu){ATIS.push({x,y,d,k:kare});if(ATIS.length>24)ATIS.shift();let ux=DX[d],uy=DY[d],vx=-uy,vy=ux,cx=x+16,cy=y+16,mx=cx+ux*23,my=cy+uy*23;ALEV.push({x:mx,y:my,d,k:kare});if(ALEV.length>12)ALEV.shift();
  for(let i=0;i<4;i++){let ile=.3+Math.random()*.8,yan=(Math.random()-.5)*.8;dumanEkle(mx,my,ux*ile+vx*yan,uy*ile+vy*yan,1.6,.2+Math.random()*.12,34+Math.random()*22|0,.5,DUM)}
  [-1,1].forEach(s=>dumanEkle(mx,my,vx*s*(.8+Math.random()*.4)+ux*.15,vy*s*(.8+Math.random()*.4)+uy*.15,1.2,.16,26,.42,DUM));
  [-1,1].forEach(s=>dumanEkle(cx-ux*12+vx*s*9,cy-uy*12+vy*s*9,-ux*.35+vx*s*.25,-uy*.35+vy*s*.25,1.4,.14,24,.35,TOZ));

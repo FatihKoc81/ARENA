@@ -847,15 +847,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Sanal telefon denemesi (API 34)
+      - name: Sanal telefon denemesi (API 31)
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 31
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: pixel_4
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-audio -memory 3072 -cores 4 -no-boot-anim -no-snapshot-save
           script: bash tools/tank-test/emu.sh
       - name: Çıktıyı dala koy
         if: always()
