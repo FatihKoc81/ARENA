@@ -35,7 +35,7 @@ with zipfile.ZipFile(base) as z:
         'AndroidManifest.xml': manifest(z.read('AndroidManifest.xml')),
         P + 'super-pati.html': Path('super-pati.html').read_bytes(),
         P + 'tank-arena.js': one(z.read(P + 'tank-arena.js').decode(), 'super-pati.html?v=pati326', 'super-pati.html?v=' + TAG).encode(),
-        P + 'pati-local-duo.js': one(z.read(P + 'pati-local-duo.js').decode(), 'super-pati.html?v=pati326', 'super-pati.html?v=' + TAG).encode(),
+        P + 'pati-local-duo.js': one(Path('pati-local-duo.js').read_text(), 'super-pati.html?v=pati326', 'super-pati.html?v=' + TAG).encode(),
         P + 'index.html': one(z.read(P + 'index.html').decode(), 'tank-arena.js?v=pati326', 'tank-arena.js?v=' + TAG).encode(),
         P + 'sw.js': one(z.read(P + 'sw.js').decode(), 'arena-pati326', 'arena-' + TAG).encode(),
         P + 'guncelleme.js': gunc.encode(),

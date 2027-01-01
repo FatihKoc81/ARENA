@@ -23,6 +23,8 @@ adb logcat -d | grep -E 'FATAL EXCEPTION|ANR in|Uncaught' > "$E/logcat-hatalar.t
 for f in $(adb shell "ls /data/data/$p/cache/ | grep '^pati-'" | tr -d '\r'); do adb pull "/data/data/$p/cache/$f" "$E/$f"; done
 timeout -k 10 240 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.Pati328DragInstrumentation | tee "$E/cekme.log"
 for f in $(adb shell "ls /data/data/$p/cache/ | grep '^pati-'" | tr -d '\r'); do adb pull "/data/data/$p/cache/$f" "$E/$f"; done
+timeout -k 10 240 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.Pati329FeatureInstrumentation | tee "$E/ozellik.log"
+for f in $(adb shell "ls /data/data/$p/cache/ | grep '^pati-'" | tr -d '\r'); do adb pull "/data/data/$p/cache/$f" "$E/$f"; done
 # C) Ekran döndürme: Süper Pati ve Tank Savaşı, aynı sensör sırası
 adb shell settings put system accelerometer_rotation 1
 for oyun in pati tank; do

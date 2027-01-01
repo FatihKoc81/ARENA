@@ -5,9 +5,8 @@
 let session=null;
 const $=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e};
 const origin=location.origin;
-// Süper Pati-specific mapping: X and Y are both jump, never run/attack.
-// Keep the selected A/B layout and the shoulder/trigger run alternatives.
-function actions(p,layout){const reverse=layout==='B';return{jump:!!(p.x||p.y||(reverse?p.b:p.a)),run:!!((reverse?p.a:p.b)||p.l1||p.r1||p.l2||p.r2)}}
+// sahip 2027-01-02: A düzeni KOŞ=A (ve B), ZIPLA=X (ve Y). B düzeni eski klasik: ZIPLA=A/Y, KOŞ=B/X.
+function actions(p,layout){if(layout==='B')return{jump:!!(p.a||p.y),run:!!(p.b||p.x||p.l1||p.r1||p.l2||p.r2)};return{jump:!!(p.x||p.y),run:!!(p.a||p.b||p.l1||p.r1||p.l2||p.r2)}}
 function setText(e,s){if(e&&e.textContent!==s)e.textContent=s}
 function post(f,msg){try{f.contentWindow.postMessage(msg,origin)}catch(_){}}
 function close(){if(!session)return;let s=session;session=null;cancelAnimationFrame(s.raf);clearTimeout(s.resultTimer);s.frames.forEach(f=>post(f,{type:'arena-pati-local-command',cmd:'stop'}));s.root.remove();w.removeEventListener('message',s.listener);w.removeEventListener('keydown',s.key,true);w.removeEventListener('blur',s.blur);document.removeEventListener('visibilitychange',s.visible);try{s.onClose&&s.onClose()}catch(_){}}
