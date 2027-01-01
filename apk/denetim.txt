@@ -1,0 +1,50 @@
+== ArenaTankTest.apk
+-rw-r--r-- 1 runner runner 76824368 Jan  1 18:49 ArenaTankTest.apk
+e30b0b5245e122922974b04c54322373d27e9452ebbd98754656497c1dd71e57  ArenaTankTest.apk
+package: name='com.fatihkoc.arena.mobile.tanktest' versionCode='2000008' versionName='tank-test-8' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+targetSdkVersion:'34'
+application-label:'ARENA Tank Test'
+Verifies
+Verified using v1 scheme (JAR signing): true
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: C=US, O=Android, CN=Android Debug
+V2 Signer: certificate SHA-256 digest: 48b4947fe92bf1a7d065b62c28fa5f21bcce7c40e2d3f8773661dcbdeda43375
+V2 Signer: certificate SHA-1 digest: 32c049635c4d87eea3625352f38d9a3b79d4bc21
+V2 Signer: certificate MD5 digest: 6e928301ed2fa9294d104e2f802544a8
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 2048
+V2 Signer: public key SHA-256 digest: 3417433e5d768102b241e7891265d2cb6d37a42556009d4eb12299141829ff81
+V2 Signer: public key SHA-1 digest: e6677468d97c285d4d23b2950a21a5ab599582a0
+V2 Signer: public key MD5 digest: 37281a8d41891007bb83d6345b08e25f
+
+== Yayındaki arena-test/ArenaTest.apk (telefondaki ARENA Test güncellemesi bunu indirir)
+-rw-r--r-- 1 runner runner 24816419 Jan  1 18:49 /tmp/ArenaTest.apk
+/tmp/ArenaTest.apk: Android package (APK), with gradle app-metadata.properties
+package: name='com.fatihkoc.arena.mobile.test' versionCode='1441' versionName='1.0.282' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+targetSdkVersion:'34'
+application-label:'ARENA Test'
+Verifies
+Verified using v1 scheme (JAR signing): true
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: CN=ARENA Test
+V3.0 Signer: certificate SHA-256 digest: f57f3e80c7c41984ce49e205df6c9ef882dc4e73cc992db420378ba65c54e4bd
+V3.0 Signer: certificate SHA-1 digest: 3d3a3b511a1fff42b148b98ab5bdc31feb58a93e
+V3.0 Signer: certificate MD5 digest: 79add7b3bfd921699d6ef8e1b793d479
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 2048
+V3.0 Signer: public key SHA-256 digest: 22e14e6b50889fd903dfdde3335247325d10473380bad93d4e2079bcd65948ee
+V3.0 Signer: public key SHA-1 digest: 081927322c69f1b2458cccc24079e0b9c0110be3
+V3.0 Signer: public key MD5 digest: e7ada1d6c6599d6ef87e12e3eb2e6b19
+No errors detected in compressed data of /tmp/ArenaTest.apk.
