@@ -1,0 +1,34 @@
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{background:#080c20;color-scheme:dark;overscroll-behavior:none}
+body{min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% 0%,#14204a 0%,#080c20 50%,#02030f 100%) fixed;color:#fff;font-family:Roboto,system-ui,sans-serif;touch-action:manipulation;
+  --bosluk:clamp(10px,2.5vh,24px);--bosluk:clamp(10px,2.5lvh,24px);
+  --sec-pad:clamp(9px,1.7vh,16px);--sec-pad:clamp(9px,1.7lvh,16px);
+  padding:var(--bosluk) 16px;padding-top:calc(var(--bas-yuk) + env(safe-area-inset-top) + 16px);padding-bottom:calc(var(--bosluk) + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:flex-start;align-items:center}
+/* TEK BAŞLIK ÇUBUĞU: her ekranda aynı yükseklik, aynı yazı boyutu, ekrana sabit. Sadece px/vw kullanır (vh YOK),
+   bu yüzden klavye açılıp kapanınca büyüyüp küçülmez. Ayarlamak için --bas-yuk ve --bas-yazi değişkenlerini değiştir. */
+:root{--bas-yuk:58px;--bas-yazi:clamp(22px,7vw,30px)}
+h1,.arena-baslik{position:fixed;top:0;left:0;right:0;z-index:50;height:calc(var(--bas-yuk) + env(safe-area-inset-top));margin:0;padding:env(safe-area-inset-top) 0 0;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-size:var(--bas-yazi);font-weight:800;letter-spacing:.3px;line-height:1;text-shadow:0 1px 6px rgba(0,0,0,.7);background:rgba(8,12,32,.96);border-bottom:1px solid #1d2540;cursor:pointer;transform:none;zoom:1;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.kart{width:100%;max-width:460px;background:#070b1d;border:2px solid #4a5a9a;box-shadow:0 0 22px rgba(74,90,154,.35);border-radius:36px;padding:clamp(10px,2.4vh,22px) 18px;padding:clamp(10px,2.4lvh,22px) 18px;text-align:center;min-height:0;height:auto}
+.hidden{display:none!important}
+.pill{display:inline-block;background:#3b0000;color:#ffe9c7;font-weight:700;font-size:20px;padding:12px 34px;border-radius:999px}
+h2{font-size:clamp(24px,7vw,32px);margin:22px 0 12px}
+.alt{color:#8e9bc4;font-size:clamp(13px,4.1vw,18px);line-height:1.6;margin-bottom:26px}
+.alt span{display:block;white-space:nowrap}
+button{font:inherit;color:#fff;border:0;cursor:pointer}
+.btn{display:block;width:100%;padding:clamp(14px,2.6vh,20px);padding:clamp(14px,2.6lvh,20px);border-radius:22px;font-size:20px;font-weight:700;margin-top:14px;background:#581818;border:2px solid rgba(255,255,255,.28)}
+.btn.ikinci{background:#222f45;color:#8e9bc4}
+.btn:active,.sec:active{transform:scale(.98)}
+.ust{display:flex;justify-content:space-between;color:#8e9bc4;font-size:15px;margin-bottom:10px}
+.cubuk{height:8px;background:#27345f;border:1px solid #4a5a9a;border-radius:8px;overflow:hidden;margin-bottom:clamp(12px,3vh,24px);margin-bottom:clamp(12px,3lvh,24px)}
+#bar{height:100%;width:0;background:#c0392b;transition:width .3s}
+#soruMetni{font-size:22px;line-height:1.45;margin-bottom:clamp(12px,2.8vh,22px);margin-bottom:clamp(12px,2.8lvh,22px)}
+.sec{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:#101a38;border:2px solid #4a5a9a;border-radius:16px;padding:var(--sec-pad) 16px;margin-bottom:10px;font-size:17px}
+.sec.dogru{background:#14532d;border-color:#22c55e}
+.sec.yanlis{background:#7f1d1d;border-color:#ef4444}
+.sec.gizli{visibility:hidden}
+.sec span{color:#ffe9c7;font-weight:700}
+.jokerler{display:flex;gap:8px;margin-top:clamp(8px,2vh,16px);margin-top:clamp(8px,2lvh,16px)}
+.jok{flex:1;padding:12px 4px;border-radius:14px;background:#222f45;border:2px solid #4a5a9a;font-size:14px;font-weight:700}
+.jok:disabled{opacity:.35}
+#oyun .btn,#son .btn{margin-top:clamp(8px,1.8vh,14px);margin-top:clamp(8px,1.8lvh,14px)}
+#sayac.az{color:#ff6b6b;font-weight:700}

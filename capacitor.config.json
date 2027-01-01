@@ -1,0 +1,16 @@
+{
+  "appId": "com.fatihkoc.arena.mobile",
+  "appName": "ARENA",
+  "webDir": "www",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
+    }
+  },
+  "server": {
+    "appStartPath": "/arena-closed-1457.html"
+  }
+}
