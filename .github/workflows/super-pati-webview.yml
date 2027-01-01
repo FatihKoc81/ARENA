@@ -1,0 +1,65 @@
+name: Süper Pati • imzasız WebView ölçümü
+on:
+  push:
+    branches: [chatgpt/super-pati-gercekci]
+    paths:
+      - .github/workflows/super-pati-webview.yml
+      - super-pati.html
+      - assets/pati/**
+      - tools/arena-pati326/webview-check.*
+permissions:
+  contents: read
+jobs:
+  kontrol:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            assets/pati
+            tools/arena-pati326
+      - name: Yürüyüş ve koşu rotaları
+        run: node tools/arena-pati326/route-test.mjs super-pati.html
+      - name: Yerel dosyalar
+        run: |
+          mkdir -p "$RUNNER_TEMP/pati/assets"
+          cp super-pati.html pati-online.js pati-local-duo.js arena-local-gamepads.js tools/arena-pati326/webview-check.html "$RUNNER_TEMP/pati/"
+          cp -r assets/pati "$RUNNER_TEMP/pati/assets/"
+      - name: Chrome • dokunmatik düzen ve FPS
+        run: |
+          check="$PWD/tools/arena-pati326/webview-check.py"
+          cd "$RUNNER_TEMP/pati"
+          python3 "$check" & server=$!
+          sleep 1
+          google-chrome --headless --no-first-run --window-size=960,519 --force-device-scale-factor=1.5 --user-data-dir="$RUNNER_TEMP/pati-chrome" http://127.0.0.1:8413/webview-check.html > "$RUNNER_TEMP/chrome.log" 2>&1 &
+          wait "$server"
+      - name: Sanal telefon • Android WebView
+        if: always()
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          image='system-images;android-33;default;x86_64'
+          sdkmanager --install 'emulator' "$image" >/dev/null
+          echo no | avdmanager create avd -n Pati -k "$image" -d pixel_4
+          emulator -avd Pati -gpu swiftshader_indirect -no-audio -no-window -no-boot-anim -no-snapshot -cores 2 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 1
+          adb shell wm size 1080x2400
+          adb shell wm density 420
+          adb reverse tcp:8413 tcp:8413
+          url=http://127.0.0.1:8413/webview-check.html
+          adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -d "$url"
+          check="$PWD/tools/arena-pati326/webview-check.py"
+          cd "$RUNNER_TEMP/pati"
+          python3 "$check" & server=$!
+          sleep 2
+          adb shell am start -W -a android.intent.action.VIEW -d "$url"
+          sleep 7
+          adb shell dumpsys window | grep -E 'mCurrentFocus' || true
+          wait "$server"
