@@ -1,0 +1,26 @@
+01-01 14:10:59.939  2622  2622 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 14:10:59.968  2622  2622 I AndroidRuntime: Using default boot image
+01-01 14:10:59.968  2622  2622 I AndroidRuntime: Leaving lock profiling enabled
+01-01 14:11:00.832  2622  2622 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+01-01 14:11:01.593  2622  2622 I AndroidRuntime: VM exiting with result code 0.
+01-01 14:11:06.331  2771  2771 W Capacitor/Console: File: https://localhost/passaparola.js?v=20261219-zr - Line 1468 - Msg: The key "interactive-widget" is not recognized and ignored.
+01-01 14:11:07.271  2771  2771 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 14:11:07.276  2771  2771 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 14:11:07.707  2771  2771 I chromium: [INFO:CONSOLE(0)] "An unknown error occurred when fetching the script.", source:  (0)
+01-01 14:11:10.086  2771  2771 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 14:11:10.108  2771  2771 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 14:11:12.240  2771  2771 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 14:11:12.266  2771  2771 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 14:11:12.269  2771  2771 I Capacitor/Console: File: https://localhost/arena.js?v=20261218-lig2 - Line 933 - Msg: ARENA: Bildirim izni verildi; dinleyiciler hazır, FCM kaydı başlatılıyor.
+01-01 14:11:12.279  2771  2771 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 14:11:16.788  2771  2771 E Capacitor/Console: File: https://localhost/arena.js?v=20261218-lig2 - Line 895 - Msg: ARENA: FCM kayıt hatası: [object Object]
+01-01 14:11:20.806  2771  2771 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 14:11:20.815  2771  2771 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 14:11:20.821  2771  2771 I Capacitor/Console: File: https://localhost/arena.js?v=20261218-lig2 - Line 933 - Msg: ARENA: Bildirim izni verildi; dinleyiciler hazır, FCM kaydı başlatılıyor.
+01-01 14:11:20.828  2771  2771 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 14:11:21.547  2771  2771 I Capacitor/Console: File: https://localhost/arena.js?v=20261218-lig2 - Line 887 - Msg: ARENA: FCM cihaz kaydı Firebase'e yazıldı: fcm/CC8r6TpIO8OBmvOprXlbVH5GdCr2/cf76rvok6fr
+01-01 14:11:21.548  2771  2771 I Capacitor/Console: File: https://localhost/arena.js?v=20261218-lig2 - Line 887 - Msg: ARENA: FCM cihaz kaydı Firebase'e yazıldı: fcm/CC8r6TpIO8OBmvOprXlbVH5GdCr2/cf76rvok6fr
+01-01 14:11:21.548  2771  2771 I Capacitor/Console: File: https://localhost/arena.js?v=20261218-lig2 - Line 887 - Msg: ARENA: FCM cihaz kaydı Firebase'e yazıldı: fcm/CC8r6TpIO8OBmvOprXlbVH5GdCr2/cf76rvok6fr
+01-01 14:11:21.549  2771  2771 I Capacitor/Console: File: https://localhost/arena.js?v=20261218-lig2 - Line 887 - Msg: ARENA: FCM cihaz kaydı Firebase'e yazıldı: fcm/CC8r6TpIO8OBmvOprXlbVH5GdCr2/cf76rvok6fr
+01-01 14:11:37.710  5512  5538 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 14:11:49.719  6225  6247 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.

@@ -1,4 +1,4 @@
 Performing Streamed Install
 Success
-soket: 
-cdp cikis: 1
+soket: webview_devtools_remote_2771
+cdp cikis: 124
