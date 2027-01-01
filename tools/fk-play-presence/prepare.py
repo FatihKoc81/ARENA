@@ -18,17 +18,37 @@ with zipfile.ZipFile(base) as z:
  # The previous release's native sample gate intentionally remains old-version restricted; no ad/reward change.
  for n in ['index.html','arena-closed-1457.html']:
   f=p/n;s=f.read_text();assert s.count('arenaBuild=1463')>0
-  f.write_text(s.replace('arenaBuild=1463','arenaBuild=1467').replace('arena-owner-boot-1457.js?v=1463','arena-owner-boot-1457.js?v=1467').replace('arena-render-quality.js?v=1463','arena-render-quality.js?v=1467'))
- f=p/'arena-owner-boot-1457.js';f.write_text(once(f.read_text(),"build:1463,version:'1.0.304-closed-test'","build:1467,version:'1.0.308-closed-test'"))
- f=p/'sw.js';f.write_text(once(f.read_text(),'arena-render1463','arena-acilis1467'))
+  f.write_text(s.replace('arenaBuild=1463','arenaBuild=1468').replace('arena-owner-boot-1457.js?v=1463','arena-owner-boot-1457.js?v=1468').replace('arena-render-quality.js?v=1463','arena-render-quality.js?v=1468').replace('tank-arena-closed-1457.js?v=1463','tank-arena-closed-1457.js?v=1468'))
+ f=p/'arena-owner-boot-1457.js';f.write_text(once(f.read_text(),"build:1463,version:'1.0.304-closed-test'","build:1468,version:'1.0.309-closed-test'"))
+ f=p/'sw.js';f.write_text(once(f.read_text(),'arena-render1463','arena-pati1468'))
  f=p/'arena-gamepad-settings.js';s=f.read_text()
  old="add('render','Oyun çözünürlüğü',({low:'Düşük',medium:'Orta',high:'Yüksek'})[window.ArenaRenderQuality.get()],()=>{page='render';draw()})"
  new=old+";add('fkPlayPresence','Anonim kullanım sayımı','Açık · buradan kapatılabilir',async()=>{const f=window.Capacitor?.Plugins?.FkPlayPresence;try{if(!f||!(await f.available()).available){alert('Kullanım sayımı bu sürümde etkin değil.');return}await f.show()}catch(_){alert('Kullanım sayımı açılamadı.')}})"
  f.write_text(once(s,old,new))
  assert (p/'ads.js').read_bytes()==z.read('base/assets/public/ads.js')
- # No test binary/web assets, no other game/account/billing change.
+ # Süper Pati (sahip 2027-01-01/02): ARENA Test 1.0.328 ile aynı yeni oyun; ▼ tuşu, çekerek hızlı koşu, ters yatay döndürme.
+ P=tools/'pati1468';NEWPATI=(P/'super-pati.html').read_text()
+ assert NEWPATI.count('pati-local-duo.js?v=pati326')==1 and 'id="asagi"' in NEWPATI and 'p.hizli' in NEWPATI
+ NEWPATI=NEWPATI.replace('pati-local-duo.js?v=pati326','pati-local-duo.js?v=pati1468')
+ for n in ['super-pati.html','super-pati-closed-1457.html']:(p/n).write_text(NEWPATI)
+ duo=(P/'pati-local-duo.js').read_text();(p/'pati-local-duo.js').write_text(once(duo,"super-pati.html?v=pati326","super-pati.html?v=pati1468"))
+ (p/'assets'/'pati').mkdir(parents=True,exist_ok=True)
+ NEWASSETS=['adim.webp','bitki.webp','gece.webp','izci.webp','kar.webp','kaya.webp','kesif.webp','kor.webp','kum.webp','vadi.webp','yol.mp3']
+ for n in NEWASSETS:shutil.copyfile(P/'assets'/n,p/'assets'/'pati'/n)
+ for n in ['index.html','arena-closed-1457.html']:
+  f=p/n;t=f.read_text()
+  if 'pati-local-duo.js?v=' in t:f.write_text(re.sub(r'pati-local-duo\.js\?v=[A-Za-z0-9_-]+','pati-local-duo.js?v=pati1468',t))
+ f=p/'tank-arena-closed-1457.js';t=f.read_text()
+ t=once(t,'super-pati-closed-1457.html?v=1463','super-pati-closed-1457.html?v=pati1468')
+ old="/* sahip 2026-12-16: Süper Pati de yatay */try{const C=window.Capacitor;let p=C&&(C.Plugins&&C.Plugins.ScreenOrientation||(typeof C.registerPlugin==='function'&&C.registerPlugin('ScreenOrientation')));if(p&&p.lock){p.lock({orientation:'landscape'}).catch(()=>{});return}}catch(_){}"
+ new="/* sahip 2026-12-16: Süper Pati de yatay; 2027-01-01: telefon ters yatay tutulunca Süper Pati de döner */const yon=(layer.dataset.arenaIframe==='superPati'&&window.__patiTers===true)?'landscape-secondary':'landscape';try{const C=window.Capacitor;let p=C&&(C.Plugins&&C.Plugins.ScreenOrientation||(typeof C.registerPlugin==='function'&&C.registerPlugin('ScreenOrientation')));if(p&&p.lock){p.lock({orientation:yon}).catch(()=>{});return}}catch(_){}"
+ t=once(t,old,new)
+ t=once(t,"\nfunction yerelDikey(){","\n;(function(){let aday=null,ta=0;window.__patiTers=false;window.addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g||typeof g.x!=='number')return;const x=g.x,y=Math.abs(g.y||0);let a=null;if(x>6.5&&y<5)a=false;else if(x<-6.5&&y<5)a=true;if(a===null){aday=null;return}if(a!==aday){aday=a;ta=Date.now();return}if(a!==window.__patiTers&&Date.now()-ta>350){window.__patiTers=a;if(layer&&layer.dataset&&layer.dataset.arenaIframe==='superPati')yatay()}})})();\nfunction yerelDikey(){")
+ f.write_text(t)
+ # No test binary, no other game/account/billing change; only version/cache/measurement UI and Süper Pati.
  changed={n for n in z.namelist() if n.startswith('base/assets/public/') and not n.endswith('/') and (root/n.removeprefix('base/assets/')).read_bytes()!=z.read(n)}
- assert changed=={'base/assets/public/'+n for n in ['index.html','arena-closed-1457.html','arena-owner-boot-1457.js','sw.js','arena-gamepad-settings.js']}
+ allowed={'base/assets/public/'+n for n in ['index.html','arena-closed-1457.html','arena-owner-boot-1457.js','sw.js','arena-gamepad-settings.js','super-pati.html','super-pati-closed-1457.html','pati-local-duo.js','tank-arena-closed-1457.js']}
+ assert changed<=allowed and {'base/assets/public/'+n for n in ['super-pati.html','super-pati-closed-1457.html','pati-local-duo.js','tank-arena-closed-1457.js','sw.js']}<=changed,(changed-allowed)
 # Add isolated named SDK; preserve existing default FirebaseApp and native consent/billing plugins.
 g=Path('android/app/build.gradle');r=Path('android/build.gradle')
 x=r.read_text()
@@ -36,7 +56,7 @@ assert 'dependencies {' in x
 if 'org.jetbrains.kotlin:kotlin-gradle-plugin:' in x:x=re.sub(r'org.jetbrains.kotlin:kotlin-gradle-plugin:[0-9.]+','org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0',x)
 else:x=x.replace('dependencies {',"dependencies {\n        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0'",1)
 r.write_text(x)
-s=g.read_text();s=re.sub(r'versionCode\s+\d+','versionCode 1467',s,count=1);s=re.sub(r'versionName\s+"[^"]+"','versionName "1.0.308-closed-test"',s,count=1)
+s=g.read_text();s=re.sub(r'versionCode\s+\d+','versionCode 1468',s,count=1);s=re.sub(r'versionName\s+"[^"]+"','versionName "1.0.309-closed-test"',s,count=1)
 s+="\napply plugin: 'kotlin-android'\nandroid { kotlinOptions { jvmTarget = '17' }; compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }\ndependencies { implementation 'com.google.firebase:firebase-auth:24.0.1'; implementation 'com.google.firebase:firebase-database:22.0.0'; implementation 'com.google.firebase:firebase-appcheck-playintegrity:19.0.0'; implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0' }\n"
 g.write_text(s)
 m=Path('android/app/src/main/AndroidManifest.xml');v=m.read_text();assert 'REQUEST_INSTALL_PACKAGES' not in v
@@ -64,4 +84,4 @@ s=s.replace('@PluginMethod public void dur(PluginCall call) {','''            pu
 
             @PluginMethod public void dur(PluginCall call) {''')
 assert 'public static boolean turkceUygun' in s;tts.write_text(s)
-print('PASS exact 1463 public assets copied; only version/cache/optional measurement UI changed. Native source rebuilt from verified 1457 generation + equivalent Turkish protection.')
+print('PASS exact 1463 public assets copied; only version/cache/optional measurement UI and the new Süper Pati changed. Native source rebuilt from verified 1457 generation + equivalent Turkish protection.')
