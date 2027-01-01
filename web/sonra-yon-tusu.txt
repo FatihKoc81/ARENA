@@ -1,5 +1,7 @@
 bas-sag:right
 asagi-kaydir:down
-sola-kaydir:down
+sola-kaydir:left
 yukari-kaydir:up
 birak:
+bas-yukari:up
+capraz-saga:right

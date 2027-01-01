@@ -3,3 +3,5 @@ asagi-kaydir:right
 sola-kaydir:down
 yukari-kaydir:up
 birak:
+bas-yukari:up
+capraz-saga:right

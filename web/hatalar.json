@@ -5,14 +5,18 @@
   "asagi-kaydir:right",
   "sola-kaydir:down",
   "yukari-kaydir:up",
-  "birak:"
+  "birak:",
+  "bas-yukari:up",
+  "capraz-saga:right"
  ],
  "sonra": [],
  "sonra_yon": [
   "bas-sag:right",
   "asagi-kaydir:down",
-  "sola-kaydir:down",
+  "sola-kaydir:left",
   "yukari-kaydir:up",
-  "birak:"
+  "birak:",
+  "bas-yukari:up",
+  "capraz-saga:right"
  ]
 }
