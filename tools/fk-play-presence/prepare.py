@@ -30,6 +30,10 @@ with zipfile.ZipFile(base) as z:
  P=tools/'pati1468';NEWPATI=(P/'super-pati.html').read_text()
  assert NEWPATI.count('pati-local-duo.js?v=pati326')==1 and 'id="asagi"' in NEWPATI and 'p.hizli' in NEWPATI
  NEWPATI=NEWPATI.replace('pati-local-duo.js?v=pati326','pati-local-duo.js?v=pati1468')
+ # Play sözleşmesi (1463): Süper Pati de 'Oyun çözünürlüğü' ayarına uyar (Düşük=1x, Yüksek=2-3x).
+ NEWPATI=once(NEWPATI,'<script src="pati-online.js"','<script src="arena-render-quality.js?v=1468"></script>\n<script src="pati-online.js"')
+ NEWPATI=once(NEWPATI,'let VW=400,RS=2,','let VW=400,RS=(window.ArenaRenderQuality?ArenaRenderQuality.pixelScale(2):2),')
+ NEWPATI=once(NEWPATI,'const yeniRS=raceChild?2:Math.max(2,Math.min(3,Math.ceil(ch*(window.devicePixelRatio||1)/VH)));','const RQ=window.ArenaRenderQuality,yeniRS=RQ?RQ.pixelScale(raceChild?2:Math.max(2,Math.min(3,Math.ceil(ch*RQ.dpr(3)/VH)))):(raceChild?2:Math.max(2,Math.min(3,Math.ceil(ch*(window.devicePixelRatio||1)/VH))));')
  for n in ['super-pati.html','super-pati-closed-1457.html']:(p/n).write_text(NEWPATI)
  duo=(P/'pati-local-duo.js').read_text();(p/'pati-local-duo.js').write_text(once(duo,"super-pati.html?v=pati326","super-pati.html?v=pati1468"))
  (p/'assets'/'pati').mkdir(parents=True,exist_ok=True)
