@@ -1,31 +1,22 @@
 [
  {
   "description": "{\"attached\":false,\"empty\":true,\"never_attached\":true,\"screenX\":0,\"screenY\":0,\"visible\":true}",
-  "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@4bb19460e8d88c3446b360b0df8fd991fee49c0b/inspector.html?ws=127.0.0.1:9222/devtools/page/FF256ACD3161AFDBA8E8A720C914C86D",
-  "id": "FF256ACD3161AFDBA8E8A720C914C86D",
-  "title": "about:blank",
-  "type": "page",
-  "url": "about:blank",
-  "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/FF256ACD3161AFDBA8E8A720C914C86D"
- },
- {
-  "description": "{\"attached\":false,\"empty\":true,\"never_attached\":true,\"screenX\":0,\"screenY\":0,\"visible\":true}",
-  "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@4bb19460e8d88c3446b360b0df8fd991fee49c0b/inspector.html?ws=127.0.0.1:9222/devtools/page/03594392E7646D84D8C728BF8AD42826",
+  "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@4bb19460e8d88c3446b360b0df8fd991fee49c0b/inspector.html?ws=127.0.0.1:9222/devtools/page/785BD9C1901B125D036A71D036C1A764",
   "faviconUrl": "https://googleads.g.doubleclick.net/favicon.ico",
-  "id": "03594392E7646D84D8C728BF8AD42826",
+  "id": "785BD9C1901B125D036A71D036C1A764",
   "title": "https://googleads.g.doubleclick.net/mads/static/mad/sdk/native/production/sdk-core-v40-impl.html",
   "type": "page",
   "url": "https://googleads.g.doubleclick.net/mads/static/mad/sdk/native/production/sdk-core-v40-impl.html",
-  "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/03594392E7646D84D8C728BF8AD42826"
+  "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/785BD9C1901B125D036A71D036C1A764"
  },
  {
   "description": "{\"attached\":true,\"empty\":false,\"height\":2280,\"never_attached\":false,\"screenX\":0,\"screenY\":0,\"visible\":true,\"width\":1080}",
-  "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@4bb19460e8d88c3446b360b0df8fd991fee49c0b/inspector.html?ws=127.0.0.1:9222/devtools/page/C36B3316151F7BEC946250467F031A04",
+  "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@4bb19460e8d88c3446b360b0df8fd991fee49c0b/inspector.html?ws=127.0.0.1:9222/devtools/page/3367554761B2D792AE616F4E7591C979",
   "faviconUrl": "https://localhost/icon-192.png?v=6",
-  "id": "C36B3316151F7BEC946250467F031A04",
+  "id": "3367554761B2D792AE616F4E7591C979",
   "title": "ARENA",
   "type": "page",
   "url": "https://localhost/",
-  "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/C36B3316151F7BEC946250467F031A04"
+  "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/3367554761B2D792AE616F4E7591C979"
  }
 ]
