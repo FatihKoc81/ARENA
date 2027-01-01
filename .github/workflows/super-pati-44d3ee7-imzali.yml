@@ -77,7 +77,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-audio -memory 3072 -cores 4 -no-boot-anim -no-snapshot-save
-          script: bash -c 'set -e; p=com.fatihkoc.arena.mobile.test; adb install --no-incremental baseline/ArenaTest.apk; adb shell dumpsys package $p | grep -m1 firstInstallTime | tee once.txt; adb install -r --no-incremental out/ArenaTest-SuperPati.apk; adb shell dumpsys package $p | grep -m1 firstInstallTime | tee sonra.txt; adb shell dumpsys package $p | grep -m1 versionCode; cmp once.txt sonra.txt; adb shell am start -W -n $p/com.fatihkoc.arena.mobile.MainActivity | grep "Status: ok"; echo PASS ayni imzali ustune kurulum ve acilis'
+          script: bash -c 'set -e; p=com.fatihkoc.arena.mobile.test; adb install --no-incremental baseline/ArenaTest.apk; adb shell dumpsys package $p | grep -m1 firstInstallTime | tee once.txt; adb install -r --no-incremental out/ArenaTest-SuperPati.apk; adb shell dumpsys package $p | grep -m1 firstInstallTime | tee sonra.txt; adb shell dumpsys package $p | grep -m1 versionCode; cmp once.txt sonra.txt; adb shell am start -W -n $p/com.fatihkoc.arena.mobile.MainActivity | grep -q "Status..ok"; echo PASS ayni imzali ustune kurulum ve acilis'
   yayin:
     needs: [imza, ustune-kurulum]
     runs-on: ubuntu-24.04
