@@ -18,9 +18,9 @@ with zipfile.ZipFile(base) as z:
  # The previous release's native sample gate intentionally remains old-version restricted; no ad/reward change.
  for n in ['index.html','arena-closed-1457.html']:
   f=p/n;s=f.read_text();assert s.count('arenaBuild=1463')>0
-  f.write_text(s.replace('arenaBuild=1463','arenaBuild=1466').replace('arena-owner-boot-1457.js?v=1463','arena-owner-boot-1457.js?v=1466').replace('arena-render-quality.js?v=1463','arena-render-quality.js?v=1466'))
- f=p/'arena-owner-boot-1457.js';f.write_text(once(f.read_text(),"build:1463,version:'1.0.304-closed-test'","build:1466,version:'1.0.307-closed-test'"))
- f=p/'sw.js';f.write_text(once(f.read_text(),'arena-render1463','arena-izin1466'))
+  f.write_text(s.replace('arenaBuild=1463','arenaBuild=1467').replace('arena-owner-boot-1457.js?v=1463','arena-owner-boot-1457.js?v=1467').replace('arena-render-quality.js?v=1463','arena-render-quality.js?v=1467'))
+ f=p/'arena-owner-boot-1457.js';f.write_text(once(f.read_text(),"build:1463,version:'1.0.304-closed-test'","build:1467,version:'1.0.308-closed-test'"))
+ f=p/'sw.js';f.write_text(once(f.read_text(),'arena-render1463','arena-acilis1467'))
  f=p/'arena-gamepad-settings.js';s=f.read_text()
  old="add('render','Oyun çözünürlüğü',({low:'Düşük',medium:'Orta',high:'Yüksek'})[window.ArenaRenderQuality.get()],()=>{page='render';draw()})"
  new=old+";add('fkPlayPresence','Anonim kullanım sayımı','Açık · buradan kapatılabilir',async()=>{const f=window.Capacitor?.Plugins?.FkPlayPresence;try{if(!f||!(await f.available()).available){alert('Kullanım sayımı bu sürümde etkin değil.');return}await f.show()}catch(_){alert('Kullanım sayımı açılamadı.')}})"
@@ -36,7 +36,7 @@ assert 'dependencies {' in x
 if 'org.jetbrains.kotlin:kotlin-gradle-plugin:' in x:x=re.sub(r'org.jetbrains.kotlin:kotlin-gradle-plugin:[0-9.]+','org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0',x)
 else:x=x.replace('dependencies {',"dependencies {\n        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0'",1)
 r.write_text(x)
-s=g.read_text();s=re.sub(r'versionCode\s+\d+','versionCode 1466',s,count=1);s=re.sub(r'versionName\s+"[^"]+"','versionName "1.0.307-closed-test"',s,count=1)
+s=g.read_text();s=re.sub(r'versionCode\s+\d+','versionCode 1467',s,count=1);s=re.sub(r'versionName\s+"[^"]+"','versionName "1.0.308-closed-test"',s,count=1)
 s+="\napply plugin: 'kotlin-android'\nandroid { kotlinOptions { jvmTarget = '17' }; compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }\ndependencies { implementation 'com.google.firebase:firebase-auth:24.0.1'; implementation 'com.google.firebase:firebase-database:22.0.0'; implementation 'com.google.firebase:firebase-appcheck-playintegrity:19.0.0'; implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0' }\n"
 g.write_text(s)
 m=Path('android/app/src/main/AndroidManifest.xml');v=m.read_text();assert 'REQUEST_INSTALL_PACKAGES' not in v
