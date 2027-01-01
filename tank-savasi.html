@@ -365,9 +365,10 @@ function dpHesap(e){let r=dpEl.getBoundingClientRect(),rad=r.width/2,dx=e.client
  // İlk yön parmağın yerinden; sonra kaydırma yönünden (sahip 2027-01-01: sağa çekip aşağı kaydırınca tank aşağı dönmeli). Merkezde son yön korunur.
  if(dp.dir<0||dp.ax==null){if(ol<rad*.16)return;dpAyarla(ax>ay?(dx>0?1:3):(dy>0?2:0));dp.ax=dx;dp.ay=dy;return}
  let mx=dx-dp.ax,my=dy-dp.ay,amx=Math.abs(mx),amy=Math.abs(my);
- if(Math.hypot(mx,my)>rad*.24&&Math.max(amx,amy)>Math.min(amx,amy)*1.2){let md=amx>amy?(mx>0?1:3):(my>0?2:0);if(md!==dp.dir)dpAyarla(md);dp.ax=dx;dp.ay=dy;return}
- if(ol<rad*.16)return;
- if(ax>ay*1.6||ay>ax*1.6){let pd=ax>ay?(dx>0?1:3):(dy>0?2:0);if(pd!==dp.dir){dpAyarla(pd);dp.ax=dx;dp.ay=dy}}}
+ let mo=Math.hypot(mx,my);if(mo<=rad*.24)return;
+ if(Math.max(amx,amy)>Math.min(amx,amy)*1.2){let md=amx>amy?(mx>0?1:3):(my>0?2:0);if(md!==dp.dir)dpAyarla(md);dp.ax=dx;dp.ay=dy;return}
+ // çapraz kaydırmada parmağın durduğu yer karar verir (ör. yukarı okundan sağ oka)
+ if(mo>rad*.5&&ol>=rad*.16){dpAyarla(ax>ay?(dx>0?1:3):(dy>0?2:0));dp.ax=dx;dp.ay=dy}}
 function dpBirak(){dp.id=null;dp.ax=null;topuz.style.transform='';dpAyarla(-1)}
 dpEl.addEventListener('pointerdown',e=>{e.preventDefault();dp.id=e.pointerId;try{dpEl.setPointerCapture(e.pointerId)}catch(_){}dpHesap(e)});
 window.addEventListener('pointermove',e=>{if(e.pointerId===dp.id){e.preventDefault();dpHesap(e)}},{passive:false});

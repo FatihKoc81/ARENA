@@ -47,10 +47,13 @@ for (const ad of ['once', 'sonra']) {
   for (let i = 1; i <= 6; i++) { await page.mouse.move(dp.x + dp.w * .38 - i * dp.w * .1, dp.y + dp.w * .42); await bekle(30) } adimlar.push('sola-kaydir:' + await yon());
   for (let i = 1; i <= 6; i++) { await page.mouse.move(dp.x - dp.w * .22, dp.y + dp.w * .42 - i * dp.w * .12); await bekle(30) } adimlar.push('yukari-kaydir:' + await yon());
   await page.mouse.up(); await bekle(60); adimlar.push('birak:' + await yon());
+  await page.mouse.move(dp.x, dp.y - dp.w * .38); await page.mouse.down(); await bekle(60); adimlar.push('bas-yukari:' + await yon());
+  for (let i = 1; i <= 6; i++) { await page.mouse.move(dp.x + i * dp.w * .065, dp.y - dp.w * .38 + i * dp.w * .065); await bekle(30) } adimlar.push('capraz-saga:' + await yon());
+  await page.mouse.up(); await bekle(60);
   fs.writeFileSync(`${OUT}/${ad}-yon-tusu.txt`, adimlar.join('\n'));
   sonuc[ad] = hatalar; sonuc[ad + '_yon'] = adimlar; await ctx.close();
 }
 fs.writeFileSync(`${OUT}/hatalar.json`, JSON.stringify(sonuc, null, 1));
 console.log(JSON.stringify(sonuc));
 await browser.close();
-if (sonuc.sonra.length || !/asagi-kaydir:down/.test(sonuc.sonra_yon.join(' '))) process.exit(1);
+if (sonuc.sonra.length || !/asagi-kaydir:down sola-kaydir:left yukari-kaydir:up/.test(sonuc.sonra_yon.join(' '))) process.exit(1);
