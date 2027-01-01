@@ -10,10 +10,15 @@ adb install -t --no-incremental "$F/fixture.apk"
 adb logcat -c
 timeout -k 10 480 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.Pati44PlayInstrumentation | tee "$E/oynanis.log"
 adb logcat -d > "$E/logcat-tam.txt"
+for f in $(adb shell "ls /data/data/$pkg/cache/ | grep '^pati-'" | tr -d '\r'); do adb pull "/data/data/$pkg/cache/$f" "$E/$f"; done
+# Karşılaştırma: aynı sanal telefonda eski Test326 Süper Pati (aynı dokunuş senaryosu)
+adb uninstall "$pkg"; adb install --no-incremental "$F/eski.apk" && adb install -r -t --no-incremental "$F/fixture.apk"
+timeout -k 10 300 adb shell am instrument -w -r -e bolumler 0,1,4,8 -e onek eski- com.fatihkoc.arena.fixture/.Pati44PlayInstrumentation | tee "$E/eski-oynanis.log"
+adb logcat -d > "$E/logcat-tam2.txt"; cat "$E/logcat-tam2.txt" >> "$E/logcat-tam.txt"
 grep -E 'FATAL EXCEPTION|AndroidRuntime|Uncaught|chromium.*(Error|error)|ANR in' "$E/logcat-tam.txt" > "$E/logcat-hatalar.txt" || true
 grep -E 'Console|chromium' "$E/logcat-tam.txt" | tail -200 > "$E/logcat-konsol.txt" || true
 adb shell dumpsys gfxinfo "$pkg" > "$E/gfxinfo.txt" || true
 for f in $(adb shell "ls /data/data/$pkg/cache/ | grep '^pati-'" | tr -d '\r'); do adb pull "/data/data/$pkg/cache/$f" "$E/$f"; done
-rm -f "$E/logcat-tam.txt"
+rm -f "$E/logcat-tam.txt" "$E/logcat-tam2.txt"
 grep -q 'INSTRUMENTATION_CODE: -1' "$E/oynanis.log" && echo SONUC_OK || echo SONUC_FAIL
 exit 0

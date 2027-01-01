@@ -22,7 +22,8 @@ import java.util.concurrent.atomic.AtomicReference;
  *  Ölçer: ilerleme, zıplama, ölüm, kare hızı, JS hataları; her bölümden ekran görüntüsü alır. */
 public final class Pati44PlayInstrumentation extends Instrumentation {
     private Activity a; private WebView w; private final StringBuilder rapor=new StringBuilder();
-    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    private String bolumArg="0,1,4,8,12,16,19",onek="";
+    @Override public void onCreate(Bundle args){super.onCreate(args);if(args!=null){if(args.getString("bolumler")!=null)bolumArg=args.getString("bolumler");if(args.getString("onek")!=null)onek=args.getString("onek");}start();}
     private static void req(boolean b,String m){if(!b)throw new AssertionError(m);}
     private Object eval(String js)throws Exception{
         CountDownLatch l=new CountDownLatch(1);AtomicReference<String> r=new AtomicReference<>();
@@ -38,7 +39,7 @@ public final class Pati44PlayInstrumentation extends Instrumentation {
     }
     private void cp(String s){rapor.append(s).append('\n');Bundle b=new Bundle();b.putString("stream","\nCHECKPOINT "+s+"\n");sendStatus(1,b);}
     private void shot(String name){
-        try{Bitmap b=getUiAutomation().takeScreenshot();if(b==null)return;File f=new File(getTargetContext().getCacheDir(),"pati-"+name+".png");
+        try{Bitmap b=getUiAutomation().takeScreenshot();if(b==null)return;File f=new File(getTargetContext().getCacheDir(),"pati-"+onek+name+".png");
             try(FileOutputStream o=new FileOutputStream(f)){b.compress(Bitmap.CompressFormat.PNG,100,o);}}catch(Throwable ignored){}
     }
     private float[] ekran(String id)throws Exception{
@@ -95,7 +96,7 @@ public final class Pati44PlayInstrumentation extends Instrumentation {
             until("__pati().durum().durum==='oyun'||__pati().durum().durum==='giris'",8000);
             until("__pati().durum().durum==='oyun'",15000);
             Thread.sleep(600);shot("1-basla");
-            int[] bolumler={0,1,4,8,12,16,19};
+            String[] bs=bolumArg.split(",");int[] bolumler=new int[bs.length];for(int q=0;q<bs.length;q++)bolumler[q]=Integer.parseInt(bs[q].trim());
             boolean hepsi=true;
             for(int k=0;k<bolumler.length;k++){
                 int n=bolumler[k];

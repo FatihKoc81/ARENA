@@ -10,6 +10,7 @@ python3 tools/arena-pati326/package-realistic.py baseline/ArenaTest.apk "$F/u.ap
 keytool -genkeypair -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Tek kullanimlik Super Pati deneme' -alias d -keystore "$F/d.p12" -storetype PKCS12 -storepass denemeyalniz -keypass denemeyalniz >/dev/null
 S=(--ks "$F/d.p12" --ks-type PKCS12 --ks-key-alias d --ks-pass pass:denemeyalniz --key-pass pass:denemeyalniz)
 "$B/apksigner" sign "${S[@]}" --out "$O/SuperPati-44d3ee7-deneme.apk" "$F/a.apk"
+cp baseline/ArenaTest.apk "$F/eski-u.apk"; zip -q -d "$F/eski-u.apk" "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.EC" "META-INF/*.DSA" "META-INF/MANIFEST.MF" || true; "$B/zipalign" -P 16 -f 4 "$F/eski-u.apk" "$F/eski-a.apk"; "$B/apksigner" sign "${S[@]}" --out "$F/eski.apk" "$F/eski-a.apk"
 "$B/aapt" dump badging "$O/SuperPati-44d3ee7-deneme.apk" | grep -E "^package:" | tee "$O/badging.txt"
 cp tools/arena-pati-play/Pati44PlayInstrumentation.java "$F/src/"
 cat > "$F/AndroidManifest.xml" <<'X'
