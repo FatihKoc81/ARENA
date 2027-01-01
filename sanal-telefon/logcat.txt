@@ -1,0 +1,32 @@
+01-01 18:51:52.147  2967  2967 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 18:51:52.153  2967  2967 I AndroidRuntime: Using default boot image
+01-01 18:51:52.153  2967  2967 I AndroidRuntime: Leaving lock profiling enabled
+01-01 18:51:52.644  2967  2967 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+01-01 18:51:52.945  2967  2967 I AndroidRuntime: VM exiting with result code 0.
+01-01 18:51:57.642  3054  3054 W Capacitor/Console: File: https://localhost/passaparola.js?v=entry293 - Line 1455 - Msg: The key "interactive-widget" is not recognized and ignored.
+01-01 18:51:58.505  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:51:58.529  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:51:58.972  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:51:59.629  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:51:59.672  3054  3054 I chromium: [INFO:CONSOLE(0)] "An unknown error occurred when fetching the script.", source:  (0)
+01-01 18:51:59.718  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:00.977  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:00.978  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:01.034  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:01.055  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:01.349  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:02.893  3054  3054 I Capacitor/Console: File: https://localhost/arena.js?v=campaign304 - Line 939 - Msg: ARENA: Bildirim izni verildi; dinleyiciler hazır, FCM kaydı başlatılıyor.
+01-01 18:52:02.912  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:03.998  3054  3054 I Capacitor/Console: File: https://localhost/arena.js?v=campaign304 - Line 893 - Msg: ARENA: FCM cihaz kaydı Firebase'e yazıldı: fcm/1z9s5DwuCygZk24cKkurEw7YYJC2/cgee58271kh
+01-01 18:52:04.004  3054  3054 I Capacitor/Console: File: https://localhost/arena.js?v=campaign304 - Line 893 - Msg: ARENA: FCM cihaz kaydı Firebase'e yazıldı: fcm/1z9s5DwuCygZk24cKkurEw7YYJC2/cgee58271kh
+01-01 18:52:14.395  3054  3054 W Capacitor/Console: File: https://localhost/tank-arena.js?v=pati326 - Line 8 - Msg: Unrecognized feature: 'gamepad'.
+01-01 18:52:16.161  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:16.161  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:16.162  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:16.162  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:16.228  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:22.800  5367  5390 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:52:24.911  5552  5569 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:52:25.251  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:25.251  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:52:25.476  3054  3054 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined

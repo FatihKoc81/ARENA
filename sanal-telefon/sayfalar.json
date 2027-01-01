@@ -1,0 +1,12 @@
+[
+ {
+  "description": "{\"attached\":true,\"empty\":false,\"height\":2280,\"never_attached\":false,\"screenX\":0,\"screenY\":0,\"visible\":true,\"width\":1080}",
+  "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@4bb19460e8d88c3446b360b0df8fd991fee49c0b/inspector.html?ws=127.0.0.1:9222/devtools/page/62D0BDBE3516FB5B937B946F48F73993",
+  "faviconUrl": "https://localhost/icon-192.png?v=6",
+  "id": "62D0BDBE3516FB5B937B946F48F73993",
+  "title": "ARENA",
+  "type": "page",
+  "url": "https://localhost/",
+  "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/62D0BDBE3516FB5B937B946F48F73993"
+ }
+]
