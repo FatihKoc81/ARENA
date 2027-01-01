@@ -1,0 +1,3 @@
+PASS: only Pati webpage and its 11 new assets changed; original AndroidManifest.xml, DEX, native libraries and all other apps/games unchanged.
+BASE_APK_BYTES 81515778 UNSIGNED_APK_BYTES 84273526 NEW_ASSET_BYTES 2914231
+APK_BYTES 84420716

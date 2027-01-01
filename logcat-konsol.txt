@@ -1,0 +1,89 @@
+01-01 18:34:56.857   549   599 I ActivityManager: Start proc 3894:com.google.android.webview:webview_service/u0a108 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+01-01 18:34:56.995   549   599 I ActivityManager: Start proc 3932:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.fatihkoc.arena.mobile.test/org.chromium.content.app.SandboxedProcessService0:0}
+01-01 18:34:59.024  3742  3742 W Capacitor/Console: File: https://localhost/passaparola.js?v=entry293 - Line 1455 - Msg: The key "interactive-widget" is not recognized and ignored.
+01-01 18:34:59.828  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:34:59.861  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:00.276  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:00.403  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:00.422  3742  3742 I chromium: [INFO:CONSOLE(0)] "An unknown error occurred when fetching the script.", source:  (0)
+01-01 18:35:00.441  3742  3742 W Capacitor/Console: File: https://localhost/tank-arena.js?v=pati326 - Line 8 - Msg: Unrecognized feature: 'gamepad'.
+01-01 18:35:02.283  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.283  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.332  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.332  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.333  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.333  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.695  3742  3742 I Capacitor/Console: File: https://localhost/arena.js?v=campaign304 - Line 893 - Msg: ARENA: FCM cihaz kaydı Firebase'e yazıldı: fcm/2RolzTJNcfVLwySSZXBC5JR6eM62/c34tz2x3o6c
+01-01 18:35:02.706  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.936  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.936  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:05.253  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:05.253  3742  3742 I Capacitor/Console: File: https://localhost/arena.js?v=campaign304 - Line 939 - Msg: ARENA: Bildirim izni verildi; dinleyiciler hazır, FCM kaydı başlatılıyor.
+01-01 18:35:05.640  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:05.734  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:05.734  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:06.524   549   599 I ActivityManager: Start proc 4862:com.android.chrome/u0a119 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+01-01 18:35:07.976  1147  1363 I bqwi    : Scheduling Phenotype for a PhenotypeSyncImmediately(6, org.chromium.net.cronet) one off with window [1, 2] in seconds [CONTEXT service_id=51 ]
+01-01 18:35:08.648  3742  3742 I Capacitor/Console: File: https://localhost/arena.js?v=campaign304 - Line 893 - Msg: ARENA: FCM cihaz kaydı Firebase'e yazıldı: fcm/2RolzTJNcfVLwySSZXBC5JR6eM62/c34tz2x3o6c
+01-01 18:35:11.865  3932  3953 I chromium: [INFO:audio_latency.cc(167)] audioHardwareBufferSize = 2048
+01-01 18:35:13.952   549   879 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/3742 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@758ba76org.chromium.content.browser.AudioFocusDelegate@6db8877 callingPack=com.fatihkoc.arena.mobile.test req=1 flags=0x0 sdk=36
+01-01 18:36:14.723   549   599 I ActivityManager: Start proc 6653:com.google.android.webview:webview_service/u0a108 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+01-01 18:37:27.335   549   878 I ActivityManager: Killing 3932:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a145i0 (adj 0): isolated not needed
+01-01 18:34:56.857   549   599 I ActivityManager: Start proc 3894:com.google.android.webview:webview_service/u0a108 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+01-01 18:34:56.995   549   599 I ActivityManager: Start proc 3932:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.fatihkoc.arena.mobile.test/org.chromium.content.app.SandboxedProcessService0:0}
+01-01 18:34:59.024  3742  3742 W Capacitor/Console: File: https://localhost/passaparola.js?v=entry293 - Line 1455 - Msg: The key "interactive-widget" is not recognized and ignored.
+01-01 18:34:59.828  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:34:59.861  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:00.276  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:00.403  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:00.422  3742  3742 I chromium: [INFO:CONSOLE(0)] "An unknown error occurred when fetching the script.", source:  (0)
+01-01 18:35:00.441  3742  3742 W Capacitor/Console: File: https://localhost/tank-arena.js?v=pati326 - Line 8 - Msg: Unrecognized feature: 'gamepad'.
+01-01 18:35:02.283  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.283  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.332  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.332  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.333  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.333  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.695  3742  3742 I Capacitor/Console: File: https://localhost/arena.js?v=campaign304 - Line 893 - Msg: ARENA: FCM cihaz kaydı Firebase'e yazıldı: fcm/2RolzTJNcfVLwySSZXBC5JR6eM62/c34tz2x3o6c
+01-01 18:35:02.706  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.936  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:02.936  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:05.253  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:05.253  3742  3742 I Capacitor/Console: File: https://localhost/arena.js?v=campaign304 - Line 939 - Msg: ARENA: Bildirim izni verildi; dinleyiciler hazır, FCM kaydı başlatılıyor.
+01-01 18:35:05.640  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:05.734  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:05.734  3742  3742 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:35:06.524   549   599 I ActivityManager: Start proc 4862:com.android.chrome/u0a119 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+01-01 18:35:07.976  1147  1363 I bqwi    : Scheduling Phenotype for a PhenotypeSyncImmediately(6, org.chromium.net.cronet) one off with window [1, 2] in seconds [CONTEXT service_id=51 ]
+01-01 18:35:08.648  3742  3742 I Capacitor/Console: File: https://localhost/arena.js?v=campaign304 - Line 893 - Msg: ARENA: FCM cihaz kaydı Firebase'e yazıldı: fcm/2RolzTJNcfVLwySSZXBC5JR6eM62/c34tz2x3o6c
+01-01 18:35:11.865  3932  3953 I chromium: [INFO:audio_latency.cc(167)] audioHardwareBufferSize = 2048
+01-01 18:35:13.952   549   879 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/3742 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@758ba76org.chromium.content.browser.AudioFocusDelegate@6db8877 callingPack=com.fatihkoc.arena.mobile.test req=1 flags=0x0 sdk=36
+01-01 18:36:14.723   549   599 I ActivityManager: Start proc 6653:com.google.android.webview:webview_service/u0a108 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+01-01 18:37:27.335   549   878 I ActivityManager: Killing 3932:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a145i0 (adj 0): isolated not needed
+01-01 18:37:29.127   549   599 I ActivityManager: Start proc 6851:com.android.chrome/u0a119 for broadcast {com.android.chrome/org.chromium.chrome.browser.browserservices.ClientAppBroadcastReceiver}
+01-01 18:37:30.824   549   599 I ActivityManager: Start proc 7127:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.fatihkoc.arena.mobile.test/org.chromium.content.app.SandboxedProcessService0:0}
+01-01 18:37:31.663  7067  7067 W Capacitor/Console: File: https://localhost/passaparola.js?v=entry293 - Line 1455 - Msg: The key "interactive-widget" is not recognized and ignored.
+01-01 18:37:31.782  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:31.858  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:32.038  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:32.222  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:32.229  7067  7067 I chromium: [INFO:CONSOLE(0)] "An unknown error occurred when fetching the script.", source:  (0)
+01-01 18:37:32.261  7067  7067 W Capacitor/Console: File: https://localhost/tank-arena.js?v=pati326 - Line 8 - Msg: Unrecognized feature: 'gamepad'.
+01-01 18:37:33.816  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:33.816  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:33.816  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:33.816  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:33.816  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:33.816  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:33.885  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:33.959  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:36.735  7067  7067 I Capacitor/Console: File: https://localhost/arena.js?v=campaign304 - Line 893 - Msg: ARENA: FCM cihaz kaydı Firebase'e yazıldı: fcm/mWjD8qHyEecfH5Zn5KH9WCbSQNT2/chsdqzqogd4
+01-01 18:37:37.211  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:37.550  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:37.550  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:37.562  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:37.566  7067  7067 I Capacitor/Console: File: https://localhost/arena.js?v=campaign304 - Line 939 - Msg: ARENA: Bildirim izni verildi; dinleyiciler hazır, FCM kaydı başlatılıyor.
+01-01 18:37:37.569  7067  7067 I Capacitor/Console: File: https://localhost/ - Line 356 - Msg: undefined
+01-01 18:37:37.675  7067  7067 I Capacitor/Console: File: https://localhost/arena.js?v=campaign304 - Line 893 - Msg: ARENA: FCM cihaz kaydı Firebase'e yazıldı: fcm/mWjD8qHyEecfH5Zn5KH9WCbSQNT2/chsdqzqogd4
+01-01 18:37:40.323  7127  7157 I chromium: [INFO:audio_latency.cc(167)] audioHardwareBufferSize = 2048
+01-01 18:38:58.124   549  1869 I ActivityManager: Killing 7127:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a147i1 (adj 0): isolated not needed

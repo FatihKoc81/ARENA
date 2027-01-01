@@ -1,0 +1,29 @@
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT MENU {"w":915,"h":412,"dpr":2.625}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK BOLUM 1 {"bolum":0,"tema":"Güneşli Çayır","durum":"giris","ilerleme":1362,"havada":200,"fps":15,"uzunKare":167,"sagDokunus":251,"ziplaDokunus":74,"kosDokunus":21,"canOnce":5,"canSonra":4,"puan":600,"altin":5,"hatalar":[],"olumler":[{"x":1410,"y":142,"vy":-3.5,"yer":false,"guc":0,"yakin":["bocek@1417,162"],"alt":9}],"durumlar":{"oyun":259,"giris":8}}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK BOLUM 2 {"bolum":1,"tema":"Çam Ormanı","durum":"oyun","ilerleme":1029,"havada":248,"fps":16,"uzunKare":155,"sagDokunus":265,"ziplaDokunus":103,"kosDokunus":0,"canOnce":5,"canSonra":4,"puan":1100,"altin":10,"hatalar":[],"olumler":[{"x":1076,"y":172,"vy":-4.1,"yer":false,"guc":0,"yakin":[],"alt":11}],"durumlar":{"oyun":240,"giris":45}}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK BOLUM 5 {"bolum":4,"tema":"Altın Kumlar","durum":"oyun","ilerleme":1221,"havada":164,"fps":15,"uzunKare":128,"sagDokunus":189,"ziplaDokunus":73,"kosDokunus":0,"canOnce":5,"canSonra":5,"puan":800,"altin":8,"hatalar":[],"olumler":[],"durumlar":{"oyun":209}}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK BOLUM 9 {"bolum":8,"tema":"Karlı Yamaç","durum":"oyun","ilerleme":1139,"havada":162,"fps":15,"uzunKare":128,"sagDokunus":189,"ziplaDokunus":75,"kosDokunus":0,"canOnce":5,"canSonra":5,"puan":700,"altin":7,"hatalar":[],"olumler":[{"x":1187,"y":153,"vy":-4.4,"yer":false,"guc":0,"yakin":["bocek@1196,162"],"alt":10}],"durumlar":{"oyun":207}}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_RESULT: stream=
+PASS Pati44 dokunmatik oynanış
+MENU {"w":915,"h":412,"dpr":2.625}
+OK BOLUM 1 {"bolum":0,"tema":"Güneşli Çayır","durum":"giris","ilerleme":1362,"havada":200,"fps":15,"uzunKare":167,"sagDokunus":251,"ziplaDokunus":74,"kosDokunus":21,"canOnce":5,"canSonra":4,"puan":600,"altin":5,"hatalar":[],"olumler":[{"x":1410,"y":142,"vy":-3.5,"yer":false,"guc":0,"yakin":["bocek@1417,162"],"alt":9}],"durumlar":{"oyun":259,"giris":8}}
+OK BOLUM 2 {"bolum":1,"tema":"Çam Ormanı","durum":"oyun","ilerleme":1029,"havada":248,"fps":16,"uzunKare":155,"sagDokunus":265,"ziplaDokunus":103,"kosDokunus":0,"canOnce":5,"canSonra":4,"puan":1100,"altin":10,"hatalar":[],"olumler":[{"x":1076,"y":172,"vy":-4.1,"yer":false,"guc":0,"yakin":[],"alt":11}],"durumlar":{"oyun":240,"giris":45}}
+OK BOLUM 5 {"bolum":4,"tema":"Altın Kumlar","durum":"oyun","ilerleme":1221,"havada":164,"fps":15,"uzunKare":128,"sagDokunus":189,"ziplaDokunus":73,"kosDokunus":0,"canOnce":5,"canSonra":5,"puan":800,"altin":8,"hatalar":[],"olumler":[],"durumlar":{"oyun":209}}
+OK BOLUM 9 {"bolum":8,"tema":"Karlı Yamaç","durum":"oyun","ilerleme":1139,"havada":162,"fps":15,"uzunKare":128,"sagDokunus":189,"ziplaDokunus":75,"kosDokunus":0,"canOnce":5,"canSonra":5,"puan":700,"altin":7,"hatalar":[],"olumler":[{"x":1187,"y":153,"vy":-4.4,"yer":false,"guc":0,"yakin":["bocek@1196,162"],"alt":10}],"durumlar":{"oyun":207}}
+
+INSTRUMENTATION_CODE: -1

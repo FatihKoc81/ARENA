@@ -1,0 +1,44 @@
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT MENU {"w":915,"h":412,"dpr":2.625}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK BOLUM 1 {"bolum":0,"tema":"Güneşli Çayır","durum":"oyun","ilerleme":1168,"havada":80,"fps":11,"uzunKare":171,"sagDokunus":180,"ziplaDokunus":45,"kosDokunus":15,"canOnce":5,"canSonra":4,"puan":2200,"altin":22,"hatalar":[],"olumler":[{"x":231,"y":153,"vy":-4.7,"yer":true,"guc":0,"yakin":["kirpi@242,162"],"alt":10}],"durumlar":{"oyun":194,"giris":18}}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK BOLUM 2 {"bolum":1,"tema":"Çam Ormanı","durum":"oyun","ilerleme":793,"havada":110,"fps":13,"uzunKare":197,"sagDokunus":220,"ziplaDokunus":81,"kosDokunus":0,"canOnce":5,"canSonra":3,"puan":2300,"altin":23,"hatalar":[],"olumler":[{"x":841,"y":149,"vy":-4.4,"yer":true,"guc":0,"yakin":["bocek@849,162"],"alt":10},{"x":311,"y":149,"vy":-4.4,"yer":true,"guc":0,"yakin":["kirpi@320,162"],"alt":10}],"durumlar":{"oyun":216,"giris":36}}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK BOLUM 5 {"bolum":4,"tema":"Altın Kumlar","durum":"oyun","ilerleme":766,"havada":72,"fps":14,"uzunKare":154,"sagDokunus":161,"ziplaDokunus":59,"kosDokunus":0,"canOnce":5,"canSonra":4,"puan":1500,"altin":15,"hatalar":[],"olumler":[{"x":266,"y":153,"vy":-4.7,"yer":true,"guc":0,"yakin":["kirpi@276,162"],"alt":10},{"x":814,"y":158,"vy":-5,"yer":true,"guc":0,"yakin":["bocek@826,162"],"alt":11}],"durumlar":{"oyun":187,"giris":18}}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK BOLUM 9 {"bolum":8,"tema":"Karlı Yamaç","durum":"oyun","ilerleme":742,"havada":73,"fps":14,"uzunKare":138,"sagDokunus":157,"ziplaDokunus":58,"kosDokunus":0,"canOnce":5,"canSonra":4,"puan":1700,"altin":17,"hatalar":[],"olumler":[{"x":260,"y":158,"vy":-5,"yer":true,"guc":0,"yakin":["kirpi@272,162"],"alt":11},{"x":790,"y":145,"vy":-4.1,"yer":true,"guc":0,"yakin":["penguen@798,162"],"alt":10}],"durumlar":{"oyun":179,"giris":18}}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK BOLUM 13 {"bolum":12,"tema":"Kül Ovası","durum":"oyun","ilerleme":467,"havada":101,"fps":15,"uzunKare":150,"sagDokunus":184,"ziplaDokunus":70,"kosDokunus":0,"canOnce":5,"canSonra":3,"puan":1700,"altin":17,"hatalar":[],"olumler":[{"x":272,"y":145,"vy":-4.1,"yer":true,"guc":0,"yakin":["kirpi@281,162"],"alt":10},{"x":515,"y":166,"vy":-3.8,"yer":false,"guc":0,"yakin":["yarasa@521,128"],"alt":11}],"durumlar":{"oyun":182,"giris":39}}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK BOLUM 17 {"bolum":16,"tema":"Saat Kulesi","durum":"oyun","ilerleme":341,"havada":73,"fps":15,"uzunKare":155,"sagDokunus":189,"ziplaDokunus":74,"kosDokunus":0,"canOnce":5,"canSonra":3,"puan":1900,"altin":19,"hatalar":[],"olumler":[{"x":252,"y":149,"vy":-4.4,"yer":true,"guc":0,"yakin":["akrep@263,162"],"alt":10},{"x":300,"y":141,"vy":-3.8,"yer":true,"guc":0,"yakin":["akrep@308,162"],"alt":9}],"durumlar":{"oyun":185,"giris":41}}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK BOLUM 20 {"bolum":19,"tema":"Gözlemevi","durum":"oyun","ilerleme":342,"havada":87,"fps":15,"uzunKare":158,"sagDokunus":188,"ziplaDokunus":68,"kosDokunus":0,"canOnce":5,"canSonra":3,"puan":1500,"altin":15,"hatalar":[],"olumler":[{"x":254,"y":145,"vy":-4.1,"yer":true,"guc":0,"yakin":["akrep@262,162"],"alt":10},{"x":300,"y":158,"vy":-5,"yer":true,"guc":0,"yakin":["akrep@310,162"],"alt":11}],"durumlar":{"oyun":188,"giris":40}}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_RESULT: stream=
+PASS Pati44 dokunmatik oynanış
+MENU {"w":915,"h":412,"dpr":2.625}
+OK BOLUM 1 {"bolum":0,"tema":"Güneşli Çayır","durum":"oyun","ilerleme":1168,"havada":80,"fps":11,"uzunKare":171,"sagDokunus":180,"ziplaDokunus":45,"kosDokunus":15,"canOnce":5,"canSonra":4,"puan":2200,"altin":22,"hatalar":[],"olumler":[{"x":231,"y":153,"vy":-4.7,"yer":true,"guc":0,"yakin":["kirpi@242,162"],"alt":10}],"durumlar":{"oyun":194,"giris":18}}
+OK BOLUM 2 {"bolum":1,"tema":"Çam Ormanı","durum":"oyun","ilerleme":793,"havada":110,"fps":13,"uzunKare":197,"sagDokunus":220,"ziplaDokunus":81,"kosDokunus":0,"canOnce":5,"canSonra":3,"puan":2300,"altin":23,"hatalar":[],"olumler":[{"x":841,"y":149,"vy":-4.4,"yer":true,"guc":0,"yakin":["bocek@849,162"],"alt":10},{"x":311,"y":149,"vy":-4.4,"yer":true,"guc":0,"yakin":["kirpi@320,162"],"alt":10}],"durumlar":{"oyun":216,"giris":36}}
+OK BOLUM 5 {"bolum":4,"tema":"Altın Kumlar","durum":"oyun","ilerleme":766,"havada":72,"fps":14,"uzunKare":154,"sagDokunus":161,"ziplaDokunus":59,"kosDokunus":0,"canOnce":5,"canSonra":4,"puan":1500,"altin":15,"hatalar":[],"olumler":[{"x":266,"y":153,"vy":-4.7,"yer":true,"guc":0,"yakin":["kirpi@276,162"],"alt":10},{"x":814,"y":158,"vy":-5,"yer":true,"guc":0,"yakin":["bocek@826,162"],"alt":11}],"durumlar":{"oyun":187,"giris":18}}
+OK BOLUM 9 {"bolum":8,"tema":"Karlı Yamaç","durum":"oyun","ilerleme":742,"havada":73,"fps":14,"uzunKare":138,"sagDokunus":157,"ziplaDokunus":58,"kosDokunus":0,"canOnce":5,"canSonra":4,"puan":1700,"altin":17,"hatalar":[],"olumler":[{"x":260,"y":158,"vy":-5,"yer":true,"guc":0,"yakin":["kirpi@272,162"],"alt":11},{"x":790,"y":145,"vy":-4.1,"yer":true,"guc":0,"yakin":["penguen@798,162"],"alt":10}],"durumlar":{"oyun":179,"giris":18}}
+OK BOLUM 13 {"bolum":12,"tema":"Kül Ovası","durum":"oyun","ilerleme":467,"havada":101,"fps":15,"uzunKare":150,"sagDokunus":184,"ziplaDokunus":70,"kosDokunus":0,"canOnce":5,"canSonra":3,"puan":1700,"altin":17,"hatalar":[],"olumler":[{"x":272,"y":145,"vy":-4.1,"yer":true,"guc":0,"yakin":["kirpi@281,162"],"alt":10},{"x":515,"y":166,"vy":-3.8,"yer":false,"guc":0,"yakin":["yarasa@521,128"],"alt":11}],"durumlar":{"oyun":182,"giris":39}}
+OK BOLUM 17 {"bolum":16,"tema":"Saat Kulesi","durum":"oyun","ilerleme":341,"havada":73,"fps":15,"uzunKare":155,"sagDokunus":189,"ziplaDokunus":74,"kosDokunus":0,"canOnce":5,"canSonra":3,"puan":1900,"altin":19,"hatalar":[],"olumler":[{"x":252,"y":149,"vy":-4.4,"yer":true,"guc":0,"yakin":["akrep@263,162"],"alt":10},{"x":300,"y":141,"vy":-3.8,"yer":true,"guc":0,"yakin":["akrep@308,162"],"alt":9}],"durumlar":{"oyun":185,"giris":41}}
+OK BOLUM 20 {"bolum":19,"tema":"Gözlemevi","durum":"oyun","ilerleme":342,"havada":87,"fps":15,"uzunKare":158,"sagDokunus":188,"ziplaDokunus":68,"kosDokunus":0,"canOnce":5,"canSonra":3,"puan":1500,"altin":15,"hatalar":[],"olumler":[{"x":254,"y":145,"vy":-4.1,"yer":true,"guc":0,"yakin":["akrep@262,162"],"alt":10},{"x":300,"y":158,"vy":-5,"yer":true,"guc":0,"yakin":["akrep@310,162"],"alt":11}],"durumlar":{"oyun":188,"giris":40}}
+
+INSTRUMENTATION_CODE: -1
