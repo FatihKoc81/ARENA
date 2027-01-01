@@ -848,6 +848,7 @@ jobs:
         with:
           node-version: 22
       - name: Sanal telefon denemesi (API 31)
+        timeout-minutes: 20
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 31
