@@ -66,7 +66,7 @@ public final class Pati44PlayInstrumentation extends Instrumentation {
         long d=SystemClock.uptimeMillis();float[] s={sag[0],sag[1]};
         inj(d,MotionEvent.ACTION_DOWN,new float[][]{s});
         long bitis=SystemClock.uptimeMillis()+ms;int i=0;
-        while(SystemClock.uptimeMillis()<bitis&&Boolean.TRUE.equals(eval("__pati()?.durum().durum==='oyun'"))){
+        while(SystemClock.uptimeMillis()<bitis&&Boolean.TRUE.equals(eval("['oyun','giris','olum'].includes(__pati()?.durum().durum)||!!__pati()?.durum().olum"))){
             Thread.sleep(420);
             float[] ikinci=(kosDa&&i%4==3)?kos:zip;float[][] iki={s,{ikinci[0],ikinci[1]}};
             inj(d,MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),iki);
@@ -77,8 +77,8 @@ public final class Pati44PlayInstrumentation extends Instrumentation {
         }
         inj(d,MotionEvent.ACTION_UP,new float[][]{s});
     }
-    private static final String OLCER="(()=>{const W=__patiFrame(),S=W.SuperPati;const o=S.oyuncu();const O=W.__olc={kare:0,uzun:0,ms:0,x0:o?o.x:0,maxX:o?o.x:0,hava:0,sagDok:0,zipDok:0,kosDok:0,can0:S.durum().can,ol0:S.durum().olum,dur:false};let son=performance.now();function f(t){const dt=t-son;son=t;O.kare++;if(O.kare>3){O.ms+=dt;if(dt>50)O.uzun++}const p=S.oyuncu();if(p){O.maxX=Math.max(O.maxX,p.x);if(!p.yer)O.hava++}if(S.dokun.sag)O.sagDok++;if(S.dokun.zipla)O.zipDok++;if(S.dokun.kos)O.kosDok++;if(!O.dur)W.requestAnimationFrame(f)}W.requestAnimationFrame(f);return true})()";
-    private static final String SONUC="(()=>{const W=__patiFrame(),S=W.SuperPati,O=W.__olc;O.dur=true;const d=S.durum();return JSON.stringify({bolum:d.bolum,tema:d.tema,durum:d.durum,ilerleme:Math.round(O.maxX-O.x0),havada:O.hava,fps:O.kare>4?Math.round((O.kare-3)*1000/O.ms):0,uzunKare:O.uzun,sagDokunus:O.sagDok,ziplaDokunus:O.zipDok,kosDokunus:O.kosDok,canOnce:O.can0,canSonra:d.can,puan:d.puan,altin:d.altin,hatalar:(W.__hatalar||[]).slice(0,5)})})()";
+    private static final String OLCER="(()=>{const W=__patiFrame(),S=W.SuperPati;const o=S.oyuncu();const O=W.__olc={kare:0,uzun:0,ms:0,x0:o?o.x:0,maxX:o?o.x:0,hava:0,sagDok:0,zipDok:0,kosDok:0,can0:S.durum().can,ol0:S.durum().olum,dur:false,olumler:[],sonOlum:false,durumlar:{}};let son=performance.now();function f(t){const dt=t-son;son=t;O.kare++;if(O.kare>3){O.ms+=dt;if(dt>50)O.uzun++}const p=S.oyuncu();if(p){O.maxX=Math.max(O.maxX,p.x);if(!p.yer)O.hava++}const d=S.durum();if(d.olum&&!O.sonOlum){const V=(S.varlik()||[]).filter(v=>v.canli&&Math.abs(v.x-p.x)<48&&Math.abs(v.y-p.y)<48).map(v=>v.t+'@'+Math.round(v.x)+','+Math.round(v.y));O.olumler.push({x:Math.round(p.x),y:Math.round(p.y),vy:+p.vy.toFixed(1),yer:p.yer,guc:p.guc,yakin:V.slice(0,4),alt:Math.floor((p.y+p.h)/16)})}O.sonOlum=!!d.olum;O.durumlar[d.durum]=(O.durumlar[d.durum]||0)+1;if(S.dokun.sag)O.sagDok++;if(S.dokun.zipla)O.zipDok++;if(S.dokun.kos)O.kosDok++;if(!O.dur)W.requestAnimationFrame(f)}W.requestAnimationFrame(f);return true})()";
+    private static final String SONUC="(()=>{const W=__patiFrame(),S=W.SuperPati,O=W.__olc;O.dur=true;const d=S.durum();return JSON.stringify({bolum:d.bolum,tema:d.tema,durum:d.durum,ilerleme:Math.round(O.maxX-O.x0),havada:O.hava,fps:O.kare>4?Math.round((O.kare-3)*1000/O.ms):0,uzunKare:O.uzun,sagDokunus:O.sagDok,ziplaDokunus:O.zipDok,kosDokunus:O.kosDok,canOnce:O.can0,canSonra:d.can,puan:d.puan,altin:d.altin,hatalar:(W.__hatalar||[]).slice(0,5),olumler:O.olumler.slice(0,4),durumlar:O.durumlar})})()";
     @Override public void onStart(){
         Bundle out=new Bundle();
         try{
