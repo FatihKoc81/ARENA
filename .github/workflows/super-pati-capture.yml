@@ -1,0 +1,56 @@
+name: Süper Pati • oynanış videosu kanıtı
+on:
+  push:
+    branches: [chatgpt/super-pati-gercekci]
+    paths: ['.github/workflows/super-pati-capture.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+          sparse-checkout: |
+            assets/pati
+            tools/arena-pati326
+      - name: Önceki ve yeni oyun kaynakları
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/pati/baseline/assets" "$RUNNER_TEMP/pati/current/assets"
+          base=c8babd8e4d856230888e0486d3c4a18decbcf0d3
+          for f in super-pati.html pati-online.js pati-local-duo.js arena-local-gamepads.js; do
+            git show "$base:$f" > "$RUNNER_TEMP/pati/baseline/$f"
+            cp "$f" "$RUNNER_TEMP/pati/current/"
+          done
+          cp -r assets/pati "$RUNNER_TEMP/pati/baseline/assets/"
+          cp -r assets/pati "$RUNNER_TEMP/pati/current/assets/"
+      - name: Gerçek oynanış, önce/sonra ve FPS
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/pati-venv"
+          P="$RUNNER_TEMP/pati-venv/bin/python"
+          "$RUNNER_TEMP/pati-venv/bin/pip" install --no-cache-dir playwright==1.66.1 pillow==13.0.0 imageio-ffmpeg
+          "$P" -m playwright install ffmpeg
+          mkdir -p "$RUNNER_TEMP/pati-bin"
+          F=$("$P" -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')
+          ln -s "$F" "$RUNNER_TEMP/pati-bin/ffmpeg"
+          export PATH="$RUNNER_TEMP/pati-bin:$PATH"
+          ffmpeg -version | head -1
+          "$P" tools/arena-pati326/realistic-evidence.py "$RUNNER_TEMP/pati" "$RUNNER_TEMP/pati-evidence"
+          "$P" -c 'import sys,imageio_ffmpeg; f=imageio_ffmpeg.read_frames(sys.argv[1]); print("VIDEO",next(f));f.close()' "$RUNNER_TEMP/pati-evidence/super-pati-oynanis.mp4"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Pati-gercek-oynanis-video-ve-karsilastirma
+          path: |
+            ${{ runner.temp }}/pati-evidence/*.png
+            ${{ runner.temp }}/pati-evidence/*.jpg
+            ${{ runner.temp }}/pati-evidence/*.mp4
+            ${{ runner.temp }}/pati-evidence/video/*.webm
+            ${{ runner.temp }}/pati-evidence/metrics.json
+            tools/arena-pati326/VARLIKLAR.md
+          retention-days: 7
