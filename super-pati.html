@@ -170,7 +170,7 @@ body.dikey .ana .dugmeler .mb,body.dikey .ana #arenaPatiDifficulty{min-height:cl
 </style></head><body class="menude">
 <canvas id="arkaMenu"></canvas><div id="patiOnlineIndicator" class="pati-online-indicator" hidden role="status" aria-live="polite"></div>
 <div id="sahne"><canvas id="oyun" width="400" height="224"></canvas></div>
-<div id="kontrol"><div id="yon"><div class="tus" role="button" aria-label="Sol" id="sol">◀</div><div class="tus" role="button" aria-label="Sağ" id="sag">▶</div></div><div id="aksiyon"><div role="button" class="tus yuvarlak" id="kos">KOŞ<br>VUR</div><div role="button" class="tus yuvarlak" id="zipla">ZIPLA</div></div></div>
+<div id="kontrol"><div id="yon"><div class="tus" role="button" aria-label="Sol" id="sol">◀</div><div class="tus" role="button" aria-label="Sağ" id="sag">▶</div><div class="tus" role="button" aria-label="Aşağı" id="asagi">▼</div></div><div id="aksiyon"><div role="button" class="tus yuvarlak" id="kos">KOŞ<br>VUR</div><div role="button" class="tus yuvarlak" id="zipla">ZIPLA</div></div></div>
 <button id="duraklat" aria-label="Duraklat">❚❚</button>
 <div id="menu" class="gizli"></div>
 <div id="bildirim"></div>
@@ -291,10 +291,10 @@ function tuslariBirak(){for(const k in tus)tus[k]=false;rawPadHeld.clear();parma
 addEventListener('keydown',e=>tusOlay(e,true));addEventListener('keyup',e=>tusOlay(e,false));
 addEventListener('message',e=>{const d=e&&e.data;if(!d||d.type!=='arena-tus')return;tusOlay({key:d.key,code:d.code||'',keyCode:d.keyCode||0,target:null,preventDefault(){}},d.tip==='keydown')});
 // dokunmatik: parmak kaydırma ile yön değiştirme, çoklu dokunma
-const BTN={sol:$('sol'),sag:$('sag'),zipla:$('zipla'),kos:$('kos')},parmak=new Map();
+const BTN={sol:$('sol'),sag:$('sag'),asagi:$('asagi'),zipla:$('zipla'),kos:$('kos')},parmak=new Map();
 function merkez(b){const r=b.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
 function dokunGuncelle(){const oz=dokun.zipla;dokun.sol=dokun.sag=dokun.zipla=dokun.kos=dokun.asagi=false;for(const p of parmak.values()){if(p.k)dokun[p.k]=true;if(p.asagi)dokun.asagi=true}if(dokun.zipla&&!oz)ziplaTik=2;for(const k in BTN)BTN[k].classList.toggle('on',!!dokun[k])}
-function parmakHedef(p,x,y){if(p.grup==='yon'){const a=merkez(BTN.sol),b=merkez(BTN.sag);p.k=x<(a.x+b.x)/2?'sol':'sag';p.asagi=y-p.y0>Math.min(27,innerHeight*.059);if(p.asagi&&Math.abs(x-p.x0)<40)p.k=null}else{const a=merkez(BTN.zipla),b=merkez(BTN.kos);p.k=Math.hypot(x-a.x,y-a.y)<=Math.hypot(x-b.x,y-b.y)?'zipla':'kos'}}
+function parmakHedef(p,x,y){if(p.grup==='yon'){let en='sag',ed=1e9;for(const k of['sol','sag','asagi']){const m=merkez(BTN[k]),d=Math.abs(x-m.x);if(d<ed){ed=d;en=k}}p.k=en;p.asagi=en==='asagi'||y-p.y0>Math.min(27,innerHeight*.059);if(p.asagi&&en!=='asagi'&&Math.abs(x-p.x0)<40)p.k=null}else{const a=merkez(BTN.zipla),b=merkez(BTN.kos);p.k=Math.hypot(x-a.x,y-a.y)<=Math.hypot(x-b.x,y-b.y)?'zipla':'kos'}}
 function parmakBas(grup,e){if(e.pointerType==='touch')return;e.preventDefault();sesAc();const p={grup,x0:e.clientX,y0:e.clientY};parmakHedef(p,e.clientX,e.clientY);parmak.set(e.pointerId,p);try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}dokunGuncelle()}
 $('yon').addEventListener('pointerdown',e=>parmakBas('yon',e));$('aksiyon').addEventListener('pointerdown',e=>parmakBas('aksiyon',e));
 function dokunBas(grup,e){e.preventDefault();sesAc();if(kolTus&&!kolBagli){kolTus=false;kolHatirla(false);modUygula()}for(const t of e.changedTouches){const p={grup,x0:t.clientX,y0:t.clientY};parmakHedef(p,t.clientX,t.clientY);parmak.set('t'+t.identifier,p)}dokunGuncelle()}
@@ -626,7 +626,7 @@ function bolumUret(n){const w=n>>2,l=n&3,kale=l===3;tema=temaOlustur(n);dunyaNo=
   if(!check&&i%4===1)box(a+5,g-4,'guc');
   if(i%3===0)altinlar(a+29,g-2,3);
   if(!check&&!bonus){
-   dust(havuz[(i+n)%havuz.length],a+8,g-1);
+   dust(havuz[(i+n)%havuz.length],i===0?a+22:a+8,g-1);// ilk düşman başlangıçtan biraz uzakta
    if(i%4<Math.min(4,Math.floor(n/4)))dust(havuz[(i+n+1)%havuz.length],a+31,g-1);
    if(n>=7&&i%Math.max(2,5-Math.floor(n/5))===0)dust(hava,a+22,g-4);
   }
@@ -1007,7 +1007,7 @@ function ciz(){ctx.setTransform(RS,0,0,RS,0,0);kp=Math.round(kam*RS)/RS;if(!hari
  }
  parca.forEach(p=>{const x=p.x-kam;if(p.tip==='alev'){ctx.fillStyle=p.o>8?'#ffb23a':'#ff5a1a';ctx.globalAlpha=Math.min(1,p.o/10);ctx.beginPath();ctx.arc(x,p.y,Math.max(.3,p.r),0,7);ctx.fill();ctx.globalAlpha=1}else if(p.tip==='toz'){isik(dunyaNo===3?'kor':'beyaz',x,p.y,p.r*3,p.r*2.5,Math.min(.48,p.o/34))}else if(p.tip==='pa'){ctx.fillStyle=p.renk||'#fff8c0';const s=p.o>8?2:1;ctx.fillRect(x-s/2,p.y-s*1.5,s,s*3);ctx.fillRect(x-s*1.5,p.y-s/2,s*3,s)}else if(p.altin){altinCiz(x-5,p.y-6,Math.abs(Math.sin(p.o/3)))}else{ctx.fillStyle=p.renk;ctx.fillRect(x,p.y,p.dn?5:3,p.dn?5:3);if(p.dn){ctx.fillStyle='#00000040';ctx.fillRect(x,p.y+4,5,1)}}});
  yazilar.forEach(y=>metin(y.t,y.x-kam,y.y,'#fff','left',8));
- if(oyuncu&&oyuncu.yer&&!oyuncu.boru){const tip=anaDurum?'donus':(!bonusBitti?'giris':null),b=tip&&borular.find(q=>q.tip===tip);if(b&&Math.abs(oyuncu.x+6-(b.c*TS+16))<40){const bx=b.c*TS+16-kam,by=b.r*TS-12-Math.abs(Math.sin(kare/8))*4;ctx.fillStyle='#ffe36a';ctx.beginPath();ctx.moveTo(bx-5,by);ctx.lineTo(bx+5,by);ctx.lineTo(bx,by+6);ctx.fill();if(boruUstunde(oyuncu,tip))metin(kolModuMu()?'▼ AŞAĞI':'▼ aşağı kaydır',bx,by-8,'#ffe36a','center',8)}}
+ if(oyuncu&&oyuncu.yer&&!oyuncu.boru){const tip=anaDurum?'donus':(!bonusBitti?'giris':null),b=tip&&borular.find(q=>q.tip===tip);if(b&&Math.abs(oyuncu.x+6-(b.c*TS+16))<40){const bx=b.c*TS+16-kam,by=b.r*TS-12-Math.abs(Math.sin(kare/8))*4;ctx.fillStyle='#ffe36a';ctx.beginPath();ctx.moveTo(bx-5,by);ctx.lineTo(bx+5,by);ctx.lineTo(bx,by+6);ctx.fill();if(boruUstunde(oyuncu,tip))metin(kolModuMu()?'▼ AŞAĞI':'▼ tuşuna bas',bx,by-8,'#ffe36a','center',8)}}
  patiPeerDraw();hudCiz();
 
  if(durum==='giris'){
@@ -1123,7 +1123,7 @@ function adaCiz(g,w){
 }
 function nasilSayfalari(){
  return [
-  [['◀ ▶','Sola veya sağa git. Parmağını kaydırarak yön değiştir.'],['ZIPLA','Kısa basınca küçük, basılı tutunca yüksek zıplarsın.'],['KOŞ','Basılı tutarak hızlan. Tek basışta pati darbesi vur.'],['▼','Oyuk kütüğün üstünde yön tuşundan aşağı kaydır.'],['KOL','A, X veya Y ile zıpla. B veya omuz tuşlarıyla koş. A ve B değiştirilebilir.'],['Ⅱ','Start ile duraklat. Kol ayrılınca ekrandaki tuşlar açılır.']],
+  [['◀ ▶','Sola veya sağa git. Parmağını kaydırarak yön değiştir.'],['ZIPLA','Kısa basınca küçük, basılı tutunca yüksek zıplarsın.'],['KOŞ','Basılı tutarak hızlan. Tek basışta pati darbesi vur.'],['▼','Oyuk kütüğün üstündeyken ▼ tuşuna bas. Oyun kolunda yön tuşu veya sol çubuk aşağı.'],['KOL','A, X veya Y ile zıpla. B veya omuz tuşlarıyla koş. A ve B değiştirilebilir.'],['Ⅱ','Start ile duraklat. Kol ayrılınca ekrandaki tuşlar açılır.']],
   [['◆','Kehribar topla. Her 100 tanede bir can kazanırsın.'],['✧','Kıvılcımı izle ve gizli bölmeye alttan vur.'],['FİLİZ','Yeşil palamut seni büyütür. Güçlüyken kayaları kırabilirsin.'],['KÖZ','Kor kristalini alınca koş tuşuyla kor fırlatırsın.'],['TÜY','Turkuaz tüy 8 saniye boyunca hızını artırır.'],['KALKAN','Mavi kalkan bir darbeyi karşılar. Uçurumlara dikkat et.']],
   [['↓','Düşmanın üstüne in. Zıplamayı basılı tutarsan daha çok sekersin.'],['KABUK','Böceği durdurmak için üstüne bas. Bir kez daha dokunarak fırlat.'],['FENER','Işığı yanan son fenerden tekrar başlarsın.'],['İZ','Her dördüncü bölümde muhafızla karşılaşırsın. Üstüne zıpla.'],['KAPI','Dönen gök kapısına ulaş ve sonraki bölgeyi aç.'],['★','Bölümü bitir, kehribarların %60’ını topla, hasar alma. Her hedef bir yıldız.']]
  ]
