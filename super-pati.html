@@ -258,7 +258,7 @@ addEventListener('gamepadconnected',kolDurumGuncelle);addEventListener('gamepadd
 const tus={},dokun={},kolD={},rawPadHeld=new Set();let onceKol={};
 function rawPadActions(){const p={};for(const face of rawPadHeld)p[face]=true;return ArenaPatiDuo.actions(p,ayar.kolDuzen)}
 let ziplaTik=0;// kısa dokunuş iki kare arasında bitse de zıplama kaçmasın
-function giris(){if(raceChild)return {sol:!!kolD.sol,sag:!!kolD.sag,zipla:!!kolD.zipla||ziplaTik>0,kos:!!kolD.kos,asagi:!!kolD.asagi};const raw=rawPadActions();return{sol:tus.sol||dokun.sol||kolD.sol,sag:tus.sag||dokun.sag||kolD.sag,zipla:tus.zipla||dokun.zipla||kolD.zipla||raw.jump||ziplaTik>0,kos:tus.kos||dokun.kos||kolD.kos||raw.run,asagi:tus.asagi||dokun.asagi||kolD.asagi}}
+function giris(){if(raceChild)return {sol:!!kolD.sol,sag:!!kolD.sag,zipla:!!kolD.zipla||ziplaTik>0,kos:!!kolD.kos,asagi:!!kolD.asagi};const raw=rawPadActions();return{sol:tus.sol||dokun.sol||kolD.sol,sag:tus.sag||dokun.sag||kolD.sag,zipla:tus.zipla||dokun.zipla||kolD.zipla||raw.jump||ziplaTik>0,kos:tus.kos||dokun.kos||kolD.kos||raw.run,hizli:!!dokun.hizli,asagi:tus.asagi||dokun.asagi||kolD.asagi}}
 const TUS={ArrowLeft:'sol',a:'sol',A:'sol',ArrowRight:'sag',d:'sag',D:'sag',ArrowUp:'zipla',w:'zipla',W:'zipla',' ':'zipla',z:'zipla',Z:'zipla',x:'kos',X:'kos',Shift:'kos',ArrowDown:'asagi',s:'asagi',S:'asagi'};
 const FACEKOD={96:'a',97:'b',99:'x',100:'y'},FACEINDEX={a:0,b:1,x:2,y:3};
 function faceKey(e){let m=/^(?:Gamepad|Button)([ABXY])$/i.exec(e.key||'')||/^(?:Gamepad|Button)([ABXY])$/i.exec(e.code||'');return m?m[1].toLowerCase():/^Numpad/.test(e.code||'')?null:FACEKOD[e.keyCode]||null}
@@ -293,8 +293,8 @@ addEventListener('message',e=>{const d=e&&e.data;if(!d||d.type!=='arena-tus')ret
 // dokunmatik: parmak kaydırma ile yön değiştirme, çoklu dokunma
 const BTN={sol:$('sol'),sag:$('sag'),asagi:$('asagi'),zipla:$('zipla'),kos:$('kos')},parmak=new Map();
 function merkez(b){const r=b.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
-function dokunGuncelle(){const oz=dokun.zipla;dokun.sol=dokun.sag=dokun.zipla=dokun.kos=dokun.asagi=false;for(const p of parmak.values()){if(p.k)dokun[p.k]=true;if(p.asagi)dokun.asagi=true}if(dokun.zipla&&!oz)ziplaTik=2;for(const k in BTN)BTN[k].classList.toggle('on',!!dokun[k])}
-function parmakHedef(p,x,y){if(p.grup==='yon'){let en='sag',ed=1e9;for(const k of['sol','sag','asagi']){const m=merkez(BTN[k]),d=Math.abs(x-m.x);if(d<ed){ed=d;en=k}}p.k=en;p.asagi=en==='asagi'||y-p.y0>Math.min(27,innerHeight*.059);if(p.asagi&&en!=='asagi'&&Math.abs(x-p.x0)<40)p.k=null}else{const a=merkez(BTN.zipla),b=merkez(BTN.kos);p.k=Math.hypot(x-a.x,y-a.y)<=Math.hypot(x-b.x,y-b.y)?'zipla':'kos'}}
+function dokunGuncelle(){const oz=dokun.zipla;dokun.sol=dokun.sag=dokun.zipla=dokun.kos=dokun.asagi=dokun.hizli=false;for(const p of parmak.values()){if(p.k)dokun[p.k]=true;if(p.asagi)dokun.asagi=true;if(p.hizli)dokun.hizli=true}if(dokun.zipla&&!oz)ziplaTik=2;for(const k in BTN)BTN[k].classList.toggle('on',!!dokun[k]);BTN.kos.classList.toggle('on',!!(dokun.kos||dokun.hizli))}
+function parmakHedef(p,x,y){if(p.grup==='yon'){let en='sag',ed=1e9;for(const k of['sol','sag','asagi']){const m=merkez(BTN[k]),d=Math.abs(x-m.x);if(d<ed){ed=d;en=k}}if(!p.k0)p.k0=en;if(p.k0!=='asagi'&&en==='asagi')en='sag';p.k=en;/* sahip 2027-01-02: ◀ veya ▶ basılı tutulup dışa doğru biraz çekilince hızlı koşar */const T=Math.max(16,BTN.sag.getBoundingClientRect().width*.28);let cek=0;if(en==='sag'&&p.k0!=='asagi')cek=x-Math.max(p.x0,merkez(BTN.sag).x);else if(en==='sol')cek=Math.min(p.x0,merkez(BTN.sol).x)-x;p.hizli=p.hizli?cek>T*.5:cek>T;p.asagi=en==='asagi'||y-p.y0>Math.min(27,innerHeight*.059);if(p.asagi&&en!=='asagi'&&Math.abs(x-p.x0)<40){p.k=null;p.hizli=false}}else{const a=merkez(BTN.zipla),b=merkez(BTN.kos);p.k=Math.hypot(x-a.x,y-a.y)<=Math.hypot(x-b.x,y-b.y)?'zipla':'kos'}}
 function parmakBas(grup,e){if(e.pointerType==='touch')return;e.preventDefault();sesAc();const p={grup,x0:e.clientX,y0:e.clientY};parmakHedef(p,e.clientX,e.clientY);parmak.set(e.pointerId,p);try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}dokunGuncelle()}
 $('yon').addEventListener('pointerdown',e=>parmakBas('yon',e));$('aksiyon').addEventListener('pointerdown',e=>parmakBas('aksiyon',e));
 function dokunBas(grup,e){e.preventDefault();sesAc();if(kolTus&&!kolBagli){kolTus=false;kolHatirla(false);modUygula()}for(const t of e.changedTouches){const p={grup,x0:t.clientX,y0:t.clientY};parmakHedef(p,t.clientX,t.clientY);parmak.set('t'+t.identifier,p)}dokunGuncelle()}
@@ -725,7 +725,7 @@ function oyuncuGuncelle(){const o=oyuncu,g=giris();if(ziplaTik>0)ziplaTik--;
  if(o.boru){const b=o.boru;if(b.mod==='gir'){o.y+=.8;if(++b.k>=(o.h+6)/.8){if(b.hedef==='bonus')bonusaGir();else bonustanCik()}}else{o.y-=.8;if(o.y<=b.hedef){o.y=b.hedef;o.boru=null;o.zipBasili=true}}return}
  if(o.binen){const p=o.binen;o.duvar=0;carp(o,p.dx,0);o.y+=p.dy}
  // Hız birimi 60 Hz'de kare başına sahne pikselidir.
- const kos=g.kos,buz=tema.buz&&o.yer;
+ const kos=g.kos||g.hizli,buz=tema.buz&&o.yer;
  if(o.ruzgar>0)o.ruzgar--;
  const max=(kos?3.14:1.94)*(o.ruzgar>0?1.28:1);
  const yonG=g.sol&&!g.sag?-1:g.sag&&!g.sol?1:0;
@@ -751,7 +751,7 @@ function oyuncuGuncelle(){const o=oyuncu,g=giris();if(ziplaTik>0)ziplaTik--;
  const tut=o.uzat&&o.vy<0;
  o.vy=Math.min(6.6,o.vy+(tut?.206:o.vy<0?.51:.353));
  if(o.ruzgar>0&&kare%3===0)parca.push({tip:'pa',x:o.x+6-o.yon*6,y:o.y+9,vx:-o.vx*.3,vy:-.12,renk:'#97ffea',o:11});
- const kosBas=kos&&!o.kosBasili;o.kosBasili=kos;
+ const kosBas=g.kos&&!o.kosBasili;o.kosBasili=!!g.kos;
  if(kosBas){if(o.guc>=2&&yumak.length<2){yumak.push({x:o.x+(o.yon>0?o.w:-6),y:o.y+(o.guc?9:5),w:6,h:6,vx:o.yon*3.9,vy:1.2,o:240});SES.ates();o.atKare=12}else if(o.saldiriBekle<=0){o.atKare=14;o.saldiriBekle=26;o.vurdu=false;SES.pati()}}
  if(o.atKare>0){o.atKare--;if(!o.vurdu&&o.atKare<=12&&o.atKare>=6&&o.guc<2){const hx=o.yon>0?o.x+o.w-2:o.x-12,hy=o.y+o.h-15,menzil=o.guc>=1?16:13;for(const v of varlik){if(!v.canli||v.uyku)continue;const vw=v.w||14,vh=v.h||14;if(hx<v.x+vw&&hx+menzil>v.x&&hy<v.y+vh&&hy+15>v.y){o.vurdu=true;if(v.t==='boss')bossHasar(v,.34);else if(v.t!=='diken'&&v.t!=='lavtopu'){oldur(v,true);SES.ezer();titre(30,.3)}}}}}if(o.saldiriBekle>0)o.saldiriBekle--;
  const onceAlt=o.y+o.h,vyOnce=o.vy;o.duvar=0;const vur=carp(o,o.vx,o.vy);if(o.duvar)o.vx=0;if(vur)kutuyaVur(vur.c,vur.r);
@@ -1123,7 +1123,7 @@ function adaCiz(g,w){
 }
 function nasilSayfalari(){
  return [
-  [['◀ ▶','Sola veya sağa git. Parmağını kaydırarak yön değiştir.'],['ZIPLA','Kısa basınca küçük, basılı tutunca yüksek zıplarsın.'],['KOŞ','Basılı tutarak hızlan. Tek basışta pati darbesi vur.'],['▼','Oyuk kütüğün üstündeyken ▼ tuşuna bas. Oyun kolunda yön tuşu veya sol çubuk aşağı.'],['KOL','A, X veya Y ile zıpla. B veya omuz tuşlarıyla koş. A ve B değiştirilebilir.'],['Ⅱ','Start ile duraklat. Kol ayrılınca ekrandaki tuşlar açılır.']],
+  [['◀ ▶','Sola veya sağa git. Tuşu basılı tutup dışa doğru biraz çekersen hızlı koşarsın.'],['ZIPLA','Kısa basınca küçük, basılı tutunca yüksek zıplarsın.'],['KOŞ','Basılı tutarak hızlan. Tek basışta pati darbesi vur.'],['▼','Oyuk kütüğün üstündeyken ▼ tuşuna bas. Oyun kolunda yön tuşu veya sol çubuk aşağı.'],['KOL','A, X veya Y ile zıpla. B veya omuz tuşlarıyla koş. A ve B değiştirilebilir.'],['Ⅱ','Start ile duraklat. Kol ayrılınca ekrandaki tuşlar açılır.']],
   [['◆','Kehribar topla. Her 100 tanede bir can kazanırsın.'],['✧','Kıvılcımı izle ve gizli bölmeye alttan vur.'],['FİLİZ','Yeşil palamut seni büyütür. Güçlüyken kayaları kırabilirsin.'],['KÖZ','Kor kristalini alınca koş tuşuyla kor fırlatırsın.'],['TÜY','Turkuaz tüy 8 saniye boyunca hızını artırır.'],['KALKAN','Mavi kalkan bir darbeyi karşılar. Uçurumlara dikkat et.']],
   [['↓','Düşmanın üstüne in. Zıplamayı basılı tutarsan daha çok sekersin.'],['KABUK','Böceği durdurmak için üstüne bas. Bir kez daha dokunarak fırlat.'],['FENER','Işığı yanan son fenerden tekrar başlarsın.'],['İZ','Her dördüncü bölümde muhafızla karşılaşırsın. Üstüne zıpla.'],['KAPI','Dönen gök kapısına ulaş ve sonraki bölgeyi aç.'],['★','Bölümü bitir, kehribarların %60’ını topla, hasar alma. Her hedef bir yıldız.']]
  ]

@@ -8,10 +8,10 @@ adb shell wm size 1080x2400; adb shell wm density 420
 # A) ARENA Test 326 üstüne 327 (aynı imza, veri korunur)
 adb install --no-incremental baseline/ArenaTest.apk > "$E/ustune.txt" 2>&1
 adb shell dumpsys package $p | grep -m1 firstInstallTime > "$E/once.txt"
-adb install -r --no-incremental out/ArenaTest-SuperPati-327.apk >> "$E/ustune.txt" 2>&1
+adb install -r --no-incremental out/ArenaTest-SuperPati-${TEST_VN:-1.0.327}.apk >> "$E/ustune.txt" 2>&1
 adb shell dumpsys package $p | grep -m1 firstInstallTime > "$E/sonra.txt"
 adb shell dumpsys package $p | grep -m1 versionCode >> "$E/ustune.txt"
-if grep -q Success "$E/ustune.txt" && [ "$(grep -c Success "$E/ustune.txt")" = 2 ] && cmp -s "$E/once.txt" "$E/sonra.txt" && grep -q 'versionCode=1488' "$E/ustune.txt"; then echo 'PASS 326 ustune 327, ilk kurulum zamani ayni' >> "$E/ustune.txt"; fi
+if grep -q Success "$E/ustune.txt" && [ "$(grep -c Success "$E/ustune.txt")" = 2 ] && cmp -s "$E/once.txt" "$E/sonra.txt" && grep -q "versionCode=${TEST_VC:-1488}" "$E/ustune.txt"; then echo 'PASS 326 ustune yeni surum, ilk kurulum zamani ayni' >> "$E/ustune.txt"; fi
 adb shell am start -W -n $p/com.fatihkoc.arena.mobile.MainActivity >> "$E/ustune.txt" 2>&1; sleep 6; adb exec-out screencap -p > "$E/ustune-acilis.png"
 cat "$E/ustune.txt"
 # B) Aşağı tuşu testi (aynı paketin tek kullanımlık imzalı kopyası)
@@ -20,6 +20,8 @@ adb install --no-incremental emu/deneme.apk && adb install -t --no-incremental e
 adb logcat -c
 timeout -k 10 300 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.Pati327DownInstrumentation | tee "$E/asagi.log"
 adb logcat -d | grep -E 'FATAL EXCEPTION|ANR in|Uncaught' > "$E/logcat-hatalar.txt" || true
+for f in $(adb shell "ls /data/data/$p/cache/ | grep '^pati-'" | tr -d '\r'); do adb pull "/data/data/$p/cache/$f" "$E/$f"; done
+timeout -k 10 240 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.Pati328DragInstrumentation | tee "$E/cekme.log"
 for f in $(adb shell "ls /data/data/$p/cache/ | grep '^pati-'" | tr -d '\r'); do adb pull "/data/data/$p/cache/$f" "$E/$f"; done
 # C) Ekran döndürme: Süper Pati ve Tank Savaşı, aynı sensör sırası
 adb shell settings put system accelerometer_rotation 1

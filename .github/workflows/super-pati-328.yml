@@ -1,0 +1,107 @@
+name: Süper Pati ARENA Test 1.0.328 • çekerek hızlı koşu
+on:
+  push:
+    branches: [claude/super-pati-328]
+    paths: ['.github/workflows/super-pati-328.yml','super-pati.html','tools/arena-pati-play/**']
+concurrency:
+  group: super-pati-328
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+env:
+  TEST_VC: '1489'
+  TEST_VN: '1.0.328'
+jobs:
+  derle-dene:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    outputs:
+      tamam: ${{ steps.karar.outputs.tamam }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parkur testi ve sözdizimi
+        run: |
+          mkdir -p kanit
+          node tools/arena-pati326/route-test.mjs super-pati.html | tee kanit/parkur-testi.txt
+          python3 -c "import re;s=open('super-pati.html').read();open('/tmp/p.js','w').write('\n;\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))" && node --check /tmp/p.js
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA326-signed-test-candidate
+          run-id: 52534106542
+          github-token: ${{ github.token }}
+          path: baseline/
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;36.0.0'
+      - name: Paketle ve imzala
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: bash tools/arena-pati-play/build327.sh
+      - run: sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -memory 4096 -cores 4 -no-boot-anim -no-snapshot-save
+          script: bash tools/arena-pati-play/emu327.sh
+      - id: karar
+        run: |
+          cp out/paket.txt out/badging.txt out/SHA256SUMS kanit/ || true
+          if grep -q 'PASS 326 ustune yeni surum' kanit/ustune.txt && grep -q 'PASS Pati328 cekerek kosu' kanit/cekme.log && grep -q 'OK DOKUNMATIK ▼ basinca' kanit/asagi.log && grep -q 'OK DOKUNMATIK ▼ ile oyuk' kanit/asagi.log && grep -q 'INSTRUMENTATION_CODE: -1' kanit/asagi.log && ! grep -q 'FATAL EXCEPTION' kanit/logcat-hatalar.txt && grep -q 'ADIM 2 sensor=-9.81:0:0 mRotation=3' kanit/donme-pati-adimlar.txt; then echo tamam=1 >> "$GITHUB_OUTPUT"; else echo tamam=0 >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArenaTest-SuperPati-328
+          path: out/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SuperPati-328-kanit
+          path: kanit/
+          retention-days: 7
+  kanit-dal:
+    needs: derle-dene
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: SuperPati-328-kanit, path: kanit}
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd kanit && git init -q -b k && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Süper Pati 328 kanıt (run ${{ github.run_id }})"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" HEAD:refs/heads/claude/super-pati-328-kanit
+  yayin:
+    needs: derle-dene
+    if: needs.derle-dene.outputs.tamam == '1' && contains(github.event.head_commit.message, '[yayinla]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: ArenaTest-SuperPati-328, path: out}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd out; sha256sum -c SHA256SUMS; sum=$(cut -d' ' -f1 SHA256SUMS)
+          tag=arena-test-pati-328
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then echo 'Bu etiket zaten var'; exit 1; fi
+          cat > notes.txt <<NOTES
+          ARENA Test 1.0.328 - Süper Pati: ◀ veya ▶ basılı tutulup dışa doğru biraz çekilince hızlı koşu; zıplama sağdaki tuşta. 1.0.327'deki ▼ tuşu, ters yatay döndürme ve ilk düşman düzeni korunur.
+          Sanal telefonda denendi; 1.0.326/1.0.327 üstüne kayıtlar silinmeden kurulur. Gerçek telefonda henüz denenmedi.
+          versionCode=1489 versionName=1.0.328 package=com.fatihkoc.arena.mobile.test sha256=$sum
+          NOTES
+          gh release create "$tag" ArenaTest-SuperPati-1.0.328.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'ARENA Test 1.0.328 - Süper Pati çekerek hızlı koşu' --notes-file notes.txt --prerelease --latest=false
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[] | .browser_download_url'
