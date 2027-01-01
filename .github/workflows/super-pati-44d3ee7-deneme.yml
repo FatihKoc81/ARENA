@@ -1,0 +1,76 @@
+name: Süper Pati 44d3ee7 • derle, sanal telefonda dokunmatik oyna
+on:
+  push:
+    branches: [claude/super-pati-44d3ee7-test]
+    paths: ['.github/workflows/super-pati-44d3ee7-deneme.yml','tools/arena-pati-play/**']
+  workflow_dispatch:
+concurrency:
+  group: super-pati-44d3ee7
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  deneme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Kaynağın 44d3ee7 oyunuyla aynı olduğunu doğrula
+        run: |
+          test "$(git rev-parse HEAD~0:super-pati.html)" = "$(git ls-tree 44d3ee73d48d5dfb052effc837d7a23e189c4fdf super-pati.html 2>/dev/null | awk '{print $3}' || true)" || { git fetch -q --depth=50 origin 44d3ee73d48d5dfb052effc837d7a23e189c4fdf || true; git diff --quiet 44d3ee73d48d5dfb052effc837d7a23e189c4fdf -- super-pati.html assets/pati; }
+          mkdir -p kanit
+          node tools/arena-pati326/route-test.mjs super-pati.html | tee kanit/parkur-testi.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: ARENA326-signed-test-candidate
+          run-id: 52534106542
+          github-token: ${{ github.token }}
+          path: baseline/
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;36.0.0'
+      - run: bash tools/arena-pati-play/build.sh
+      - run: sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -memory 4096 -cores 4 -no-boot-anim -no-snapshot-save
+          script: bash tools/arena-pati-play/play.sh
+      - if: always()
+        run: cp out/paket.txt out/badging.txt out/SHA256SUMS kanit/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SuperPati-44d3ee7-deneme-apk
+          path: out/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SuperPati-44d3ee7-kanit
+          path: kanit/
+          retention-days: 7
+  kanit-dal:
+    needs: deneme
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: SuperPati-44d3ee7-kanit, path: kanit}
+      - name: Kanıtı ayrı dala koy
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd kanit && git init -q -b claude/super-pati-44d3ee7-kanit && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Süper Pati 44d3ee7 sanal telefon kanıtı (run ${{ github.run_id }})"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" HEAD:claude/super-pati-44d3ee7-kanit
