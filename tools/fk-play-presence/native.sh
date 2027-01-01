@@ -23,9 +23,9 @@ grep -F 'versionCode=1463' evidence/old-package.txt
 uid=$(grep -m1 -E '^[[:space:]]*(userId|appId)=' evidence/old-package.txt | tr -d ' \r')
 installed=$(grep -m1 -E '^[[:space:]]*firstInstallTime=' evidence/old-package.txt | tr -d '\r')
 test -n "$uid" && test -n "$installed"
-adb install -r "$T/1464.apk"
+adb install -r "$T/1465.apk"
 adb shell dumpsys package "$P" > evidence/new-package.txt
-grep -F 'versionCode=1464' evidence/new-package.txt
+grep -F 'versionCode=1465' evidence/new-package.txt
 test "$uid" = "$(grep -m1 -E '^[[:space:]]*(userId|appId)=' evidence/new-package.txt | tr -d ' \r')"
 test "$installed" = "$(grep -m1 -E '^[[:space:]]*firstInstallTime=' evidence/new-package.txt | tr -d '\r')"
 adb shell am instrument -w -e mode verify "$F" | tee evidence/render.txt

@@ -1,8 +1,8 @@
-name: ARENA Play1464 native rebuild and configured production measurement verification
+name: ARENA Play1465 (sayım düzeltmeli, Play yükleme yok) native rebuild and configured production measurement verification
 on:
   push:
-    branches: [candidate/arena-play-1464-presence-configured, 'claude/sayim-izinsiz']
-    paths: ['.github/workflows/arena-play-1464-presence-configured.yml','tools/fk-play-presence/**']
+    branches: [candidate/arena-play-1465-presence-configured, 'claude/sayim-izinsiz']
+    paths: ['.github/workflows/arena-play-1465-presence-configured.yml','tools/fk-play-presence/**']
 permissions:
   contents: read
   actions: read
@@ -801,7 +801,7 @@ jobs:
           python tools/fk-play-presence/copy-approved-options.py arena com.fatihkoc.arena.mobile android/app/src/main/assets/fk-play-presence.json
           node --check android/app/src/main/assets/public/arena-gamepad-settings.js
           node --check android/app/src/main/assets/public/arena-owner-boot-1457.js
-          grep -F 'versionCode 1464' android/app/build.gradle
+          grep -F 'versionCode 1465' android/app/build.gradle
           grep -F 'arena-closed-1457.html' android/app/src/main/assets/capacitor.config.json
           ! grep -q 'window.ARENA_TEST=true' android/app/src/main/assets/public/arena-closed-1457.html
           ! grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' android/app/src/main/AndroidManifest.xml
@@ -827,13 +827,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p candidate
-          cp android/app/build/outputs/bundle/release/app-release.aab candidate/ARENA-1464-UNSIGNED.aab
+          cp android/app/build/outputs/bundle/release/app-release.aab candidate/ARENA-1465-UNSIGNED.aab
           curl -fsSL --retry 2 https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar -o "$RUNNER_TEMP/bundletool.jar"
           echo '2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  '"$RUNNER_TEMP"'/bundletool.jar'|sha256sum -c
-          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=candidate/ARENA-1464-UNSIGNED.aab
-          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=candidate/ARENA-1464-UNSIGNED.aab > candidate/manifest.xml
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=candidate/ARENA-1465-UNSIGNED.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=candidate/ARENA-1465-UNSIGNED.aab > candidate/manifest.xml
           grep -F 'package="com.fatihkoc.arena.mobile"' candidate/manifest.xml
-          grep -F 'versionCode="1464"' candidate/manifest.xml
+          grep -F 'versionCode="1465"' candidate/manifest.xml
           grep -F 'targetSdkVersion="36"' candidate/manifest.xml
           grep -F 'minSdkVersion="24"' candidate/manifest.xml
           grep -F 'com.fatihkoc.arena.mobile.FkPlayPresenceApplication' candidate/manifest.xml
@@ -841,17 +841,17 @@ jobs:
           ! grep -qE 'REQUEST_INSTALL_PACKAGES|ArenaInstall|ArenaUpdate|debuggable=.true' candidate/manifest.xml
           python - <<'PY'
           import zipfile
-          with zipfile.ZipFile('baseline/Arena-1463-LOW-PLAY.aab') as a,zipfile.ZipFile('candidate/ARENA-1464-UNSIGNED.aab') as b:
+          with zipfile.ZipFile('baseline/Arena-1463-LOW-PLAY.aab') as a,zipfile.ZipFile('candidate/ARENA-1465-UNSIGNED.aab') as b:
            assert 'base/assets/fk-play-presence.json' in b.namelist()
            names={n for n in a.namelist() if n.startswith('base/assets/public/') and not n.endswith('/')}
            assert names=={n for n in b.namelist() if n.startswith('base/assets/public/') and not n.endswith('/')}
            assert {n for n in names if a.read(n)!=b.read(n)}=={'base/assets/public/'+n for n in ['index.html','arena-closed-1457.html','arena-owner-boot-1457.js','sw.js','arena-gamepad-settings.js']}
            print('PASS exact latest public assets retained, only optional measurement settings/version/cache changed')
           PY
-          (cd candidate && sha256sum ARENA-1464-UNSIGNED.aab > SHA256SUMS)
+          (cd candidate && sha256sum ARENA-1465-UNSIGNED.aab > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: ARENA-1464-presence-configured-unsigned
+          name: ARENA-1465-presence-configured-unsigned
           path: candidate/
           retention-days: 7
   offline-native:
@@ -866,7 +866,7 @@ jobs:
       - uses: android-actions/setup-android@v3
         with: {packages: 'platform-tools platforms;android-35 build-tools;36.0.0'}
       - uses: actions/download-artifact@v4
-        with: {name: ARENA-1464-presence-configured-unsigned}
+        with: {name: ARENA-1465-presence-configured-unsigned}
       - uses: actions/download-artifact@v4
         with:
           name: ARENA-1463-LOW-PLAY-SIGNED-NO-PLAY-UPLOAD
@@ -882,8 +882,8 @@ jobs:
           curl -fsSL --retry 2 https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar -o "$RUNNER_TEMP/bundletool.jar"
           echo '2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  '"$RUNNER_TEMP"'/bundletool.jar' | sha256sum -c
           keytool -genkeypair -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Offline CI fixture' -alias fixture -keystore "$T/fixture.p12" -storetype PKCS12 -storepass emufixtureonly -keypass emufixtureonly >/dev/null
-          for n in 1463 1464;do
-            a=ARENA-1464-UNSIGNED.aab
+          for n in 1463 1465;do
+            a=ARENA-1465-UNSIGNED.aab
             if [ "$n" = 1463 ];then a=baseline/Arena-1463-LOW-PLAY.aab;fi
             java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$a" --output="$T/$n.apks" --mode=universal --ks="$T/fixture.p12" --ks-key-alias=fixture --ks-pass=pass:emufixtureonly --key-pass=pass:emufixtureonly
             unzip -p "$T/$n.apks" universal.apk > "$T/$n.apk"
@@ -915,4 +915,60 @@ jobs:
           script: bash tools/fk-play-presence/native.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: ARENA-1464-presence-native-evidence, path: evidence/, retention-days: 7}
+        with: {name: ARENA-1465-presence-native-evidence, path: evidence/, retention-days: 7}
+  sign:
+    needs: [compile,offline-native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4bacaf9b3f37f5880388eca0157f7bf8460c4592
+          path: signing-base
+          persist-credentials: false
+          sparse-checkout: release.keystore.enc
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/download-artifact@v4
+        with: {name: ARENA-1465-presence-configured-unsigned}
+      - name: Original existing owner Play upload cert, not new key
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          sha256sum -c SHA256SUMS
+          test -n "$KEYSTORE_PASS"
+          T=$(mktemp -d);trap 'rm -rf "$T"' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEYSTORE_PASS -in signing-base/release.keystore.enc -out "$T/release.keystore"
+          keytool -J-Duser.language=en -list -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS > "$T/aliases.txt"
+          ALIAS=$(awk -F, '/PrivateKeyEntry/{print $1; exit}' "$T/aliases.txt");test -n "$ALIAS"
+          actual=$(keytool -exportcert -alias "$ALIAS" -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS | sha256sum | cut -d' ' -f1)
+          test "$actual" = '22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a'
+          cp ARENA-1465-UNSIGNED.aab ARENA-1465-PLAY.aab
+          jarsigner -keystore "$T/release.keystore" -storetype PKCS12 -storepass:env KEYSTORE_PASS -sigalg SHA256withRSA -digestalg SHA-256 ARENA-1465-PLAY.aab "$ALIAS" >/dev/null
+          unset KEYSTORE_PASS
+          jarsigner -verify ARENA-1465-PLAY.aab | grep 'jar verified'
+          keytool -printcert -jarfile ARENA-1465-PLAY.aab | grep -i SHA256: | tr -d ': ' | tr 'A-F' 'a-f' | grep -F '22aec8da94642ddeb5b2998c54d96fa54ff2b9cdedb3b8a200df7f0b6bc6026a'
+          curl -fsSL --retry 2 https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+          echo '2d4ad908faea64047c1cc9cb747e6aa667c6ab192e09607bd16b67246a8cd6ae  '"$RUNNER_TEMP"'/bundletool.jar' | sha256sum -c
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=ARENA-1465-PLAY.aab
+          python - <<'PY'
+          import zipfile,re
+          with zipfile.ZipFile('ARENA-1465-UNSIGNED.aab') as a,zipfile.ZipFile('ARENA-1465-PLAY.aab') as b:
+           aa={n for n in a.namelist() if not n.endswith('/')}
+           bb={n for n in b.namelist() if not n.endswith('/')}
+           assert aa<=bb and all(a.read(n)==b.read(n) for n in aa)
+           assert all(re.fullmatch(r'META-INF/(MANIFEST\.MF|[A-Za-z0-9_-]+\.(SF|RSA|DSA|EC))',n) for n in bb-aa)
+           print('PASS all original unsigned payload bytes preserved')
+          PY
+          sha256sum ARENA-1465-PLAY.aab | tee ARENA-1465-PLAY.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARENA-1465-PRESENCE-PLAY-SIGNED-NO-PLAY-UPLOAD
+          path: |
+            ARENA-1465-PLAY.aab
+            ARENA-1465-PLAY.sha256
+          retention-days: 7
