@@ -87,8 +87,8 @@ public final class Pati329FeatureInstrumentation extends Instrumentation {
                 String V="__pati().varlik()["+vi+"]";
                 eval("(()=>{const v="+V+";__pati().isinla(v.x-110,v.y-30);return true})()");
                 bekle(V+".uyku===false&&__pati().oyuncu().yer===true",3000);Thread.sleep(300);shot("7-kaskli-dusman");
-                eval("(()=>{const v="+V+";__pati().isinla(v.x+1,v.y-26);return true})()");
-                k1=bekle("!"+V+".kask",2000);k2=Boolean.TRUE.equals(eval(V+".canli===true"));
+                eval("(()=>{const W=__patiFrame(),v="+V+";W.__kk=null;const f=()=>{if(!v.kask&&W.__kk===null)W.__kk=v.canli;if(W.__kk===null)W.requestAnimationFrame(f)};W.requestAnimationFrame(f);__pati().isinla(v.x+1,v.y-26);return true})()");
+                k1=bekle("!"+V+".kask",2000);k2=Boolean.TRUE.equals(eval("__patiFrame().__kk===true"));
                 Thread.sleep(600);shot("8-kask-dustu");
                 eval("(()=>{const v="+V+";__pati().oyuncu().koruma=60;__pati().isinla(v.x+1,v.y-26);return true})()");
                 k3=bekle(V+".canli===false",2500);
