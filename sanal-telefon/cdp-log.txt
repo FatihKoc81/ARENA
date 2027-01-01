@@ -1,0 +1,5 @@
+url https://localhost/
+tank object
+ac ok
+basla ok
+hata yok
