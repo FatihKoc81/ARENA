@@ -13,6 +13,15 @@ def manifest(d):
     assert d.count(a) == 1, 'versionName'
     assert d.count(b'\x08\x00\x00\x10' + old) == 1, 'versionCode'
     return d.replace(b'\x08\x00\x00\x10' + old, b'\x08\x00\x00\x10' + new).replace(a, b)
+
+ORIENT_A = " function request(orientation){\n"
+ORIENT_B = (" // Süper Pati (sahip 2027-01-01): telefon ters yatay tutulunca ekran da döner.\n"
+ " let yan=null,yanAday=null,yanT=0;const PATI='#arenaIframeLayer[data-arena-iframe=\"superPati\"]';\n"
+ " function yanYonu(){return yan==='landscape-secondary'&&currentSurface()===PATI?'landscape-secondary':null}\n"
+ " W.addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g||typeof g.x!=='number')return;const x=g.x,y=Math.abs(g.y||0);"
+ "let a=null;if(x>6.5&&y<5)a='landscape-primary';else if(x<-6.5&&y<5)a='landscape-secondary';if(!a){yanAday=null;return}"
+ "if(a!==yanAday){yanAday=a;yanT=Date.now();return}if(a!==yan&&Date.now()-yanT>350){yan=a;if(currentSurface()===PATI){lastRequested=null;schedule(true)}}});\n"
+ " function request(orientation){\n  if(orientation==='landscape'&&yanYonu())orientation=yanYonu();\n")
 def is_sig(n):
     u = n.upper(); return u.startswith('META-INF/') and (u.endswith(('.RSA','.DSA','.EC','.SF')) or u == 'META-INF/MANIFEST.MF')
 with zipfile.ZipFile(base) as z:
@@ -27,6 +36,7 @@ with zipfile.ZipFile(base) as z:
         P + 'index.html': one(z.read(P + 'index.html').decode(), 'tank-arena.js?v=pati326', 'tank-arena.js?v=pati327').encode(),
         P + 'sw.js': one(z.read(P + 'sw.js').decode(), 'arena-pati326', 'arena-pati327').encode(),
         P + 'guncelleme.js': gunc.encode(),
+        P + 'arena-orientation.js': one(z.read(P + 'arena-orientation.js').decode(), ORIENT_A, ORIENT_B).encode(),
     }
     add = {P + 'assets/pati/' + a: Path('assets/pati', a).read_bytes() for a in ASSETS}
     assert all(n not in z.namelist() for n in add)
