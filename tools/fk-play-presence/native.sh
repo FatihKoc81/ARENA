@@ -39,7 +39,12 @@ grep -F 'PASS clean first launch shows low' evidence/fresh.txt
 adb exec-out screencap -p > evidence/quality-fresh.png
 # Yeni Süper Pati (dokunmatik ▼, çekerek koşu, kask/diken/kol A-X, ters yatay döndürme)
 set +e
-for t in Pati327DownInstrumentation Pati328DragInstrumentation Pati329FeatureInstrumentation; do adb shell am force-stop "$P"; timeout -k 10 300 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.$t | tee evidence/$t.log; done
+adb logcat -c
+for t in Pati327DownInstrumentation Pati328DragInstrumentation Pati329FeatureInstrumentation; do adb shell am force-stop "$P"
+ (timeout -k 10 300 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.$t > evidence/$t.log 2>&1) & ip=$!
+ if [ "$t" = Pati327DownInstrumentation ]; then for k in 1 2 3 4 5 6 7 8; do sleep 4; adb exec-out screencap -p > evidence/pati-ekran-$k.png; adb shell dumpsys window displays | grep -E 'mCurrentRotation|mRotation=|cur=' | head -4 > evidence/pati-ekran-$k.txt; adb shell dumpsys activity activities | grep -E 'mCurrentConfig|screenOrientation|mRequestedOrientation|orientation=' | head -6 >> evidence/pati-ekran-$k.txt; done; fi
+ wait $ip; cat evidence/$t.log; done
+adb logcat -d -b crash > evidence/logcat-crash.txt || true
 adb shell settings put system accelerometer_rotation 1
 adb shell am force-stop "$P"; adb shell rm -f /data/data/$P/cache/hazir-pati
 adb emu sensor set acceleration 9.81:0:0
@@ -49,6 +54,6 @@ for k in $(seq 1 60); do adb shell ls /data/data/$P/cache/hazir-pati >/dev/null 
 n=0; for acc in 9.81:0:0 -9.81:0:0 0:9.81:0 9.81:0:0; do n=$((n+1)); adb emu sensor set acceleration $acc; sleep 6; echo "ADIM $n sensor=$acc $(adb shell dumpsys window displays | grep -m1 -oE 'mRotation=[0-9]+')" >> evidence/donme-adimlar.txt; done
 wait $ip
 for f in $(adb shell "ls /data/data/$P/cache/ | grep '^pati-'" | tr -d '\r'); do adb pull "/data/data/$P/cache/$f" "evidence/$f"; done
-adb logcat -d | grep -E 'FATAL EXCEPTION|ANR in' > evidence/logcat-hatalar.txt
+adb logcat -d | grep -E -A12 'FATAL EXCEPTION|ANR in' > evidence/logcat-hatalar.txt
 set -e
 echo 'PASS exact Play fixture upgrade same UID and initial install time; preserved data; low real drawing buffers and persisted explicit setting' | tee evidence/result.txt
