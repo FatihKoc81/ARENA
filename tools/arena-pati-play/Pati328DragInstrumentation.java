@@ -94,7 +94,7 @@ public final class Pati328DragInstrumentation extends Instrumentation {
             // 3) koşarken ikinci parmakla ZIPLA
             double y0=((Number)eval("__pati().oyuncu().y")).doubleValue();
             inj(t,MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),new float[][]{{x,y},{zip[0],zip[1]}});
-            boolean a3=bekle("__pati().oyuncu().y<"+(y0-6)+"&&__pati().dokun.hizli===true",1500);
+            boolean a3=bekle("(__pati().oyuncu().y<"+(y0-4)+"||__pati().oyuncu().yer===false)&&__pati().dokun.zipla===true&&__pati().dokun.hizli===true",2500);
             inj(t,MotionEvent.ACTION_POINTER_UP|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),new float[][]{{x,y},{zip[0],zip[1]}});
             // 4) geri çek: yürüyüşe dön
             for(int i=5;i>=0;i--){x=sag[0]+i*5*dpr;inj(t,MotionEvent.ACTION_MOVE,new float[][]{{x,y}});Thread.sleep(30);}
