@@ -23,24 +23,45 @@
   }
 
   // ---------------------------------------------------------------- okuma
-  function webSoyle(metin, profil, j) {
+  var turkceUyariVerildi = false;
+  function sesEksik() {
+    if (turkceUyariVerildi) return;
+    turkceUyariVerildi = true;
+    bildir("Türkçe ses kullanılamıyor. Cihazının metin okuma ayarlarından Türkçe ses paketini kontrol et.");
+  }
+  function webSesMotoru() {
+    return window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined" ? window.speechSynthesis : null;
+  }
+  function webTurkceSesler(motor) {
+    return (motor.getVoices() || []).filter(function (v) { return /^tr([-_]|$)/i.test(v.lang || ""); });
+  }
+  function webSesleriBekle(motor) {
+    var hazir = webTurkceSesler(motor);
+    if (hazir.length || (motor.getVoices() || []).length || !motor.addEventListener) return Promise.resolve(hazir);
+    return new Promise(function (ok) {
+      var t = setTimeout(bitir, 1200);
+      function bitir() { clearTimeout(t); motor.removeEventListener("voiceschanged", bitir); ok(webTurkceSesler(motor)); }
+      motor.addEventListener("voiceschanged", bitir);
+    });
+  }
+  async function webSoyle(metin, profil, j) {
+    var motor = webSesMotoru();
+    if (!motor) { sesEksik(); return; }
+    var tr = await webSesleriBekle(motor);
+    if (j !== jeton || arkaPlan()) return;
+    if (!tr.length) { sesEksik(); return; }
+    var kalite = function (v) { return (/natural|neural|online|premium|google/i.test(v.name) ? 0 : 10) + (v.localService ? 1 : 0); };
+    tr.sort(function (a, b) { return kalite(a) - kalite(b) || String(a.name).localeCompare(String(b.name)); });
+    var erkekAd = /\bmale\b|erkek|\bman\b|ahmet|mehmet|yusuf|burak|tolga|kerem|emre/i;
+    var secilen = (profil === "male" ? tr.find(function (v) { return erkekAd.test(v.name); })
+      : tr.find(function (v) { return !erkekAd.test(v.name); })) || tr[0];
     return new Promise(function (bitti) {
-      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") { bitti(); return; }
-      try {
-        var sesler = window.speechSynthesis.getVoices() || [], tr = sesler.filter(function (v) { return /^tr([-_]|$)/i.test(v.lang); });
-        var kalite = function (v) { return (/natural|neural|online|premium|google/i.test(v.name) ? 0 : 10) + (v.localService ? 1 : 0); };
-        tr.sort(function (a, b) { return kalite(a) - kalite(b); });
-        var erkekAd = /\bmale\b|erkek|\bman\b|ahmet|mehmet|yusuf|burak|tolga|kerem|emre/i, kadinAd = /female|kadın|woman|emel|seda|filiz|yelda/i;
-        var secilen = tr[0];
-        if (profil === "male") secilen = tr.filter(function (v) { return erkekAd.test(v.name); })[0] || tr.filter(function (v) { return !kadinAd.test(v.name); })[1] || tr[1] || tr[0];
-        else secilen = tr.filter(function (v) { return !erkekAd.test(v.name); })[0] || tr[0];
-        var u = new SpeechSynthesisUtterance(metin);
-        u.lang = "tr-TR"; u.rate = 0.85; u.pitch = 1; u.volume = 1;
-        if (secilen) u.voice = secilen;
-        u.onend = u.onerror = function () { bitti(); };
-        if (j !== jeton) { bitti(); return; }
-        window.speechSynthesis.speak(u);
-      } catch (e) { bitti(); }
+      var u = new SpeechSynthesisUtterance(metin);
+      u.lang = secilen.lang.replace(/_/g, "-"); u.rate = 0.85; u.pitch = 1; u.volume = 1;
+      u.voice = secilen;
+      u.onend = bitti;
+      u.onerror = function (e) { if(j === jeton && !/^(canceled|interrupted)$/.test(e.error)) sesEksik(); bitti(); };
+      motor.speak(u);
     });
   }
   // Okuma parça parça yapılır (soru, sonra her şık ayrı): hangi parçanın okunduğu bilinir, böylece
@@ -51,7 +72,12 @@
     if (j !== jeton || arkaPlan()) return Promise.resolve();
     if (window.ArenaTTS && typeof window.ArenaTTS.speak === "function") {
       return Promise.resolve().then(function () { return window.ArenaTTS.speak(metin, profil); })
-        .catch(function () { if (j === jeton) return webSoyle(metin, profil, j); });
+        .then(function (tamam) { if (tamam === false && j === jeton) sesEksik(); })
+        .catch(function () { if (j === jeton) sesEksik(); });
+    }
+    // Android WebView'da köprü yoksa Web Speech'e düşme; o da telefonun varsayılanını kullanabilir.
+    if (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === "android") {
+      sesEksik(); return Promise.resolve();
     }
     return webSoyle(metin, profil, j);
   }

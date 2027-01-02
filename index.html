@@ -104,8 +104,8 @@ h1{display:grid!important;grid-template-columns:1fr auto 1fr;justify-content:nor
 <button class="btn ikinci" id="sMenu">Ana menü</button>
 </section>
 
-<script src="tts-bridge.js?v=20261126-ses4"></script>
-<script src="sesli-yarisma.js?v=20261127-whisper1"></script>
+<script src="tts-bridge.js?v=20261221-tr"></script>
+<script src="sesli-yarisma.js?v=20261221-tr"></script>
 <script src="telefon-jokeri.js?v=20261126-tel4"></script>
 <script src="sorular.js?v=20261218-bank2"></script>
 <script src="sorular-2.js?v=20261218-bank2"></script>
@@ -152,20 +152,15 @@ const kaydet = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } ca
 
 let lv, soru, kilit, jok, butonlar, telefonda = false, telefonEkran = null;
 let soruSesAcik = (()=>{try{return localStorage.getItem('arena_question_voice')!=='0';}catch(e){return true;}})();
-let soruSesToken = 0, cevapRecognition=null;
-function soruSesDurdur(){soruSesToken++;try{if(window.ArenaSesli)window.ArenaSesli.durdur();}catch(e){}try{if(cevapRecognition){cevapRecognition.onend=null;cevapRecognition.stop();cevapRecognition=null;}}catch(e){}try{if(window.ArenaTTS)window.ArenaTTS.stop();}catch(e){}try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}}
+let cevapRecognition=null;
+function soruSesDurdur(){try{if(window.ArenaSesli)window.ArenaSesli.durdur();}catch(e){}try{if(cevapRecognition){cevapRecognition.onend=null;cevapRecognition.stop();cevapRecognition=null;}}catch(e){}try{if(window.ArenaTTS)window.ArenaTTS.stop();}catch(e){}try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}}
 async function soruSesOku(){
  if(!soruSesAcik||!lv||!lv[soru]||$("oyun").classList.contains("hidden"))return;
- const token=++soruSesToken,q=lv[soru],letters=["A","B","C","D"];
- if(window.ArenaSesli){const acik=q[1].map((t,i)=>butonlar&&butonlar[i]&&(butonlar[i].disabled||butonlar[i].classList.contains("gizli"))?null:t);try{await Promise.race([window.ArenaSesli.oku(q[0],acik,undefined,false),new Promise(r=>setTimeout(r,30000))]);}catch(e){}return;}
- if(window.ArenaTTS&&typeof window.ArenaTTS.speakParts==="function"){try{await window.ArenaTTS.speakParts(q[0],[]);if(token!==soruSesToken)window.ArenaTTS.stop();return;}catch(e){}}
- if(!("speechSynthesis"in window)||!("SpeechSynthesisUtterance"in window))return;
- try{
-  window.speechSynthesis.cancel();const voices=window.speechSynthesis.getVoices()||[],tr=voices.find(v=>/^tr([-_]|$)/i.test(v.lang));
-  const say=text=>new Promise(resolve=>{const u=new SpeechSynthesisUtterance(text);u.lang="tr-TR";u.rate=.80;u.pitch=1;u.volume=1;if(tr)u.voice=tr;u.onend=resolve;u.onerror=resolve;window.speechSynthesis.speak(u);});
-  await say("Soru. "+q[0]);if(token!==soruSesToken)return;
-  
- }catch(e){}
+ if(!window.ArenaSesli)return;
+ const q=lv[soru], acik=q[1].map((t,i)=>butonlar&&butonlar[i]&&(butonlar[i].disabled||butonlar[i].classList.contains("gizli"))?null:t);
+ let zamanlayici;
+ try{await Promise.race([window.ArenaSesli.oku(q[0],acik,undefined,false),new Promise(r=>{zamanlayici=setTimeout(r,30000);})]);}
+ finally{clearTimeout(zamanlayici);}
 }
 
 
