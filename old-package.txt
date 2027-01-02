@@ -1,0 +1,314 @@
+Activity Resolver Table:
+  Schemes:
+      genericidp:
+        28c4363 com.fatihkoc.arena.mobile/com.google.firebase.auth.internal.GenericIdpActivity filter 3d30b60
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "genericidp"
+          Authority: "firebase.auth": -1
+          Path: "PatternMatcher{LITERAL: /}"
+      recaptcha:
+        a934819 com.fatihkoc.arena.mobile/com.google.firebase.auth.internal.RecaptchaActivity filter d0380de
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "recaptcha"
+          Authority: "firebase.auth": -1
+          Path: "PatternMatcher{LITERAL: /}"
+
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        a13571d com.fatihkoc.arena.mobile/.MainActivity filter c351d92
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+
+Receiver Resolver Table:
+  Non-Data Actions:
+      android.intent.action.BATTERY_OKAY:
+        95cbbdb com.fatihkoc.arena.mobile/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy filter 41ae678
+          Action: "android.intent.action.BATTERY_OKAY"
+          Action: "android.intent.action.BATTERY_LOW"
+      android.intent.action.ACTION_POWER_DISCONNECTED:
+        9874cd5 com.fatihkoc.arena.mobile/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy filter 9c2ccea
+          Action: "android.intent.action.ACTION_POWER_CONNECTED"
+          Action: "android.intent.action.ACTION_POWER_DISCONNECTED"
+      androidx.profileinstaller.action.SAVE_PROFILE:
+        c46c9af com.fatihkoc.arena.mobile/androidx.profileinstaller.ProfileInstallReceiver filter ba0449a
+          Action: "androidx.profileinstaller.action.SAVE_PROFILE"
+      android.intent.action.DEVICE_STORAGE_LOW:
+        a7ce151 com.fatihkoc.arena.mobile/androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy filter 978cdb6
+          Action: "android.intent.action.DEVICE_STORAGE_LOW"
+          Action: "android.intent.action.DEVICE_STORAGE_OK"
+      android.net.conn.CONNECTIVITY_CHANGE:
+        7e13ab7 com.fatihkoc.arena.mobile/androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy filter b53f224
+          Action: "android.net.conn.CONNECTIVITY_CHANGE"
+      android.intent.action.DEVICE_STORAGE_OK:
+        a7ce151 com.fatihkoc.arena.mobile/androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy filter 978cdb6
+          Action: "android.intent.action.DEVICE_STORAGE_LOW"
+          Action: "android.intent.action.DEVICE_STORAGE_OK"
+      androidx.profileinstaller.action.INSTALL_PROFILE:
+        c46c9af com.fatihkoc.arena.mobile/androidx.profileinstaller.ProfileInstallReceiver filter 7f161bc
+          Action: "androidx.profileinstaller.action.INSTALL_PROFILE"
+      com.google.android.c2dm.intent.RECEIVE:
+        575b2bf com.fatihkoc.arena.mobile/com.google.firebase.iid.FirebaseInstanceIdReceiver filter e4d7d8c
+          Action: "com.google.android.c2dm.intent.RECEIVE"
+      android.intent.action.BATTERY_LOW:
+        95cbbdb com.fatihkoc.arena.mobile/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy filter 41ae678
+          Action: "android.intent.action.BATTERY_OKAY"
+          Action: "android.intent.action.BATTERY_LOW"
+      android.intent.action.TIMEZONE_CHANGED:
+        25d418d com.fatihkoc.arena.mobile/androidx.work.impl.background.systemalarm.RescheduleReceiver filter bbc0f42
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+      android.intent.action.TIME_SET:
+        25d418d com.fatihkoc.arena.mobile/androidx.work.impl.background.systemalarm.RescheduleReceiver filter bbc0f42
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+      androidx.profileinstaller.action.SKIP_FILE:
+        c46c9af com.fatihkoc.arena.mobile/androidx.profileinstaller.ProfileInstallReceiver filter f61545
+          Action: "androidx.profileinstaller.action.SKIP_FILE"
+      androidx.profileinstaller.action.BENCHMARK_OPERATION:
+        c46c9af com.fatihkoc.arena.mobile/androidx.profileinstaller.ProfileInstallReceiver filter 14051cb
+          Action: "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+      android.intent.action.BOOT_COMPLETED:
+        25d418d com.fatihkoc.arena.mobile/androidx.work.impl.background.systemalarm.RescheduleReceiver filter bbc0f42
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+      android.intent.action.ACTION_POWER_CONNECTED:
+        9874cd5 com.fatihkoc.arena.mobile/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy filter 9c2ccea
+          Action: "android.intent.action.ACTION_POWER_CONNECTED"
+          Action: "android.intent.action.ACTION_POWER_DISCONNECTED"
+      androidx.work.diagnostics.REQUEST_DIAGNOSTICS:
+        1696989 com.fatihkoc.arena.mobile/androidx.work.impl.diagnostics.DiagnosticsReceiver filter ffdd8e
+          Action: "androidx.work.diagnostics.REQUEST_DIAGNOSTICS"
+      androidx.work.impl.background.systemalarm.UpdateProxies:
+        ac4cb53 com.fatihkoc.arena.mobile/androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver filter f00c90
+          Action: "androidx.work.impl.background.systemalarm.UpdateProxies"
+
+Service Resolver Table:
+  Non-Data Actions:
+      com.google.firebase.MESSAGING_EVENT:
+        f50dda8 com.fatihkoc.arena.mobile/com.capacitorjs.plugins.pushnotifications.MessagingService filter e7c0c1
+          Action: "com.google.firebase.MESSAGING_EVENT"
+        5ae1066 com.fatihkoc.arena.mobile/com.google.firebase.messaging.FirebaseMessagingService filter 9003fa7
+          Action: "com.google.firebase.MESSAGING_EVENT"
+          mPriority=-500, mOrder=0, mHasStaticPartialTypes=false, mHasDynamicPartialTypes=false
+
+Domain verification status:
+
+Permissions:
+  Permission [com.fatihkoc.arena.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION] (cc0f4ab):
+    sourcePackage=com.fatihkoc.arena.mobile
+    uid=10145 gids=[] type=0 prot=signature
+    perm=PermissionInfo{ff67708 com.fatihkoc.arena.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION}
+
+Registered ContentProviders:
+  com.fatihkoc.arena.mobile/androidx.startup.InitializationProvider:
+    Provider{c654ea1 com.fatihkoc.arena.mobile/androidx.startup.InitializationProvider}
+  com.fatihkoc.arena.mobile/com.google.android.gms.ads.MobileAdsInitProvider:
+    Provider{69db8c6 com.fatihkoc.arena.mobile/com.google.android.gms.ads.MobileAdsInitProvider}
+  com.fatihkoc.arena.mobile/androidx.core.content.FileProvider:
+    Provider{e983087 com.fatihkoc.arena.mobile/androidx.core.content.FileProvider}
+  com.fatihkoc.arena.mobile/com.google.firebase.provider.FirebaseInitProvider:
+    Provider{4fffbb4 com.fatihkoc.arena.mobile/com.google.firebase.provider.FirebaseInitProvider}
+
+ContentProvider Authorities:
+  [com.fatihkoc.arena.mobile.androidx-startup]:
+    Provider{c654ea1 com.fatihkoc.arena.mobile/androidx.startup.InitializationProvider}
+      applicationInfo=ApplicationInfo{e733dd com.fatihkoc.arena.mobile}
+  [com.fatihkoc.arena.mobile.firebaseinitprovider]:
+    Provider{4fffbb4 com.fatihkoc.arena.mobile/com.google.firebase.provider.FirebaseInitProvider}
+      applicationInfo=ApplicationInfo{e2c9b52 com.fatihkoc.arena.mobile}
+  [com.fatihkoc.arena.mobile.mobileadsinitprovider]:
+    Provider{69db8c6 com.fatihkoc.arena.mobile/com.google.android.gms.ads.MobileAdsInitProvider}
+      applicationInfo=ApplicationInfo{3bd4e23 com.fatihkoc.arena.mobile}
+  [com.fatihkoc.arena.mobile.fileprovider]:
+    Provider{e983087 com.fatihkoc.arena.mobile/androidx.core.content.FileProvider}
+      applicationInfo=ApplicationInfo{77b1f20 com.fatihkoc.arena.mobile}
+
+Key Set Manager:
+  [com.fatihkoc.arena.mobile]
+      Signing KeySets: 36
+
+Packages:
+  Package [com.fatihkoc.arena.mobile] (5a830d9):
+    userId=10145
+    pkg=Package{8551a9e com.fatihkoc.arena.mobile}
+    codePath=/data/app/~~ovvIEVT1fo7btyc-VLlf-Q==/com.fatihkoc.arena.mobile-w5uhTbrAw1gDsl3zBzzE0A==
+    resourcePath=/data/app/~~ovvIEVT1fo7btyc-VLlf-Q==/com.fatihkoc.arena.mobile-w5uhTbrAw1gDsl3zBzzE0A==
+    legacyNativeLibraryDir=/data/app/~~ovvIEVT1fo7btyc-VLlf-Q==/com.fatihkoc.arena.mobile-w5uhTbrAw1gDsl3zBzzE0A==/lib
+    extractNativeLibs=false
+    primaryCpuAbi=x86_64
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=1463 minSdk=24 targetSdk=36
+    minExtensionVersions=[]
+    versionName=1.0.304-closed-test
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=3
+    applicationInfo=PackageImpl{8551a9e com.fatihkoc.arena.mobile}
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    queriesIntents=[Intent { act=com.attribution.REFERRAL_PROVIDER }, Intent { act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=https:///... }, Intent { act=android.support.customtabs.action.CustomTabsService }, Intent { act=android.intent.action.INSERT dat=content://*/* typ=vnd.android.cursor.dir/event }, Intent { act=android.intent.action.VIEW dat=sms:xx }, Intent { act=android.intent.action.DIAL }, Intent { act=android.speech.RecognitionService }, Intent { act=android.intent.action.TTS_SERVICE }, Intent { act=com.android.vending.billing.InAppBillingService.BIND }, Intent { act=com.google.android.apps.play.billingtestcompanion.BillingOverrideService.BIND }]
+    dataDir=/data/user/0/com.fatihkoc.arena.mobile
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    usesOptionalLibraries:
+      android.ext.adservices
+    timeStamp=2027-01-02 02:55:36
+    firstInstallTime=2027-01-02 02:55:37
+    lastUpdateTime=2027-01-02 02:55:37
+    signatures=PackageSignatures{e8ca97f version:3, signatures:[46f66731], past signatures:[]}
+    installPermissionsFixed=true
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+    declared permissions:
+      com.fatihkoc.arena.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature, INSTALLED
+    requested permissions:
+      android.permission.POST_NOTIFICATIONS
+      android.permission.RECORD_AUDIO
+      android.permission.MODIFY_AUDIO_SETTINGS
+      com.android.vending.BILLING
+      android.permission.INTERNET
+      android.permission.ACCESS_NETWORK_STATE
+      com.google.android.gms.permission.AD_ID
+      android.permission.ACCESS_ADSERVICES_TOPICS
+      android.permission.ACCESS_ADSERVICES_ATTRIBUTION
+      android.permission.ACCESS_ADSERVICES_AD_ID
+      android.permission.WAKE_LOCK
+      com.google.android.c2dm.permission.RECEIVE
+      com.google.android.providers.gsf.permission.READ_GSERVICES
+      android.permission.FOREGROUND_SERVICE
+      com.fatihkoc.arena.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+    install permissions:
+      com.google.android.c2dm.permission.RECEIVE: granted=true
+      android.permission.MODIFY_AUDIO_SETTINGS: granted=true
+      com.google.android.providers.gsf.permission.READ_GSERVICES: granted=true
+      android.permission.FOREGROUND_SERVICE: granted=true
+      android.permission.INTERNET: granted=true
+      com.fatihkoc.arena.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+      android.permission.ACCESS_NETWORK_STATE: granted=true
+      com.google.android.gms.permission.AD_ID: granted=true
+      android.permission.WAKE_LOCK: granted=true
+    User 0: ceDataInode=123469 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false
+      overlay paths:
+        /product/overlay/EmulationPixel4/EmulationPixel4Overlay.apk
+      legacy overlay paths:
+        /product/overlay/EmulationPixel4/EmulationPixel4Overlay.apk
+      gids=[3003]
+      runtime permissions:
+        android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+      enabledComponents:
+        androidx.work.impl.background.systemjob.SystemJobService
+
+Queries:
+  system apps queryable: false
+  queries via package name:
+    com.fatihkoc.arena.mobile:
+      com.fatihkoc.arena.fixture
+    com.fatihkoc.arena.fixture:
+      com.fatihkoc.arena.mobile
+  queries via intent:
+    com.google.android.settings.intelligence:
+      com.fatihkoc.arena.mobile
+    com.google.android.apps.messaging:
+      com.fatihkoc.arena.mobile
+    com.fatihkoc.arena.mobile:
+      com.google.android.setupwizard
+      com.android.dialer
+      com.google.android.apps.messaging
+      com.google.android.googlequicksearchbox
+      com.google.android.apps.docs
+      com.google.android.calendar
+      com.android.chrome
+  queryable via interaction:
+    User 0:
+      [com.android.inputdevices,com.android.settings,com.android.dynsystem,com.android.emulator.multidisplay,com.android.providers.settings,com.android.server.telecom,com.android.wallpaperbackup,com.android.keychain,android,com.android.localtransport,com.android.location.fused]:
+        com.fatihkoc.arena.mobile
+      [com.google.android.gsf,com.google.android.gms]:
+        com.fatihkoc.arena.mobile
+      com.google.android.webview:
+        com.fatihkoc.arena.mobile
+      com.google.android.inputmethod.latin:
+        com.fatihkoc.arena.mobile
+      com.fatihkoc.arena.mobile:
+        com.google.android.webview
+  queryable via uses-library:
+
+Package Changes:
+  Sequence number=426
+  User 0:
+    seq=0, package=com.google.android.permissioncontroller
+    seq=2, package=com.android.systemui
+    seq=16, package=com.android.stk
+    seq=17, package=com.google.android.inputmethod.latin
+    seq=23, package=com.google.android.apps.youtube.music
+    seq=24, package=com.android.bluetooth
+    seq=25, package=com.google.android.sdksetup
+    seq=30, package=com.google.android.youtube
+    seq=36, package=com.google.android.cellbroadcastreceiver
+    seq=149, package=com.fatihkoc.arena.fixture
+    seq=188, package=com.fatihkoc.arena.mobile
+    seq=245, package=com.google.android.tts
+    seq=290, package=com.google.android.syncadapters.contacts
+    seq=346, package=com.android.settings
+    seq=356, package=com.google.android.gsf
+    seq=358, package=com.android.traceur
+    seq=359, package=com.google.android.settings.intelligence
+    seq=384, package=com.google.android.apps.docs
+    seq=386, package=com.google.android.calendar
+    seq=387, package=com.android.camera2
+    seq=388, package=com.android.nfc
+    seq=390, package=com.google.android.apps.maps
+    seq=396, package=com.google.android.apps.messaging
+    seq=398, package=com.google.android.apps.photos
+    seq=401, package=com.google.android.apps.wellbeing
+    seq=414, package=com.google.android.gm
+    seq=416, package=com.google.android.googlequicksearchbox
+    seq=422, package=com.google.android.partnersetup
+    seq=423, package=com.google.android.projection.gearhead
+    seq=424, package=com.google.android.setupwizard
+    seq=425, package=com.google.android.gms
+
+
+Dexopt state:
+  [com.fatihkoc.arena.mobile]
+    path: /data/app/~~ovvIEVT1fo7btyc-VLlf-Q==/com.fatihkoc.arena.mobile-w5uhTbrAw1gDsl3zBzzE0A==/base.apk
+      x86_64: [status=verify] [reason=install]
+
+
+Compiler stats:
+  [com.fatihkoc.arena.mobile]
+     base.apk - 5002
+
+APEX session state:
+
+Active APEX packages:
+
+
+Inactive APEX packages:
+
+
+Factory APEX packages:
+
+
+Snapshot statistics
+   Unrecorded-hits: 115  Cork-level: 0
+   Summary stats               TotBlds     TotUsed     TotCork     BigBlds    ShortLvd     TotTime     MaxTime
+          0:03         now           2         316           0           0           0           0           0
+          1:03        0:03         956      228841           0           1         336         148          31
+          1:03         now         958      229157           0           1         336         148          31
+
+   Build times                  <= 1ms      <= 2ms      <= 5ms     <= 10ms     <= 20ms     <= 50ms    <= 100ms     > 100ms
+          0:03         now           2           0           0           0           0           0           0           0
+          1:03        0:03         946           3           5           1           0           1           0           0
+          1:03         now         948           3           5           1           0           1           0           0
+
+   Use counters                   <= 1        <= 2        <= 5       <= 10       <= 20       <= 50      <= 100       > 100
+          0:03         now           0           0           0           0           0           0           1           1
+          1:03        0:03          82         165          88         246          73          68          52         181
+          1:03         now          82         165          88         246          73          68          53         182

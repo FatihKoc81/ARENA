@@ -1,0 +1,4 @@
+ADIM 1 sensor=9.81:0:0 mRotation=0
+ADIM 2 sensor=-9.81:0:0 mRotation=0
+ADIM 3 sensor=0:9.81:0 mRotation=0
+ADIM 4 sensor=9.81:0:0 mRotation=0

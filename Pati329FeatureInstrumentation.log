@@ -1,0 +1,41 @@
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT KASKLI_SAYISI 2 DIKEN 1
+
+INSTRUMENTATION_STATUS_CODE: 1
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name localCoord
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK KASK ilk basista dustu=true hayvan yasiyor=true
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK KASK ikinci basista yenildi {"t":"kirpi","kask":false,"canli":false,"puan":300}
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK DIKEN degince hasar
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT SORUN KOL A tusu kosu
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT SORUN KOL X tusu zipla
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT JS_HATALARI []
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_RESULT: stream=
+PARTIAL Pati329 kask diken kol
+KASKLI_SAYISI 2 DIKEN 1
+OK KASK ilk basista dustu=true hayvan yasiyor=true
+OK KASK ikinci basista yenildi {"t":"kirpi","kask":false,"canli":false,"puan":300}
+OK DIKEN degince hasar
+SORUN KOL A tusu kosu
+SORUN KOL X tusu zipla
+JS_HATALARI []
+
+INSTRUMENTATION_CODE: -1

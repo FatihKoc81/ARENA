@@ -1,0 +1,4 @@
+  overrideConfig={1.0 310mcc260mnc [en_US] ldltr sw411dp w864dp h379dp 420dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 2400, 1080) mAppBounds=Rect(0, 0 - 2268, 1080) mMaxBounds=Rect(0, 0 - 2400, 1080) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} as.2 s.646 fontWeightAdjustment=0}
+    init=1080x2280 440dpi base=1080x2400 420dpi cur=2400x1080 app=2268x1080 rng=1080x997-2268x2185
+    mRotation=1 mDeferredRotationPauseCount=0
+      mCurrentRotation=ROTATION_90

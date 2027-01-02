@@ -1,0 +1,5 @@
+
+PASS low/high real Tank, Pati, Bilardo and Blok drawing buffers; same grid/layout, medium & high explicit selection, old data retained, original ad gate fails closed.
+LOW={"width":800,"height":416,"quality":"low"} {"ratio":1,"width":498,"height":224,"logicalWidth":498,"expectedLogical":498,"viewportW":915,"viewportH":412,"quality":"low"} {"width":915,"height":412,"cssW":915.047607421875,"cssH":412.19049072265625,"ratio":0.9999479727377145,"viewportW":915,"viewportH":412,"expected":1} {"width":153,"height":250,"cssW":153.3095245361328,"cssH":250.1904754638672,"ratio":0.9979810482286124,"rows":22,"cols":12}
+HIGH={"width":1600,"height":832,"quality":"high"} {"ratio":3,"width":1494,"height":672,"logicalWidth":498,"expectedLogical":498,"viewportW":915,"viewportH":412,"quality":"high"} {"width":1830,"height":824,"cssW":915.047607421875,"cssH":412.19049072265625,"ratio":1.999895945475429,"viewportW":915,"viewportH":412,"expected":2} {"width":383,"height":625,"cssW":153.3095245361328,"cssH":250.1904754638672,"ratio":2.4982139965461343,"rows":22,"cols":12}
+
