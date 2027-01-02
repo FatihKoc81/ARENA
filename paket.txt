@@ -1,0 +1,2 @@
+PASS 1.0.329 1490 : yalnız Süper Pati, 11 varlık, sürüm ve önbellek anahtarları değişti; DEX ve yerel kitaplıklar aynı.
+APK_BYTES 84420730

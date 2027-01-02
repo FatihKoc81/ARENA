@@ -1,0 +1,49 @@
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT PAKET com.fatihkoc.arena.mobile.test 1490 1.0.329
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT ASAGI_TUSU gorunur=true genislik=72.309525 yukseklik=72.309525 x=568.71875 y=958.21875 sag_x=352.8125
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK DOKUNMATIK ▼ basinca asagi=true birakinca kalkti=true
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK ▶ basiliyken yalniz sag
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK DOKUNMATIK ▼ ile oyuk kutuge giris kutukUstu=true girdi=true bonusAlan=true
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK KOL yon tusu asagi kolBagli=true tuketildi=true asagi=true kalkti=true
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK KOL sol cubuk asagi asagi=true kalkti=true
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT OK KOL yon tusu asagi ile oyuk kutuge giris kutukUstu=true girdi=true
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: stream=
+CHECKPOINT JS_HATALARI []
+
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_RESULT: stream=
+PASS Pati327 asagi tusu
+PAKET com.fatihkoc.arena.mobile.test 1490 1.0.329
+ASAGI_TUSU gorunur=true genislik=72.309525 yukseklik=72.309525 x=568.71875 y=958.21875 sag_x=352.8125
+OK DOKUNMATIK ▼ basinca asagi=true birakinca kalkti=true
+OK ▶ basiliyken yalniz sag
+OK DOKUNMATIK ▼ ile oyuk kutuge giris kutukUstu=true girdi=true bonusAlan=true
+OK KOL yon tusu asagi kolBagli=true tuketildi=true asagi=true kalkti=true
+OK KOL sol cubuk asagi asagi=true kalkti=true
+OK KOL yon tusu asagi ile oyuk kutuge giris kutukUstu=true girdi=true
+JS_HATALARI []
+
+INSTRUMENTATION_CODE: -1

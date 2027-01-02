@@ -1,0 +1,1 @@
+package: name='com.fatihkoc.arena.mobile.test' versionCode='1490' versionName='1.0.329' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
