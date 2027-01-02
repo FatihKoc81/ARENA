@@ -70,7 +70,7 @@ public final class PatiRotateInstrumentation extends Instrumentation {
             Intent it=new Intent(Intent.ACTION_MAIN);it.setClassName(c.getPackageName(),"com.fatihkoc.arena.mobile.MainActivity");it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);a=startActivitySync(it);
             Object br=a.getClass().getMethod("getBridge").invoke(a);w=(WebView)br.getClass().getMethod("getWebView").invoke(br);
             until("document.readyState==='complete'&&window.ArenaHub&&document.querySelector('.az-izgara')",90000);
-            eval("ArenaHub.launchGame('"+oyun+"');true");
+            eval("(window.ArenaTankBattleCity?ArenaTankBattleCity.ac('"+oyun+"'):ArenaHub.launchGame('"+oyun+"'));true");
             Thread.sleep(8000);
             new File(c.getCacheDir(),"hazir-"+onek).createNewFile();
             long son=SystemClock.uptimeMillis()+46000;int i=0;

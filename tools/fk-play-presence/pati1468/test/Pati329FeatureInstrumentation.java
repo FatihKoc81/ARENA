@@ -67,7 +67,7 @@ public final class Pati329FeatureInstrumentation extends Instrumentation {
         MotionEvent e=MotionEvent.obtain(n,n,MotionEvent.ACTION_MOVE,1,new MotionEvent.PointerProperties[]{p},new MotionEvent.PointerCoords[]{c},0,0,1f,1f,PAD,0,InputDevice.SOURCE_JOYSTICK,0);AtomicReference<Boolean> r=new AtomicReference<>();runOnMainSync(()->r.set(a.dispatchGenericMotionEvent(e)));e.recycle();return Boolean.TRUE.equals(r.get());}
     private boolean bekle(String js,long ms)throws Exception{long d=SystemClock.uptimeMillis()+ms;while(SystemClock.uptimeMillis()<d){if(Boolean.TRUE.equals(eval("(()=>{try{return Boolean("+js+")}catch(e){return false}})()")))return true;Thread.sleep(40);}return false;}
 
-    private void tekOyuncu()throws Exception{for(int t=0;t<4;t++){dokun(ekranSec(".mb.sari.buyuk"));if(bekle("['oyun','giris'].includes(__pati().durum().durum)",6000))return;cp("TEK OYUNCU dokunusu tutmadi, yeniden "+(t+1));Thread.sleep(1500);}}
+    private void tekOyuncu()throws Exception{for(int t=0;t<4;t++){dokun(ekranSec(".mb.sari.buyuk"));if(bekle("['oyun','giris'].includes(__pati().durum().durum)",6000))return;cp("TEK OYUNCU dokunusu tutmadi, yeniden "+(t+1)+" ustteki="+evs("(()=>{try{const f=document.querySelector('#arenaIframeLayer iframe'),fr=f.getBoundingClientRect(),b=f.contentDocument.querySelector('.mb.sari.buyuk').getBoundingClientRect(),e=document.elementFromPoint(fr.left+b.left+b.width/2,fr.top+b.top+b.height/2);return String(e&&(e.tagName+'#'+e.id+'.'+e.className)).slice(0,120)}catch(x){return 'x '+x.message}})()"));Thread.sleep(1500);}}
     @Override public void onStart(){
         Bundle out=new Bundle();boolean hepsi=true;
         try{
@@ -75,8 +75,8 @@ public final class Pati329FeatureInstrumentation extends Instrumentation {
             Intent it=new Intent(Intent.ACTION_MAIN);it.setClassName(c.getPackageName(),"com.fatihkoc.arena.mobile.MainActivity");it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);a=startActivitySync(it);
             Object br=a.getClass().getMethod("getBridge").invoke(a);w=(WebView)br.getClass().getMethod("getWebView").invoke(br);
             until("document.readyState==='complete'&&window.ArenaHub&&document.querySelector('.az-izgara')",90000);
-            eval("window.__pati=()=>document.querySelector('#arenaIframeLayer iframe')?.contentWindow?.SuperPati;window.__patiFrame=()=>document.querySelector('#arenaIframeLayer iframe')?.contentWindow;localStorage.setItem('arenaZorluk_superPati','1');ArenaHub.launchGame('superPati');true");
-            until("__pati()&&__pati().durum().menu==='ana'&&innerWidth>innerHeight",25000);
+            eval("window.__pati=()=>document.querySelector('#arenaIframeLayer iframe')?.contentWindow?.SuperPati;window.__patiFrame=()=>document.querySelector('#arenaIframeLayer iframe')?.contentWindow;localStorage.setItem('arenaZorluk_superPati','1');(window.ArenaTankBattleCity?ArenaTankBattleCity.ac('superPati'):ArenaHub.launchGame('superPati'));true");
+            until("__pati()&&__pati().durum().menu==='ana'&&innerWidth>innerHeight&&document.querySelector('#arenaIframeLayer iframe').style.visibility!=='hidden'",30000);
             eval("(()=>{const W=__patiFrame();W.__hatalar=[];W.addEventListener('error',e=>W.__hatalar.push(String(e.message)));return true})()");
             Thread.sleep(1000);tekOyuncu();until("__pati().durum().durum==='oyun'",20000);
             // 1) Kasklı düşman
