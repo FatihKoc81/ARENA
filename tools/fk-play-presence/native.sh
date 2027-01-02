@@ -39,6 +39,8 @@ grep -F 'PASS clean first launch shows low' evidence/fresh.txt
 adb exec-out screencap -p > evidence/quality-fresh.png
 # Yeni Süper Pati (dokunmatik ▼, çekerek koşu, kask/diken/kol A-X, ters yatay döndürme)
 set +e
+# Android'in bir kezlik 'Viewing full screen / Got it' ipucu sanal telefonda dokunuşları örtüyor; kullanıcı bunu bir kez kapatır.
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 for t in Pati327DownInstrumentation Pati328DragInstrumentation Pati329FeatureInstrumentation; do adb shell am force-stop "$P"
  (timeout -k 10 300 adb shell am instrument -w -r com.fatihkoc.arena.fixture/.$t > evidence/$t.log 2>&1) & ip=$!
